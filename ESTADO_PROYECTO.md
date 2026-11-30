@@ -4,8 +4,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Conectado `main_terminal.gd` con `modo_incidente` (`3b1076d` previo): carga `velocidad_base` y `vidas` al iniciar sin afectar campaña ni v1.0/v1.1.
-* Descuento de vidas y reintento ante `disparar_game_over()`, más llamada a `GestorProgreso.completar_incidente()` al resolver el caso.
+* Agregado `modo_instructor` persistible en `scripts/gestor_progreso.gd` (`d8f197b` previo) para separar etapa con asistencia/autocompletado de modalidad manual.
+* Reestructurado el arranque y prólogo del Día 1 en `scripts/main_terminal.gd` en modo capacitación sin alertas de intrusión, reservando el ataque y barra `clamp` para Días 2–3.
 
 ## Siguiente Paso
-* Ampliar los comandos Linux de investigación y cruce de logs (`grep`, `correlacionar` o similares) para los incidentes v2.0.
+* Ampliar comandos Linux (`grep`, `correlacionar`) para investigación y cruce de logs en campaña e incidentes.

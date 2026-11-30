@@ -17,6 +17,7 @@ const VIDAS_POR_DEFECTO: int = 3
 const INCIDENTE_INICIAL: String = "banco_01"
 
 var dia_actual: int = 1
+var modo_instructor: bool = true
 var velocidad_intrusion: float = 0.0
 var progreso_intrusion: float = 0.0
 
@@ -29,6 +30,15 @@ var incidente_actual: String = ""
 
 func es_intrusion_activa() -> bool:
 	return dia_actual >= 2 and dia_actual <= DIA_MAXIMO
+
+
+func establecer_modo_instructor(activo: bool) -> void:
+	modo_instructor = activo
+	progreso_actualizado.emit()
+
+
+func es_modo_instructor_activo() -> bool:
+	return modo_instructor
 
 
 func establecer_dia(nuevo_dia: int) -> void:
@@ -136,6 +146,7 @@ func tiene_vidas() -> bool:
 func guardar_progreso() -> Error:
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("campana", "dia_actual", dia_actual)
+	cfg.set_value("campana", "modo_instructor", modo_instructor)
 	cfg.set_value("incidentes", "desbloqueados", incidentes_desbloqueados)
 	cfg.set_value("incidentes", "completados", incidentes_completados)
 	cfg.set_value("incidentes", "vidas_maximas", vidas_maximas)
@@ -150,6 +161,7 @@ func cargar_progreso() -> Error:
 		return err
 
 	dia_actual = clampi(int(cfg.get_value("campana", "dia_actual", 1)), DIA_MINIMO, DIA_MAXIMO)
+	modo_instructor = bool(cfg.get_value("campana", "modo_instructor", true))
 
 	var desb_raw: Variant = cfg.get_value("incidentes", "desbloqueados", [INCIDENTE_INICIAL])
 	incidentes_desbloqueados = _normalizar_lista_strings(desb_raw, [INCIDENTE_INICIAL])
@@ -166,6 +178,7 @@ func cargar_progreso() -> Error:
 
 func reiniciar_progreso() -> void:
 	dia_actual = 1
+	modo_instructor = true
 	reiniciar_intrusion()
 	incidentes_desbloqueados = [INCIDENTE_INICIAL]
 	incidentes_completados = []

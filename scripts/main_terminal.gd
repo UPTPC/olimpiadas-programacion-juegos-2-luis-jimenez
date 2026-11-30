@@ -272,7 +272,10 @@ func _ready() -> void:
 			])
 			vista_terminal.append_text("[color=white]>>> %s[/color]\n\n" % str(incidente_actual_datos.get("resumen", "")))
 		elif not _es_intrusion_campana_activa():
-			vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR - DÍA 1]: Bienvenido al turno de entrenamiento. No hay barra de intrusión activa hoy.\n>>> Explora con 'ls', abre documentos con 'leer <archivo>' o consulta 'ayuda'.[/color]\n\n")
+			if _es_autocompletado_activo():
+				vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR - DÍA 1]: Bienvenido al turno de inducción. No hay barra de intrusión activa hoy.\n>>> Puedes hacer doble clic sobre los comandos o archivos resaltados para autocompletarlos.\n>>> Explora con 'ls', abre documentos con 'leer <archivo>' o consulta 'ayuda'.[/color]\n\n")
+			else:
+				vista_terminal.append_text("[color=#00ff99]>>> [DÍA 1 - SIN ASISTENCIA]: Sesión de verificación inicial sin barra de intrusión activa.\n>>> Escribe los comandos manualmente ('ls', 'leer <archivo>', 'ayuda').[/color]\n\n")
 
 		if modo_auditor:
 			vista_terminal.append_text("[color=yellow]>>> MODO AUDITOR ACTIVO: Autocompletado deshabilitado. Todos los comandos deben escribirse manualmente por teclado.[/color]\n\n")
@@ -299,26 +302,45 @@ func _ejecutar_prologo() -> void:
 		pista_prologo.text = "[ ENTER / CLIC: Completar texto ]"
 		pista_prologo.modulate = Color(0.75, 0.9, 0.78, 0.85)
 
-	var bloques: Array[Dictionary] = [
-		{
-			"texto": "[center][color=#00ff66]+------------------------------------------+
+	var bloques: Array[Dictionary] = []
+	if _es_intrusion_campana_activa():
+		bloques = [
+			{
+				"texto": "[center][color=#00ff66]+------------------------------------------+
 |   ELYSIUM :: VIGILANCIA SECTOR 07        |
 |        .------------------------.        |
 |       /    (  ( (  (*)  ) )  )   \\       |
 |      |   PERÍMETRO EN OBSERVACIÓN |      |
 |       \\__________________________/       |
 +------------------------------------------+[/color][/center]\n\n[color=#00ff66][b]SECTOR 7 :: INFRAESTRUCTURA ELYSIUM — 03:12 HRS[/b][/color]\n[color=#b8d8be]Turno nocturno de vigilancia. Todos los nodos de superficie permanecen en reposo mientras la red interna ejecuta sus respaldos rutinarios bajo silencio operativo.[/color]\n\n",
-			"pausa": 0.35
-		},
-		{
-			"texto": "[color=#ff4444][b][!] ALERTA DE INTRUSIÓN ACTIVA[/b][/color]\n[color=#e0e0e0]Una conexión externa no autorizada ha perforado el perímetro del Sector 7. Su ruta evade los registros estándar y apunta directo a una partición cifrada etiquetada como:[/color]\n\n[center][color=#ff5555]EXTERIOR  ===//===>  [ SECTOR 7 ]  --->  [/color][color=#ffcc00][b][PROYECTO QUIMERA][/b][/color][/center]\n\n",
-			"pausa": 0.4
-		},
-		{
-			"texto": "[color=#e0e0e0]No tienes autorización para indagar en ese directorio, pero el túnel de extracción ya está abierto. Tu objetivo inmediato es contener la brecha antes de que completen la descarga.[/color]\n\n[color=#88aa99]Recursos Humanos exige silencio absoluto y estabilidad en los servidores. En Elysium, quienes fallan en contener una fuga —o hacen demasiadas preguntas— no terminan el turno.[/color]\n",
-			"pausa": 0.25
-		}
-	]
+				"pausa": 0.35
+			},
+			{
+				"texto": "[color=#ff4444][b][!] ALERTA DE INTRUSIÓN ACTIVA[/b][/color]\n[color=#e0e0e0]Una conexión externa no autorizada ha perforado el perímetro del Sector 7. Su ruta evade los registros estándar y apunta directo a una partición cifrada etiquetada como:[/color]\n\n[center][color=#ff5555]EXTERIOR  ===//===>  [ SECTOR 7 ]  --->  [/color][color=#ffcc00][b][PROYECTO QUIMERA][/b][/color][/center]\n\n",
+				"pausa": 0.4
+			},
+			{
+				"texto": "[color=#e0e0e0]No tienes autorización para indagar en ese directorio, pero el túnel de extracción ya está abierto. Tu objetivo inmediato es contener la brecha antes de que completen la descarga.[/color]\n\n[color=#88aa99]Recursos Humanos exige silencio absoluto y estabilidad en los servidores. En Elysium, quienes fallan en contener una fuga —o hacen demasiadas preguntas— no terminan el turno.[/color]\n",
+				"pausa": 0.25
+			}
+		]
+	else:
+		bloques = [
+			{
+				"texto": "[center][color=#00ff66]+------------------------------------------+
+|   ELYSIUM :: INDUCCIÓN SECTOR 07         |
+|        .------------------------.        |
+|       /    (  ( (  [OK]  ) )  )  \\       |
+|      |   CONSOLA EN CAPACITACIÓN  |      |
+|       \\__________________________/       |
++------------------------------------------+[/color][/center]\n\n[color=#00ff66][b]SECTOR 7 :: DÍA 1 — SESIÓN DE ENTRENAMIENTO[/b][/color]\n[color=#b8d8be]Turno inicial de inducción bajo supervisión del instructor. Los sistemas del Sector 7 operan en estado nominal sin amenazas activas en curso.[/color]\n\n",
+				"pausa": 0.35
+			},
+			{
+				"texto": "[color=#e0e0e0]Tu labor hoy consiste en familiarizarte con la terminal DSI-OS-K-7.1, revisar los manuales operativos y validar la lectura de registros base.[/color]\n\n[color=#88aa99]Completa la verificación inicial con calma; la monitorización de intrusión se activará en las jornadas posteriores.[/color]\n",
+				"pausa": 0.25
+			}
+		]
 
 	var completado_al_instante: bool = false
 	for idx in range(bloques.size()):
@@ -425,28 +447,37 @@ func _ejecutar_arranque_linux(modo_auditor: bool) -> void:
 				audio_tecleo.play()
 			await _esperar_pausa_prologo(0.085)
 
-	# Alerta de intrusión en vivo con contraste de color ámbar/rojo y parpadeo corto
-	var bloque_alerta: String = """[color=#ffaa00][b]alerta: [!] flujo anómalo detectado hacia partición restringida[/b][/color]
+	if _es_intrusion_campana_activa():
+		# Alerta de intrusión en vivo con contraste de color ámbar/rojo y parpadeo corto (Días 2 y 3 / Incidentes)
+		var bloque_alerta: String = """[color=#ffaa00][b]alerta: [!] flujo anómalo detectado hacia partición restringida[/b][/color]
 [color=#ff4444]+--------------------------------------------+
 | [SEC-07] ELYSIUM :: PERÍMETRO COMPROMETIDO |
 | RUTA: EXT ==//==> S7 :: DESTINO: [BLOQUE]  |
 +--------------------------------------------+[/color]
 """
-	vista_terminal.append_text(bloque_alerta)
+		vista_terminal.append_text(bloque_alerta)
 
-	if not prologo_saltado and not prologo_avanzar_solicitado:
-		var colores_pulso: Array[Color] = [
-			Color(1.0, 0.32, 0.25, 1.0),
-			Color(1.0, 0.78, 0.2, 1.0),
-			Color(1.0, 0.35, 0.25, 1.0)
-		]
-		for color_pulso in colores_pulso:
-			if prologo_saltado or prologo_avanzar_solicitado:
-				break
-			vista_terminal.modulate = color_pulso
-			await _esperar_pausa_prologo(0.065)
-			vista_terminal.modulate = Color.WHITE
-			await _esperar_pausa_prologo(0.055)
+		if not prologo_saltado and not prologo_avanzar_solicitado:
+			var colores_pulso: Array[Color] = [
+				Color(1.0, 0.32, 0.25, 1.0),
+				Color(1.0, 0.78, 0.2, 1.0),
+				Color(1.0, 0.35, 0.25, 1.0)
+			]
+			for color_pulso in colores_pulso:
+				if prologo_saltado or prologo_avanzar_solicitado:
+					break
+				vista_terminal.modulate = color_pulso
+				await _esperar_pausa_prologo(0.065)
+				vista_terminal.modulate = Color.WHITE
+				await _esperar_pausa_prologo(0.055)
+	else:
+		var bloque_induccion: String = """[color=#00ff99][b]estado: [OK] protocolo de inducción y verificación inicial activo[/b][/color]
+[color=#00cc88]+--------------------------------------------+
+| [SEC-07] ELYSIUM :: CAPACITACIÓN DÍA 1   |
+| MODO: ENTRENAMIENTO | INTRUSIÓN: INACTIVA  |
++--------------------------------------------+[/color]
+"""
+		vista_terminal.append_text(bloque_induccion)
 
 	vista_terminal.modulate = Color.WHITE
 	vista_terminal.append_text("[color=#00ff66]%s[/color] [color=#cccccc]cat /var/spool/mail/rrhh_directiva.msg[/color]\n\n" % usuario_prompt)
@@ -686,6 +717,15 @@ func _es_intrusion_campana_activa() -> bool:
 	var gestor_progreso: Node = _obtener_gestor_progreso()
 	if gestor_progreso != null and gestor_progreso.has_method("es_intrusion_activa"):
 		return bool(gestor_progreso.es_intrusion_activa())
+	return true
+
+
+func _es_autocompletado_activo() -> bool:
+	if bool(get_tree().get_meta("modo_auditor", false)):
+		return false
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	if gestor_progreso != null and gestor_progreso.has_method("es_modo_instructor_activo"):
+		return bool(gestor_progreso.es_modo_instructor_activo())
 	return true
 
 
@@ -1594,8 +1634,7 @@ UserComment / Note : Enlace físico anómalo detectado en puerto activo [url=cor
 
 func _on_lista_archivos_item_activated(index: int) -> void:
 	if juego_terminado: return
-	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
-	if modo_auditor:
+	if not _es_autocompletado_activo():
 		return
 	if index >= 0 and index < lista_archivos.item_count:
 		var texto_item = lista_archivos.get_item_text(index)
@@ -1627,8 +1666,7 @@ func _on_lista_archivos_item_activated(index: int) -> void:
 func _on_vista_terminal_meta_clicked(meta: Variant) -> void:
 	if juego_terminado:
 		return
-	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
-	if modo_auditor:
+	if not _es_autocompletado_activo():
 		return
 	var text: String = str(meta).strip_edges().to_lower()
 	var primera_palabra: String = text.split(" ", false)[0] if not text.is_empty() else ""
