@@ -108,7 +108,7 @@ var COMANDOS_VALIDOS: Array[String] = [
 	"descifrar", "parchear", "validar", "blindar", "liberar", "limpiar",
 	"ls", "archivos", "leer", "cat", "analizar", "file",
 	"exiftool", "metadatos", "leer_exif",
-	"sellar", "desbloquear", "base64", "verificar", "marcar"
+	"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "verificar", "marcar"
 ]
 
 # --- Puzzle Único de Bloqueo de Canal (Base64 / Doble Clic) ---
@@ -901,13 +901,71 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				vista_terminal.append_text("[color=gray]Uso: base64 <cadena_codificada>[/color]\n\n")
 			else:
 				var entrada_b64: String = partes[1].strip_edges()
-				var decodificado: String = Marshalls.base64_to_utf8(entrada_b64)
+				var decodificado: String = DatosCapacitacionDia1Script.decodificar_base64(entrada_b64)
 				if decodificado.is_empty():
 					audio_error.play()
 					vista_terminal.append_text("[color=red]Error: Cadena Base64 inválida.[/color]\n\n")
 				else:
 					audio_exito.play()
 					vista_terminal.append_text("[color=cyan][BASE64 DECODIFICADO]: %s[/color]\n\n" % decodificado)
+
+		"rot13":
+			vista_terminal.append_text("> " + texto + "\n")
+			if partes.size() < 2:
+				vista_terminal.append_text("[color=gray]Uso: rot13 <texto_codificado>[/color]\n\n")
+			else:
+				var entrada_rot: String = entrada_limpia.substr(partes[0].length()).strip_edges()
+				var salida_rot: String = DatosCapacitacionDia1Script.aplicar_rot13(entrada_rot)
+				audio_exito.play()
+				vista_terminal.append_text("[color=cyan][ROT13 DECODIFICADO]: %s[/color]\n\n" % salida_rot)
+
+		"decodificar":
+			vista_terminal.append_text("> " + texto + "\n")
+			if partes.size() < 3:
+				vista_terminal.append_text("[color=gray]Uso: decodificar <base64|rot13> <texto>[/color]\n\n")
+			else:
+				var metodo_dec: String = partes[1].strip_edges().to_lower()
+				var carga_dec: String = entrada_limpia.substr(entrada_limpia.find(partes[1]) + partes[1].length()).strip_edges()
+				if metodo_dec == "base64":
+					var res_b64: String = DatosCapacitacionDia1Script.decodificar_base64(carga_dec)
+					if res_b64.is_empty():
+						audio_error.play()
+						vista_terminal.append_text("[color=red]Error: Cadena Base64 inválida.[/color]\n\n")
+					else:
+						audio_exito.play()
+						vista_terminal.append_text("[color=cyan][BASE64 DECODIFICADO]: %s[/color]\n\n" % res_b64)
+				elif metodo_dec == "rot13":
+					audio_exito.play()
+					vista_terminal.append_text("[color=cyan][ROT13 DECODIFICADO]: %s[/color]\n\n" % DatosCapacitacionDia1Script.aplicar_rot13(carga_dec))
+				else:
+					audio_error.play()
+					vista_terminal.append_text("[color=red]Método no soportado '%s'. Usa 'base64' o 'rot13'.[/color]\n\n" % metodo_dec)
+
+		"grep":
+			vista_terminal.append_text("> " + texto + "\n")
+			if partes.size() < 2:
+				vista_terminal.append_text("[color=gray]Uso: grep <patron> [archivo][/color]\n\n")
+			else:
+				var patron_grep: String = partes[1].strip_edges()
+				var archivo_grep: String = partes[2].strip_edges().to_lower() if partes.size() >= 3 else ""
+				var resultados_grep: Array[String] = []
+				if _es_dia_capacitacion():
+					resultados_grep = DatosCapacitacionDia1Script.filtrar_lineas_grep(patron_grep, archivo_grep, archivos_visibles)
+				else:
+					var archivos_buscar: Array[String] = [archivo_grep] if not archivo_grep.is_empty() else archivos_visibles
+					for arch_g: String in archivos_buscar:
+						if DatosEvidencia.ARCHIVOS.has(arch_g):
+							for linea_g: String in DatosEvidencia.ARCHIVOS[arch_g].split("\n"):
+								if linea_g.to_lower().contains(patron_grep.to_lower()):
+									resultados_grep.append("%s: %s" % [arch_g, linea_g])
+				if resultados_grep.is_empty():
+					vista_terminal.append_text("[color=gray]Sin coincidencias para '%s'.[/color]\n\n" % patron_grep)
+				else:
+					audio_exito.play()
+					vista_terminal.append_text("[color=cyan]--- GREP (%d coincidencias) ---[/color]\n" % resultados_grep.size())
+					for linea_res: String in resultados_grep:
+						vista_terminal.append_text("[color=#b8d8be]%s[/color]\n" % linea_res)
+					vista_terminal.append_text("\n")
 
 		"sellar", "desbloquear":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -935,7 +993,17 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			usos_ayuda += 1
 			vista_terminal.visible_characters = -1
 			var texto_ayuda: String = "> " + texto + "\n"
-			if DatosEvidencia.ARCHIVOS.has("manual_comandos"):
+			if _es_dia_capacitacion():
+				texto_ayuda += formatear_texto_con_colores("""--- MANUAL DE CAPACITACIÓN (DÍA 1) ---
+- [url=ls][color=#00ff00]ls[/color][/url] / [url=archivos][color=#00ff00]archivos[/color][/url]: Lista los archivos de práctica.
+- [url=leer nota_turno.txt][color=#00ff00]leer <archivo>[/color][/url] / [url=cat nota_turno.txt][color=#00ff00]cat <archivo>[/color][/url]: Muestra el contenido de un archivo.
+- [url=grep WARN estado_impresoras.log][color=#00ff00]grep <patron> [archivo][/color][/url]: Filtra líneas en logs y configuraciones.
+- [url=base64 Q2FwYWNpdGFjaW9uIERpYSAx][color=#00ff00]base64 <cadena>[/color][/url]: Decodifica texto en Base64 estándar.
+- [url=rot13 Chregn qr vzcerfben 631 irevsvpnqn][color=#00ff00]rot13 <texto>[/color][/url]: Decodifica texto en ROT13 estándar.
+- [url=decodificar base64 Q2FwYWNpdGFjaW9uIERpYSAx][color=#00ff00]decodificar <base64|rot13> <texto>[/color][/url]: Decodificador unificado.
+- [url=exiftool credencial_practica.jpg][color=#00ff00]exiftool <archivo>[/color][/url] / [url=metadatos credencial_practica.jpg][color=#00ff00]metadatos <archivo>[/color][/url]: Consulta metadatos de práctica.
+- [url=limpiar][color=#00ff00]limpiar[/color][/url]: Limpia la pantalla de la terminal.""") + "\n\n"
+			elif DatosEvidencia.ARCHIVOS.has("manual_comandos"):
 				texto_ayuda += formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["manual_comandos"]) + "\n\n"
 			vista_terminal.append_text(texto_ayuda)
 
@@ -1781,7 +1849,7 @@ func _on_vista_terminal_meta_clicked(meta: Variant) -> void:
 		"exiftool", "metadatos", "leer_exif", "ping", "traza",
 		"aislar", "bloquear", "cortar", "descifrar", "parchear",
 		"validar", "blindar", "liberar", "limpiar", "cerrar",
-		"sellar", "desbloquear", "base64", "verificar", "marcar"
+		"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "verificar", "marcar"
 	]
 
 	if text == "descifrar elysium" or text == "parchear elysium" or text == "elysium":

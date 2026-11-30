@@ -2,32 +2,40 @@ class_name DatosCapacitacionDia1
 
 const ARCHIVOS_PRACTICA: Dictionary = {
 	"nota_turno.txt": """--- NOTA DE RELEVO :: SOPORTE TÉCNICO ---
-Turno: Mañana | Estación: DSI-01
-Recordatorio:
-1. Revisar la cola de impresión del piso 2 antes de las 09:00.
-2. Verificar que los puertos locales de servicio respondan sin errores.
-3. Practicar la decodificación básica y lectura de metadatos en archivos de prueba.""",
+Turno: Mañana | Estación: DSI-01 | Proceso activo: PID=2104
+Recordatorio operativo:
+1. Revisar la cola de impresión del piso 2 (192.168.10.24:631) y alertas WARN de tóner.
+2. Verificar puertos locales activos en puertos_locales.cfg (80, 443, 631, 5432).
+3. Practicar 'grep WARN estado_impresoras.log' para filtrar incidencias cotidianas.
+4. Probar decodificación Base64/ROT13 en muestra_codificada.txt y metadatos con 'exiftool credencial_practica.jpg'.""",
 
-	"estado_impresoras.log": """[COLA DE IMPRESIÓN - 08:15]
-Impresora: HP-Laser-Piso2 (IP local: 192.168.10.24 | Puerto: 631/IPP)
-Estado: EN LÍNEA | Tóner: 78% | Trabajos en cola: 0
-Último documento: planilla_asistencia.pdf (completado).""",
+	"estado_impresoras.log": """[08:05:12] [INFO] PID=3410 servicio=cupsd estado=OK mensaje="Cola inicializada en puerto 631/IPP"
+[08:11:40] [OK]   PID=3412 impresora=HP-Laser-Piso2 ip=192.168.10.24 toner=78% cola=0 ultimo=planilla_asistencia.pdf
+[08:16:03] [WARN] PID=3418 impresora=HP-Laser-Piso3 ip=192.168.10.31 toner=14% cola=2 mensaje="Tóner bajo, programar recambio"
+[08:22:19] [OK]   PID=3421 impresora=Epson-Recepcion ip=192.168.10.15 puerto=9100 toner=64% cola=0""",
 
 	"puertos_locales.cfg": """# CONFIGURACIÓN DE PUERTOS LOCALES (ENTORNO DE PRÁCTICA)
 [servicios_activos]
-http_local=80
-ipp_impresion=631
-ssh_administracion=22
-base_datos_interna=5432""",
+http_local=80/tcp       # estado=OK servicio=nginx_local PID=1102
+https_local=443/tcp     # estado=OK servicio=tls_interno PID=1105
+ipp_impresion=631/ipp   # estado=OK servicio=cupsd PID=3410
+jetdirect_imp=9100/tcp  # estado=OK servicio=spooler_red PID=3421
+ssh_soporte=22/tcp      # estado=OK servicio=sshd_local PID=980
+base_datos_local=5432/tcp # estado=WARN servicio=postgres_dev mensaje="Solo escucha en 127.0.0.1\"""",
 
-	"respaldo_diario.log": """[REGISTRO RUTINARIO - 07:30]
-Tarea: copia_incremental_oficina.sh
-Origen: /home/soporte/documentos -> Destino: /mnt/respaldo_local
-Archivos verificados: 142 | Errores: 0 | Estado: COMPLETADO.""",
+	"respaldo_diario.log": """[07:15:00] [INFO] PID=1840 tarea=copia_incremental_oficina.sh estado=INICIADO
+[07:21:18] [OK]   PID=1840 origen=/home/soporte/documentos destino=/mnt/respaldo_local archivos=142
+[07:24:02] [WARN] PID=1840 archivo=borrador_temporal.tmp mensaje="Archivo temporal omitido por regla de exclusión"
+[07:30:05] [OK]   PID=1840 errores=0 duracion=15m05s estado=COMPLETADO""",
 
-	"muestra_codificada.txt": """--- EJERCICIO DE CODIFICACIÓN BÁSICA (BASE64) ---
-Cadena de prueba: Q2FwYWNpdGFjaW9uIERpYSAx
-Pista de práctica: Usa el comando 'base64' o decodifica el texto para verificar la etiqueta de bienvenida.""",
+	"muestra_codificada.txt": """--- EJERCICIO DE CODIFICACIÓN ESTÁNDAR (BASE64 Y ROT13) ---
+[1] Cadena Base64: Q2FwYWNpdGFjaW9uIERpYSAx
+    Prueba en consola: base64 Q2FwYWNpdGFjaW9uIERpYSAx
+    Equivalente Linux: echo 'Q2FwYWNpdGFjaW9uIERpYSAx' | base64 -d
+
+[2] Cadena ROT13: Chregn qr vzcerfben 631 irevsvpnqn
+    Prueba en consola: rot13 Chregn qr vzcerfben 631 irevsvpnqn
+    Equivalente Linux: echo 'Chregn qr vzcerfben 631 irevsvpnqn' | tr 'A-Za-z' 'N-ZA-Mn-za-m'""",
 
 	"credencial_practica.jpg": """--- ARCHIVO DE PRÁCTICA PARA METADATOS ---
 Nombre: credencial_practica.jpg
@@ -57,10 +65,14 @@ const MODULOS_CAPACITACION: Array[Dictionary] = [
 	},
 	{
 		"id": "cap_codificacion",
-		"titulo": "Muestra Sencilla de Codificación",
-		"objetivo": "Identificar y decodificar una cadena simple en Base64 dentro del entorno de práctica.",
+		"titulo": "Muestra Sencilla de Codificación (Base64 y ROT13)",
+		"objetivo": "Identificar y decodificar cadenas estándar en Base64 y ROT13 dentro del entorno de práctica.",
 		"archivos": ["muestra_codificada.txt"],
-		"comandos_sugeridos": ["leer muestra_codificada.txt", "base64 Q2FwYWNpdGFjaW9uIERpYSAx"],
+		"comandos_sugeridos": [
+			"leer muestra_codificada.txt",
+			"base64 Q2FwYWNpdGFjaW9uIERpYSAx",
+			"rot13 Chregn qr vzcerfben 631 irevsvpnqn"
+		],
 		"ruta_imagen": "",
 		"metadatos_imagen": {},
 		"tiene_imagen_real": false
@@ -126,3 +138,50 @@ static func obtener_metadatos_imagen(entrada: Dictionary) -> Dictionary:
 	if meta is Dictionary:
 		return (meta as Dictionary).duplicate(true)
 	return {}
+
+
+static func decodificar_base64(cadena: String) -> String:
+	var limpia: String = cadena.strip_edges()
+	if limpia.is_empty():
+		return ""
+	return Marshalls.base64_to_utf8(limpia)
+
+
+## Aplica ROT13 estándar ASCII (equivalente a tr 'A-Za-z' 'N-ZA-Mn-za-m').
+static func aplicar_rot13(texto: String) -> String:
+	var partes: PackedStringArray = PackedStringArray()
+	for i: int in range(texto.length()):
+		var codigo: int = texto.unicode_at(i)
+		if codigo >= 65 and codigo <= 90:
+			partes.append(char(((codigo - 65 + 13) % 26) + 65))
+		elif codigo >= 97 and codigo <= 122:
+			partes.append(char(((codigo - 97 + 13) % 26) + 97))
+		else:
+			partes.append(texto.substr(i, 1))
+	return "".join(partes)
+
+
+static func filtrar_lineas_grep(patron: String, archivo_objetivo: String = "", archivos_disponibles: Array[String] = []) -> Array[String]:
+	var coincidencias: Array[String] = []
+	var patron_limpio: String = patron.strip_edges().to_lower()
+	if patron_limpio.is_empty():
+		return coincidencias
+
+	var objetivo_limpio: String = archivo_objetivo.strip_edges().to_lower()
+	var lista_busqueda: Array[String] = []
+	if not objetivo_limpio.is_empty():
+		if ARCHIVOS_PRACTICA.has(objetivo_limpio):
+			lista_busqueda.append(objetivo_limpio)
+	elif not archivos_disponibles.is_empty():
+		for arch: String in archivos_disponibles:
+			if ARCHIVOS_PRACTICA.has(arch):
+				lista_busqueda.append(arch)
+	else:
+		lista_busqueda = listar_archivos_practica()
+
+	for nombre_arch: String in lista_busqueda:
+		var contenido: String = obtener_contenido_archivo(nombre_arch)
+		for linea: String in contenido.split("\n"):
+			if linea.to_lower().contains(patron_limpio):
+				coincidencias.append("%s: %s" % [nombre_arch, linea])
+	return coincidencias
