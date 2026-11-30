@@ -1,0 +1,160 @@
+class_name GestorProgreso
+extends Node
+
+signal progreso_actualizado
+signal intrusion_completada
+signal vidas_agotadas
+
+const RUTA_GUARDADO: String = "user://progreso_quimera_v2.cfg"
+const DIA_MINIMO: int = 1
+const DIA_MAXIMO: int = 3
+const VELOCIDAD_MIN: float = 0.25
+const VELOCIDAD_MAX: float = 12.0
+const INTRUSION_MIN: float = 0.0
+const INTRUSION_MAX: float = 100.0
+const VIDAS_POR_DEFECTO: int = 3
+const INCIDENTE_INICIAL: String = "banco_01"
+
+var dia_actual: int = 1
+var velocidad_intrusion: float = 0.0
+var progreso_intrusion: float = 0.0
+
+var incidentes_desbloqueados: Array[String] = [INCIDENTE_INICIAL]
+var incidentes_completados: Array[String] = []
+var vidas_maximas: int = VIDAS_POR_DEFECTO
+var vidas_actuales: int = VIDAS_POR_DEFECTO
+
+
+func es_intrusion_activa() -> bool:
+	return dia_actual >= 2 and dia_actual <= DIA_MAXIMO
+
+
+func establecer_dia(nuevo_dia: int) -> void:
+	dia_actual = clampi(nuevo_dia, DIA_MINIMO, DIA_MAXIMO)
+	reiniciar_intrusion()
+	progreso_actualizado.emit()
+
+
+func avanzar_dia() -> bool:
+	if dia_actual >= DIA_MAXIMO:
+		return false
+	establecer_dia(dia_actual + 1)
+	return true
+
+
+## Acota la velocidad dinámica de intrusión entre VELOCIDAD_MIN y VELOCIDAD_MAX; en Día 1 retorna 0.0.
+func calcular_velocidad_intrusion(velocidad_base: float, modificador: float = 0.0) -> float:
+	if not es_intrusion_activa():
+		velocidad_intrusion = 0.0
+		return velocidad_intrusion
+	velocidad_intrusion = clampf(velocidad_base + modificador, VELOCIDAD_MIN, VELOCIDAD_MAX)
+	return velocidad_intrusion
+
+
+## Acota el avance acumulado de intrusión en [INTRUSION_MIN, INTRUSION_MAX] para evitar desbordes.
+func avanzar_intrusion(delta: float, factor: float = 1.0) -> float:
+	if not es_intrusion_activa() or delta <= 0.0:
+		return progreso_intrusion
+	var incremento: float = velocidad_intrusion * maxf(factor, 0.0) * delta
+	progreso_intrusion = clampf(progreso_intrusion + incremento, INTRUSION_MIN, INTRUSION_MAX)
+	if progreso_intrusion >= INTRUSION_MAX:
+		intrusion_completada.emit()
+	return progreso_intrusion
+
+
+func reiniciar_intrusion() -> void:
+	progreso_intrusion = INTRUSION_MIN
+	velocidad_intrusion = 0.0
+
+
+func desbloquear_incidente(id_incidente: String) -> void:
+	if id_incidente.is_empty():
+		return
+	if not incidentes_desbloqueados.has(id_incidente):
+		incidentes_desbloqueados.append(id_incidente)
+		progreso_actualizado.emit()
+
+
+func esta_incidente_desbloqueado(id_incidente: String) -> bool:
+	return incidentes_desbloqueados.has(id_incidente)
+
+
+func completar_incidente(id_incidente: String, siguiente_incidente: String = "") -> void:
+	if not id_incidente.is_empty() and not incidentes_completados.has(id_incidente):
+		incidentes_completados.append(id_incidente)
+	if not siguiente_incidente.is_empty():
+		desbloquear_incidente(siguiente_incidente)
+	progreso_actualizado.emit()
+
+
+func descontar_vida(cantidad: int = 1) -> int:
+	if cantidad <= 0:
+		return vidas_actuales
+	vidas_actuales = clampi(vidas_actuales - cantidad, 0, vidas_maximas)
+	progreso_actualizado.emit()
+	if vidas_actuales == 0:
+		vidas_agotadas.emit()
+	return vidas_actuales
+
+
+func reiniciar_vidas(nueva_maxima: int = VIDAS_POR_DEFECTO) -> void:
+	vidas_maximas = maxi(nueva_maxima, 1)
+	vidas_actuales = vidas_maximas
+	progreso_actualizado.emit()
+
+
+func tiene_vidas() -> bool:
+	return vidas_actuales > 0
+
+
+func guardar_progreso() -> Error:
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.set_value("campana", "dia_actual", dia_actual)
+	cfg.set_value("incidentes", "desbloqueados", incidentes_desbloqueados)
+	cfg.set_value("incidentes", "completados", incidentes_completados)
+	cfg.set_value("incidentes", "vidas_maximas", vidas_maximas)
+	cfg.set_value("incidentes", "vidas_actuales", vidas_actuales)
+	return cfg.save(RUTA_GUARDADO)
+
+
+func cargar_progreso() -> Error:
+	var cfg: ConfigFile = ConfigFile.new()
+	var err: Error = cfg.load(RUTA_GUARDADO)
+	if err != OK:
+		return err
+
+	dia_actual = clampi(int(cfg.get_value("campana", "dia_actual", 1)), DIA_MINIMO, DIA_MAXIMO)
+
+	var desb_raw: Variant = cfg.get_value("incidentes", "desbloqueados", [INCIDENTE_INICIAL])
+	incidentes_desbloqueados = _normalizar_lista_strings(desb_raw, [INCIDENTE_INICIAL])
+
+	var comp_raw: Variant = cfg.get_value("incidentes", "completados", [])
+	incidentes_completados = _normalizar_lista_strings(comp_raw, [])
+
+	vidas_maximas = maxi(int(cfg.get_value("incidentes", "vidas_maximas", VIDAS_POR_DEFECTO)), 1)
+	vidas_actuales = clampi(int(cfg.get_value("incidentes", "vidas_actuales", vidas_maximas)), 0, vidas_maximas)
+	reiniciar_intrusion()
+	progreso_actualizado.emit()
+	return OK
+
+
+func reiniciar_progreso() -> void:
+	dia_actual = 1
+	reiniciar_intrusion()
+	incidentes_desbloqueados = [INCIDENTE_INICIAL]
+	incidentes_completados = []
+	vidas_maximas = VIDAS_POR_DEFECTO
+	vidas_actuales = VIDAS_POR_DEFECTO
+	progreso_actualizado.emit()
+
+
+func _normalizar_lista_strings(origen: Variant, respaldo: Array[String]) -> Array[String]:
+	var resultado: Array[String] = []
+	if origen is Array:
+		for item: Variant in origen:
+			var texto: String = str(item)
+			if not texto.is_empty() and not resultado.has(texto):
+				resultado.append(texto)
+	if resultado.is_empty():
+		return respaldo.duplicate()
+	return resultado
