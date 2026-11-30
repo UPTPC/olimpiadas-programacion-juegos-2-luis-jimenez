@@ -142,8 +142,13 @@ var cooldown_token: float = 0.0
 var tiempo_hacker: float = 0.0
 var hacker_msg_1: bool = false
 var hacker_msg_2: bool = false
+const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
+
 var hacker_msg_3: bool = false
 var hacker_msg_4: bool = false
+var modo_incidente_activo: bool = false
+var incidente_actual_id: String = ""
+var incidente_actual_datos: Dictionary = {}
 
 func _ready() -> void:
 	var gestor_musica: Node = get_node_or_null("/root/GestorMusica")
@@ -157,6 +162,16 @@ func _ready() -> void:
 
 	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
 	var intentar_cargar: bool = get_tree().get_meta("cargar_partida", false)
+	modo_incidente_activo = bool(get_tree().get_meta("modo_incidente", false))
+	incidente_actual_id = str(get_tree().get_meta("incidente_id", ""))
+	if modo_incidente_activo and not incidente_actual_id.is_empty():
+		incidente_actual_datos = DatosIncidentesScript.obtener_incidente(incidente_actual_id)
+		if not incidente_actual_datos.is_empty():
+			velocidad_base = clampf(float(incidente_actual_datos.get("velocidad_base_intrusion", velocidad_base)), 0.25, 12.0)
+			velocidad_extraccion = velocidad_base * multiplicador_extraccion
+		var gestor_progreso: Node = _obtener_gestor_progreso()
+		if gestor_progreso != null and gestor_progreso.get("incidente_actual") != incidente_actual_id:
+			gestor_progreso.iniciar_incidente(incidente_actual_id)
 
 	if is_instance_valid(prompt_terminal):
 		prompt_terminal.text = "auditor@dsi-os:/sector7# " if modo_auditor else "operador@sector7:~$ "
@@ -244,7 +259,19 @@ func _ready() -> void:
 			vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["correo_rrhh"]) + "\n\n")
 
 		vista_terminal.append_text("[color=yellow]>>> Escribe 'cerrar' para aceptar la directiva y comenzar el turno.[/color]\n\n")
-		if not _es_intrusion_campana_activa():
+		if modo_incidente_activo and not incidente_actual_datos.is_empty():
+			var gestor_progreso: Node = _obtener_gestor_progreso()
+			var vidas_act: int = int(gestor_progreso.get("vidas_actuales")) if gestor_progreso != null else int(incidente_actual_datos.get("vidas_iniciales", 3))
+			var vidas_max: int = int(gestor_progreso.get("vidas_maximas")) if gestor_progreso != null else int(incidente_actual_datos.get("vidas_iniciales", 3))
+			vista_terminal.append_text("[color=cyan]>>> [INCIDENTE: %s | %s | Dificultad: %s | Vidas: %d/%d][/color]\n" % [
+				str(incidente_actual_datos.get("titulo", incidente_actual_id)),
+				str(incidente_actual_datos.get("sector", "General")),
+				str(incidente_actual_datos.get("dificultad", "Media")),
+				vidas_act,
+				vidas_max
+			])
+			vista_terminal.append_text("[color=white]>>> %s[/color]\n\n" % str(incidente_actual_datos.get("resumen", "")))
+		elif not _es_intrusion_campana_activa():
 			vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR - DÍA 1]: Bienvenido al turno de entrenamiento. No hay barra de intrusión activa hoy.\n>>> Explora con 'ls', abre documentos con 'leer <archivo>' o consulta 'ayuda'.[/color]\n\n")
 
 		if modo_auditor:
@@ -631,6 +658,10 @@ func actualizar_etiqueta_estado() -> void:
 	if not is_instance_valid(etiqueta_estado): return
 
 	var sufijo_flujo: String = "\nFLUJO: %.2fx" % multiplicador_extraccion
+	if modo_incidente_activo:
+		var gestor_progreso: Node = _obtener_gestor_progreso()
+		if gestor_progreso != null:
+			sufijo_flujo += " | VIDAS: %d/%d" % [int(gestor_progreso.get("vidas_actuales")), int(gestor_progreso.get("vidas_maximas"))]
 	if nivel_amenaza >= 100.0 or nivel_integridad <= 0.0:
 		etiqueta_estado.text = "ESTADO: SISTEMA COLAPSADO" + sufijo_flujo
 		etiqueta_estado.self_modulate = Color(1.0, 0.2, 0.2)
@@ -650,10 +681,20 @@ func _obtener_gestor_progreso() -> Node:
 
 
 func _es_intrusion_campana_activa() -> bool:
+	if modo_incidente_activo:
+		return true
 	var gestor_progreso: Node = _obtener_gestor_progreso()
 	if gestor_progreso != null and gestor_progreso.has_method("es_intrusion_activa"):
 		return bool(gestor_progreso.es_intrusion_activa())
 	return true
+
+
+func _completar_incidente_si_aplica() -> void:
+	if not modo_incidente_activo or incidente_actual_id.is_empty():
+		return
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	if gestor_progreso != null and gestor_progreso.has_method("completar_incidente"):
+		gestor_progreso.completar_incidente(incidente_actual_id)
 
 
 func _configurar_estado_campana_dia() -> void:
@@ -1195,6 +1236,7 @@ func _evaluar_logros_final(tipo_final: String) -> void:
 func disparar_final_corporativo() -> void:
 	if juego_terminado: return
 	juego_terminado = true
+	_completar_incidente_si_aplica()
 	_evaluar_logros_final("corporativo")
 	entrada_comando.editable = false
 	entrada_comando.placeholder_text = "[SESIÓN SELLADA - LEALTAD CORPORATIVA REGISTRADA]"
@@ -1268,6 +1310,7 @@ func disparar_final_corporativo() -> void:
 func disparar_final_hacker() -> void:
 	if juego_terminado: return
 	juego_terminado = true
+	_completar_incidente_si_aplica()
 	_evaluar_logros_final("hacker")
 	entrada_comando.editable = false
 	entrada_comando.placeholder_text = "[CONEXIÓN PERDIDA]"
@@ -1333,6 +1376,23 @@ func disparar_final_hacker() -> void:
 
 func disparar_game_over(motivo: String) -> void:
 	if juego_terminado: return
+	if modo_incidente_activo:
+		var gestor_progreso: Node = _obtener_gestor_progreso()
+		if gestor_progreso != null and gestor_progreso.has_method("descontar_vida"):
+			var restantes: int = int(gestor_progreso.descontar_vida(1))
+			gestor_progreso.guardar_progreso()
+			if restantes > 0:
+				nivel_amenaza = 0.0
+				nivel_integridad = 100.0
+				gestor_progreso.reiniciar_intrusion()
+				barra_amenaza.value = 0.0
+				barra_integridad.value = 100.0
+				actualizar_etiqueta_estado()
+				vista_terminal.append_text("\n[color=orange]>>> [FALLO CRÍTICO]: %s[/color]\n" % motivo)
+				vista_terminal.append_text("[color=yellow]>>> [REINTENTO DISPONIBLE]: Se descontó 1 vida. Vidas restantes: %d/%d. Sistema estabilizado.[/color]\n\n" % [restantes, int(gestor_progreso.get("vidas_maximas"))])
+				return
+			vista_terminal.append_text("\n[color=red]>>> [VIDAS AGOTADAS]: No quedan intentos para este incidente.[/color]\n")
+
 	juego_terminado = true
 	entrada_comando.editable = false
 	entrada_comando.placeholder_text = "[TERMINAL BLOQUEADA - SISTEMA FUERA DE LÍNEA]"

@@ -4,8 +4,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Creados `scenes/selector_incidentes.tscn` y `scripts/selector_incidentes.gd` con listado de `DatosIncidentes`, estado desbloqueado/completado, vidas e inicio vía `GestorProgreso.iniciar_incidente()` (`4305bfa` previo).
-* Conectado botón `"MODO INCIDENTES"` en `scripts/menu_principal.gd` hacia `res://scenes/selector_incidentes.tscn`.
+* Conectado `main_terminal.gd` con `modo_incidente` (`3b1076d` previo): carga `velocidad_base` y `vidas` al iniciar sin afectar campaña ni v1.0/v1.1.
+* Descuento de vidas y reintento ante `disparar_game_over()`, más llamada a `GestorProgreso.completar_incidente()` al resolver el caso.
 
 ## Siguiente Paso
-* Conectar `main_terminal.gd` con el modo incidente (`modo_incidente`, vidas/descuento y `completar_incidente()`).
+* Ampliar los comandos Linux de investigación y cruce de logs (`grep`, `correlacionar` o similares) para los incidentes v2.0.
