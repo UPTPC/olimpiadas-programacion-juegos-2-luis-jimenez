@@ -17,12 +17,14 @@ Recordatorio operativo:
 1. Revisar la cola de impresión del piso 2 (192.168.10.24:631) y alertas WARN de tóner.
 2. Verificar puertos locales activos en puertos_locales.cfg (80, 443, 631, 5432).
 3. Practicar 'grep WARN estado_impresoras.log' para filtrar incidencias cotidianas.
-4. Probar decodificación Base64/ROT13 en muestra_codificada.txt y metadatos con 'exiftool credencial_practica.jpg'.""",
+4. Probar decodificación Base64/ROT13 en muestra_codificada.txt y metadatos con 'exiftool credencial_practica.jpg'.
+[TAREA]: Filtra el proceso activo de esta nota con 'grep PID nota_turno.txt'.""",
 
 	"estado_impresoras.log": """[08:05:12] [INFO] PID=3410 servicio=cupsd estado=OK mensaje="Cola inicializada en puerto 631/IPP"
 [08:11:40] [OK]   PID=3412 impresora=HP-Laser-Piso2 ip=192.168.10.24 toner=78% cola=0 ultimo=planilla_asistencia.pdf
 [08:16:03] [WARN] PID=3418 impresora=HP-Laser-Piso3 ip=192.168.10.31 toner=14% cola=2 mensaje="Tóner bajo, programar recambio"
-[08:22:19] [OK]   PID=3421 impresora=Epson-Recepcion ip=192.168.10.15 puerto=9100 toner=64% cola=0""",
+[08:22:19] [OK]   PID=3421 impresora=Epson-Recepcion ip=192.168.10.15 puerto=9100 toner=64% cola=0
+[TAREA]: Filtra la alerta de tóner bajo con 'grep WARN estado_impresoras.log'.""",
 
 	"puertos_locales.cfg": """# CONFIGURACIÓN DE PUERTOS LOCALES (ENTORNO DE PRÁCTICA)
 [servicios_activos]
@@ -31,12 +33,14 @@ https_local=443/tcp     # estado=OK servicio=tls_interno PID=1105
 ipp_impresion=631/ipp   # estado=OK servicio=cupsd PID=3410
 jetdirect_imp=9100/tcp  # estado=OK servicio=spooler_red PID=3421
 ssh_soporte=22/tcp      # estado=OK servicio=sshd_local PID=980
-base_datos_local=5432/tcp # estado=WARN servicio=postgres_dev mensaje="Solo escucha en 127.0.0.1\"""",
+base_datos_local=5432/tcp # estado=WARN servicio=postgres_dev mensaje="Solo escucha en 127.0.0.1"
+[TAREA]: Filtra el puerto 5432 o el estado WARN con 'grep 5432 puertos_locales.cfg'.""",
 
 	"respaldo_diario.log": """[07:15:00] [INFO] PID=1840 tarea=copia_incremental_oficina.sh estado=INICIADO
 [07:21:18] [OK]   PID=1840 origen=/home/soporte/documentos destino=/mnt/respaldo_local archivos=142
 [07:24:02] [WARN] PID=1840 archivo=borrador_temporal.tmp mensaje="Archivo temporal omitido por regla de exclusión"
-[07:30:05] [OK]   PID=1840 errores=0 duracion=15m05s estado=COMPLETADO""",
+[07:30:05] [OK]   PID=1840 errores=0 duracion=15m05s estado=COMPLETADO
+[TAREA]: Filtra el archivo omitido o el estado final con 'grep COMPLETADO respaldo_diario.log'.""",
 
 	"muestra_codificada.txt": """--- EJERCICIO DE CODIFICACIÓN ESTÁNDAR (BASE64 Y ROT13) ---
 [1] Cadena Base64: Q2FwYWNpdGFjaW9uIERpYSAx

@@ -1051,13 +1051,13 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 							vista_terminal.append_text("[color=#b8d8be]%s[/color]\n" % linea_res)
 						vista_terminal.append_text("\n")
 					if _es_dia_capacitacion() and not resultados_grep.is_empty():
+						var archivos_grep_resueltos: Array[String] = []
 						for linea_g_res: String in resultados_grep:
-							if linea_g_res.begins_with("estado_impresoras.log"):
-								_resolver_objetivo_dia1("estado_impresoras.log")
-							elif linea_g_res.begins_with("puertos_locales.cfg"):
-								_resolver_objetivo_dia1("puertos_locales.cfg")
-							elif linea_g_res.begins_with("respaldo_diario.log"):
-								_resolver_objetivo_dia1("respaldo_diario.log")
+							var arch_match: String = linea_g_res.split(":")[0]
+							if arch_match in ["nota_turno.txt", "estado_impresoras.log", "puertos_locales.cfg", "respaldo_diario.log"] and not archivos_grep_resueltos.has(arch_match):
+								archivos_grep_resueltos.append(arch_match)
+						for arch_res_g: String in archivos_grep_resueltos:
+							_resolver_objetivo_dia1(arch_res_g)
 
 		"sellar", "desbloquear":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -1729,8 +1729,6 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 		var contenido_dia1: String = DatosCapacitacionDia1Script.obtener_contenido_archivo(clave_archivo)
 		vista_terminal.append_text("[color=cyan]--- " + clave_archivo + " ---[/color]\n")
 		vista_terminal.append_text(formatear_texto_con_colores(contenido_dia1) + "\n\n")
-		if clave_archivo in ["nota_turno.txt", "puertos_locales.cfg", "respaldo_diario.log"]:
-			_resolver_objetivo_dia1(clave_archivo)
 		return
 
 	if DatosEvidencia.ARCHIVOS.has(clave_archivo):
