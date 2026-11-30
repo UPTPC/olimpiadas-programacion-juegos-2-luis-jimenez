@@ -1,5 +1,15 @@
 class_name DatosCapacitacionDia1
 
+const VENTANA_ACTIVA_DIA1: int = 3
+const ORDEN_ARCHIVOS_DIA1: Array[String] = [
+	"nota_turno.txt",
+	"estado_impresoras.log",
+	"puertos_locales.cfg",
+	"respaldo_diario.log",
+	"muestra_codificada.txt",
+	"credencial_practica.jpg"
+]
+
 const ARCHIVOS_PRACTICA: Dictionary = {
 	"nota_turno.txt": """--- NOTA DE RELEVO :: SOPORTE TÉCNICO ---
 Turno: Mañana | Estación: DSI-01 | Proceso activo: PID=2104
@@ -197,3 +207,46 @@ static func filtrar_lineas_grep(
 				else:
 					coincidencias.append("%s: %s" % [nombre_arch, linea])
 	return coincidencias
+
+
+static func construir_ventana_inicial(tamano: int = VENTANA_ACTIVA_DIA1) -> Array[String]:
+	var ventana: Array[String] = []
+	var limite: int = clampi(tamano, 2, 3)
+	for arch: String in ORDEN_ARCHIVOS_DIA1:
+		if ventana.size() >= limite:
+			break
+		ventana.append(arch)
+	return ventana
+
+
+## Retira el archivo resuelto de la ventana activa e incorpora el siguiente pendiente de Día 1.
+static func rotar_ventana_resuelto(
+	activos: Array[String],
+	resueltos: Array[String],
+	archivo_resuelto: String,
+	tamano: int = VENTANA_ACTIVA_DIA1
+) -> Dictionary:
+	var nuevos_activos: Array[String] = activos.duplicate()
+	var nuevos_resueltos: Array[String] = resueltos.duplicate()
+	var limite: int = clampi(tamano, 2, 3)
+
+	if not archivo_resuelto.is_empty() and not nuevos_resueltos.has(archivo_resuelto):
+		nuevos_resueltos.append(archivo_resuelto)
+	nuevos_activos.erase(archivo_resuelto)
+
+	var agregado: String = ""
+	for candidato: String in ORDEN_ARCHIVOS_DIA1:
+		if nuevos_activos.size() >= limite:
+			break
+		if not nuevos_activos.has(candidato) and not nuevos_resueltos.has(candidato):
+			nuevos_activos.append(candidato)
+			if agregado.is_empty():
+				agregado = candidato
+
+	var completado_dia1: bool = nuevos_resueltos.size() >= ORDEN_ARCHIVOS_DIA1.size()
+	return {
+		"activos": nuevos_activos,
+		"resueltos": nuevos_resueltos,
+		"agregado": agregado,
+		"completado_dia1": completado_dia1
+	}

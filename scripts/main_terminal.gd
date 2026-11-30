@@ -150,6 +150,7 @@ var hacker_msg_4: bool = false
 var modo_incidente_activo: bool = false
 var incidente_actual_id: String = ""
 var incidente_actual_datos: Dictionary = {}
+var dia1_resueltos: Array[String] = []
 
 func _ready() -> void:
 	var gestor_musica: Node = get_node_or_null("/root/GestorMusica")
@@ -237,7 +238,8 @@ func _ready() -> void:
 		_configurar_estado_campana_dia()
 		actualizar_etiqueta_estado()
 		if _es_dia_capacitacion():
-			archivos_visibles = DatosCapacitacionDia1Script.listar_archivos_practica()
+			dia1_resueltos.clear()
+			archivos_visibles = DatosCapacitacionDia1Script.construir_ventana_inicial(3)
 		else:
 			archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
 		refrescar_lista_archivos()
@@ -583,10 +585,10 @@ func refrescar_lista_archivos() -> void:
 	lista_archivos.clear()
 	var indice: int = 1
 	for nombre in archivos_visibles:
-		if DatosEvidencia.ARCHIVOS.has(nombre):
+		if DatosEvidencia.ARCHIVOS.has(nombre) or DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre):
 			lista_archivos.add_item("[%d] %s" % [indice, nombre])
 			var item_idx = lista_archivos.item_count - 1
-			if nombre in ["log_acceso_01", "log_puerto_443", "log_ssh_nodo_s7", "log_cron_respaldo", "correo_cientifico_1", "correo_cientifico_2", "log_corrupto_02", "chat_interceptado", "expediente_borrado", "reporte_sujetos", "log_respaldo_9999", "correo_urgente_jefe", "foto_servidor.jpg", "metadatos_foto", "captura_s7.png", "camara_s7.jpg"]:
+			if DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre) or nombre in ["log_acceso_01", "log_puerto_443", "log_ssh_nodo_s7", "log_cron_respaldo", "correo_cientifico_1", "correo_cientifico_2", "log_corrupto_02", "chat_interceptado", "expediente_borrado", "reporte_sujetos", "log_respaldo_9999", "correo_urgente_jefe", "foto_servidor.jpg", "metadatos_foto", "captura_s7.png", "camara_s7.jpg"]:
 				lista_archivos.set_item_custom_fg_color(item_idx, COLOR_DATOS)
 			else:
 				lista_archivos.set_item_custom_fg_color(item_idx, COLOR_HISTORIA)
@@ -749,6 +751,38 @@ func _es_dia_capacitacion() -> bool:
 	return not modo_incidente_activo and not _es_intrusion_campana_activa()
 
 
+func _resolver_objetivo_dia1(archivo_resuelto: String) -> void:
+	if not _es_dia_capacitacion():
+		return
+	if not DatosCapacitacionDia1Script.ORDEN_ARCHIVOS_DIA1.has(archivo_resuelto):
+		return
+	if dia1_resueltos.has(archivo_resuelto):
+		return
+
+	var resultado: Dictionary = DatosCapacitacionDia1Script.rotar_ventana_resuelto(
+		archivos_visibles,
+		dia1_resueltos,
+		archivo_resuelto,
+		3
+	)
+	archivos_visibles.clear()
+	for item_act: Variant in resultado.get("activos", []):
+		archivos_visibles.append(str(item_act))
+	dia1_resueltos.clear()
+	for item_res: Variant in resultado.get("resueltos", []):
+		dia1_resueltos.append(str(item_res))
+	refrescar_lista_archivos()
+
+	vista_terminal.append_text("[color=#00ff99]>>> [OBJETIVO COMPLETADO]: '%s' resuelto y retirado de la lista activa.[/color]\n" % archivo_resuelto)
+	var agregado: String = str(resultado.get("agregado", ""))
+	if not agregado.is_empty():
+		vista_terminal.append_text("[color=cyan]>>> [NUEVA TAREA]: '%s' incorporado a la lista activa.[/color]\n\n" % agregado)
+	elif bool(resultado.get("completado_dia1", false)):
+		vista_terminal.append_text("[color=#00ff99]>>> [CAPACITACIÓN DÍA 1 COMPLETADA]: Todos los ejercicios iniciales fueron resueltos.[/color]\n\n")
+	else:
+		vista_terminal.append_text("\n")
+
+
 func _completar_incidente_si_aplica() -> void:
 	if not modo_incidente_activo or incidente_actual_id.is_empty():
 		return
@@ -800,7 +834,8 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	_configurar_estado_campana_dia()
 	actualizar_etiqueta_estado()
 	if dia == 1:
-		archivos_visibles = DatosCapacitacionDia1Script.listar_archivos_practica()
+		dia1_resueltos.clear()
+		archivos_visibles = DatosCapacitacionDia1Script.construir_ventana_inicial(3)
 	else:
 		archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
 	refrescar_lista_archivos()
@@ -911,6 +946,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				else:
 					audio_exito.play()
 					vista_terminal.append_text("[color=cyan][BASE64 DECODIFICADO]: %s[/color]\n\n" % decodificado)
+					if _es_dia_capacitacion() and decodificado == "Capacitacion Dia 1":
+						_resolver_objetivo_dia1("muestra_codificada.txt")
 
 		"rot13":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -921,6 +958,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				var salida_rot: String = DatosCapacitacionDia1Script.aplicar_rot13(entrada_rot)
 				audio_exito.play()
 				vista_terminal.append_text("[color=cyan][ROT13 DECODIFICADO]: %s[/color]\n\n" % salida_rot)
+				if _es_dia_capacitacion() and salida_rot == "Puerta de impresora 631 verificada":
+					_resolver_objetivo_dia1("muestra_codificada.txt")
 
 		"decodificar":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -937,9 +976,14 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					else:
 						audio_exito.play()
 						vista_terminal.append_text("[color=cyan][BASE64 DECODIFICADO]: %s[/color]\n\n" % res_b64)
+						if _es_dia_capacitacion() and res_b64 == "Capacitacion Dia 1":
+							_resolver_objetivo_dia1("muestra_codificada.txt")
 				elif metodo_dec == "rot13":
+					var res_rot: String = DatosCapacitacionDia1Script.aplicar_rot13(carga_dec)
 					audio_exito.play()
-					vista_terminal.append_text("[color=cyan][ROT13 DECODIFICADO]: %s[/color]\n\n" % DatosCapacitacionDia1Script.aplicar_rot13(carga_dec))
+					vista_terminal.append_text("[color=cyan][ROT13 DECODIFICADO]: %s[/color]\n\n" % res_rot)
+					if _es_dia_capacitacion() and res_rot == "Puerta de impresora 631 verificada":
+						_resolver_objetivo_dia1("muestra_codificada.txt")
 				else:
 					audio_error.play()
 					vista_terminal.append_text("[color=red]Método no soportado '%s'. Usa 'base64' o 'rot13'.[/color]\n\n" % metodo_dec)
@@ -1006,6 +1050,14 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						for linea_res: String in resultados_grep:
 							vista_terminal.append_text("[color=#b8d8be]%s[/color]\n" % linea_res)
 						vista_terminal.append_text("\n")
+					if _es_dia_capacitacion() and not resultados_grep.is_empty():
+						for linea_g_res: String in resultados_grep:
+							if linea_g_res.begins_with("estado_impresoras.log"):
+								_resolver_objetivo_dia1("estado_impresoras.log")
+							elif linea_g_res.begins_with("puertos_locales.cfg"):
+								_resolver_objetivo_dia1("puertos_locales.cfg")
+							elif linea_g_res.begins_with("respaldo_diario.log"):
+								_resolver_objetivo_dia1("respaldo_diario.log")
 
 		"sellar", "desbloquear":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -1677,6 +1729,8 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 		var contenido_dia1: String = DatosCapacitacionDia1Script.obtener_contenido_archivo(clave_archivo)
 		vista_terminal.append_text("[color=cyan]--- " + clave_archivo + " ---[/color]\n")
 		vista_terminal.append_text(formatear_texto_con_colores(contenido_dia1) + "\n\n")
+		if clave_archivo in ["nota_turno.txt", "puertos_locales.cfg", "respaldo_diario.log"]:
+			_resolver_objetivo_dia1(clave_archivo)
 		return
 
 	if DatosEvidencia.ARCHIVOS.has(clave_archivo):
@@ -1828,6 +1882,7 @@ func _mostrar_exif_imagen(nombre_archivo: String) -> void:
 			if DatosCapacitacionDia1Script.tiene_imagen_disponible(mod_meta):
 				vista_terminal.append_text("[color=#88aa99]Recurso visual: %s[/color]\n" % str(mod_meta.get("ruta_imagen", "")))
 			vista_terminal.append_text("\n")
+			_resolver_objetivo_dia1("credencial_practica.jpg")
 		"captura_s7.png":
 			if is_instance_valid(audio_exito):
 				audio_exito.play()
