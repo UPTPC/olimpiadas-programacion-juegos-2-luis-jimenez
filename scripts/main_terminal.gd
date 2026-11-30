@@ -143,6 +143,7 @@ var tiempo_hacker: float = 0.0
 var hacker_msg_1: bool = false
 var hacker_msg_2: bool = false
 const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
+const DatosCapacitacionDia1Script = preload("res://scripts/datos_capacitacion_dia1.gd")
 
 var hacker_msg_3: bool = false
 var hacker_msg_4: bool = false
@@ -235,14 +236,26 @@ func _ready() -> void:
 		barra_amenaza.value = nivel_amenaza
 		_configurar_estado_campana_dia()
 		actualizar_etiqueta_estado()
-		archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
+		if _es_dia_capacitacion():
+			archivos_visibles = DatosCapacitacionDia1Script.listar_archivos_practica()
+		else:
+			archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
 		refrescar_lista_archivos()
 
 		vista_terminal.clear()
 		await _ejecutar_arranque_linux(modo_auditor)
 
-		# 1. Logo en ASCII con bloques sólidos (Verde Neón)
-		var logo = """
+		if _es_dia_capacitacion():
+			juego_iniciado = true
+			vista_terminal.append_text("[color=#00ff99]--- ENTORNO DE CAPACITACIÓN :: DÍA 1 ---[/color]\n")
+			vista_terminal.append_text("[color=#b8d8be]Archivos de práctica cargados en el panel lateral.[/color]\n\n")
+			if _es_autocompletado_activo():
+				vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR - DÍA 1]: Bienvenido al turno de inducción. No hay barra de intrusión activa hoy.\n>>> Puedes hacer doble clic sobre los comandos o archivos resaltados para autocompletarlos.\n>>> Explora con 'ls', abre documentos con 'leer <archivo>', prueba 'base64' o consulta 'exiftool credencial_practica.jpg'.[/color]\n\n")
+			else:
+				vista_terminal.append_text("[color=#00ff99]>>> [DÍA 1 - SIN ASISTENCIA]: Sesión de verificación inicial sin barra de intrusión activa.\n>>> Escribe los comandos manualmente ('ls', 'leer <archivo>', 'base64', 'exiftool credencial_practica.jpg', 'ayuda').[/color]\n\n")
+		else:
+			# 1. Logo en ASCII con bloques sólidos (Verde Neón)
+			var logo = """
 	███████╗██╗  ██╗   ██╗███████╗██╗██╗   ██╗███╗   ███╗
 	██╔════╝██║  ╚██╗ ██╔╝██╔════╝██║██║   ██║████╗ ████║
 	█████╗  ██║   ╚████╔╝ ███████╗██║██║   ██║██╔████╔██║
@@ -251,31 +264,26 @@ func _ready() -> void:
 	╚══════╝╚══════╝╚═╝   ╚══════╝╚═╝ ╚═════╝ ╚═╝     ╚═╝
 	                  G R O U P
 	"""
-		vista_terminal.append_text("[color=#00ff00]" + logo + "[/color]\n\n")
+			vista_terminal.append_text("[color=#00ff00]" + logo + "[/color]\n\n")
 
-		# 2. Mostrar el correo de RRHH automáticamente
-		if DatosEvidencia.ARCHIVOS.has("correo_rrhh"):
-			vista_terminal.append_text("[color=cyan]--- correo_rrhh ---[/color]\n")
-			vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["correo_rrhh"]) + "\n\n")
+			# 2. Mostrar el correo de RRHH automáticamente
+			if DatosEvidencia.ARCHIVOS.has("correo_rrhh"):
+				vista_terminal.append_text("[color=cyan]--- correo_rrhh ---[/color]\n")
+				vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["correo_rrhh"]) + "\n\n")
 
-		vista_terminal.append_text("[color=yellow]>>> Escribe 'cerrar' para aceptar la directiva y comenzar el turno.[/color]\n\n")
-		if modo_incidente_activo and not incidente_actual_datos.is_empty():
-			var gestor_progreso: Node = _obtener_gestor_progreso()
-			var vidas_act: int = int(gestor_progreso.get("vidas_actuales")) if gestor_progreso != null else int(incidente_actual_datos.get("vidas_iniciales", 3))
-			var vidas_max: int = int(gestor_progreso.get("vidas_maximas")) if gestor_progreso != null else int(incidente_actual_datos.get("vidas_iniciales", 3))
-			vista_terminal.append_text("[color=cyan]>>> [INCIDENTE: %s | %s | Dificultad: %s | Vidas: %d/%d][/color]\n" % [
-				str(incidente_actual_datos.get("titulo", incidente_actual_id)),
-				str(incidente_actual_datos.get("sector", "General")),
-				str(incidente_actual_datos.get("dificultad", "Media")),
-				vidas_act,
-				vidas_max
-			])
-			vista_terminal.append_text("[color=white]>>> %s[/color]\n\n" % str(incidente_actual_datos.get("resumen", "")))
-		elif not _es_intrusion_campana_activa():
-			if _es_autocompletado_activo():
-				vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR - DÍA 1]: Bienvenido al turno de inducción. No hay barra de intrusión activa hoy.\n>>> Puedes hacer doble clic sobre los comandos o archivos resaltados para autocompletarlos.\n>>> Explora con 'ls', abre documentos con 'leer <archivo>' o consulta 'ayuda'.[/color]\n\n")
-			else:
-				vista_terminal.append_text("[color=#00ff99]>>> [DÍA 1 - SIN ASISTENCIA]: Sesión de verificación inicial sin barra de intrusión activa.\n>>> Escribe los comandos manualmente ('ls', 'leer <archivo>', 'ayuda').[/color]\n\n")
+			vista_terminal.append_text("[color=yellow]>>> Escribe 'cerrar' para aceptar la directiva y comenzar el turno.[/color]\n\n")
+			if modo_incidente_activo and not incidente_actual_datos.is_empty():
+				var gestor_progreso: Node = _obtener_gestor_progreso()
+				var vidas_act: int = int(gestor_progreso.get("vidas_actuales")) if gestor_progreso != null else int(incidente_actual_datos.get("vidas_iniciales", 3))
+				var vidas_max: int = int(gestor_progreso.get("vidas_maximas")) if gestor_progreso != null else int(incidente_actual_datos.get("vidas_iniciales", 3))
+				vista_terminal.append_text("[color=cyan]>>> [INCIDENTE: %s | %s | Dificultad: %s | Vidas: %d/%d][/color]\n" % [
+					str(incidente_actual_datos.get("titulo", incidente_actual_id)),
+					str(incidente_actual_datos.get("sector", "General")),
+					str(incidente_actual_datos.get("dificultad", "Media")),
+					vidas_act,
+					vidas_max
+				])
+				vista_terminal.append_text("[color=white]>>> %s[/color]\n\n" % str(incidente_actual_datos.get("resumen", "")))
 
 		if modo_auditor:
 			vista_terminal.append_text("[color=yellow]>>> MODO AUDITOR ACTIVO: Autocompletado deshabilitado. Todos los comandos deben escribirse manualmente por teclado.[/color]\n\n")
@@ -328,12 +336,12 @@ func _ejecutar_prologo() -> void:
 		bloques = [
 			{
 				"texto": "[center][color=#00ff66]+------------------------------------------+
-|   ELYSIUM :: INDUCCIÓN SECTOR 07         |
+|   INDUCCIÓN OPERATIVA :: ESTACIÓN DSI-01 |
 |        .------------------------.        |
 |       /    (  ( (  [OK]  ) )  )  \\       |
 |      |   CONSOLA EN CAPACITACIÓN  |      |
 |       \\__________________________/       |
-+------------------------------------------+[/color][/center]\n\n[color=#00ff66][b]SECTOR 7 :: DÍA 1 — SESIÓN DE ENTRENAMIENTO[/b][/color]\n[color=#b8d8be]Turno inicial de inducción bajo supervisión del instructor. Los sistemas del Sector 7 operan en estado nominal sin amenazas activas en curso.[/color]\n\n",
++------------------------------------------+[/color][/center]\n\n[color=#00ff66][b]ESTACIÓN DSI-01 :: DÍA 1 — SESIÓN DE ENTRENAMIENTO[/b][/color]\n[color=#b8d8be]Turno inicial de inducción bajo supervisión del instructor. Los servicios locales operan en estado nominal sin incidentes activos.[/color]\n\n",
 				"pausa": 0.35
 			},
 			{
@@ -432,13 +440,14 @@ func _ejecutar_arranque_linux(modo_auditor: bool) -> void:
 	var perfil_sesion: String = "auditor (uid=0-audit, autocompletado=OFF)" if modo_auditor else "operador (uid=1042, nivel=vigilancia-s7)"
 
 	var lineas_telemetria: Array[String] = [
-		"[color=#668866][NET] sondeando nodos Sector 7 (10.7.0.1..10.7.0.14) ... 14/14 activos (4ms)[/color]\n",
-		"[color=#668866][NET] verificando puertos internos [22/tcp, 443/tcp, 8080/tcp] ... OK[/color]\n",
-		"[color=#668866][TELEMETRÍA] latencia enlace troncal: 11.4ms | carga bus: 38%[/color]\n",
-		"[color=#668866]ssh: estableciendo enlace cifrado con elysium-s7.internal:22 ... OK[/color]\n",
-		"[color=#668866]kernel: dsi-os 5.15.0-sec7 #1 SMP | consola segura montada en /dev/ttyS0[/color]\n",
+		"[color=#668866][NET] sondeando nodos locales ... OK (4ms)[/color]\n",
+		"[color=#668866][NET] verificando puertos internos [22/tcp, 80/tcp, 443/tcp, 631/ipp] ... OK[/color]\n",
+		"[color=#668866][TELEMETRÍA] latencia enlace local: 11.4ms | carga bus: 38%[/color]\n",
+		"[color=#668866]kernel: dsi-os 5.15.0 #1 SMP | consola segura montada en /dev/ttyS0[/color]\n",
 		"[color=#668866]sesión: %s[/color]\n" % perfil_sesion
 	]
+	if _es_intrusion_campana_activa():
+		lineas_telemetria.insert(3, "[color=#668866]ssh: estableciendo enlace cifrado con elysium-s7.internal:22 ... OK[/color]\n")
 
 	for idx in range(lineas_telemetria.size()):
 		vista_terminal.append_text(lineas_telemetria[idx])
@@ -473,14 +482,17 @@ func _ejecutar_arranque_linux(modo_auditor: bool) -> void:
 	else:
 		var bloque_induccion: String = """[color=#00ff99][b]estado: [OK] protocolo de inducción y verificación inicial activo[/b][/color]
 [color=#00cc88]+--------------------------------------------+
-| [SEC-07] ELYSIUM :: CAPACITACIÓN DÍA 1   |
+| [DSI-01] ENTORNO :: CAPACITACIÓN DÍA 1     |
 | MODO: ENTRENAMIENTO | INTRUSIÓN: INACTIVA  |
 +--------------------------------------------+[/color]
 """
 		vista_terminal.append_text(bloque_induccion)
 
 	vista_terminal.modulate = Color.WHITE
-	vista_terminal.append_text("[color=#00ff66]%s[/color] [color=#cccccc]cat /var/spool/mail/rrhh_directiva.msg[/color]\n\n" % usuario_prompt)
+	if _es_intrusion_campana_activa():
+		vista_terminal.append_text("[color=#00ff66]%s[/color] [color=#cccccc]cat /var/spool/mail/rrhh_directiva.msg[/color]\n\n" % usuario_prompt)
+	else:
+		vista_terminal.append_text("[color=#00ff66]%s[/color] [color=#cccccc]ls /home/soporte/practica_dia1[/color]\n\n" % usuario_prompt)
 
 	arranque_activo = false
 	prologo_avanzar_solicitado = false
@@ -729,6 +741,10 @@ func _es_autocompletado_activo() -> bool:
 	return true
 
 
+func _es_dia_capacitacion() -> bool:
+	return not modo_incidente_activo and not _es_intrusion_campana_activa()
+
+
 func _completar_incidente_si_aplica() -> void:
 	if not modo_incidente_activo or incidente_actual_id.is_empty():
 		return
@@ -772,6 +788,11 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 
 	_configurar_estado_campana_dia()
 	actualizar_etiqueta_estado()
+	if dia == 1:
+		archivos_visibles = DatosCapacitacionDia1Script.listar_archivos_practica()
+	else:
+		archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
+	refrescar_lista_archivos()
 
 	vista_terminal.append_text("> " + texto_original + "\n")
 	if dia == 1:
@@ -1152,8 +1173,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 								archivo_objetivo = arch
 								break
 
-					# 3. Búsqueda exacta en DatosEvidencia.ARCHIVOS
-					if archivo_objetivo == "" and DatosEvidencia.ARCHIVOS.has(argumento):
+					# 3. Búsqueda exacta en DatosEvidencia.ARCHIVOS o DatosCapacitacionDia1
+					if archivo_objetivo == "" and DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(argumento):
+						archivo_objetivo = argumento
+					elif archivo_objetivo == "" and DatosEvidencia.ARCHIVOS.has(argumento):
 						archivo_objetivo = argumento
 
 					# 4. Búsqueda por prefijo / parcial en DatosEvidencia.ARCHIVOS
@@ -1508,6 +1531,12 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 		vista_terminal.visible_characters = -1
 
 	var clave_archivo: String = nombre_archivo.strip_edges().to_lower()
+	if DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(clave_archivo):
+		var contenido_dia1: String = DatosCapacitacionDia1Script.obtener_contenido_archivo(clave_archivo)
+		vista_terminal.append_text("[color=cyan]--- " + clave_archivo + " ---[/color]\n")
+		vista_terminal.append_text(formatear_texto_con_colores(contenido_dia1) + "\n\n")
+		return
+
 	if DatosEvidencia.ARCHIVOS.has(clave_archivo):
 		var contenido_archivo: String = DatosEvidencia.ARCHIVOS[clave_archivo]
 
@@ -1646,6 +1675,17 @@ func _resolver_puzzle_logs(respuesta: String) -> void:
 func _mostrar_exif_imagen(nombre_archivo: String) -> void:
 	var modo_auditor_exif: bool = bool(get_tree().get_meta("modo_auditor", false))
 	match nombre_archivo:
+		"credencial_practica.jpg":
+			if is_instance_valid(audio_exito):
+				audio_exito.play()
+			var mod_meta: Dictionary = DatosCapacitacionDia1Script.obtener_modulo("cap_metadatos")
+			var meta_img: Dictionary = DatosCapacitacionDia1Script.obtener_metadatos_imagen(mod_meta)
+			vista_terminal.append_text("[color=cyan]=== EXIFTOOL :: credencial_practica.jpg ===[/color]\n")
+			for clave_m: Variant in meta_img.keys():
+				vista_terminal.append_text("[color=#b8d8be]%s : %s[/color]\n" % [str(clave_m), str(meta_img[clave_m])])
+			if DatosCapacitacionDia1Script.tiene_imagen_disponible(mod_meta):
+				vista_terminal.append_text("[color=#88aa99]Recurso visual: %s[/color]\n" % str(mod_meta.get("ruta_imagen", "")))
+			vista_terminal.append_text("\n")
 		"captura_s7.png":
 			if is_instance_valid(audio_exito):
 				audio_exito.play()
