@@ -17,7 +17,10 @@ extends Control
 const ESCENA_TERMINAL: String = "res://scenes/main_terminal.tscn"
 const ESCENA_OPCIONES: PackedScene = preload("res://scenes/opciones.tscn")
 const ESCENA_TROFEOS: String = "res://scenes/trofeos.tscn"
+const ESCENA_SELECTOR_INCIDENTES: String = "res://scenes/selector_incidentes.tscn"
 const RUTA_CONFIG: String = "user://configuracion.cfg"
+
+var boton_incidentes: Button = null
 
 const ARTE_LOGO_ASCII: String = """[center][color=#00ff66]
  ██████╗ ██████╗  ██████╗ ██╗   ██╗███████╗ ██████╗████████╗ ██████╗ 
@@ -63,6 +66,20 @@ func _ready() -> void:
 	boton_modo_operador.pressed.connect(_iniciar_nueva_partida.bind(false))
 	boton_modo_auditor.pressed.connect(_iniciar_nueva_partida.bind(true))
 	boton_volver_modo.pressed.connect(_cerrar_selector_modo)
+
+	boton_incidentes = get_node_or_null("%BotonIncidentes") as Button
+	if boton_incidentes == null and is_instance_valid(boton_nueva_partida):
+		var contenedor_botones: Node = boton_nueva_partida.get_parent()
+		if contenedor_botones != null:
+			boton_incidentes = Button.new()
+			boton_incidentes.name = "BotonIncidentes"
+			boton_incidentes.text = "MODO INCIDENTES"
+			boton_incidentes.custom_minimum_size = boton_nueva_partida.custom_minimum_size
+			contenedor_botones.add_child(boton_incidentes)
+			var indice_continuar: int = boton_continuar.get_index() if is_instance_valid(boton_continuar) else 1
+			contenedor_botones.move_child(boton_incidentes, mini(indice_continuar + 1, contenedor_botones.get_child_count() - 1))
+	if is_instance_valid(boton_incidentes):
+		boton_incidentes.pressed.connect(_on_boton_incidentes_pressed)
 
 	if is_instance_valid(panel_modo):
 		panel_modo.visible = false
@@ -121,6 +138,8 @@ func _bloquear_botones() -> void:
 	boton_opciones.disabled = true
 	boton_trofeos.disabled = true
 	boton_salir.disabled = true
+	if is_instance_valid(boton_incidentes):
+		boton_incidentes.disabled = true
 
 func _reproducir_audio_ui() -> void:
 	if is_instance_valid(audio_ui) and audio_ui.stream != null:
@@ -212,6 +231,13 @@ func _on_boton_trofeos_pressed() -> void:
 		return
 	_reproducir_audio_ui()
 	get_tree().change_scene_to_file(ESCENA_TROFEOS)
+
+
+func _on_boton_incidentes_pressed() -> void:
+	if transicion_en_curso:
+		return
+	_reproducir_audio_ui()
+	get_tree().change_scene_to_file(ESCENA_SELECTOR_INCIDENTES)
 
 func _on_boton_salir_pressed() -> void:
 	if transicion_en_curso:
