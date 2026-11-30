@@ -4,8 +4,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Enriquecidos los logs/archivos cotidianos del Día 1 en `scripts/datos_capacitacion_dia1.gd` (`c3c0b2f` previo) con PIDs, puertos, `OK`/`WARN`, Base64 real (`Q2FwYWNpdGFjaW9uIERpYSAx`) y ROT13 real (`Chregn qr vzcerfben 631 irevsvpnqn`).
-* Agregados `rot13`, `decodificar` y `grep` en `scripts/main_terminal.gd`, más `ayuda` limpia para Día 1 y verificación en frío/caliente sin errores.
+* Alineados comandos Linux en `scripts/main_terminal.gd` y `scripts/datos_capacitacion_dia1.gd` (`14ec588` previo): `ls -l`, `cat`/`leer` con rutas, `grep -n/-c/-v`, `base64 -d`, `rot13`, `pwd`, `whoami`, `clear`, `help`/`man`.
+* Errores realistas en Día 1 sin penalización de integridad, manteniendo intactos el flujo de capacitación, separación instructor/manual y `test_dia`/`test_maestro`.
 
 ## Siguiente Paso
-* Ampliar los casos de Día 2–3 e incidentes con `grep` y correlación de logs cruzados (`DatosEvidencia.validar_cruce()`).
+* Ampliar los casos de Día 2–3 e incidentes con correlación de logs cruzados (`DatosEvidencia.validar_cruce()`).

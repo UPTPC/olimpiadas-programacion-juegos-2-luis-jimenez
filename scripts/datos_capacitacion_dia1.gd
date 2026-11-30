@@ -161,13 +161,19 @@ static func aplicar_rot13(texto: String) -> String:
 	return "".join(partes)
 
 
-static func filtrar_lineas_grep(patron: String, archivo_objetivo: String = "", archivos_disponibles: Array[String] = []) -> Array[String]:
+static func filtrar_lineas_grep(
+	patron: String,
+	archivo_objetivo: String = "",
+	archivos_disponibles: Array[String] = [],
+	mostrar_numeros: bool = false,
+	invertir: bool = false
+) -> Array[String]:
 	var coincidencias: Array[String] = []
 	var patron_limpio: String = patron.strip_edges().to_lower()
 	if patron_limpio.is_empty():
 		return coincidencias
 
-	var objetivo_limpio: String = archivo_objetivo.strip_edges().to_lower()
+	var objetivo_limpio: String = archivo_objetivo.strip_edges().get_file().to_lower()
 	var lista_busqueda: Array[String] = []
 	if not objetivo_limpio.is_empty():
 		if ARCHIVOS_PRACTICA.has(objetivo_limpio):
@@ -181,7 +187,13 @@ static func filtrar_lineas_grep(patron: String, archivo_objetivo: String = "", a
 
 	for nombre_arch: String in lista_busqueda:
 		var contenido: String = obtener_contenido_archivo(nombre_arch)
-		for linea: String in contenido.split("\n"):
-			if linea.to_lower().contains(patron_limpio):
-				coincidencias.append("%s: %s" % [nombre_arch, linea])
+		var lineas: PackedStringArray = contenido.split("\n")
+		for idx: int in range(lineas.size()):
+			var linea: String = lineas[idx]
+			var coincide: bool = linea.to_lower().contains(patron_limpio)
+			if coincide != invertir:
+				if mostrar_numeros:
+					coincidencias.append("%s:%d: %s" % [nombre_arch, idx + 1, linea])
+				else:
+					coincidencias.append("%s: %s" % [nombre_arch, linea])
 	return coincidencias

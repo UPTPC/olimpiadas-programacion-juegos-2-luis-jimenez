@@ -104,9 +104,9 @@ var SECUENCIA_RESCATE: Array[String] = [
 
 # Comandos reconocidos: reinician el temporizador de inactividad
 var COMANDOS_VALIDOS: Array[String] = [
-	"cerrar", "ayuda", "ping", "traza", "aislar", "bloquear", "cortar",
-	"descifrar", "parchear", "validar", "blindar", "liberar", "limpiar",
-	"ls", "archivos", "leer", "cat", "analizar", "file",
+	"cerrar", "ayuda", "help", "man", "ping", "traza", "aislar", "bloquear", "cortar",
+	"descifrar", "parchear", "validar", "blindar", "liberar", "limpiar", "clear",
+	"ls", "archivos", "dir", "leer", "cat", "analizar", "file", "pwd", "whoami",
 	"exiftool", "metadatos", "leer_exif",
 	"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "verificar", "marcar"
 ]
@@ -897,14 +897,17 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 
 		"base64":
 			vista_terminal.append_text("> " + texto + "\n")
-			if partes.size() < 2:
-				vista_terminal.append_text("[color=gray]Uso: base64 <cadena_codificada>[/color]\n\n")
+			var indice_b64: int = 1
+			if partes.size() >= 2 and (partes[1] == "-d" or partes[1] == "--decode"):
+				indice_b64 = 2
+			if partes.size() <= indice_b64:
+				vista_terminal.append_text("[color=gray]Uso: base64 [-d] <cadena_codificada>[/color]\n\n")
 			else:
-				var entrada_b64: String = partes[1].strip_edges()
+				var entrada_b64: String = partes[indice_b64].strip_edges()
 				var decodificado: String = DatosCapacitacionDia1Script.decodificar_base64(entrada_b64)
 				if decodificado.is_empty():
 					audio_error.play()
-					vista_terminal.append_text("[color=red]Error: Cadena Base64 inválida.[/color]\n\n")
+					vista_terminal.append_text("[color=red]base64: entrada inválida.[/color]\n\n")
 				else:
 					audio_exito.play()
 					vista_terminal.append_text("[color=cyan][BASE64 DECODIFICADO]: %s[/color]\n\n" % decodificado)
@@ -943,29 +946,66 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 
 		"grep":
 			vista_terminal.append_text("> " + texto + "\n")
-			if partes.size() < 2:
-				vista_terminal.append_text("[color=gray]Uso: grep <patron> [archivo][/color]\n\n")
+			var mostrar_num_grep: bool = false
+			var contar_grep: bool = false
+			var invertir_grep: bool = false
+			var args_grep: Array[String] = []
+			for i_g: int in range(1, partes.size()):
+				var tok: String = partes[i_g].strip_edges()
+				if tok.begins_with("-") and tok.length() > 1:
+					if tok.contains("n"):
+						mostrar_num_grep = true
+					if tok.contains("c"):
+						contar_grep = true
+					if tok.contains("v"):
+						invertir_grep = true
+				else:
+					args_grep.append(tok)
+
+			if args_grep.is_empty():
+				vista_terminal.append_text("[color=gray]Uso: grep [-n|-c|-v|-i] <patron> [archivo][/color]\n\n")
 			else:
-				var patron_grep: String = partes[1].strip_edges()
-				var archivo_grep: String = partes[2].strip_edges().to_lower() if partes.size() >= 3 else ""
-				var resultados_grep: Array[String] = []
-				if _es_dia_capacitacion():
-					resultados_grep = DatosCapacitacionDia1Script.filtrar_lineas_grep(patron_grep, archivo_grep, archivos_visibles)
+				var patron_grep: String = args_grep[0].trim_prefix("\"").trim_suffix("\"").trim_prefix("'").trim_suffix("'")
+				var archivo_grep: String = args_grep[1].get_file().to_lower() if args_grep.size() >= 2 else ""
+				var existe_archivo_g: bool = true
+				if not archivo_grep.is_empty():
+					existe_archivo_g = (
+						DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(archivo_grep)
+						if _es_dia_capacitacion()
+						else DatosEvidencia.ARCHIVOS.has(archivo_grep)
+					)
+				if not existe_archivo_g:
+					audio_error.play()
+					vista_terminal.append_text("[color=red]grep: %s: No existe el archivo o el directorio[/color]\n\n" % args_grep[1])
 				else:
-					var archivos_buscar: Array[String] = [archivo_grep] if not archivo_grep.is_empty() else archivos_visibles
-					for arch_g: String in archivos_buscar:
-						if DatosEvidencia.ARCHIVOS.has(arch_g):
-							for linea_g: String in DatosEvidencia.ARCHIVOS[arch_g].split("\n"):
-								if linea_g.to_lower().contains(patron_grep.to_lower()):
-									resultados_grep.append("%s: %s" % [arch_g, linea_g])
-				if resultados_grep.is_empty():
-					vista_terminal.append_text("[color=gray]Sin coincidencias para '%s'.[/color]\n\n" % patron_grep)
-				else:
-					audio_exito.play()
-					vista_terminal.append_text("[color=cyan]--- GREP (%d coincidencias) ---[/color]\n" % resultados_grep.size())
-					for linea_res: String in resultados_grep:
-						vista_terminal.append_text("[color=#b8d8be]%s[/color]\n" % linea_res)
-					vista_terminal.append_text("\n")
+					var resultados_grep: Array[String] = []
+					if _es_dia_capacitacion():
+						resultados_grep = DatosCapacitacionDia1Script.filtrar_lineas_grep(patron_grep, archivo_grep, archivos_visibles, mostrar_num_grep, invertir_grep)
+					else:
+						var archivos_buscar: Array[String] = [archivo_grep] if not archivo_grep.is_empty() else archivos_visibles
+						for arch_g: String in archivos_buscar:
+							if DatosEvidencia.ARCHIVOS.has(arch_g):
+								var lineas_ev: PackedStringArray = DatosEvidencia.ARCHIVOS[arch_g].split("\n")
+								for idx_ev: int in range(lineas_ev.size()):
+									var linea_g: String = lineas_ev[idx_ev]
+									var coincide_ev: bool = linea_g.to_lower().contains(patron_grep.to_lower())
+									if coincide_ev != invertir_grep:
+										if mostrar_num_grep:
+											resultados_grep.append("%s:%d: %s" % [arch_g, idx_ev + 1, linea_g])
+										else:
+											resultados_grep.append("%s: %s" % [arch_g, linea_g])
+
+					if contar_grep:
+						audio_exito.play()
+						vista_terminal.append_text("[color=cyan]%d[/color]\n\n" % resultados_grep.size())
+					elif resultados_grep.is_empty():
+						vista_terminal.append_text("[color=gray]Sin coincidencias para '%s'.[/color]\n\n" % patron_grep)
+					else:
+						audio_exito.play()
+						vista_terminal.append_text("[color=cyan]--- GREP (%d coincidencias) ---[/color]\n" % resultados_grep.size())
+						for linea_res: String in resultados_grep:
+							vista_terminal.append_text("[color=#b8d8be]%s[/color]\n" % linea_res)
+						vista_terminal.append_text("\n")
 
 		"sellar", "desbloquear":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -989,20 +1029,21 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			else:
 				_resolver_puzzle_logs(partes[1].strip_edges())
 
-		"ayuda":
+		"ayuda", "help", "man":
 			usos_ayuda += 1
 			vista_terminal.visible_characters = -1
 			var texto_ayuda: String = "> " + texto + "\n"
 			if _es_dia_capacitacion():
 				texto_ayuda += formatear_texto_con_colores("""--- MANUAL DE CAPACITACIÓN (DÍA 1) ---
-- [url=ls][color=#00ff00]ls[/color][/url] / [url=archivos][color=#00ff00]archivos[/color][/url]: Lista los archivos de práctica.
-- [url=leer nota_turno.txt][color=#00ff00]leer <archivo>[/color][/url] / [url=cat nota_turno.txt][color=#00ff00]cat <archivo>[/color][/url]: Muestra el contenido de un archivo.
-- [url=grep WARN estado_impresoras.log][color=#00ff00]grep <patron> [archivo][/color][/url]: Filtra líneas en logs y configuraciones.
-- [url=base64 Q2FwYWNpdGFjaW9uIERpYSAx][color=#00ff00]base64 <cadena>[/color][/url]: Decodifica texto en Base64 estándar.
+- [url=ls][color=#00ff00]ls [-l][/color][/url] / [url=archivos][color=#00ff00]archivos[/color][/url]: Lista los archivos de práctica.
+- [url=pwd][color=#00ff00]pwd[/color][/url] / [url=whoami][color=#00ff00]whoami[/color][/url]: Muestra el directorio actual y el usuario de sesión.
+- [url=cat nota_turno.txt][color=#00ff00]cat <archivo>[/color][/url] / [url=leer nota_turno.txt][color=#00ff00]leer <archivo>[/color][/url]: Imprime el contenido de un archivo.
+- [url=grep -n WARN estado_impresoras.log][color=#00ff00]grep [-n|-c|-v] <patron> [archivo][/color][/url]: Filtra líneas en logs y configuraciones.
+- [url=base64 -d Q2FwYWNpdGFjaW9uIERpYSAx][color=#00ff00]base64 [-d] <cadena>[/color][/url]: Decodifica texto en Base64 estándar.
 - [url=rot13 Chregn qr vzcerfben 631 irevsvpnqn][color=#00ff00]rot13 <texto>[/color][/url]: Decodifica texto en ROT13 estándar.
 - [url=decodificar base64 Q2FwYWNpdGFjaW9uIERpYSAx][color=#00ff00]decodificar <base64|rot13> <texto>[/color][/url]: Decodificador unificado.
 - [url=exiftool credencial_practica.jpg][color=#00ff00]exiftool <archivo>[/color][/url] / [url=metadatos credencial_practica.jpg][color=#00ff00]metadatos <archivo>[/color][/url]: Consulta metadatos de práctica.
-- [url=limpiar][color=#00ff00]limpiar[/color][/url]: Limpia la pantalla de la terminal.""") + "\n\n"
+- [url=clear][color=#00ff00]clear[/color][/url] / [url=limpiar][color=#00ff00]limpiar[/color][/url]: Limpia la pantalla de la terminal.""") + "\n\n"
 			elif DatosEvidencia.ARCHIVOS.has("manual_comandos"):
 				texto_ayuda += formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["manual_comandos"]) + "\n\n"
 			vista_terminal.append_text(texto_ayuda)
@@ -1170,8 +1211,19 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			else:
 				disparar_final_hacker()
 
-		"limpiar":
+		"limpiar", "clear":
 			vista_terminal.clear()
+
+		"pwd":
+			vista_terminal.append_text("> " + texto + "\n")
+			vista_terminal.append_text(("/home/soporte/practica_dia1\n\n" if _es_dia_capacitacion() else "/sector7\n\n"))
+
+		"whoami":
+			vista_terminal.append_text("> " + texto + "\n")
+			if _es_dia_capacitacion():
+				vista_terminal.append_text("soporte\n\n")
+			else:
+				vista_terminal.append_text(("auditor\n\n" if bool(get_tree().get_meta("modo_auditor", false)) else "operador\n\n"))
 
 		"analizar", "file":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -1211,12 +1263,19 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						objetivo_exif = archivos_visibles[pos_exif]
 				_mostrar_exif_imagen(objetivo_exif)
 
-		"ls", "archivos":
+		"ls", "archivos", "dir":
 			vista_terminal.append_text("> " + texto + "\n")
-			vista_terminal.append_text("[color=yellow]ARCHIVOS DEL SERVIDOR:[/color]\n")
+			var formato_largo: bool = partes.size() >= 2 and (partes[1].contains("l"))
+			if _es_dia_capacitacion():
+				vista_terminal.append_text("[color=yellow]/home/soporte/practica_dia1:[/color]\n")
+			else:
+				vista_terminal.append_text("[color=yellow]ARCHIVOS DEL SERVIDOR:[/color]\n")
 			var num: int = 1
 			for archivo in archivos_visibles:
-				vista_terminal.append_text("  [%d] %s\n" % [num, archivo])
+				if formato_largo:
+					vista_terminal.append_text("-rw-r--r-- 1 soporte soporte  [%d] %s\n" % [num, archivo])
+				else:
+					vista_terminal.append_text("  [%d] %s\n" % [num, archivo])
 				num += 1
 			vista_terminal.append_text("\n")
 
@@ -1224,14 +1283,15 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			if partes.size() < 2:
 				audio_error.play()
 				vista_terminal.append_text("> " + texto + "\n")
-				vista_terminal.append_text("[color=red]Error: Especifica el archivo o su número. Ej: leer 1[/color]\n\n")
-				if juego_iniciado:
+				vista_terminal.append_text("[color=red]cat: falta un operando de archivo. Uso: cat <archivo>[/color]\n\n")
+				if juego_iniciado and not _es_dia_capacitacion():
 					vista_terminal.append_text("[color=orange][DESESTABILIZACIÓN] Parámetro vacío (-5% integridad).[/color]\n")
 					ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
 					_modificar_velocidad_extraccion(true)
 					vista_terminal.append_text("\n")
 			else:
-				var argumento: String = partes[1].strip_edges().to_lower()
+				var argumento_crudo: String = partes[1].strip_edges()
+				var argumento: String = argumento_crudo.get_file().to_lower()
 				var archivo_objetivo: String = ""
 
 				if argumento.is_valid_int():
@@ -1277,10 +1337,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					audio_error.play()
 					vista_terminal.append_text("> " + texto + "\n")
 					if argumento.is_valid_int():
-						vista_terminal.append_text("[color=red]Error: Índice fuera de rango.[/color]\n\n")
+						vista_terminal.append_text("[color=red]cat: índice fuera de rango.[/color]\n\n")
 					else:
-						vista_terminal.append_text("[color=red]Error: Archivo '" + argumento + "' no encontrado.[/color]\n\n")
-					if juego_iniciado:
+						vista_terminal.append_text("[color=red]cat: %s: No existe el archivo o el directorio[/color]\n\n" % argumento_crudo)
+					if juego_iniciado and not _es_dia_capacitacion():
 						ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
 						_modificar_velocidad_extraccion(true)
 						vista_terminal.append_text("\n")
@@ -1329,8 +1389,11 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 		_:
 			audio_error.play()
 			vista_terminal.append_text("> " + texto + "\n")
-			vista_terminal.append_text("[color=red]Error: Comando no reconocido. Escribe 'ayuda'.[/color]\n\n")
-			if juego_iniciado:
+			if _es_dia_capacitacion():
+				vista_terminal.append_text("[color=red]bash: %s: orden no encontrada. Escribe 'ayuda' o 'help'.[/color]\n\n" % comando_base)
+			else:
+				vista_terminal.append_text("[color=red]Error: Comando no reconocido. Escribe 'ayuda'.[/color]\n\n")
+			if juego_iniciado and not _es_dia_capacitacion():
 				ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
 				_modificar_velocidad_extraccion(true)
 				vista_terminal.append_text("\n")
@@ -1845,10 +1908,10 @@ func _on_vista_terminal_meta_clicked(meta: Variant) -> void:
 	var primera_palabra: String = text.split(" ", false)[0] if not text.is_empty() else ""
 
 	var comandos_directos: Array[String] = [
-		"ayuda", "ls", "archivos", "leer", "cat", "analizar", "file",
+		"ayuda", "help", "man", "ls", "archivos", "dir", "leer", "cat", "analizar", "file",
 		"exiftool", "metadatos", "leer_exif", "ping", "traza",
 		"aislar", "bloquear", "cortar", "descifrar", "parchear",
-		"validar", "blindar", "liberar", "limpiar", "cerrar",
+		"validar", "blindar", "liberar", "limpiar", "clear", "pwd", "whoami", "cerrar",
 		"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "verificar", "marcar"
 	]
 
