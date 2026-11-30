@@ -201,3 +201,105 @@ ASUNTO: Aviso de vacaciones
 
 Recuerden que el periodo vacacional inicia el próximo mes. Envíen sus solicitudes al departamento de RRHH antes del viernes. No aceptaremos excusas de "emergencias en el servidor"."""
 }
+
+
+const METADATOS_EVIDENCIAS: Dictionary = {
+	"log_respaldo_9999": {
+		"origen_ruta": "/var/log/net/respaldo_9999.log",
+		"timestamp": "03:11",
+		"usuario_actor": "svc_backup",
+		"hash_firma": "e4d909c290d0fb1c",
+		"fuente_log": "red",
+		"relevancia": "alta"
+	},
+	"log_cron_respaldo": {
+		"origen_ruta": "/var/log/cron/sync_cache_s7.log",
+		"timestamp": "03:11",
+		"usuario_actor": "svc_backup",
+		"hash_firma": "e4d909c290d0fb1c",
+		"fuente_log": "sistema",
+		"relevancia": "alta"
+	},
+	"log_ssh_nodo_s7": {
+		"origen_ruta": "/var/log/auth/ssh_s7.log",
+		"timestamp": "03:13",
+		"usuario_actor": "root",
+		"hash_firma": "7b2f44a819c03d11",
+		"fuente_log": "autenticacion",
+		"relevancia": "alta"
+	},
+	"captura_s7.png": {
+		"origen_ruta": "/mnt/sec7/captura_s7.png",
+		"timestamp": "03:13",
+		"usuario_actor": "root",
+		"hash_firma": "7b2f44a819c03d11",
+		"fuente_log": "evidencia_visual",
+		"relevancia": "critica"
+	},
+	"log_acceso_01": {
+		"origen_ruta": "/var/log/auth/acceso_01.log",
+		"timestamp": "03:14",
+		"usuario_actor": "desconocido",
+		"hash_firma": "19a0c31f82e54b09",
+		"fuente_log": "autenticacion",
+		"relevancia": "media"
+	}
+}
+
+
+static func crear_metadatos(
+	origen_ruta: String = "",
+	timestamp: String = "",
+	usuario_actor: String = "",
+	hash_firma: String = "",
+	fuente_log: String = "",
+	relevancia: String = "media"
+) -> Dictionary:
+	return {
+		"origen_ruta": origen_ruta,
+		"timestamp": timestamp,
+		"usuario_actor": usuario_actor,
+		"hash_firma": hash_firma,
+		"fuente_log": fuente_log,
+		"relevancia": relevancia
+	}
+
+
+static func obtener_metadatos(id_evidencia: String, metadatos_extra: Dictionary = {}) -> Dictionary:
+	var base: Dictionary = crear_metadatos()
+	if METADATOS_EVIDENCIAS.has(id_evidencia):
+		var registrados: Variant = METADATOS_EVIDENCIAS[id_evidencia]
+		if registrados is Dictionary:
+			base.merge(registrados, true)
+	if not metadatos_extra.is_empty():
+		base.merge(metadatos_extra, true)
+	return base
+
+
+## Valida el cruce entre dos evidencias comparando timestamp, actor, firma y fuentes distintas.
+static func validar_cruce(id_a: String, id_b: String, tabla_personalizada: Dictionary = {}) -> Dictionary:
+	if id_a.is_empty() or id_b.is_empty() or id_a == id_b:
+		return {"valido": false, "coincidencias": [], "resumen": "Se requieren dos evidencias distintas para cruzar."}
+
+	var meta_a: Dictionary = obtener_metadatos(id_a, tabla_personalizada.get(id_a, {}))
+	var meta_b: Dictionary = obtener_metadatos(id_b, tabla_personalizada.get(id_b, {}))
+	var coincidencias: Array[String] = []
+
+	for campo: String in ["timestamp", "usuario_actor", "hash_firma"]:
+		var val_a: String = str(meta_a.get(campo, "")).strip_edges()
+		var val_b: String = str(meta_b.get(campo, "")).strip_edges()
+		if not val_a.is_empty() and val_a == val_b:
+			coincidencias.append(campo)
+
+	var fuente_a: String = str(meta_a.get("fuente_log", ""))
+	var fuente_b: String = str(meta_b.get("fuente_log", ""))
+	var fuentes_distintas: bool = not fuente_a.is_empty() and not fuente_b.is_empty() and fuente_a != fuente_b
+	var valido: bool = coincidencias.size() >= 2 or (coincidencias.size() >= 1 and fuentes_distintas)
+
+	var resumen: String = "Cruce confirmado (%s)." % ", ".join(coincidencias) if valido else "Sin correlación suficiente entre evidencias."
+	return {
+		"valido": valido,
+		"coincidencias": coincidencias,
+		"resumen": resumen
+	}
+

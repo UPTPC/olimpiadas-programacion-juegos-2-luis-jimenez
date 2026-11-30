@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 GestorMusica="*res://scripts/gestor_musica.gd"
 GestorLogros="*res://scripts/gestor_logros.gd"
+GestorProgreso="*res://scripts/gestor_progreso.gd"
 
 [display]
 
