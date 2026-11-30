@@ -1,0 +1,220 @@
+[gd_scene format=3 uid="uid://cchrf4vk0sxxf"]
+
+[ext_resource type="Script" uid="uid://3rhqy72v21xn" path="res://scripts/main_terminal.gd" id="1_jl8fw"]
+[ext_resource type="AudioStream" uid="uid://c5v7svnvvgcmv" path="res://assets/audio/sfx/tecleo.wav" id="2_tecleo"]
+[ext_resource type="AudioStream" uid="uid://crm486g5w74xb" path="res://assets/audio/sfx/error.wav" id="3_error"]
+[ext_resource type="AudioStream" uid="uid://dljyumgoa514f" path="res://assets/audio/sfx/exito.wav" id="4_exito"]
+[ext_resource type="Shader" uid="uid://bs52liag6ptml" path="res://assets/shaders/effect_crt.gdshader" id="5_crt"]
+[ext_resource type="AudioStream" uid="uid://b11f285a78aea" path="res://assets/audio/sfx/correo.wav" id="6_correo"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("5_crt")
+shader_parameter/curvature = 0.05
+shader_parameter/chromatic_aberration = 0.002
+shader_parameter/scanline_count = 320.0
+shader_parameter/scanline_intensity = 0.14
+shader_parameter/vignette_intensity = 0.35
+shader_parameter/vignette_smoothness = 0.45
+shader_parameter/flicker_intensity = 0.015
+shader_parameter/noise_intensity = 0.02
+
+[node name="MainTerminal" type="Control" unique_id=625572921]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_jl8fw")
+metadata/_edit_use_anchors_ = true
+
+[node name="Fondo" type="ColorRect" parent="." unique_id=1898225796]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.039215688, 0.05490196, 0.078431375, 1)
+
+[node name="MargenPrincipal" type="MarginContainer" parent="Fondo" unique_id=2115308421]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Fondo/MargenPrincipal" unique_id=479519791]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="PanelIzquierdo" type="VBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer" unique_id=89193235]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+
+[node name="EriquetaIntegridad" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo" unique_id=1808271515]
+layout_mode = 2
+text = "INTEGRIGAD DEL SISTEMA"
+
+[node name="BarraIntegridad" type="ProgressBar" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo" unique_id=1995549722]
+unique_name_in_owner = true
+layout_mode = 2
+value = 100.0
+
+[node name="EtiquetaArchivos" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo" unique_id=1401374472]
+layout_mode = 2
+text = "ARCHIVOS"
+
+[node name="ListaArchivos" type="ItemList" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo" unique_id=1136827531]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PanelCentral" type="VBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer" unique_id=231964436]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+clip_contents = true
+
+[node name="VistaTerminal" type="RichTextLabel" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral" unique_id=1810347071]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 0
+bbcode_enabled = true
+
+[node name="MargenPrompt" type="MarginContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral" unique_id=322230946]
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 2
+
+[node name="ContenedorPrompt" type="HBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MargenPrompt" unique_id=322230947]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PromptTerminal" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MargenPrompt/ContenedorPrompt" unique_id=322230949]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 1, 0.45, 1)
+text = "operador@sector7:~$ "
+
+[node name="EntradaComando" type="LineEdit" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MargenPrompt/ContenedorPrompt" unique_id=322230948]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "ingresa comando..."
+keep_editing_on_text_submit = true
+caret_blink = true
+
+[node name="PanelDerecho" type="VBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer" unique_id=450449648]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+
+[node name="EtiquetaAmenaza" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho" unique_id=1270728359]
+layout_mode = 2
+text = "EXTRACCIÓN"
+
+[node name="BarraAmenaza" type="ProgressBar" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho" unique_id=45960753]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="EtiquetaEstado" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho" unique_id=920926746]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 0)
+layout_mode = 2
+text = "SISTEMA: ESTABLE"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="PrologoOverlay" type="MarginContainer" parent="Fondo" unique_id=160919094]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 72
+theme_override_constants/margin_top = 56
+theme_override_constants/margin_right = 72
+theme_override_constants/margin_bottom = 44
+
+[node name="VBoxPrologo" type="VBoxContainer" parent="Fondo/PrologoOverlay" unique_id=160919095]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="TextoPrologo" type="RichTextLabel" parent="Fondo/PrologoOverlay/VBoxPrologo" unique_id=160919096]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 0
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 18
+theme_override_font_sizes/bold_font_size = 18
+bbcode_enabled = true
+scroll_following = true
+
+[node name="PistaPrologo" type="Label" parent="Fondo/PrologoOverlay/VBoxPrologo" unique_id=160919097]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.4, 0.55, 0.42, 1)
+theme_override_font_sizes/font_size = 14
+text = "[ ENTER / CLIC: Acelerar o continuar  |  ESPACIO: Saltar prólogo ]"
+horizontal_alignment = 1
+
+[node name="CapaTransicion" type="ColorRect" parent="." unique_id=160919093]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="AudioTecleo" type="AudioStreamPlayer" parent="." unique_id=775081897]
+unique_name_in_owner = true
+stream = ExtResource("2_tecleo")
+volume_db = -7.298
+bus = &"SFX"
+
+[node name="AudioError" type="AudioStreamPlayer" parent="." unique_id=995879150]
+unique_name_in_owner = true
+stream = ExtResource("3_error")
+bus = &"SFX"
+
+[node name="AudioExito" type="AudioStreamPlayer" parent="." unique_id=67062255]
+unique_name_in_owner = true
+stream = ExtResource("4_exito")
+bus = &"SFX"
+
+[node name="CapaCRT" type="CanvasLayer" parent="." unique_id=2016062341]
+layer = 100
+
+[node name="FiltroCRT" type="ColorRect" parent="CapaCRT" unique_id=853532381]
+material = SubResource("ShaderMaterial_crt")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="AudioCorreo" type="AudioStreamPlayer" parent="." unique_id=1295856991]
+unique_name_in_owner = true
+stream = ExtResource("6_correo")
+volume_db = -12.0
+bus = &"SFX"

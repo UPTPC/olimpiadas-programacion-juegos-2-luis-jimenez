@@ -1,0 +1,80 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/opciones.gd" id="1_opciones"]
+
+[node name="Opciones" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_opciones")
+
+[node name="PanelOpciones" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Fondo" type="ColorRect" parent="PanelOpciones"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.039215688, 0.05490196, 0.078431375, 0.92)
+
+[node name="Centrador" type="CenterContainer" parent="PanelOpciones"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelOpciones/Centrador"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Titulo" type="Label" parent="PanelOpciones/Centrador/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 1, 0.4, 1)
+text = "PROTOCOLOS DEL SISTEMA"
+horizontal_alignment = 1
+
+[node name="Separador1" type="Control" parent="PanelOpciones/Centrador/VBoxContainer"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+
+[node name="LabelSFX" type="Label" parent="PanelOpciones/Centrador/VBoxContainer"]
+layout_mode = 2
+text = "Volumen de Efectos (SFX)"
+
+[node name="SliderSFX" type="HSlider" parent="PanelOpciones/Centrador/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="LabelMusic" type="Label" parent="PanelOpciones/Centrador/VBoxContainer"]
+layout_mode = 2
+text = "Volumen de Música"
+
+[node name="SliderMusic" type="HSlider" parent="PanelOpciones/Centrador/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="Separador2" type="Control" parent="PanelOpciones/Centrador/VBoxContainer"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+
+[node name="BotonVolver" type="Button" parent="PanelOpciones/Centrador/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "VOLVER AL MENÚ"
+flat = true

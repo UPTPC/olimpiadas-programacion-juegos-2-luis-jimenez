@@ -1,0 +1,224 @@
+[gd_scene load_steps=4 format=3 uid="uid://bljmbsn4lf8ij"]
+
+[ext_resource type="Script" uid="uid://7kaxinu3ol2k" path="res://scripts/menu_principal.gd" id="1_menu"]
+[ext_resource type="Shader" path="res://assets/shaders/effect_crt.gdshader" id="2_crt"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("2_crt")
+
+[node name="MenuPrincipal" type="Control" unique_id=981503321]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+
+[node name="Fondo" type="ColorRect" parent="." unique_id=1251319407]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.039215688, 0.05490196, 0.078431375, 1)
+
+[node name="MargenPrincipal" type="MarginContainer" parent="." unique_id=2033668082]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 32
+
+[node name="VBoxPrincipal" type="VBoxContainer" parent="MargenPrincipal" unique_id=1373707633]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="LogoASCII" type="RichTextLabel" parent="MargenPrincipal/VBoxPrincipal" unique_id=995077879]
+unique_name_in_owner = true
+layout_mode = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="Subtitulo" type="Label" parent="MargenPrincipal/VBoxPrincipal" unique_id=1586657819]
+layout_mode = 2
+text = "SISTEMA OPERATIVO DE DEFENSA COGNITIVA // SECTOR 7"
+horizontal_alignment = 1
+
+[node name="Espaciador" type="Control" parent="MargenPrincipal/VBoxPrincipal" unique_id=1184575557]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+
+[node name="ContenedorBotones" type="VBoxContainer" parent="MargenPrincipal/VBoxPrincipal" unique_id=27782215]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="BotonNuevaPartida" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=1182100609]
+unique_name_in_owner = true
+layout_mode = 2
+text = "> [ 1. INICIAR TURNO // NUEVA PARTIDA ]"
+flat = true
+
+[node name="BotonContinuar" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=887774404]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+text = "[ 2. REANUDAR SESIÓN ]"
+flat = true
+
+[node name="BotonOpciones" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=1458197107]
+unique_name_in_owner = true
+layout_mode = 2
+text = "[ 3. PROTOCOLOS // OPCIONES ]"
+flat = true
+
+[node name="BotonTrofeos" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "[ 4. ARCHIVO DE LOGROS // TROFEOS ]"
+flat = true
+
+[node name="BotonSalir" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=269603231]
+unique_name_in_owner = true
+layout_mode = 2
+text = "[ 5. DESCONECTAR TERMINAL // SALIR ]"
+flat = true
+
+[node name="EspaciadorInferior" type="Control" parent="MargenPrincipal/VBoxPrincipal" unique_id=1295651914]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+
+[node name="EtiquetaVersion" type="Label" parent="MargenPrincipal/VBoxPrincipal" unique_id=995401554]
+layout_mode = 2
+text = "LJ STUDIO // BUILD 2026.04 // ELYSIUM GROUP ALL RIGHTS RESERVED"
+horizontal_alignment = 1
+
+[node name="PanelModo" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FondoModo" type="ColorRect" parent="PanelModo"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.039215688, 0.05490196, 0.078431375, 0.94)
+
+[node name="CentradorModo" type="CenterContainer" parent="PanelModo"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarcoModo" type="PanelContainer" parent="PanelModo/CentradorModo"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="MargenModo" type="MarginContainer" parent="PanelModo/CentradorModo/MarcoModo"]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 24
+
+[node name="VBoxModo" type="VBoxContainer" parent="PanelModo/CentradorModo/MarcoModo/MargenModo"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="TituloModo" type="Label" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 1, 0.4, 1)
+text = "SELECCIONAR MODO DE OPERACIÓN"
+horizontal_alignment = 1
+
+[node name="SeparadorSuperior" type="Control" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+
+[node name="BotonModoOperador" type="Button" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "> [ 1. MODO OPERADOR ]"
+flat = true
+
+[node name="DescModoOperador" type="Label" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.85, 0.8, 1)
+text = "Asistencia de terminal activa. Puedes usar el doble clic para autocompletar comandos."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="SeparadorMedio" type="Control" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+
+[node name="BotonModoAuditor" type="Button" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "[ 2. MODO AUDITOR ]"
+flat = true
+
+[node name="DescModoAuditor" type="Label" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.85, 0.8, 1)
+text = "Restricción de nivel superior. El autocompletado está deshabilitado. Deberás escribir cada comando manualmente."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="SeparadorInferior" type="Control" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+
+[node name="BotonVolverModo" type="Button" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "[ ESC. VOLVER ]"
+flat = true
+
+[node name="CapaTransicion" type="ColorRect" parent="." unique_id=431883319]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="AudioUI" type="AudioStreamPlayer" parent="." unique_id=689025121]
+unique_name_in_owner = true
+
+[node name="CapaCRT" type="CanvasLayer" parent="."]
+layer = 100
+
+[node name="FiltroCRT" type="ColorRect" parent="CapaCRT"]
+material = SubResource("ShaderMaterial_crt")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

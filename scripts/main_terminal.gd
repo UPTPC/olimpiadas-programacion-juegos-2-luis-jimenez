@@ -1,0 +1,1765 @@
+extends Control
+
+# Referencias directas a los nodos de la interfaz usando nombres únicos (%)
+@onready var vista_terminal: RichTextLabel = %VistaTerminal
+@onready var entrada_comando: LineEdit = %EntradaComando
+@onready var barra_integridad: ProgressBar = %BarraIntegridad
+@onready var barra_amenaza: ProgressBar = %BarraAmenaza
+@onready var lista_archivos: ItemList = %ListaArchivos
+@onready var etiqueta_estado: Label = %EtiquetaEstado
+@onready var audio_tecleo: AudioStreamPlayer = %AudioTecleo
+@onready var audio_error: AudioStreamPlayer = %AudioError
+@onready var audio_exito: AudioStreamPlayer = %AudioExito
+@onready var audio_correo: AudioStreamPlayer = %AudioCorreo
+@onready var margen_principal: MarginContainer = $Fondo/MargenPrincipal
+@onready var prompt_terminal: Label = %PromptTerminal
+@onready var prologo_overlay: MarginContainer = %PrologoOverlay
+@onready var texto_prologo: RichTextLabel = %TextoPrologo
+@onready var pista_prologo: Label = %PistaPrologo
+
+# --- Escena Modular del Menú de Pausa ---
+const PAUSA: PackedScene = preload("res://scenes/pausa.tscn")
+
+# --- Colores de la Lista de Archivos ---
+const COLOR_HISTORIA = Color(0.5, 1.0, 0.5) # Verde claro
+const COLOR_DATOS = Color(1.0, 0.7, 0.0)    # Naranja/Amarillo
+
+# --- Lista de Archivos Visibles ---
+var archivos_visibles: Array[String] = []
+
+# --- Control de Evidencia Bloqueada (Anti-Spam) ---
+var ips_bloqueadas: Array[String] = []
+var puertos_cerrados: Array[String] = []
+var claves_usadas: Array[String] = []
+
+# --- Estado del Juego y Temporizadores ---
+var juego_iniciado: bool = false
+var juego_terminado: bool = false
+var decisiones_disponibles: bool = false
+var amenaza_congelada: bool = false
+var typewriter_tween: Tween = null
+var modo_debug: bool = true
+var esperando_fin_juego: bool = false
+var en_creditos: bool = false
+var prologo_activo: bool = false
+var arranque_activo: bool = false
+var prologo_saltado: bool = false
+var prologo_avanzar_solicitado: bool = false
+var prologo_tween: Tween = null
+
+var nivel_amenaza: float = 0.0
+var nivel_integridad: float = 100.0
+var tiempo_juego: float = 0.0
+
+@export_group("Velocidad de Extracción")
+## Velocidad base de avance de la barra de extracción (% por segundo) con multiplicador 1.0x.
+@export var velocidad_base: float = 0.6
+## Reducción del multiplicador de velocidad al acertar una acción defensiva (ej. 0.15 = -15%).
+@export var paso_acierto: float = 0.15
+## Aumento del multiplicador de velocidad al fallar una acción/comando (ej. 0.20 = +20%).
+@export var paso_fallo: float = 0.20
+## Tope mínimo del multiplicador de velocidad (nunca se detiene por completo).
+@export var velocidad_minima: float = 0.4
+## Tope máximo del multiplicador de velocidad (evita que sea imposible remontar).
+@export var velocidad_maxima: float = 2.2
+
+var multiplicador_extraccion: float = 1.0
+var velocidad_extraccion: float = 0.6
+const PENALIZACION_INTEGRIDAD: float = 5.0
+
+# --- Aleatoriedad de IPs, Puertos y Burlas del Hacker ---
+var IPs_POSIBLES: Array[String] = ["192.168.1.50", "10.0.0.45", "172.16.0.99", "192.168.4.77"]
+var PUERTOS_POSIBLES: Array[String] = ["443", "80", "8080", "22"]
+var ip_real_actual: String = ""
+var puerto_real_actual: String = ""
+
+var BURLAS_HACKER_DEFENSA: Array[String] = [
+	"[color=purple][INTRUSO]: Buen intento, pero sigo adentro.[/color]\n\n",
+	"[color=purple][INTRUSO]: ¿Eso es todo tu cortafuegos? Lento, operador, muy lento.[/color]\n\n",
+	"[color=purple][INTRUSO]: Cortas un cable y yo abro tres túneles más.[/color]\n\n",
+	"[color=purple][INTRUSO]: Tu cortafuegos es un chiste corporativo.[/color]\n\n",
+	"[color=purple][INTRUSO]: Sigue parchando a ciegas, me haces el trabajo más divertido.[/color]\n\n",
+	"[color=purple][INTRUSO]: ¿Te pagan horas extras por defender a quienes te van a borrar la memoria?[/color]\n\n",
+	"[color=purple][INTRUSO]: Cada segundo que pierdes leyendo basura, estoy más cerca del núcleo.[/color]\n\n"
+]
+
+# --- Sistema de Disparadores Narrativos (Opción C) ---
+# Registro de archivos ya desbloqueados por la cadena narrativa (evita duplicados)
+var archivos_descubiertos: Array[String] = []
+var archivos_leidos: Array[String] = []
+var usos_ayuda: int = 0
+
+const ARCHIVOS_LECTURA_COMPLETA: Array[String] = [
+	"manual_elysium", "log_borrado", "manual_comandos",
+	"log_acceso_01", "log_puerto_443", "foto_servidor.jpg", "metadatos_foto",
+	"correo_cientifico_1", "log_respaldo_9999", "correo_cientifico_2",
+	"correo_urgente_jefe", "log_corrupto_02", "chat_interceptado",
+	"expediente_borrado", "reporte_sujetos", "quimera_maestro"
+]
+
+# Orden de rescate: el temporizador anti-estancamiento fuerza el primer archivo pendiente
+var SECUENCIA_RESCATE: Array[String] = [
+	"log_acceso_01", "log_puerto_443", "correo_cientifico_1", "correo_cientifico_2"
+]
+
+# Comandos reconocidos: reinician el temporizador de inactividad
+var COMANDOS_VALIDOS: Array[String] = [
+	"cerrar", "ayuda", "ping", "traza", "aislar", "bloquear", "cortar",
+	"descifrar", "parchear", "validar", "blindar", "liberar", "limpiar",
+	"ls", "archivos", "leer", "cat", "analizar", "file",
+	"exiftool", "metadatos", "leer_exif",
+	"sellar", "desbloquear", "base64", "verificar", "marcar"
+]
+
+# --- Puzzle Único de Bloqueo de Canal (Base64 / Doble Clic) ---
+const TOKEN_PUZZLE_BASE64: String = "U0VDVE9SNy1TU0g="
+const TOKEN_PUZZLE_CLAVE: String = "SECTOR7-SSH"
+const TOKENS_CANDIDATOS_PUZZLE: Array[String] = ["ELYSIUM-00", "SECTOR7-SSH", "QUIMERA-99"]
+var puzzle_sellar_activo: bool = false
+var puzzle_sellar_resuelto: bool = false
+var puzzle_logs_activo: bool = false
+var puzzle_logs_resuelto: bool = false
+var exif_captura_inspeccionada: bool = false
+var exif_camara_inspeccionada: bool = false
+
+const TIEMPO_RESCATE: float = 45.0
+var tiempo_inactividad: float = 0.0
+
+# --- Ruido Ambiental Periódico ---
+const INTERVALO_RUIDO: float = 20.0
+var tiempo_ruido: float = 0.0
+var ARCHIVOS_RUIDO: Array[String] = [
+	"memo_cafeteria", "log_mantenimiento", "manual_impresora", "audio_estatica", "correo_vacaciones"
+]
+
+# --- Sistema de Cooldown ---
+var cooldown_bloqueo: float = 0.0
+var cooldown_aislar: float = 0.0
+var cooldown_ping: float = 0.0
+var cooldown_token: float = 0.0
+
+# --- Temporizadores y Banderas del Hacker ---
+var tiempo_hacker: float = 0.0
+var hacker_msg_1: bool = false
+var hacker_msg_2: bool = false
+var hacker_msg_3: bool = false
+var hacker_msg_4: bool = false
+
+func _ready() -> void:
+	var gestor_musica: Node = get_node_or_null("/root/GestorMusica")
+	if gestor_musica != null:
+		gestor_musica.reproducir_musica("terminal")
+
+	# Selección aleatoria de la IP y Puerto reales para esta partida
+	ip_real_actual = IPs_POSIBLES.pick_random()
+	puerto_real_actual = PUERTOS_POSIBLES.pick_random()
+	velocidad_extraccion = velocidad_base * multiplicador_extraccion
+
+	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
+	var intentar_cargar: bool = get_tree().get_meta("cargar_partida", false)
+
+	if is_instance_valid(prompt_terminal):
+		prompt_terminal.text = "auditor@dsi-os:/sector7# " if modo_auditor else "operador@sector7:~$ "
+		entrada_comando.visibility_changed.connect(func() -> void:
+			if is_instance_valid(prompt_terminal) and is_instance_valid(entrada_comando):
+				prompt_terminal.visible = entrada_comando.visible
+		)
+
+	entrada_comando.text_submitted.connect(_on_entrada_comando_text_submitted)
+	lista_archivos.item_activated.connect(_on_lista_archivos_item_activated)
+	vista_terminal.meta_clicked.connect(_on_vista_terminal_meta_clicked)
+
+	# Si es nueva partida, ocultar la interfaz completa antes del boot CRT para mostrar el prólogo en pantalla limpia
+	var es_nueva_partida: bool = not intentar_cargar or not FileAccess.file_exists("user://quimera.save")
+	if es_nueva_partida:
+		if is_instance_valid(margen_principal):
+			margen_principal.visible = false
+		if is_instance_valid(prologo_overlay):
+			prologo_overlay.visible = true
+		entrada_comando.editable = false
+	else:
+		entrada_comando.grab_focus()
+
+	# Efecto CRT Boot (línea horizontal que se expande) + Doble Beep
+	if is_instance_valid(%CapaTransicion):
+		%CapaTransicion.visible = true
+		%CapaTransicion.pivot_offset = %CapaTransicion.size * 0.5
+		%CapaTransicion.scale = Vector2(1.0, 0.02)
+		%CapaTransicion.modulate.a = 1.0
+
+		var tween_crt: Tween = create_tween()
+		tween_crt.tween_property(%CapaTransicion, "scale:y", 1.0, 0.45).set_trans(Tween.TRANS_SINE)
+		tween_crt.tween_property(%CapaTransicion, "modulate:a", 0.0, 0.65).set_trans(Tween.TRANS_SINE)
+
+	if is_instance_valid(%AudioExito):
+		%AudioExito.play()
+		await get_tree().create_timer(0.4).timeout
+		if is_instance_valid(%AudioExito):
+			%AudioExito.play()
+
+	if intentar_cargar and cargar_partida():
+		# La partida se cargó correctamente, no imprimimos el prólogo ni el correo de bienvenida inicial.
+		if is_instance_valid(prologo_overlay):
+			prologo_overlay.visible = false
+		if is_instance_valid(margen_principal):
+			margen_principal.visible = true
+		entrada_comando.editable = true
+		entrada_comando.grab_focus()
+	else:
+		await _ejecutar_prologo()
+
+		if is_instance_valid(prologo_overlay):
+			prologo_overlay.visible = false
+		if is_instance_valid(texto_prologo):
+			texto_prologo.clear()
+		if is_instance_valid(margen_principal):
+			margen_principal.visible = true
+
+		# Configuración inicial de la UI y lista de archivos antes de la secuencia en vivo
+		barra_integridad.value = nivel_integridad
+		barra_amenaza.value = nivel_amenaza
+		actualizar_etiqueta_estado()
+		archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
+		refrescar_lista_archivos()
+
+		vista_terminal.clear()
+		await _ejecutar_arranque_linux(modo_auditor)
+
+		# 1. Logo en ASCII con bloques sólidos (Verde Neón)
+		var logo = """
+	███████╗██╗  ██╗   ██╗███████╗██╗██╗   ██╗███╗   ███╗
+	██╔════╝██║  ╚██╗ ██╔╝██╔════╝██║██║   ██║████╗ ████║
+	█████╗  ██║   ╚████╔╝ ███████╗██║██║   ██║██╔████╔██║
+	██╔══╝  ██║    ╚██╔╝  ╚════██║██║██║   ██║██║╚██╔╝██║
+	███████╗███████╗██║   ███████║██║╚██████╔╝██║ ╚═╝ ██║
+	╚══════╝╚══════╝╚═╝   ╚══════╝╚═╝ ╚═════╝ ╚═╝     ╚═╝
+	                  G R O U P
+	"""
+		vista_terminal.append_text("[color=#00ff00]" + logo + "[/color]\n\n")
+
+		# 2. Mostrar el correo de RRHH automáticamente
+		if DatosEvidencia.ARCHIVOS.has("correo_rrhh"):
+			vista_terminal.append_text("[color=cyan]--- correo_rrhh ---[/color]\n")
+			vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["correo_rrhh"]) + "\n\n")
+
+		vista_terminal.append_text("[color=yellow]>>> Escribe 'cerrar' para aceptar la directiva y comenzar el turno.[/color]\n\n")
+
+		if modo_auditor:
+			vista_terminal.append_text("[color=yellow]>>> MODO AUDITOR ACTIVO: Autocompletado deshabilitado. Todos los comandos deben escribirse manualmente por teclado.[/color]\n\n")
+			if DatosEvidencia.ARCHIVOS.has("manual_comandos"):
+				vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["manual_comandos"]) + "\n\n")
+			vista_terminal.visible_characters = -1
+
+		entrada_comando.editable = true
+		entrada_comando.grab_focus()
+
+func _ejecutar_prologo() -> void:
+	if not is_instance_valid(prologo_overlay) or not is_instance_valid(texto_prologo):
+		return
+
+	prologo_activo = true
+	prologo_saltado = false
+	prologo_avanzar_solicitado = false
+
+	prologo_overlay.visible = true
+	texto_prologo.clear()
+	texto_prologo.visible_characters = 0
+
+	if is_instance_valid(pista_prologo):
+		pista_prologo.text = "[ ENTER / CLIC: Completar texto ]"
+		pista_prologo.modulate = Color(0.75, 0.9, 0.78, 0.85)
+
+	var bloques: Array[Dictionary] = [
+		{
+			"texto": "[center][color=#00ff66]+------------------------------------------+
+|   ELYSIUM :: VIGILANCIA SECTOR 07        |
+|        .------------------------.        |
+|       /    (  ( (  (*)  ) )  )   \\       |
+|      |   PERÍMETRO EN OBSERVACIÓN |      |
+|       \\__________________________/       |
++------------------------------------------+[/color][/center]\n\n[color=#00ff66][b]SECTOR 7 :: INFRAESTRUCTURA ELYSIUM — 03:12 HRS[/b][/color]\n[color=#b8d8be]Turno nocturno de vigilancia. Todos los nodos de superficie permanecen en reposo mientras la red interna ejecuta sus respaldos rutinarios bajo silencio operativo.[/color]\n\n",
+			"pausa": 0.35
+		},
+		{
+			"texto": "[color=#ff4444][b][!] ALERTA DE INTRUSIÓN ACTIVA[/b][/color]\n[color=#e0e0e0]Una conexión externa no autorizada ha perforado el perímetro del Sector 7. Su ruta evade los registros estándar y apunta directo a una partición cifrada etiquetada como:[/color]\n\n[center][color=#ff5555]EXTERIOR  ===//===>  [ SECTOR 7 ]  --->  [/color][color=#ffcc00][b][PROYECTO QUIMERA][/b][/color][/center]\n\n",
+			"pausa": 0.4
+		},
+		{
+			"texto": "[color=#e0e0e0]No tienes autorización para indagar en ese directorio, pero el túnel de extracción ya está abierto. Tu objetivo inmediato es contener la brecha antes de que completen la descarga.[/color]\n\n[color=#88aa99]Recursos Humanos exige silencio absoluto y estabilidad en los servidores. En Elysium, quienes fallan en contener una fuga —o hacen demasiadas preguntas— no terminan el turno.[/color]\n",
+			"pausa": 0.25
+		}
+	]
+
+	var completado_al_instante: bool = false
+	for idx in range(bloques.size()):
+		if completado_al_instante:
+			texto_prologo.append_text(str(bloques[idx]["texto"]))
+			continue
+
+		var bloque: Dictionary = bloques[idx]
+		var caracteres_previos: int = texto_prologo.get_total_character_count()
+		texto_prologo.append_text(str(bloque["texto"]))
+		await get_tree().process_frame
+
+		var caracteres_totales: int = texto_prologo.get_total_character_count()
+		var nuevos_caracteres: int = maxi(1, caracteres_totales - caracteres_previos)
+		texto_prologo.visible_characters = caracteres_previos
+
+		var duracion: float = maxf(0.18, float(nuevos_caracteres) * 0.007)
+		prologo_tween = create_tween()
+		prologo_tween.tween_property(texto_prologo, "visible_characters", caracteres_totales, duracion)
+
+		var ultimo_tick_audio: int = caracteres_previos
+		while is_instance_valid(prologo_tween) and prologo_tween.is_running():
+			if prologo_avanzar_solicitado or prologo_saltado:
+				prologo_avanzar_solicitado = false
+				prologo_saltado = false
+				prologo_tween.kill()
+				completado_al_instante = true
+				break
+			if texto_prologo.visible_characters - ultimo_tick_audio >= 6:
+				ultimo_tick_audio = texto_prologo.visible_characters
+				if is_instance_valid(audio_tecleo) and not audio_tecleo.playing:
+					audio_tecleo.play()
+			await get_tree().process_frame
+
+		if completado_al_instante:
+			continue
+
+		texto_prologo.visible_characters = caracteres_totales
+		await _esperar_pausa_prologo(float(bloque["pausa"]))
+		if prologo_avanzar_solicitado or prologo_saltado:
+			prologo_avanzar_solicitado = false
+			prologo_saltado = false
+			completado_al_instante = true
+
+	if completado_al_instante:
+		await get_tree().process_frame
+	texto_prologo.visible_characters = -1
+
+	# Pausa obligatoria al finalizar el prólogo: espera confirmación del jugador
+	var blink_tween: Tween = null
+	if is_instance_valid(pista_prologo):
+		pista_prologo.text = "[ Presiona ENTER o haz CLIC para iniciar sesión... ]"
+		pista_prologo.modulate = Color(0.4, 1.0, 0.55, 1.0)
+		blink_tween = create_tween().set_loops()
+		blink_tween.tween_property(pista_prologo, "modulate:a", 0.28, 0.7).set_trans(Tween.TRANS_SINE)
+		blink_tween.tween_property(pista_prologo, "modulate:a", 1.0, 0.7).set_trans(Tween.TRANS_SINE)
+
+	prologo_avanzar_solicitado = false
+	prologo_saltado = false
+	while not prologo_avanzar_solicitado and not prologo_saltado:
+		await get_tree().process_frame
+
+	if is_instance_valid(blink_tween) and blink_tween.is_running():
+		blink_tween.kill()
+	if is_instance_valid(pista_prologo):
+		pista_prologo.modulate = Color(1.0, 1.0, 1.0, 1.0)
+
+	if is_instance_valid(prologo_tween) and prologo_tween.is_running():
+		prologo_tween.kill()
+	prologo_activo = false
+	prologo_avanzar_solicitado = false
+	prologo_saltado = false
+
+func _esperar_pausa_prologo(duracion: float) -> void:
+	var acumulado: float = 0.0
+	while acumulado < duracion:
+		if prologo_saltado or prologo_avanzar_solicitado:
+			return
+		await get_tree().process_frame
+		if not get_tree().paused:
+			acumulado += get_process_delta_time()
+
+func _ejecutar_arranque_linux(modo_auditor: bool) -> void:
+	arranque_activo = true
+	prologo_saltado = false
+	prologo_avanzar_solicitado = false
+
+	var usuario_prompt: String = "auditor@dsi-os:/sector7#" if modo_auditor else "operador@sector7:~$"
+	var perfil_sesion: String = "auditor (uid=0-audit, autocompletado=OFF)" if modo_auditor else "operador (uid=1042, nivel=vigilancia-s7)"
+
+	var lineas_telemetria: Array[String] = [
+		"[color=#668866][NET] sondeando nodos Sector 7 (10.7.0.1..10.7.0.14) ... 14/14 activos (4ms)[/color]\n",
+		"[color=#668866][NET] verificando puertos internos [22/tcp, 443/tcp, 8080/tcp] ... OK[/color]\n",
+		"[color=#668866][TELEMETRÍA] latencia enlace troncal: 11.4ms | carga bus: 38%[/color]\n",
+		"[color=#668866]ssh: estableciendo enlace cifrado con elysium-s7.internal:22 ... OK[/color]\n",
+		"[color=#668866]kernel: dsi-os 5.15.0-sec7 #1 SMP | consola segura montada en /dev/ttyS0[/color]\n",
+		"[color=#668866]sesión: %s[/color]\n" % perfil_sesion
+	]
+
+	for idx in range(lineas_telemetria.size()):
+		vista_terminal.append_text(lineas_telemetria[idx])
+		if not prologo_saltado and not prologo_avanzar_solicitado:
+			if is_instance_valid(audio_tecleo) and not audio_tecleo.playing:
+				audio_tecleo.play()
+			await _esperar_pausa_prologo(0.085)
+
+	# Alerta de intrusión en vivo con contraste de color ámbar/rojo y parpadeo corto
+	var bloque_alerta: String = """[color=#ffaa00][b]alerta: [!] flujo anómalo detectado hacia partición restringida[/b][/color]
+[color=#ff4444]+--------------------------------------------+
+| [SEC-07] ELYSIUM :: PERÍMETRO COMPROMETIDO |
+| RUTA: EXT ==//==> S7 :: DESTINO: [BLOQUE]  |
++--------------------------------------------+[/color]
+"""
+	vista_terminal.append_text(bloque_alerta)
+
+	if not prologo_saltado and not prologo_avanzar_solicitado:
+		var colores_pulso: Array[Color] = [
+			Color(1.0, 0.32, 0.25, 1.0),
+			Color(1.0, 0.78, 0.2, 1.0),
+			Color(1.0, 0.35, 0.25, 1.0)
+		]
+		for color_pulso in colores_pulso:
+			if prologo_saltado or prologo_avanzar_solicitado:
+				break
+			vista_terminal.modulate = color_pulso
+			await _esperar_pausa_prologo(0.065)
+			vista_terminal.modulate = Color.WHITE
+			await _esperar_pausa_prologo(0.055)
+
+	vista_terminal.modulate = Color.WHITE
+	vista_terminal.append_text("[color=#00ff66]%s[/color] [color=#cccccc]cat /var/spool/mail/rrhh_directiva.msg[/color]\n\n" % usuario_prompt)
+
+	arranque_activo = false
+	prologo_avanzar_solicitado = false
+	prologo_saltado = false
+
+func guardar_partida() -> void:
+	var datos: Dictionary = {
+		"guardado_activo": true,
+		"juego_iniciado": juego_iniciado,
+		"nivel_amenaza": nivel_amenaza,
+		"multiplicador_extraccion": multiplicador_extraccion,
+		"nivel_integridad": nivel_integridad,
+		"puzzle_sellar_activo": puzzle_sellar_activo,
+		"puzzle_sellar_resuelto": puzzle_sellar_resuelto,
+		"puzzle_logs_activo": puzzle_logs_activo,
+		"puzzle_logs_resuelto": puzzle_logs_resuelto,
+		"exif_captura_inspeccionada": exif_captura_inspeccionada,
+		"exif_camara_inspeccionada": exif_camara_inspeccionada,
+		"tiempo_juego": tiempo_juego,
+		"archivos_visibles": archivos_visibles,
+		"archivos_descubiertos": archivos_descubiertos,
+		"ips_bloqueadas": ips_bloqueadas,
+		"puertos_cerrados": puertos_cerrados,
+		"claves_usadas": claves_usadas
+	}
+	var archivo: FileAccess = FileAccess.open("user://quimera.save", FileAccess.WRITE)
+	if archivo != null:
+		archivo.store_string(JSON.stringify(datos))
+		archivo.close()
+	print("Partida guardada")
+
+func cargar_partida() -> bool:
+	if not FileAccess.file_exists("user://quimera.save"):
+		return false
+	var archivo: FileAccess = FileAccess.open("user://quimera.save", FileAccess.READ)
+	if archivo == null:
+		return false
+	var contenido: String = archivo.get_as_text()
+	archivo.close()
+
+	var datos: Variant = JSON.parse_string(contenido)
+	if datos is Dictionary and datos.get("guardado_activo", false):
+		juego_iniciado = bool(datos.get("juego_iniciado", false))
+		nivel_amenaza = float(datos.get("nivel_amenaza", nivel_amenaza))
+		multiplicador_extraccion = clampf(float(datos.get("multiplicador_extraccion", 1.0)), velocidad_minima, velocidad_maxima)
+		velocidad_extraccion = velocidad_base * multiplicador_extraccion
+		nivel_integridad = float(datos.get("nivel_integridad", nivel_integridad))
+		puzzle_sellar_activo = bool(datos.get("puzzle_sellar_activo", false))
+		puzzle_sellar_resuelto = bool(datos.get("puzzle_sellar_resuelto", false))
+		puzzle_logs_activo = bool(datos.get("puzzle_logs_activo", false))
+		puzzle_logs_resuelto = bool(datos.get("puzzle_logs_resuelto", false))
+		exif_captura_inspeccionada = bool(datos.get("exif_captura_inspeccionada", false))
+		exif_camara_inspeccionada = bool(datos.get("exif_camara_inspeccionada", false))
+		tiempo_juego = float(datos.get("tiempo_juego", tiempo_juego))
+
+		var arrays_estado: Dictionary = {
+			"archivos_visibles": archivos_visibles,
+			"archivos_descubiertos": archivos_descubiertos,
+			"ips_bloqueadas": ips_bloqueadas,
+			"puertos_cerrados": puertos_cerrados,
+			"claves_usadas": claves_usadas
+		}
+		for clave in arrays_estado:
+			if datos.has(clave) and datos[clave] is Array:
+				var destino: Array[String] = arrays_estado[clave]
+				destino.clear()
+				for elemento in datos[clave]:
+					destino.append(str(elemento))
+
+		barra_amenaza.value = nivel_amenaza
+		barra_integridad.value = nivel_integridad
+		actualizar_etiqueta_estado()
+		refrescar_lista_archivos()
+
+		if juego_iniciado:
+			vista_terminal.clear()
+			vista_terminal.append_text("[color=green]>>> SESIÓN RESTAURADA DESDE EL ÚLTIMO GUARDADO.[/color]\n\n")
+
+		return true
+
+	return false
+
+func refrescar_lista_archivos() -> void:
+	lista_archivos.clear()
+	var indice: int = 1
+	for nombre in archivos_visibles:
+		if DatosEvidencia.ARCHIVOS.has(nombre):
+			lista_archivos.add_item("[%d] %s" % [indice, nombre])
+			var item_idx = lista_archivos.item_count - 1
+			if nombre in ["log_acceso_01", "log_puerto_443", "log_ssh_nodo_s7", "log_cron_respaldo", "correo_cientifico_1", "correo_cientifico_2", "log_corrupto_02", "chat_interceptado", "expediente_borrado", "reporte_sujetos", "log_respaldo_9999", "correo_urgente_jefe", "foto_servidor.jpg", "metadatos_foto", "captura_s7.png", "camara_s7.jpg"]:
+				lista_archivos.set_item_custom_fg_color(item_idx, COLOR_DATOS)
+			else:
+				lista_archivos.set_item_custom_fg_color(item_idx, COLOR_HISTORIA)
+			indice += 1
+
+	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
+	if puzzle_sellar_activo and not puzzle_sellar_resuelto and not modo_auditor:
+		for token in TOKENS_CANDIDATOS_PUZZLE:
+			lista_archivos.add_item("[TOKEN] %s" % token)
+			var token_idx: int = lista_archivos.item_count - 1
+			lista_archivos.set_item_custom_fg_color(token_idx, Color(0.35, 0.9, 1.0))
+	if puzzle_logs_activo and not puzzle_logs_resuelto and not modo_auditor:
+		for pista_log in ["03:11 (sync_cache_s7.sh)", "04:00 (Mantenimiento)"]:
+			lista_archivos.add_item("[PISTA] %s" % pista_log)
+			var pista_idx: int = lista_archivos.item_count - 1
+			lista_archivos.set_item_custom_fg_color(pista_idx, Color(1.0, 0.8, 0.3))
+	if exif_captura_inspeccionada and not claves_usadas.has("admin_root") and not modo_auditor:
+		for clave_exif in ["admin_root", "guest_00"]:
+			lista_archivos.add_item("[EXIF] Aplicar clave: %s" % clave_exif)
+			var exif_idx: int = lista_archivos.item_count - 1
+			lista_archivos.set_item_custom_fg_color(exif_idx, Color(0.55, 0.95, 1.0))
+	if exif_camara_inspeccionada and not puertos_cerrados.has(puerto_real_actual) and not modo_auditor:
+		for puerto_exif in [puerto_real_actual, "9001"]:
+			lista_archivos.add_item("[EXIF] Cortar puerto: %s" % puerto_exif)
+			var exif_p_idx: int = lista_archivos.item_count - 1
+			lista_archivos.set_item_custom_fg_color(exif_p_idx, Color(0.55, 0.95, 1.0))
+
+func imprimir_ruido(texto: String) -> void:
+	vista_terminal.append_text("[color=gray]" + texto + "[/color]\n")
+	if is_instance_valid(audio_correo):
+		audio_correo.play()
+
+func _process(delta: float) -> void:
+	if not juego_iniciado or juego_terminado:
+		return
+
+	# --- RITMO DINÁMICO ---
+	tiempo_juego += delta
+	tiempo_hacker += delta
+
+	# Avance continuo de la barra de extracción según velocidad dinámica (Amenaza sube, Integridad baja)
+	if not amenaza_congelada:
+		velocidad_extraccion = velocidad_base * multiplicador_extraccion
+		var avance: float = velocidad_extraccion * delta
+		nivel_amenaza = clamp(nivel_amenaza + avance, 0.0, 100.0)
+		nivel_integridad = clamp(nivel_integridad - avance, 0.0, 100.0)
+
+		barra_amenaza.value = nivel_amenaza
+		barra_integridad.value = nivel_integridad
+		actualizar_etiqueta_estado()
+
+	# --- REDUCCIÓN DE COOLDOWNS ---
+	if cooldown_bloqueo > 0.0:
+		cooldown_bloqueo = max(0.0, cooldown_bloqueo - delta)
+	if cooldown_aislar > 0.0:
+		cooldown_aislar = max(0.0, cooldown_aislar - delta)
+	if cooldown_ping > 0.0:
+		cooldown_ping = max(0.0, cooldown_ping - delta)
+	if cooldown_token > 0.0:
+		cooldown_token = max(0.0, cooldown_token - delta)
+
+	# --- MENSAJES BURLONES DEL HACKER ---
+	if tiempo_hacker >= 20.0 and not hacker_msg_1:
+		hacker_msg_1 = true
+		vista_terminal.append_text("\n[color=purple][INTRUSO]: ¿Crees que puedes detenerme con eso? Patético.[/color]\n")
+
+	if tiempo_hacker >= 45.0 and not hacker_msg_2:
+		hacker_msg_2 = true
+		vista_terminal.append_text("\n[color=purple][INTRUSO]: Elysium te está mintiendo, operador. Pregúntate qué es Quimera.[/color]\n")
+
+	if tiempo_hacker >= 60.0 and not hacker_msg_4:
+		hacker_msg_4 = true
+		vista_terminal.append_text("\n[color=purple][INTRUSO]: Te estás quedando sin tiempo, operador. ¿O crees que Elysium te va a salvar?[/color]\n")
+
+	if tiempo_hacker >= 75.0 and not hacker_msg_3:
+		hacker_msg_3 = true
+		vista_terminal.append_text("\n[color=purple][INTRUSO]: Ya casi termino. No te preocupes, a ti no te van a culpar... bueno, sí.[/color]\n")
+
+	# --- TIMER DE RESCATE Y RUIDO AMBIENTAL (pausados durante el clímax) ---
+	if not amenaza_congelada:
+		# Salvavidas contra estancamiento
+		tiempo_inactividad += delta
+		if tiempo_inactividad >= TIEMPO_RESCATE:
+			tiempo_inactividad = 0.0
+			_forzar_siguiente_archivo()
+
+		# Ruido de fondo cíclico
+		tiempo_ruido += delta
+		if tiempo_ruido >= INTERVALO_RUIDO:
+			tiempo_ruido = 0.0
+			var clave_ruido: String = ARCHIVOS_RUIDO.pick_random()
+			if DatosEvidencia.ARCHIVOS.has(clave_ruido):
+				imprimir_ruido("\n>>> [SISTEMA] " + DatosEvidencia.ARCHIVOS[clave_ruido])
+
+	# Comprobar condiciones de derrota
+	if nivel_amenaza >= 100.0 or nivel_integridad <= 0.0:
+		nivel_amenaza = 100.0
+		nivel_integridad = 0.0
+		barra_amenaza.value = 100.0
+		barra_integridad.value = 0.0
+		actualizar_etiqueta_estado()
+		disparar_game_over("BRECHA TOTAL: El servidor colapsó y la conexión ha sido neutralizada.")
+
+func actualizar_etiqueta_estado() -> void:
+	if not is_instance_valid(etiqueta_estado): return
+
+	var sufijo_flujo: String = "\nFLUJO: %.2fx" % multiplicador_extraccion
+	if nivel_amenaza >= 100.0 or nivel_integridad <= 0.0:
+		etiqueta_estado.text = "ESTADO: SISTEMA COLAPSADO" + sufijo_flujo
+		etiqueta_estado.self_modulate = Color(1.0, 0.2, 0.2)
+	elif nivel_amenaza >= 70.0 or nivel_integridad <= 30.0:
+		etiqueta_estado.text = "ESTADO: SISTEMA ALTAMENTE COMPROMETIDO" + sufijo_flujo
+		etiqueta_estado.self_modulate = Color(1.0, 0.45, 0.1)
+	elif nivel_amenaza >= 25.0 or nivel_integridad <= 75.0:
+		etiqueta_estado.text = "ESTADO: SISTEMA COMPROMETIDO" + sufijo_flujo
+		etiqueta_estado.self_modulate = Color(1.0, 0.9, 0.2)
+	else:
+		etiqueta_estado.text = "ESTADO: SISTEMA ESTABLE" + sufijo_flujo
+		etiqueta_estado.self_modulate = Color(0.2, 1.0, 0.3)
+
+func _modificar_velocidad_extraccion(es_fallo: bool) -> void:
+	if not juego_iniciado or juego_terminado:
+		return
+
+	var anterior: float = multiplicador_extraccion
+	if es_fallo:
+		multiplicador_extraccion = clampf(multiplicador_extraccion + paso_fallo, velocidad_minima, velocidad_maxima)
+	else:
+		multiplicador_extraccion = clampf(multiplicador_extraccion - paso_acierto, velocidad_minima, velocidad_maxima)
+
+	velocidad_extraccion = velocidad_base * multiplicador_extraccion
+	actualizar_etiqueta_estado()
+
+	if es_fallo:
+		if is_equal_approx(multiplicador_extraccion, velocidad_maxima):
+			if is_equal_approx(anterior, velocidad_maxima):
+				vista_terminal.append_text("[color=red][ALERTA] Flujo de extracción en límite máximo (%.2fx).[/color]\n" % multiplicador_extraccion)
+			else:
+				vista_terminal.append_text("[color=red][ALERTA] Flujo de extracción acelerado al límite máximo (%.2fx).[/color]\n" % multiplicador_extraccion)
+		else:
+			vista_terminal.append_text("[color=orange][ALERTA] Flujo de extracción acelerado (%.2fx).[/color]\n" % multiplicador_extraccion)
+	else:
+		if is_equal_approx(multiplicador_extraccion, velocidad_minima):
+			if is_equal_approx(anterior, velocidad_minima):
+				vista_terminal.append_text("[color=cyan][DEFENSA] Flujo de extracción en límite mínimo (%.2fx).[/color]\n" % multiplicador_extraccion)
+			else:
+				vista_terminal.append_text("[color=green][DEFENSA] Flujo de extracción ralentizado al límite mínimo (%.2fx).[/color]\n" % multiplicador_extraccion)
+		else:
+			vista_terminal.append_text("[color=green][DEFENSA] Flujo de extracción ralentizado (%.2fx).[/color]\n" % multiplicador_extraccion)
+
+func ajustar_balance(_delta_amenaza: float, delta_integridad: float) -> void:
+	if not juego_iniciado or juego_terminado: return
+
+	# La barra de extracción avanza de forma continua en _process(); aquí solo se ajusta integridad.
+	nivel_integridad = clamp(nivel_integridad + delta_integridad, 0.0, 100.0)
+
+	barra_amenaza.value = nivel_amenaza
+	barra_integridad.value = nivel_integridad
+	actualizar_etiqueta_estado()
+
+	if nivel_amenaza >= 100.0 or nivel_integridad <= 0.0:
+		nivel_amenaza = 100.0
+		nivel_integridad = 0.0
+		barra_amenaza.value = 100.0
+		barra_integridad.value = 0.0
+		actualizar_etiqueta_estado()
+		disparar_game_over("COLAPSO DEL SISTEMA: Parámetros críticos rebasados.")
+
+func _on_entrada_comando_text_submitted(texto: String) -> void:
+	if juego_terminado: return
+
+	if is_instance_valid(typewriter_tween) and typewriter_tween.is_running():
+		typewriter_tween.kill()
+		vista_terminal.visible_characters = -1
+
+	var entrada_limpia: String = texto.strip_edges()
+	if entrada_limpia == "": return
+
+	var partes: PackedStringArray = entrada_limpia.split(" ", false)
+	var comando_base: String = partes[0].to_lower()
+
+	# Cualquier comando reconocido cuenta como actividad del operador
+	if COMANDOS_VALIDOS.has(comando_base):
+		tiempo_inactividad = 0.0
+		audio_tecleo.play()
+
+	match comando_base:
+		"cerrar":
+			if not juego_iniciado:
+				juego_iniciado = true
+				vista_terminal.clear()
+				vista_terminal.append_text("[color=green]>>> DIRECTIVA ACEPTADA. INICIANDO TURNO DE NOCHE...[/color]\n\n")
+				vista_terminal.append_text("[color=yellow]>>> [BLOQUEO S7]: Canal comprometido detectado. Escribe [url=sellar][color=cyan]sellar[/color][/url] para inspeccionar el reto de autorización.[/color]\n\n")
+				# El correo de RRHH ya fue leído en la pantalla de inicio: dispara el primer eslabón
+				_procesar_disparador_lectura("correo_rrhh")
+			else:
+				vista_terminal.append_text("> " + texto + "\n")
+				vista_terminal.append_text("El turno ya está en curso, operador.\n\n")
+
+		"base64":
+			vista_terminal.append_text("> " + texto + "\n")
+			if partes.size() < 2:
+				vista_terminal.append_text("[color=gray]Uso: base64 <cadena_codificada>[/color]\n\n")
+			else:
+				var entrada_b64: String = partes[1].strip_edges()
+				var decodificado: String = Marshalls.base64_to_utf8(entrada_b64)
+				if decodificado.is_empty():
+					audio_error.play()
+					vista_terminal.append_text("[color=red]Error: Cadena Base64 inválida.[/color]\n\n")
+				else:
+					audio_exito.play()
+					vista_terminal.append_text("[color=cyan][BASE64 DECODIFICADO]: %s[/color]\n\n" % decodificado)
+
+		"sellar", "desbloquear":
+			vista_terminal.append_text("> " + texto + "\n")
+			if not juego_iniciado:
+				vista_terminal.append_text("[color=gray]El canal aún no está bajo protocolo de turno activo. Escribe 'cerrar' primero.[/color]\n\n")
+			elif puzzle_sellar_resuelto:
+				vista_terminal.append_text("[color=green]>>> [BLOQUEO S7]: El canal comprometido ya fue sellado.[/color]\n\n")
+			elif partes.size() < 2:
+				_activar_puzzle_sellar(true)
+			else:
+				_resolver_puzzle_sellar(partes[1].strip_edges())
+
+		"verificar", "marcar":
+			vista_terminal.append_text("> " + texto + "\n")
+			if not juego_iniciado:
+				vista_terminal.append_text("[color=gray]El registro de auditoría está en reposo.[/color]\n\n")
+			elif puzzle_logs_resuelto:
+				vista_terminal.append_text("[color=green]>>> [AUDITORÍA S7]: La anomalía horaria del respaldo ya fue marcada.[/color]\n\n")
+			elif partes.size() < 2:
+				vista_terminal.append_text("[color=yellow]Uso: verificar <hora_o_proceso> (ej. verificar 03:11).[/color]\n\n")
+			else:
+				_resolver_puzzle_logs(partes[1].strip_edges())
+
+		"ayuda":
+			usos_ayuda += 1
+			vista_terminal.visible_characters = -1
+			var texto_ayuda: String = "> " + texto + "\n"
+			if DatosEvidencia.ARCHIVOS.has("manual_comandos"):
+				texto_ayuda += formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["manual_comandos"]) + "\n\n"
+			vista_terminal.append_text(texto_ayuda)
+
+		"ping", "traza":
+			vista_terminal.append_text("> " + texto + "\n")
+			if not juego_iniciado:
+				vista_terminal.append_text("[color=gray]Diagnóstico: Latencia 12ms. Red en reposo.[/color]\n\n")
+			elif cooldown_ping > 0.0:
+				vista_terminal.append_text("[color=red]FIREWALL EN ENFRIAMIENTO. Espera unos segundos.[/color]\n\n")
+			else:
+				cooldown_ping = 3.0
+				ajustar_balance(0.0, +2.0)
+				vista_terminal.append_text("[color=green]>>> PAQUETE DE CONTROL: Tráfico filtrado (+2% integridad).[/color]\n")
+				_modificar_velocidad_extraccion(false)
+				vista_terminal.append_text("\n")
+
+		"aislar":
+			vista_terminal.append_text("> " + texto + "\n")
+			if not juego_iniciado:
+				vista_terminal.append_text("[color=gray]No hay anomalías activas para aislar.[/color]\n\n")
+			elif cooldown_aislar > 0.0:
+				vista_terminal.append_text("[color=red]FIREWALL EN ENFRIAMIENTO. Espera unos segundos.[/color]\n\n")
+			else:
+				cooldown_aislar = 5.0
+				ajustar_balance(0.0, +5.0)
+				vista_terminal.append_text("[color=green]>>> NODO AISLADO: Perímetro reforzado (+5% integridad).[/color]\n")
+				_modificar_velocidad_extraccion(false)
+				vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+
+		"bloquear", "cortar":
+			vista_terminal.append_text("> " + texto + "\n")
+			if not juego_iniciado:
+				vista_terminal.append_text("[color=gray]No hay intrusiones activas para repeler.[/color]\n\n")
+			elif partes.size() < 2:
+				vista_terminal.append_text("[color=red]Error: Especifica la IP o el puerto a bloquear. Ej: bloquear " + ip_real_actual + " o cortar " + puerto_real_actual + "[/color]\n\n")
+			else:
+				var objetivo: String = partes[1].strip_edges().to_lower()
+				var es_ip: bool = objetivo.contains(".") or (comando_base == "bloquear" and not objetivo.is_valid_int())
+
+				# 1. Verificación estricta Anti-Spam antes del cooldown
+				if es_ip and ips_bloqueadas.has(objetivo):
+					audio_error.play()
+					ajustar_balance(0.0, -2.0)
+					vista_terminal.append_text("[color=red]El cortafuegos ya bloqueó esta IP. No puedes volver a aplicarla (-2% integridad).[/color]\n")
+					_modificar_velocidad_extraccion(true)
+					vista_terminal.append_text("\n")
+				elif not es_ip and puertos_cerrados.has(objetivo):
+					audio_error.play()
+					ajustar_balance(0.0, -2.0)
+					vista_terminal.append_text("[color=red]El cortafuegos ya bloqueó este puerto. No puedes volver a aplicarlo (-2% integridad).[/color]\n")
+					_modificar_velocidad_extraccion(true)
+					vista_terminal.append_text("\n")
+				elif cooldown_bloqueo > 0.0:
+					vista_terminal.append_text("[color=red]FIREWALL EN ENFRIAMIENTO. Espera unos segundos.[/color]\n\n")
+				elif es_ip:
+					if objetivo == ip_real_actual:
+						ips_bloqueadas.append(objetivo)
+						cooldown_bloqueo = 8.0
+						audio_exito.play()
+						ajustar_balance(0.0, +5.0)
+						vista_terminal.append_text("[color=green]>>> CONTRAMEDIDA CRÍTICA: Intrusión contenida (+5% integridad).[/color]\n")
+						_modificar_velocidad_extraccion(false)
+						vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+					else:
+						ips_bloqueadas.append(objetivo)
+						cooldown_bloqueo = 8.0
+						audio_error.play()
+						ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+						vista_terminal.append_text("[color=red]>>> IP SEÑUELO: Esa dirección era un espejismo del intruso (-5% integridad).[/color]\n")
+						_modificar_velocidad_extraccion(true)
+						vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+				else:
+					if objetivo == puerto_real_actual:
+						puertos_cerrados.append(objetivo)
+						cooldown_bloqueo = 8.0
+						audio_exito.play()
+						ajustar_balance(0.0, +5.0)
+						vista_terminal.append_text("[color=green]>>> PUERTO BLOQUEADO: Conexión terminada (+5% integridad).[/color]\n")
+						_modificar_velocidad_extraccion(false)
+						vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+					else:
+						puertos_cerrados.append(objetivo)
+						cooldown_bloqueo = 8.0
+						audio_error.play()
+						ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+						vista_terminal.append_text("[color=red]>>> PUERTO SEÑUELO: Ese puerto era una trampa vacía (-5% integridad).[/color]\n")
+						_modificar_velocidad_extraccion(true)
+						vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+
+		"descifrar", "parchear":
+			vista_terminal.append_text("> " + texto + "\n")
+			if not juego_iniciado:
+				vista_terminal.append_text("[color=gray]Protocolos de cifrado en reposo.[/color]\n\n")
+			elif partes.size() < 2:
+				audio_error.play()
+				vista_terminal.append_text("[color=red]Error: Especifica la clave o token. Ej: descifrar admin123[/color]\n")
+				ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+				_modificar_velocidad_extraccion(true)
+				vista_terminal.append_text("\n")
+			else:
+				var clave: String = partes[1].strip_edges().to_lower()
+				if clave == "elysium":
+					vista_terminal.append_text("[color=yellow]>>> AVISO: 'elysium' es un token de validación directa. Usa 'validar elysium'.[/color]\n\n")
+				elif clave in ["quimera", "admin123", "root", "admin", "admin_root"]:
+					if claves_usadas.has(clave):
+						vista_terminal.append_text("[color=red]Este parche de seguridad ya fue aplicado anteriormente.[/color]\n\n")
+					else:
+						claves_usadas.append(clave)
+						audio_exito.play()
+						ajustar_balance(0.0, +10.0)
+						vista_terminal.append_text("[color=cyan]>>> PARCHE DE SEGURIDAD APLICADO: Sector asegurado (+10% integridad).[/color]\n")
+						_modificar_velocidad_extraccion(false)
+						vista_terminal.append_text("\n")
+						if clave == "root":
+							if is_instance_valid(typewriter_tween) and typewriter_tween.is_running():
+								typewriter_tween.kill()
+							vista_terminal.visible_characters = -1
+							_eliminar_archivo_lista("log_corrupto_02")
+							_desbloquear_archivo("chat_interceptado", "[color=yellow]>>> CANAL P2P DESCIFRADO: 'chat_interceptado' disponible en directorio.[/color]\n\n")
+						elif clave == "admin123":
+							vista_terminal.append_text("[color=yellow]>>> ALERTA DE SISTEMA: Acceso raíz detectado. Se requiere token de emergencia para ver el Archivo Maestro. Usa 'validar <token>'.[/color]\n\n")
+				else:
+					audio_error.play()
+					vista_terminal.append_text("[color=red]>>> CLAVE INCORRECTA: Alarma perimetral disparada (-5% integridad).[/color]\n")
+					ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+					_modificar_velocidad_extraccion(true)
+					vista_terminal.append_text("\n")
+
+		"validar":
+			vista_terminal.append_text("> " + texto + "\n")
+			if not juego_iniciado:
+				vista_terminal.append_text("[color=gray]Sistema en reposo. Token no requerido.[/color]\n\n")
+			elif cooldown_token > 0.0:
+				vista_terminal.append_text("[color=red]TOKEN EN ENFRIAMIENTO. Espera unos segundos.[/color]\n\n")
+			elif partes.size() < 2 or partes[1].strip_edges().to_lower() != "elysium":
+				audio_error.play()
+				vista_terminal.append_text("[color=red]Error: Token inválido o no especificado.[/color]\n\n")
+			elif archivos_visibles.has("quimera_maestro"):
+				vista_terminal.append_text("[color=yellow]>>> PROTOCOLO YA CONCEDIDO: El archivo 'quimera_maestro' ya se encuentra en el directorio.[/color]\n\n")
+			else:
+				cooldown_token = 10.0
+				audio_exito.play()
+				ajustar_balance(0.0, 5.0)
+				_agregar_archivo_lista("quimera_maestro")
+				_eliminar_archivo_lista("log_acceso_01")
+				_eliminar_archivo_lista("correo_cientifico_1")
+				vista_terminal.append_text("[color=green]>>> AUTENTICACIÓN DIRECTIVA ACEPTADA: Acceso al archivo 'quimera_maestro' concedido en el directorio.[/color]\n\n")
+
+		"blindar":
+			vista_terminal.append_text("> " + texto + "\n")
+			if not juego_iniciado:
+				vista_terminal.append_text("[color=gray]El sistema no está bajo amenaza activa.[/color]\n\n")
+			elif not decisiones_disponibles:
+				vista_terminal.append_text("[color=red]ACCESO DENEGADO: El protocolo de sellado requiere descubrir los registros clasificados del núcleo.[/color]\n\n")
+			else:
+				disparar_final_corporativo()
+
+		"liberar":
+			vista_terminal.append_text("> " + texto + "\n")
+			if not juego_iniciado:
+				vista_terminal.append_text("[color=gray]No hay tráfico de enlace establecido para transmitir.[/color]\n\n")
+			elif not decisiones_disponibles:
+				vista_terminal.append_text("[color=red]CANAL BLOQUEADO: No puedes transmitir datos sin haber descubierto el archivo maestro de Quimera.[/color]\n\n")
+			else:
+				disparar_final_hacker()
+
+		"limpiar":
+			vista_terminal.clear()
+
+		"analizar", "file":
+			vista_terminal.append_text("> " + texto + "\n")
+			if not juego_iniciado:
+				vista_terminal.append_text("[color=gray]Analizador de archivos en reposo.[/color]\n\n")
+			elif partes.size() < 2:
+				vista_terminal.append_text("[color=yellow]No hay metadatos ocultos en este archivo.[/color]\n\n")
+			else:
+				var objetivo_archivo: String = partes[1].strip_edges().to_lower()
+				if objetivo_archivo.is_valid_int():
+					var pos: int = objetivo_archivo.to_int() - 1
+					if pos >= 0 and pos < archivos_visibles.size():
+						objetivo_archivo = archivos_visibles[pos]
+				if objetivo_archivo == "foto_servidor.jpg":
+					if is_instance_valid(audio_exito):
+						audio_exito.play()
+					_desbloquear_archivo("metadatos_foto", "")
+					vista_terminal.append_text("[color=green][SISTEMA] Metadatos extraídos con éxito.[/color]\n\n")
+					mostrar_contenido_archivo("metadatos_foto")
+					var gestor_logros: Node = get_node_or_null("/root/GestorLogros")
+					if gestor_logros != null:
+						gestor_logros.desbloquear_logro("forense")
+				else:
+					vista_terminal.append_text("[color=yellow]No hay metadatos ocultos en este archivo.[/color]\n\n")
+
+		"exiftool", "metadatos", "leer_exif":
+			vista_terminal.append_text("> " + texto + "\n")
+			if not juego_iniciado:
+				vista_terminal.append_text("[color=gray]Extractor EXIF en reposo.[/color]\n\n")
+			elif partes.size() < 2:
+				vista_terminal.append_text("[color=yellow]Uso: exiftool <archivo> o metadatos <archivo>[/color]\n\n")
+			else:
+				var objetivo_exif: String = partes[1].strip_edges().to_lower()
+				if objetivo_exif.is_valid_int():
+					var pos_exif: int = objetivo_exif.to_int() - 1
+					if pos_exif >= 0 and pos_exif < archivos_visibles.size():
+						objetivo_exif = archivos_visibles[pos_exif]
+				_mostrar_exif_imagen(objetivo_exif)
+
+		"ls", "archivos":
+			vista_terminal.append_text("> " + texto + "\n")
+			vista_terminal.append_text("[color=yellow]ARCHIVOS DEL SERVIDOR:[/color]\n")
+			var num: int = 1
+			for archivo in archivos_visibles:
+				vista_terminal.append_text("  [%d] %s\n" % [num, archivo])
+				num += 1
+			vista_terminal.append_text("\n")
+
+		"leer", "cat":
+			if partes.size() < 2:
+				audio_error.play()
+				vista_terminal.append_text("> " + texto + "\n")
+				vista_terminal.append_text("[color=red]Error: Especifica el archivo o su número. Ej: leer 1[/color]\n\n")
+				if juego_iniciado:
+					vista_terminal.append_text("[color=orange][DESESTABILIZACIÓN] Parámetro vacío (-5% integridad).[/color]\n")
+					ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+					_modificar_velocidad_extraccion(true)
+					vista_terminal.append_text("\n")
+			else:
+				var argumento: String = partes[1].strip_edges().to_lower()
+				var archivo_objetivo: String = ""
+
+				if argumento.is_valid_int():
+					var posicion: int = argumento.to_int() - 1
+					if posicion >= 0 and posicion < archivos_visibles.size():
+						archivo_objetivo = archivos_visibles[posicion]
+				else:
+					# 1. Búsqueda exacta en archivos_visibles
+					for arch in archivos_visibles:
+						if arch.to_lower() == argumento:
+							archivo_objetivo = arch
+							break
+
+					# 2. Búsqueda por prefijo / coincidencia parcial en archivos_visibles
+					if archivo_objetivo == "":
+						for arch in archivos_visibles:
+							if arch.to_lower().begins_with(argumento) or arch.to_lower().contains(argumento):
+								archivo_objetivo = arch
+								break
+
+					# 3. Búsqueda exacta en DatosEvidencia.ARCHIVOS
+					if archivo_objetivo == "" and DatosEvidencia.ARCHIVOS.has(argumento):
+						archivo_objetivo = argumento
+
+					# 4. Búsqueda por prefijo / parcial en DatosEvidencia.ARCHIVOS
+					if archivo_objetivo == "":
+						for clave in DatosEvidencia.ARCHIVOS.keys():
+							if clave.to_lower().begins_with(argumento) or clave.to_lower().contains(argumento):
+								archivo_objetivo = clave
+								break
+
+				if archivo_objetivo != "":
+					if archivo_objetivo == "quimera_maestro" and not archivos_visibles.has("quimera_maestro"):
+						vista_terminal.append_text("> " + texto + "\n")
+						vista_terminal.append_text("[color=red]ACCESO DENEGADO: El archivo 'quimera_maestro' requiere autorización de emergencia (validar <token>).[/color]\n\n")
+					else:
+						vista_terminal.append_text("\n\n")
+						vista_terminal.append_text("> " + texto + "\n")
+						mostrar_contenido_archivo(archivo_objetivo)
+				else:
+					audio_error.play()
+					vista_terminal.append_text("> " + texto + "\n")
+					if argumento.is_valid_int():
+						vista_terminal.append_text("[color=red]Error: Índice fuera de rango.[/color]\n\n")
+					else:
+						vista_terminal.append_text("[color=red]Error: Archivo '" + argumento + "' no encontrado.[/color]\n\n")
+					if juego_iniciado:
+						ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+						_modificar_velocidad_extraccion(true)
+						vista_terminal.append_text("\n")
+
+		"test_maestro":
+			if modo_debug:
+				juego_iniciado = true
+				_agregar_archivo_lista("quimera_maestro")
+				vista_terminal.append_text("> " + texto + "\n")
+				vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Archivo maestro desbloqueado para pruebas de final.[/color]\n\n")
+			else:
+				audio_error.play()
+				vista_terminal.append_text("> " + texto + "\n")
+				vista_terminal.append_text("[color=red]Error: Comando no reconocido. Escribe 'ayuda'.[/color]\n\n")
+				if juego_iniciado:
+					ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+					_modificar_velocidad_extraccion(true)
+					vista_terminal.append_text("\n")
+
+		_:
+			audio_error.play()
+			vista_terminal.append_text("> " + texto + "\n")
+			vista_terminal.append_text("[color=red]Error: Comando no reconocido. Escribe 'ayuda'.[/color]\n\n")
+			if juego_iniciado:
+				ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+				_modificar_velocidad_extraccion(true)
+				vista_terminal.append_text("\n")
+
+	vista_terminal.scroll_following = true
+	if not (is_instance_valid(typewriter_tween) and typewriter_tween.is_running()):
+		vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
+
+	entrada_comando.clear()
+	if not juego_terminado: entrada_comando.call_deferred("grab_focus")
+
+func _agregar_archivo_lista(nombre: String) -> void:
+	if not archivos_visibles.has(nombre):
+		if archivos_visibles.size() >= 6:
+			for i in range(archivos_visibles.size()):
+				if not (archivos_visibles[i] in ["correo_rrhh", "manual_comandos", "quimera_maestro"]):
+					archivos_visibles.remove_at(i)
+					break
+		archivos_visibles.append(nombre)
+	refrescar_lista_archivos()
+
+func _eliminar_archivo_lista(nombre: String) -> void:
+	if nombre == "correo_rrhh":
+		return
+	archivos_visibles.erase(nombre)
+	refrescar_lista_archivos()
+
+# --- SISTEMA DE DISPARADORES NARRATIVOS ---
+
+# Desbloquea un archivo una sola vez en toda la partida. Devuelve true si fue nuevo.
+func _desbloquear_archivo(nombre: String, aviso: String) -> bool:
+	if archivos_descubiertos.has(nombre):
+		return false
+	archivos_descubiertos.append(nombre)
+	_agregar_archivo_lista(nombre)
+	vista_terminal.append_text(aviso)
+	audio_exito.play()
+	return true
+
+# Cadena reactiva: leer un archivo clave revela el siguiente eslabón
+func _procesar_disparador_lectura(clave_archivo: String) -> void:
+	match clave_archivo:
+		"correo_rrhh":
+			_desbloquear_archivo("log_acceso_01", "[color=yellow]>>> NUEVO REGISTRO DE RED DETECTADO.[/color]\n")
+		"log_acceso_01":
+			_desbloquear_archivo("log_puerto_443", "[color=yellow]>>> ALERTA DE RED: ESCANEO DE PUERTOS DETECTADO.[/color]\n")
+			_desbloquear_archivo("log_ssh_nodo_s7", "[color=yellow]>>> REGISTRO SSH INTERNO DETECTADO: 'log_ssh_nodo_s7' disponible en directorio.[/color]\n")
+		"log_puerto_443":
+			if not archivos_descubiertos.has("correo_cientifico_1"):
+				# Se elimina antes de agregar para no desplazar otro archivo por el límite de lista
+				if archivos_visibles.has("log_borrado"):
+					_eliminar_archivo_lista("log_borrado")
+				_desbloquear_archivo("correo_cientifico_1", "[color=yellow]>>> NUEVO CORREO CIENTÍFICO INTERCEPTADO.[/color]\n")
+			_desbloquear_archivo("foto_servidor.jpg", "[color=yellow]>>> ARCHIVO ADJUNTO DETECTADO: 'foto_servidor.jpg' disponible en directorio.[/color]\n")
+			_desbloquear_archivo("captura_s7.png", "[color=yellow]>>> IMAGEN CAPTURADA: 'captura_s7.png' disponible en directorio.[/color]\n")
+		"correo_cientifico_1":
+			_desbloquear_archivo("log_respaldo_9999", "[color=yellow]>>> AVISO DE SUBRED: Registro 'log_respaldo_9999' capturado.[/color]\n")
+			_desbloquear_archivo("log_cron_respaldo", "[color=yellow]>>> TAREA PROGRAMADA DETECTADA: 'log_cron_respaldo' disponible en directorio.[/color]\n")
+			_desbloquear_archivo("camara_s7.jpg", "[color=yellow]>>> IMAGEN CCTV DETECTADA: 'camara_s7.jpg' disponible en directorio.[/color]\n")
+			_desbloquear_archivo("correo_cientifico_2", "[color=yellow]>>> NUEVO CORREO INTERNO INTERCEPTADO.[/color]\n")
+		"correo_cientifico_2":
+			_desbloquear_archivo("correo_urgente_jefe", "[color=yellow]>>> MENSAJE PRIORITARIO DE SUPERVISIÓN RECIBIDO.[/color]\n")
+			_desbloquear_archivo("log_corrupto_02", "[color=yellow]>>> NUEVO REGISTRO CIFRADO DETECTADO: 'log_corrupto_02' disponible en directorio.[/color]\n")
+		"chat_interceptado":
+			_desbloquear_archivo("expediente_borrado", "[color=yellow]>>> EXPEDIENTE RECUPERADO: 'expediente_borrado' disponible en directorio.[/color]\n")
+		"expediente_borrado":
+			_desbloquear_archivo("reporte_sujetos", "[color=yellow]>>> SECTOR MÉDICO EXPUESTO: 'reporte_sujetos' disponible en directorio.[/color]\n\n")
+
+# Salvavidas: fuerza el primer archivo pendiente de la secuencia narrativa
+func _forzar_siguiente_archivo() -> void:
+	for nombre in SECUENCIA_RESCATE:
+		if not archivos_descubiertos.has(nombre):
+			if nombre == "correo_cientifico_1" and archivos_visibles.has("log_borrado"):
+				_eliminar_archivo_lista("log_borrado")
+			_desbloquear_archivo(nombre, "\n[color=yellow]>>> TRÁFICO FORZADO: La intrusión ha dejado al descubierto un nuevo archivo en el sistema.[/color]\n\n")
+			return
+
+func _evaluar_logros_final(tipo_final: String) -> void:
+	var gestor_logros: Node = get_node_or_null("/root/GestorLogros")
+	if gestor_logros == null:
+		return
+
+	if tipo_final == "corporativo":
+		gestor_logros.desbloquear_logro("empleado_del_mes")
+	elif tipo_final == "hacker":
+		gestor_logros.desbloquear_logro("voz_de_alarma")
+
+	var es_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
+	if not es_auditor:
+		if nivel_integridad > 80.0:
+			gestor_logros.desbloquear_logro("operador_eficiente")
+		if tiempo_juego < 600.0:
+			gestor_logros.desbloquear_logro("clic_rapido")
+	else:
+		gestor_logros.desbloquear_logro("auditor_implacable")
+		if usos_ayuda <= 1:
+			gestor_logros.desbloquear_logro("teclado_de_acero")
+
+func disparar_final_corporativo() -> void:
+	if juego_terminado: return
+	juego_terminado = true
+	_evaluar_logros_final("corporativo")
+	entrada_comando.editable = false
+	entrada_comando.placeholder_text = "[SESIÓN SELLADA - LEALTAD CORPORATIVA REGISTRADA]"
+
+	# 1. Primer apagón inmediato a negro (sin bips)
+	if is_instance_valid(%CapaTransicion):
+		%CapaTransicion.visible = true
+		%CapaTransicion.scale = Vector2.ONE
+		var tween_apagon: Tween = create_tween()
+		tween_apagon.tween_property(%CapaTransicion, "modulate:a", 0.85, 0.08)
+		tween_apagon.tween_property(%CapaTransicion, "modulate:a", 0.15, 0.08)
+		tween_apagon.tween_property(%CapaTransicion, "modulate:a", 0.9, 0.08)
+		tween_apagon.tween_property(%CapaTransicion, "modulate:a", 0.2, 0.08)
+		tween_apagon.tween_property(%CapaTransicion, "modulate:a", 1.0, 0.25).set_trans(Tween.TRANS_SINE)
+		await tween_apagon.finished
+
+	# 2. Limpiar terminal y ocultar paneles laterales para pantalla ejecutiva centrada
+	var panel_izq: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo")
+	var panel_der: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelDerecho")
+	if is_instance_valid(panel_izq):
+		panel_izq.visible = false
+	if is_instance_valid(panel_der):
+		panel_der.visible = false
+	if is_instance_valid(entrada_comando):
+		entrada_comando.visible = false
+
+	vista_terminal.clear()
+	vista_terminal.scroll_active = false
+	vista_terminal.scroll_following = false
+
+	var iceberg_ascii: String = """[center][color=#00aa55]        /\\
+       /  \\
+      / /\\ \\
+     / /__\\ \\
+    /_/____\\_\\
+    \\        /
+     \\  ()  /
+	  \\____/[/color][/center]"""
+
+	vista_terminal.append_text("\n[center][color=green]>>> [ ELYSIUM GROUP ] SECTOR OMEGA - ACCESO EJECUTIVO NIVEL 10[/color][/center]\n")
+	vista_terminal.append_text("[center][color=green]PROTOCOLO PROMETEO // PROJECT MORPHEUS[/color][/center]\n\n")
+	vista_terminal.append_text(iceberg_ascii + "\n\n")
+	vista_terminal.append_text("[center][color=green]\"Elysium Group: Esto es solo la punta del iceberg.\"[/color][/center]\n\n")
+	vista_terminal.append_text("[center][color=cyan]INFORME DE REASIGNACIÓN: El sujeto anterior ha sido purgado de la red.[/color][/center]\n")
+	vista_terminal.append_text("[center][color=cyan]NUEVO ROL ASIGNADO: Encargado Titular del Proyecto Morfeo.[/color][/center]\n\n")
+	vista_terminal.append_text("[center][color=yellow]>>> INICIALIZANDO SECUENCIA DE CONTROL COGNITIVO... <<<[/color][/center]\n")
+
+	if is_instance_valid(%CapaTransicion):
+		var tween_revelar: Tween = create_tween()
+		tween_revelar.tween_property(%CapaTransicion, "modulate:a", 0.0, 0.5).set_trans(Tween.TRANS_SINE)
+		await tween_revelar.finished
+
+	# 3. Pausa generosa de lectura (6.0s) y segundo pantallazo rápido a negro
+	await get_tree().create_timer(6.0).timeout
+
+	if is_instance_valid(%CapaTransicion):
+		var tween_apagon2: Tween = create_tween()
+		tween_apagon2.tween_property(%CapaTransicion, "modulate:a", 0.8, 0.07)
+		tween_apagon2.tween_property(%CapaTransicion, "modulate:a", 0.2, 0.07)
+		tween_apagon2.tween_property(%CapaTransicion, "modulate:a", 1.0, 0.2).set_trans(Tween.TRANS_SINE)
+		await tween_apagon2.finished
+
+	# 4. Créditos ejecutivos y revelado final
+	mostrar_creditos_corporativos()
+
+	if is_instance_valid(%CapaTransicion):
+		await get_tree().create_timer(0.5).timeout
+		var tween_final: Tween = create_tween()
+		tween_final.tween_property(%CapaTransicion, "modulate:a", 0.0, 0.5).set_trans(Tween.TRANS_SINE)
+
+func disparar_final_hacker() -> void:
+	if juego_terminado: return
+	juego_terminado = true
+	_evaluar_logros_final("hacker")
+	entrada_comando.editable = false
+	entrada_comando.placeholder_text = "[CONEXIÓN PERDIDA]"
+
+	# 1. Primer apagón inmediato al ejecutar 'liberar'
+	if is_instance_valid(%CapaTransicion):
+		%CapaTransicion.visible = true
+		%CapaTransicion.scale = Vector2.ONE
+		var tween_apagon: Tween = create_tween()
+		tween_apagon.tween_property(%CapaTransicion, "modulate:a", 0.85, 0.08)
+		tween_apagon.tween_property(%CapaTransicion, "modulate:a", 0.15, 0.08)
+		tween_apagon.tween_property(%CapaTransicion, "modulate:a", 0.9, 0.08)
+		tween_apagon.tween_property(%CapaTransicion, "modulate:a", 0.2, 0.08)
+		tween_apagon.tween_property(%CapaTransicion, "modulate:a", 1.0, 0.25).set_trans(Tween.TRANS_SINE)
+		await tween_apagon.finished
+
+	# 2. Doble bip de éxito durante el apagón
+	if is_instance_valid(%AudioExito):
+		%AudioExito.play()
+		await get_tree().create_timer(0.3).timeout
+		if is_instance_valid(%AudioExito):
+			%AudioExito.play()
+
+	# 3. Limpiar terminal y ocultar paneles laterales para vista minimalista centrada
+	var panel_izq: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo")
+	var panel_der: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelDerecho")
+	if is_instance_valid(panel_izq):
+		panel_izq.visible = false
+	if is_instance_valid(panel_der):
+		panel_der.visible = false
+	if is_instance_valid(entrada_comando):
+		entrada_comando.visible = false
+
+	vista_terminal.clear()
+	vista_terminal.scroll_active = false
+	vista_terminal.scroll_following = false
+	vista_terminal.append_text("\n\n\n[center][color=green][CANAL P2P ESTABLECIDO][/color][/center]\n\n")
+	vista_terminal.append_text("[center][color=cyan][INTRUSO]: Vi lo que hiciste. No dejaré que te pudras ahí adentro. Estoy manipulando las cerraduras. Nos vemos afuera.[/color][/center]\n\n")
+	vista_terminal.append_text("[center][color=red][CONEXION PERDIDA][/color][/center]\n")
+
+	if is_instance_valid(%CapaTransicion):
+		var tween_revelar: Tween = create_tween()
+		tween_revelar.tween_property(%CapaTransicion, "modulate:a", 0.0, 0.5).set_trans(Tween.TRANS_SINE)
+		await tween_revelar.finished
+
+	# 4. Pausa dramática de lectura y segundo pantallazo a negro
+	await get_tree().create_timer(3.5).timeout
+
+	if is_instance_valid(%CapaTransicion):
+		var tween_apagon2: Tween = create_tween()
+		tween_apagon2.tween_property(%CapaTransicion, "modulate:a", 0.8, 0.07)
+		tween_apagon2.tween_property(%CapaTransicion, "modulate:a", 0.2, 0.07)
+		tween_apagon2.tween_property(%CapaTransicion, "modulate:a", 1.0, 0.2).set_trans(Tween.TRANS_SINE)
+		await tween_apagon2.finished
+
+	# 5. Créditos del final hacker y revelado final
+	mostrar_creditos_hacker()
+
+	if is_instance_valid(%CapaTransicion):
+		await get_tree().create_timer(0.5).timeout
+		var tween_final: Tween = create_tween()
+		tween_final.tween_property(%CapaTransicion, "modulate:a", 0.0, 0.5).set_trans(Tween.TRANS_SINE)
+
+func disparar_game_over(motivo: String) -> void:
+	if juego_terminado: return
+	juego_terminado = true
+	entrada_comando.editable = false
+	entrada_comando.placeholder_text = "[TERMINAL BLOQUEADA - SISTEMA FUERA DE LÍNEA]"
+
+	vista_terminal.append_text("\n[color=red]====================================================[/color]\n")
+	vista_terminal.append_text("[color=red]                 ALERTA: BRECHA TOTAL               [/color]\n")
+	vista_terminal.append_text("[color=red]====================================================[/color]\n")
+	vista_terminal.append_text("[color=white]" + motivo + "[/color]\n")
+	vista_terminal.append_text("[color=gray]Acceso revocado por el protocolo central. Operador desconectado.[/color]\n\n")
+
+func formatear_texto_con_colores(texto: String) -> String:
+	var regex = RegEx.new()
+	regex.compile("\\[url(=[^\\]]+)?\\](?!\\s*\\[color)(.*?)\\[/url\\]")
+	return regex.sub(texto, "[url$1][color=orange]$2[/color][/url]", true)
+
+func mostrar_contenido_archivo(nombre_archivo: String) -> void:
+	if is_instance_valid(typewriter_tween) and typewriter_tween.is_running():
+		typewriter_tween.kill()
+		vista_terminal.visible_characters = -1
+
+	var clave_archivo: String = nombre_archivo.strip_edges().to_lower()
+	if DatosEvidencia.ARCHIVOS.has(clave_archivo):
+		var contenido_archivo: String = DatosEvidencia.ARCHIVOS[clave_archivo]
+
+		# Reemplazo dinámico de IP y Puerto reales según la partida actual
+		if clave_archivo == "log_acceso_01":
+			contenido_archivo = contenido_archivo.replace("192.168.1.50", ip_real_actual)
+		elif clave_archivo == "log_puerto_443":
+			contenido_archivo = contenido_archivo.replace("443", puerto_real_actual)
+
+		var caracteres_previos: int = vista_terminal.get_total_character_count()
+
+		vista_terminal.append_text("[color=cyan]--- " + clave_archivo + " ---[/color]\n")
+		vista_terminal.append_text(formatear_texto_con_colores(contenido_archivo) + "\n\n")
+
+		if clave_archivo == "log_acceso_01" and not puzzle_sellar_resuelto and not puzzle_sellar_activo:
+			_activar_puzzle_sellar(false)
+
+		if clave_archivo == "log_cron_respaldo" and not puzzle_logs_resuelto and not puzzle_logs_activo:
+			puzzle_logs_activo = true
+			var modo_auditor_logs: bool = bool(get_tree().get_meta("modo_auditor", false))
+			if modo_auditor_logs:
+				vista_terminal.append_text("[color=yellow]>>> CONTRASTE DE REGISTROS: Compara el horario de 'log_cron_respaldo' con 'log_respaldo_9999' y ejecuta 'verificar <hora_o_proceso>' en consola.[/color]\n\n")
+			else:
+				vista_terminal.append_text("[color=yellow]>>> CONTRASTE DE REGISTROS: Haz DOBLE CLIC sobre la [PISTA] anómala en ARCHIVOS (o escribe 'verificar <hora_o_proceso>').[/color]\n\n")
+
+		if clave_archivo == "reporte_sujetos":
+			vista_terminal.append_text("[color=yellow]>>> ALERTA DE SISTEMA: Acceso raíz detectado. Se requiere token de emergencia para ver el Archivo Maestro. Usa 'validar <token>'.[/color]\n\n")
+
+		if clave_archivo == "quimera_maestro":
+			decisiones_disponibles = true
+			amenaza_congelada = true
+			print("¡DECISIONES DESBLOQUEADAS!")
+			vista_terminal.append_text("[color=cyan]>>> VERDAD REVELADA: Los comandos [url=blindar][color=orange]blindar[/color][/url] y [url=liberar][color=orange]liberar[/color][/url] están disponibles.[/color]\n\n")
+
+		if clave_archivo in ["manual_comandos", "log_corrupto_02", "chat_interceptado", "expediente_borrado"]:
+			vista_terminal.visible_characters = -1
+			vista_terminal.scroll_following = true
+			vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
+		else:
+			vista_terminal.visible_characters = caracteres_previos
+			vista_terminal.scroll_following = true
+
+			var total_caracteres: int = vista_terminal.get_total_character_count()
+			var duracion: float = max(0.5, float(total_caracteres - caracteres_previos) * 0.015)
+			typewriter_tween = create_tween()
+			typewriter_tween.tween_method(func(val: int) -> void:
+				if is_instance_valid(vista_terminal):
+					vista_terminal.visible_characters = val
+					vista_terminal.scroll_following = true
+					vista_terminal.scroll_to_line(max(0, vista_terminal.get_line_count() - 1))
+			, caracteres_previos, total_caracteres, duracion)
+			typewriter_tween.finished.connect(func() -> void:
+				if is_instance_valid(vista_terminal):
+					vista_terminal.visible_characters = -1
+					vista_terminal.scroll_following = true
+					vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
+			)
+
+		# Limpiar la lista al leer para evitar basura visual (excepto quimera_maestro, manual_comandos y correo_rrhh)
+		if clave_archivo != "quimera_maestro" and clave_archivo != "manual_comandos" and clave_archivo != "correo_rrhh":
+			_eliminar_archivo_lista(clave_archivo)
+
+		# Abrir un archivo cuenta como actividad y dispara el siguiente eslabón narrativo
+		tiempo_inactividad = 0.0
+		if not archivos_leidos.has(clave_archivo):
+			archivos_leidos.append(clave_archivo)
+			var todos_leidos: bool = true
+			for req in ARCHIVOS_LECTURA_COMPLETA:
+				if not archivos_leidos.has(req):
+					todos_leidos = false
+					break
+			if todos_leidos:
+				var gestor_logros: Node = get_node_or_null("/root/GestorLogros")
+				if gestor_logros != null:
+					gestor_logros.desbloquear_logro("lector_empedernido")
+		_procesar_disparador_lectura(clave_archivo)
+	else:
+		vista_terminal.append_text("[color=red]Error: El archivo '" + nombre_archivo + "' no existe o fue borrado del servidor.[/color]\n\n")
+
+func _activar_puzzle_sellar(refrescar_ahora: bool = true) -> void:
+	if puzzle_sellar_resuelto:
+		return
+	puzzle_sellar_activo = true
+	var modo_auditor_actual: bool = bool(get_tree().get_meta("modo_auditor", false))
+	vista_terminal.append_text("[color=cyan]=== BLOQUEO DE CANAL COMPROMETIDO [SECTOR 7] ===[/color]\n")
+	vista_terminal.append_text("[color=white]TOKEN CIFRADO (Base64): [b]%s[/b][/color]\n" % TOKEN_PUZZLE_BASE64)
+	vista_terminal.append_text("[color=#aaaaaa]PISTA DE REGISTRO: Combina la zona de tu turno (correo_rrhh) y el protocolo de acceso (log_acceso_01).[/color]\n")
+	if modo_auditor_actual:
+		vista_terminal.append_text("[color=yellow]>>> MODO AUDITOR: Decodifica con 'base64 %s' y ejecuta 'sellar <clave>' en consola.[/color]\n\n" % TOKEN_PUZZLE_BASE64)
+	else:
+		vista_terminal.append_text("[color=yellow]>>> MODO OPERADOR: Haz DOBLE CLIC sobre el [TOKEN] correcto en la lista de ARCHIVOS (o escribe 'sellar <clave>').[/color]\n\n")
+		if refrescar_ahora:
+			refrescar_lista_archivos()
+
+func _resolver_puzzle_sellar(respuesta: String) -> void:
+	if not juego_iniciado or juego_terminado or puzzle_sellar_resuelto:
+		return
+
+	if respuesta.strip_edges().to_upper() == TOKEN_PUZZLE_CLAVE:
+		puzzle_sellar_resuelto = true
+		puzzle_sellar_activo = false
+		audio_exito.play()
+		ajustar_balance(0.0, +5.0)
+		vista_terminal.append_text("[color=green][ACCESO CONCEDIDO] Canal comprometido sellado correctamente (+5% integridad).[/color]\n")
+		_modificar_velocidad_extraccion(false)
+		vista_terminal.append_text("\n")
+		refrescar_lista_archivos()
+	else:
+		audio_error.play()
+		ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+		vista_terminal.append_text("[color=red][ERROR DE SELLADO] Token '%s' rechazado (-5%% integridad). Pista: Revisa la zona de tu turno en correo_rrhh y el protocolo en log_acceso_01.[/color]\n" % respuesta)
+		_modificar_velocidad_extraccion(true)
+		vista_terminal.append_text("\n")
+
+func _resolver_puzzle_logs(respuesta: String) -> void:
+	if not juego_iniciado or juego_terminado or puzzle_logs_resuelto:
+		return
+
+	var normalizada: String = respuesta.strip_edges().to_lower()
+	if normalizada in ["03:11", "sync_cache_s7.sh", "sync_cache_s7", "9999"]:
+		puzzle_logs_resuelto = true
+		puzzle_logs_activo = false
+		audio_exito.play()
+		ajustar_balance(0.0, +5.0)
+		vista_terminal.append_text("[color=green][ANOMALÍA CONFIRMADA] Sincronización fuera de ventana (03:11 AM) aislada (+5% integridad).[/color]\n")
+		_modificar_velocidad_extraccion(false)
+		vista_terminal.append_text("\n")
+		refrescar_lista_archivos()
+	else:
+		audio_error.play()
+		ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+		vista_terminal.append_text("[color=red][PISTA DESCARTADA] '%s' corresponde a la ventana nominal o no es la anomalía (-5%% integridad). Contrasta 'log_respaldo_9999' con 'log_cron_respaldo'.[/color]\n" % respuesta)
+		_modificar_velocidad_extraccion(true)
+		vista_terminal.append_text("\n")
+
+func _mostrar_exif_imagen(nombre_archivo: String) -> void:
+	var modo_auditor_exif: bool = bool(get_tree().get_meta("modo_auditor", false))
+	match nombre_archivo:
+		"captura_s7.png":
+			if is_instance_valid(audio_exito):
+				audio_exito.play()
+			exif_captura_inspeccionada = true
+			vista_terminal.append_text("""[color=cyan]=== EXIFTOOL :: captura_s7.png ===[/color]
+[color=#b8d8be]Date/Time Original : 2026:11:20 03:10:42
+Device / Source    : TTY-GRABBER // s7-node.internal
+MIME / Resolution  : image/png | 800x450
+Artist / Signature : Operador_Anterior (ID_OP_00)
+UserComment / Note : Parche de emergencia verificado -> clave: [url=descifrar admin_root][color=yellow]admin_root[/color][/url][/color]
+""")
+			if modo_auditor_exif:
+				vista_terminal.append_text("[color=yellow]>>> MODO AUDITOR: Usa la clave extraída con 'descifrar <clave>' en consola.[/color]\n\n")
+			else:
+				vista_terminal.append_text("[color=yellow]>>> MODO OPERADOR: Haz DOBLE CLIC sobre la opción [EXIF] en ARCHIVOS o ejecuta 'descifrar admin_root'.[/color]\n\n")
+				refrescar_lista_archivos()
+		"camara_s7.jpg":
+			if is_instance_valid(audio_exito):
+				audio_exito.play()
+			exif_camara_inspeccionada = true
+			vista_terminal.append_text("""[color=cyan]=== EXIFTOOL :: camara_s7.jpg ===[/color]
+[color=#b8d8be]Date/Time Original : 2026:11:20 03:11:04
+Device / Source    : CAM-PASILLO-ESTE-07 (Subnivel S7)
+MIME / Resolution  : image/jpeg | 1280x720
+Artist / Signature : ELYSIUM-CCTV-DAEMON v2.4
+UserComment / Note : Enlace físico anómalo detectado en puerto activo [url=cortar %s][color=yellow]%s[/color][/url][/color]
+""" % [puerto_real_actual, puerto_real_actual])
+			if modo_auditor_exif:
+				vista_terminal.append_text("[color=yellow]>>> MODO AUDITOR: Bloquea el puerto detectado con 'cortar <puerto>' en consola.[/color]\n\n")
+			else:
+				vista_terminal.append_text("[color=yellow]>>> MODO OPERADOR: Haz DOBLE CLIC sobre el puerto [EXIF] en ARCHIVOS o ejecuta 'cortar %s'.[/color]\n\n" % puerto_real_actual)
+				refrescar_lista_archivos()
+		"foto_servidor.jpg":
+			if is_instance_valid(audio_exito):
+				audio_exito.play()
+			_desbloquear_archivo("metadatos_foto", "")
+			mostrar_contenido_archivo("metadatos_foto")
+		_:
+			vista_terminal.append_text("[color=yellow]No se encontraron metadatos EXIF en '%s'. Prueba con 'captura_s7.png' o 'camara_s7.jpg'.[/color]\n\n" % nombre_archivo)
+
+func _on_lista_archivos_item_activated(index: int) -> void:
+	if juego_terminado: return
+	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
+	if modo_auditor:
+		return
+	if index >= 0 and index < lista_archivos.item_count:
+		var texto_item = lista_archivos.get_item_text(index)
+		if texto_item.begins_with("[TOKEN] "):
+			var token_seleccionado: String = texto_item.trim_prefix("[TOKEN] ").strip_edges()
+			vista_terminal.append_text("> [DOBLE CLIC] sellar %s\n" % token_seleccionado)
+			_resolver_puzzle_sellar(token_seleccionado)
+			return
+		if texto_item.begins_with("[PISTA] "):
+			var pista_seleccionada: String = texto_item.trim_prefix("[PISTA] ").strip_edges().split(" ")[0]
+			vista_terminal.append_text("> [DOBLE CLIC] verificar %s\n" % pista_seleccionada)
+			_resolver_puzzle_logs(pista_seleccionada)
+			return
+		if texto_item.begins_with("[EXIF] Aplicar clave: "):
+			var clave_sel: String = texto_item.trim_prefix("[EXIF] Aplicar clave: ").strip_edges()
+			_on_entrada_comando_text_submitted("descifrar " + clave_sel)
+			refrescar_lista_archivos()
+			return
+		if texto_item.begins_with("[EXIF] Cortar puerto: "):
+			var puerto_sel: String = texto_item.trim_prefix("[EXIF] Cortar puerto: ").strip_edges()
+			_on_entrada_comando_text_submitted("cortar " + puerto_sel)
+			refrescar_lista_archivos()
+			return
+		var archivo_seleccionado = texto_item.split("] ")[1]
+		entrada_comando.text = "leer " + archivo_seleccionado
+		entrada_comando.grab_focus()
+		entrada_comando.caret_column = entrada_comando.text.length()
+
+func _on_vista_terminal_meta_clicked(meta: Variant) -> void:
+	if juego_terminado:
+		return
+	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
+	if modo_auditor:
+		return
+	var text: String = str(meta).strip_edges().to_lower()
+	var primera_palabra: String = text.split(" ", false)[0] if not text.is_empty() else ""
+
+	var comandos_directos: Array[String] = [
+		"ayuda", "ls", "archivos", "leer", "cat", "analizar", "file",
+		"exiftool", "metadatos", "leer_exif", "ping", "traza",
+		"aislar", "bloquear", "cortar", "descifrar", "parchear",
+		"validar", "blindar", "liberar", "limpiar", "cerrar",
+		"sellar", "desbloquear", "base64", "verificar", "marcar"
+	]
+
+	if text == "descifrar elysium" or text == "parchear elysium" or text == "elysium":
+		entrada_comando.text = "validar elysium"
+	elif primera_palabra in comandos_directos:
+		entrada_comando.text = text
+	elif text.find(".") != -1 or text.is_valid_int():
+		entrada_comando.text = "bloquear " + text
+	else:
+		entrada_comando.text = "descifrar " + text
+
+	entrada_comando.grab_focus()
+	entrada_comando.caret_column = entrada_comando.text.length()
+
+func mostrar_creditos(tipo_final: String) -> void:
+	vista_terminal.clear()
+	if is_instance_valid(%CapaTransicion):
+		%CapaTransicion.modulate.a = 0.0
+
+	if tipo_final == "corporativo":
+		var iceberg: String = "      /\\\n     /  \\\n    /    \\\n   /      \\\n  /        \\\n /__________\\\n"
+		vista_terminal.append_text("[color=cyan]" + iceberg + "[/color]\n")
+		vista_terminal.append_text("[color=yellow]>>> EXPEDIENTE CORPORATIVO SELLADO[/color]\n")
+		vista_terminal.append_text("[color=white]Ascenso a Operador Nivel 5 confirmado. Destino: PROYECTO TÁRTAROS (Nivel 7).[/color]\n")
+		vista_terminal.append_text("[color=yellow]Elysium Group: Esto es solo la punta del iceberg.[/color]\n\n")
+	elif tipo_final == "hacker":
+		var puerta_abierta: String = "   _______\n  |  ___  |\n  | |   | |\n  | |  o| |\n  |_|___|_|  [ P2P :: ACCESO LIBERADO ]\n"
+		vista_terminal.append_text("[color=green]" + puerta_abierta + "[/color]\n")
+		vista_terminal.append_text("[color=magenta]>>> TRANSMISIÓN GLOBAL COMPLETADA[/color]\n")
+		vista_terminal.append_text("[color=cyan][INTRUSO]: Las cerraduras del Sector 7 están abiertas. La verdad ya es pública. Nos vemos afuera.[/color]\n\n")
+
+	vista_terminal.append_text("\n[color=yellow]====================================================[/color]\n")
+	vista_terminal.append_text("[color=yellow]        PROTOCOLO PROMETEO: PROYECTO QUIMERA         [/color]\n")
+	vista_terminal.append_text("[color=yellow]====================================================[/color]\n")
+	vista_terminal.append_text("[color=white]                Desarrollado por LJ STUDIO              [/color]\n")
+	vista_terminal.append_text("[color=gray]                Beta 0.1 - Gracias por jugar.          [/color]")
+	vista_terminal.append_text("\n\n[color=yellow]>>> Presiona ENTER para volver al menú principal.[/color]")
+	vista_terminal.scroll_following = true
+
+	esperando_fin_juego = true
+
+func mostrar_creditos_corporativos() -> void:
+	# 1. Estética de fondo y márgenes amplios para evitar recortes en los bordes CRT
+	var fondo: ColorRect = get_node_or_null("Fondo")
+	if is_instance_valid(fondo):
+		fondo.color = Color(0.039215688, 0.05490196, 0.078431375, 1)
+
+	var margen: MarginContainer = get_node_or_null("Fondo/MargenPrincipal")
+	if is_instance_valid(margen):
+		margen.add_theme_constant_override("margin_left", 48)
+		margen.add_theme_constant_override("margin_right", 48)
+		margen.add_theme_constant_override("margin_top", 28)
+		margen.add_theme_constant_override("margin_bottom", 28)
+
+	var hbox: HBoxContainer = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer")
+	if is_instance_valid(hbox):
+		hbox.add_theme_constant_override("separation", 0)
+
+	var panel_central: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelCentral")
+	if is_instance_valid(panel_central):
+		panel_central.clip_contents = false
+
+	var panel_izq: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo")
+	var panel_der: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelDerecho")
+	var margen_prompt: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MargenPrompt")
+	if is_instance_valid(panel_izq):
+		panel_izq.visible = false
+	if is_instance_valid(panel_der):
+		panel_der.visible = false
+	if is_instance_valid(margen_prompt):
+		margen_prompt.visible = false
+	if is_instance_valid(lista_archivos):
+		lista_archivos.clear()
+	if is_instance_valid(entrada_comando):
+		entrada_comando.visible = false
+
+	# 2. Tipografía nítida (sin contorno borroso) y sin escala reducida
+	vista_terminal.clear()
+	vista_terminal.scale = Vector2.ONE
+	vista_terminal.scroll_active = false
+	vista_terminal.scroll_following = false
+	vista_terminal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vista_terminal.self_modulate = Color(1.0, 1.0, 1.0, 1.0)
+	vista_terminal.add_theme_constant_override("line_separation", 4)
+	vista_terminal.add_theme_font_size_override("normal_font_size", 18)
+	vista_terminal.add_theme_font_size_override("bold_font_size", 20)
+	vista_terminal.add_theme_constant_override("shadow_offset_x", 0)
+	vista_terminal.add_theme_constant_override("shadow_offset_y", 0)
+	vista_terminal.add_theme_constant_override("shadow_outline_size", 0)
+
+	# 3. Estructura definitiva en español, tamaño legible y sin recortes laterales
+	var bloque_creditos: String = """[center][font_size=24][b][color=#00ff66]¡FELICITACIONES! - ASCENSO A NIVEL 5 APROBADO[/color][/b][/font_size][/center]
+
+[center][color=#00aa55]        /\\
+       /  \\
+      / /\\ \\
+     / /__\\ \\
+    /_/____\\_\\
+    \\        /
+     \\  ()  /
+      \\____/[/color][/center]
+
+[center][font_size=19][color=#00ff66]>>>[/color] [color=#cccccc][ ELYSIUM GROUP ] SECTOR OMEGA - INFRAESTRUCTURA OCULTA[/color][/font_size][/center]
+[center][font_size=19][color=#00ff66]>>>[/color] [color=#aaaaaa]ACCESO TOTAL CONCEDIDO // PROYECTO PROMETEO ACTIVO[/color][/font_size][/center]
+[center][color=#888888]"Elysium Group: Esto es solo la punta del iceberg."[/color][/center]
+
+[center][font_size=20][b][color=#cccccc]LJ STUDIO PRESENTA: PROYECTO QUIMERA[/color][/b][/font_size][/center]
+[center][font_size=18][color=#cccccc]Desarrollo: LUIS JIMÉNEZ & DEEPSYNC[/color][/font_size][/center]
+[center][font_size=18][color=#aaaaaa]Agradecimientos: JOSÉ HERRERA & EQUIPO CIENCIA Y TECNOLOGÍA[/color][/font_size][/center]
+[center][font_size=19][color=#b8e6c8]Motor Gráfico: GODOT 4  |  Sistema Operativo Terminal v5.0
+Estado: Purgando Servidores[/color][/font_size][/center]
+
+[center][font_size=20][b][color=yellow]>>> PRESIONE ENTER PARA VOLVER AL MENÚ PRINCIPAL <<<[/color][/b][/font_size][/center]"""
+
+	vista_terminal.append_text(bloque_creditos)
+
+	en_creditos = true
+
+func mostrar_creditos_hacker() -> void:
+	# 1. Estética de fondo y márgenes amplios para evitar recortes en los bordes CRT
+	var fondo: ColorRect = get_node_or_null("Fondo")
+	if is_instance_valid(fondo):
+		fondo.color = Color(0.039215688, 0.05490196, 0.078431375, 1)
+
+	var margen: MarginContainer = get_node_or_null("Fondo/MargenPrincipal")
+	if is_instance_valid(margen):
+		margen.add_theme_constant_override("margin_left", 48)
+		margen.add_theme_constant_override("margin_right", 48)
+		margen.add_theme_constant_override("margin_top", 28)
+		margen.add_theme_constant_override("margin_bottom", 28)
+
+	var hbox: HBoxContainer = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer")
+	if is_instance_valid(hbox):
+		hbox.add_theme_constant_override("separation", 0)
+
+	var panel_central: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelCentral")
+	if is_instance_valid(panel_central):
+		panel_central.clip_contents = false
+
+	var panel_izq: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo")
+	var panel_der: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelDerecho")
+	var margen_prompt: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MargenPrompt")
+	if is_instance_valid(panel_izq):
+		panel_izq.visible = false
+	if is_instance_valid(panel_der):
+		panel_der.visible = false
+	if is_instance_valid(margen_prompt):
+		margen_prompt.visible = false
+	if is_instance_valid(lista_archivos):
+		lista_archivos.clear()
+	if is_instance_valid(entrada_comando):
+		entrada_comando.visible = false
+
+	# 2. Tipografía nítida (sin contorno borroso) y sin escala reducida
+	vista_terminal.clear()
+	vista_terminal.scale = Vector2.ONE
+	vista_terminal.scroll_active = false
+	vista_terminal.scroll_following = false
+	vista_terminal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vista_terminal.self_modulate = Color(1.0, 1.0, 1.0, 1.0)
+	vista_terminal.add_theme_constant_override("line_separation", 4)
+	vista_terminal.add_theme_font_size_override("normal_font_size", 18)
+	vista_terminal.add_theme_font_size_override("bold_font_size", 20)
+	vista_terminal.add_theme_constant_override("shadow_offset_x", 0)
+	vista_terminal.add_theme_constant_override("shadow_offset_y", 0)
+	vista_terminal.add_theme_constant_override("shadow_outline_size", 0)
+
+	# 3. Estructura definitiva temática hacker en español (sin recortes laterales)
+	var bloque_creditos: String = """[center][font_size=24][b][color=#00ff66]¡SISTEMA ELYSIUM COMPROMETIDO! - ACCESO P2P LIBRE[/color][/b][/font_size][/center]
+
+[center][color=#00aa55]     _________
+    |  _____  |
+    | |     | |
+    | |   o | |   [ PUERTA ABIERTA :: LIBERTAD ]
+    |_|_____|_|[/color][/center]
+
+[center][font_size=19][color=#00ff66]>>> [ MODO LIBRE ] RED P2P DESCENTRALIZADA >>>[/color][/font_size][/center]
+[center][color=#888888]"La verdad ha sido transmitida. El exterior te espera."[/color][/center]
+
+[center][font_size=20][b][color=#cccccc]LJ STUDIO PRESENTA: PROYECTO QUIMERA[/color][/b][/font_size][/center]
+[center][font_size=18][color=#cccccc]Desarrollo: LUIS JIMÉNEZ & DEEPSYNC[/color][/font_size][/center]
+[center][font_size=18][color=#aaaaaa]Agradecimientos: JOSÉ HERRERA & EQUIPO CIENCIA Y TECNOLOGÍA[/color][/font_size][/center]
+[center][font_size=19][color=#b8e6c8]GODOT 4  |  Terminal OS v5.0
+Estado: Encriptación P2P Estable[/color][/font_size][/center]
+
+[center][font_size=20][b][color=yellow]>>> PRESIONE ENTER PARA VOLVER AL MENÚ PRINCIPAL <<<[/color][/b][/font_size][/center]"""
+
+	vista_terminal.append_text(bloque_creditos)
+
+	en_creditos = true
+
+# --- SISTEMA DE PAUSA ---
+
+func _unhandled_input(event: InputEvent) -> void:
+	if (prologo_activo or arranque_activo) and not get_tree().paused:
+		if event is InputEventKey and event.pressed and not event.echo:
+			var key_prologo: int = (event as InputEventKey).keycode
+			if event.is_action_pressed("ui_accept") or key_prologo == KEY_ENTER or key_prologo == KEY_KP_ENTER:
+				get_viewport().set_input_as_handled()
+				prologo_avanzar_solicitado = true
+				return
+		elif event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			get_viewport().set_input_as_handled()
+			prologo_avanzar_solicitado = true
+			return
+
+	if esperando_fin_juego or en_creditos:
+		if event is InputEventKey and event.pressed and not event.echo:
+			var key: int = (event as InputEventKey).keycode
+			if key == KEY_ENTER or key == KEY_KP_ENTER:
+				get_viewport().set_input_as_handled()
+				esperando_fin_juego = false
+				en_creditos = false
+				get_tree().change_scene_to_file("res://scenes/menu_principal.tscn")
+		return
+
+	if juego_terminado or get_tree().paused:
+		return
+
+	if event is InputEventKey and event.pressed and not event.echo:
+		if (event as InputEventKey).keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			get_tree().paused = true
+			var menu: CanvasLayer = PAUSA.instantiate()
+			add_child(menu)
+			menu.tree_exited.connect(func() -> void:
+				if is_instance_valid(entrada_comando) and not juego_terminado and not prologo_activo:
+					entrada_comando.call_deferred("grab_focus")
+			)

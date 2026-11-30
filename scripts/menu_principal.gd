@@ -1,0 +1,229 @@
+extends Control
+
+# Referencias a nodos mediante Nombres Únicos (%)
+@onready var logo_ascii: RichTextLabel = %LogoASCII
+@onready var boton_nueva_partida: Button = %BotonNuevaPartida
+@onready var boton_continuar: Button = %BotonContinuar
+@onready var boton_opciones: Button = %BotonOpciones
+@onready var boton_trofeos: Button = %BotonTrofeos
+@onready var boton_salir: Button = %BotonSalir
+@onready var capa_transicion: ColorRect = %CapaTransicion
+@onready var audio_ui: AudioStreamPlayer = %AudioUI
+@onready var panel_modo: Control = %PanelModo
+@onready var boton_modo_operador: Button = %BotonModoOperador
+@onready var boton_modo_auditor: Button = %BotonModoAuditor
+@onready var boton_volver_modo: Button = %BotonVolverModo
+
+const ESCENA_TERMINAL: String = "res://scenes/main_terminal.tscn"
+const ESCENA_OPCIONES: PackedScene = preload("res://scenes/opciones.tscn")
+const ESCENA_TROFEOS: String = "res://scenes/trofeos.tscn"
+const RUTA_CONFIG: String = "user://configuracion.cfg"
+
+const ARTE_LOGO_ASCII: String = """[center][color=#00ff66]
+ ██████╗ ██████╗  ██████╗ ██╗   ██╗███████╗ ██████╗████████╗ ██████╗ 
+ ██╔══██╗██╔══██╗██╔═══██╗╚██╗ ██╔╝██╔════╝██╔════╝╚══██╔══╝██╔═══██╗
+ ██████╔╝██████╔╝██║   ██║ ╚████╔╝ █████╗  ██║        ██║   ██║   ██║
+ ██╔═══╝ ██╔══██╗██║   ██║  ╚██╔╝  ██╔══╝  ██║        ██║   ██║   ██║
+ ██║     ██║  ██║╚██████╔╝   ██║   ███████╗╚██████╗   ██║   ╚██████╔╝
+ ╚═╝     ╚═╝  ╚═╝ ╚═════╝    ╚═╝   ╚══════╝ ╚═════╝   ╚═╝    ╚═════╝ 
+  ██████╗ ██╗   ██╗██╗███╗   ███╗███████╗██████╗  █████╗ 
+ ██╔═══██╗██║   ██║██║████╗ ████║██╔════╝██╔══██╗██╔══██╗
+ ██║   ██║██║   ██║██║██╔████╔██║█████╗  ██████╔╝███████║
+ ██║▄▄ ██║██║   ██║██║██║╚██╔╝██║██╔══╝  ██╔══██╗██╔══██║
+ ╚██████╔╝╚██████╔╝██║██║ ╚═╝ ██║███████╗██║  ██║██║  ██║
+  ╚══▀▀═╝  ╚═════╝ ╚═╝╚═╝     ╚═╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝[/color][/center]"""
+
+var transicion_en_curso: bool = false
+
+func _ready() -> void:
+	# 0. Cargar preferencias de audio guardadas e iniciar música del menú
+	_cargar_configuracion_audio()
+	var gestor_musica: Node = get_node_or_null("/root/GestorMusica")
+	if gestor_musica != null:
+		gestor_musica.reproducir_musica("menu")
+
+
+
+	# 1. Renderizar el arte ASCII corporativo
+	if is_instance_valid(logo_ascii):
+		logo_ascii.clear()
+		logo_ascii.append_text(ARTE_LOGO_ASCII)
+
+	# 2. Asegurar estado inicial transparente de la capa de transición
+	if is_instance_valid(capa_transicion):
+		capa_transicion.visible = true
+		capa_transicion.modulate.a = 0.0
+
+	# 3. Conectar señales de los botones
+	boton_nueva_partida.pressed.connect(_on_boton_nueva_partida_pressed)
+	boton_continuar.pressed.connect(_on_boton_continuar_pressed)
+	boton_opciones.pressed.connect(_on_boton_opciones_pressed)
+	boton_trofeos.pressed.connect(_on_boton_trofeos_pressed)
+	boton_salir.pressed.connect(_on_boton_salir_pressed)
+	boton_modo_operador.pressed.connect(_iniciar_nueva_partida.bind(false))
+	boton_modo_auditor.pressed.connect(_iniciar_nueva_partida.bind(true))
+	boton_volver_modo.pressed.connect(_cerrar_selector_modo)
+
+	if is_instance_valid(panel_modo):
+		panel_modo.visible = false
+
+	# 4. Habilitar botón Continuar si existe partida guardada
+	if FileAccess.file_exists("user://quimera.save"):
+		boton_continuar.disabled = false
+
+	# 5. Foco inicial en el botón principal
+	boton_nueva_partida.grab_focus()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if transicion_en_curso:
+		return
+
+	if event is InputEventKey and event.pressed and not event.echo:
+		var evento_tecla: InputEventKey = event as InputEventKey
+		if is_instance_valid(panel_modo) and panel_modo.visible:
+			match evento_tecla.keycode:
+				KEY_1, KEY_KP_1:
+					get_viewport().set_input_as_handled()
+					_iniciar_nueva_partida(false)
+				KEY_2, KEY_KP_2:
+					get_viewport().set_input_as_handled()
+					_iniciar_nueva_partida(true)
+				KEY_ESCAPE:
+					get_viewport().set_input_as_handled()
+					_cerrar_selector_modo()
+			return
+
+		match evento_tecla.keycode:
+			KEY_1, KEY_KP_1:
+				if not boton_nueva_partida.disabled:
+					get_viewport().set_input_as_handled()
+					_on_boton_nueva_partida_pressed()
+			KEY_2, KEY_KP_2:
+				if not boton_continuar.disabled:
+					get_viewport().set_input_as_handled()
+					_on_boton_continuar_pressed()
+			KEY_3, KEY_KP_3:
+				if not boton_opciones.disabled:
+					get_viewport().set_input_as_handled()
+					_on_boton_opciones_pressed()
+			KEY_4, KEY_KP_4:
+				if not boton_trofeos.disabled:
+					get_viewport().set_input_as_handled()
+					_on_boton_trofeos_pressed()
+			KEY_5, KEY_KP_5:
+				if not boton_salir.disabled:
+					get_viewport().set_input_as_handled()
+					_on_boton_salir_pressed()
+
+func _bloquear_botones() -> void:
+	boton_nueva_partida.disabled = true
+	boton_continuar.disabled = true
+	boton_opciones.disabled = true
+	boton_trofeos.disabled = true
+	boton_salir.disabled = true
+
+func _reproducir_audio_ui() -> void:
+	if is_instance_valid(audio_ui) and audio_ui.stream != null:
+		audio_ui.play()
+
+func _on_boton_nueva_partida_pressed() -> void:
+	if transicion_en_curso:
+		return
+	_reproducir_audio_ui()
+	if is_instance_valid(panel_modo):
+		panel_modo.visible = true
+		boton_modo_operador.grab_focus()
+
+func _cerrar_selector_modo() -> void:
+	if transicion_en_curso:
+		return
+	_reproducir_audio_ui()
+	if is_instance_valid(panel_modo):
+		panel_modo.visible = false
+	boton_nueva_partida.grab_focus()
+
+func _iniciar_nueva_partida(modo_auditor: bool) -> void:
+	if transicion_en_curso:
+		return
+	transicion_en_curso = true
+
+	if is_instance_valid(panel_modo):
+		panel_modo.visible = false
+	_bloquear_botones()
+	boton_modo_operador.disabled = true
+	boton_modo_auditor.disabled = true
+	boton_volver_modo.disabled = true
+	_reproducir_audio_ui()
+
+	boton_nueva_partida.text = "> [ ESTABLECIENDO TÚNEL SSH... ]"
+
+	if is_instance_valid(capa_transicion):
+		var tween: Tween = create_tween()
+		tween.tween_property(capa_transicion, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE)
+		await tween.finished
+
+	get_tree().set_meta("modo_auditor", modo_auditor)
+	get_tree().set_meta("cargar_partida", false)
+	get_tree().change_scene_to_file(ESCENA_TERMINAL)
+
+func _on_boton_continuar_pressed() -> void:
+	if transicion_en_curso or boton_continuar.disabled:
+		return
+	_reproducir_audio_ui()
+	get_tree().set_meta("cargar_partida", true)
+	get_tree().change_scene_to_file("res://scenes/main_terminal.tscn")
+
+func _cargar_configuracion_audio() -> void:
+	var config: ConfigFile = ConfigFile.new()
+	var sfx_val: float = 1.0
+	var music_val: float = 1.0
+
+	if config.load(RUTA_CONFIG) == OK:
+		sfx_val = float(config.get_value("audio", "sfx", 1.0))
+		music_val = float(config.get_value("audio", "music", 1.0))
+
+	_aplicar_volumen_bus("SFX", sfx_val)
+	_aplicar_volumen_bus("Music", music_val)
+
+func _aplicar_volumen_bus(nombre_bus: String, valor_lineal: float) -> void:
+	var idx: int = AudioServer.get_bus_index(nombre_bus)
+	if idx == -1:
+		return
+	if valor_lineal <= 0.0:
+		AudioServer.set_bus_mute(idx, true)
+		AudioServer.set_bus_volume_db(idx, -80.0)
+	else:
+		AudioServer.set_bus_mute(idx, false)
+		AudioServer.set_bus_volume_db(idx, linear_to_db(valor_lineal))
+
+func _on_boton_opciones_pressed() -> void:
+	if transicion_en_curso or has_node("Opciones"):
+		return
+	_reproducir_audio_ui()
+	var menu_opciones: CanvasLayer = ESCENA_OPCIONES.instantiate()
+	add_child(menu_opciones)
+	menu_opciones.tree_exited.connect(func() -> void:
+		if is_instance_valid(boton_opciones):
+			boton_opciones.call_deferred("grab_focus")
+	)
+
+func _on_boton_trofeos_pressed() -> void:
+	if transicion_en_curso:
+		return
+	_reproducir_audio_ui()
+	get_tree().change_scene_to_file(ESCENA_TROFEOS)
+
+func _on_boton_salir_pressed() -> void:
+	if transicion_en_curso:
+		return
+	transicion_en_curso = true
+
+	_bloquear_botones()
+	_reproducir_audio_ui()
+
+	if is_instance_valid(capa_transicion):
+		var tween: Tween = create_tween()
+		tween.tween_property(capa_transicion, "modulate:a", 1.0, 0.4).set_trans(Tween.TRANS_SINE)
+		await tween.finished
+
+	get_tree().quit()
