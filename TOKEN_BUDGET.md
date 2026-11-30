@@ -28,6 +28,7 @@ Este archivo define reglas estrictas de ejecución para minimizar el consumo de 
 
 ## 4. Flujo de Trabajo Atómico y Git
 * **Una micro-tarea por turno:** Ejecutar cambios pequeños, verificables y autocontenidos (ej. "implementar comando `grep` con flags básicos" o "crear recurso base de incidente") para cerrar cada bloque con un commit limpio.
+* **Verificación previa a commits `.gd`:** Antes de confirmar cualquier commit que incluya scripts `.gd`, ejecutar una comprobación rápida en terminal (`godot --headless --quit` si el binario `godot` está disponible, o chequeo de sintaxis/referencias) y reportar si hubo errores.
 * **Actualización breve de estado:** Al finalizar cada hito, actualizar en máximo 5 líneas la sección `Último avance` y `Siguiente paso` en `ESTADO_PROYECTO.md`.
 * **Commits solo bajo instrucción:** Preparar los cambios listos para commit (`git status -s`), ejecutando `git commit` / `git push` únicamente cuando el usuario lo indique o al cerrar el hito acordado.
 
