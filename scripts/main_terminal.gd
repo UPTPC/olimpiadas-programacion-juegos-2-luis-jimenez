@@ -218,6 +218,7 @@ func _ready() -> void:
 		# Configuración inicial de la UI y lista de archivos antes de la secuencia en vivo
 		barra_integridad.value = nivel_integridad
 		barra_amenaza.value = nivel_amenaza
+		_configurar_estado_campana_dia()
 		actualizar_etiqueta_estado()
 		archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
 		refrescar_lista_archivos()
@@ -243,6 +244,8 @@ func _ready() -> void:
 			vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["correo_rrhh"]) + "\n\n")
 
 		vista_terminal.append_text("[color=yellow]>>> Escribe 'cerrar' para aceptar la directiva y comenzar el turno.[/color]\n\n")
+		if not _es_intrusion_campana_activa():
+			vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR - DÍA 1]: Bienvenido al turno de entrenamiento. No hay barra de intrusión activa hoy.\n>>> Explora con 'ls', abre documentos con 'leer <archivo>' o consulta 'ayuda'.[/color]\n\n")
 
 		if modo_auditor:
 			vista_terminal.append_text("[color=yellow]>>> MODO AUDITOR ACTIVO: Autocompletado deshabilitado. Todos los comandos deben escribirse manualmente por teclado.[/color]\n\n")
@@ -491,6 +494,10 @@ func cargar_partida() -> bool:
 
 		barra_amenaza.value = nivel_amenaza
 		barra_integridad.value = nivel_integridad
+		var gestor_progreso: Node = _obtener_gestor_progreso()
+		if gestor_progreso != null and _es_intrusion_campana_activa():
+			gestor_progreso.progreso_intrusion = clampf(nivel_amenaza, 0.0, 100.0)
+		_configurar_estado_campana_dia()
 		actualizar_etiqueta_estado()
 		refrescar_lista_archivos()
 
@@ -550,12 +557,19 @@ func _process(delta: float) -> void:
 	tiempo_juego += delta
 	tiempo_hacker += delta
 
-	# Avance continuo de la barra de extracción según velocidad dinámica (Amenaza sube, Integridad baja)
-	if not amenaza_congelada:
-		velocidad_extraccion = velocidad_base * multiplicador_extraccion
-		var avance: float = velocidad_extraccion * delta
-		nivel_amenaza = clamp(nivel_amenaza + avance, 0.0, 100.0)
-		nivel_integridad = clamp(nivel_integridad - avance, 0.0, 100.0)
+	# Avance continuo de la barra de extracción según velocidad dinámica (solo en Días 2 y 3)
+	if not amenaza_congelada and _es_intrusion_campana_activa():
+		var gestor_progreso: Node = _obtener_gestor_progreso()
+		var amenaza_previa: float = nivel_amenaza
+		if gestor_progreso != null:
+			velocidad_extraccion = gestor_progreso.calcular_velocidad_intrusion(velocidad_base * multiplicador_extraccion, 0.0)
+			nivel_amenaza = gestor_progreso.avanzar_intrusion(delta, 1.0)
+			nivel_integridad = clampf(nivel_integridad - (nivel_amenaza - amenaza_previa), 0.0, 100.0)
+		else:
+			velocidad_extraccion = velocidad_base * multiplicador_extraccion
+			var avance: float = velocidad_extraccion * delta
+			nivel_amenaza = clampf(nivel_amenaza + avance, 0.0, 100.0)
+			nivel_integridad = clampf(nivel_integridad - avance, 0.0, 100.0)
 
 		barra_amenaza.value = nivel_amenaza
 		barra_integridad.value = nivel_integridad
@@ -630,8 +644,35 @@ func actualizar_etiqueta_estado() -> void:
 		etiqueta_estado.text = "ESTADO: SISTEMA ESTABLE" + sufijo_flujo
 		etiqueta_estado.self_modulate = Color(0.2, 1.0, 0.3)
 
+
+func _obtener_gestor_progreso() -> Node:
+	return get_node_or_null("/root/GestorProgreso")
+
+
+func _es_intrusion_campana_activa() -> bool:
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	if gestor_progreso != null and gestor_progreso.has_method("es_intrusion_activa"):
+		return bool(gestor_progreso.es_intrusion_activa())
+	return true
+
+
+func _configurar_estado_campana_dia() -> void:
+	var intrusion_activa: bool = _es_intrusion_campana_activa()
+	if is_instance_valid(barra_amenaza):
+		barra_amenaza.visible = intrusion_activa
+	if not intrusion_activa:
+		nivel_amenaza = 0.0
+		velocidad_extraccion = 0.0
+		if is_instance_valid(barra_amenaza):
+			barra_amenaza.value = 0.0
+	else:
+		var gestor_progreso: Node = _obtener_gestor_progreso()
+		if gestor_progreso != null:
+			velocidad_extraccion = gestor_progreso.calcular_velocidad_intrusion(velocidad_base * multiplicador_extraccion, 0.0)
+
+
 func _modificar_velocidad_extraccion(es_fallo: bool) -> void:
-	if not juego_iniciado or juego_terminado:
+	if not juego_iniciado or juego_terminado or not _es_intrusion_campana_activa():
 		return
 
 	var anterior: float = multiplicador_extraccion
@@ -640,7 +681,11 @@ func _modificar_velocidad_extraccion(es_fallo: bool) -> void:
 	else:
 		multiplicador_extraccion = clampf(multiplicador_extraccion - paso_acierto, velocidad_minima, velocidad_maxima)
 
-	velocidad_extraccion = velocidad_base * multiplicador_extraccion
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	if gestor_progreso != null:
+		velocidad_extraccion = gestor_progreso.calcular_velocidad_intrusion(velocidad_base * multiplicador_extraccion, 0.0)
+	else:
+		velocidad_extraccion = velocidad_base * multiplicador_extraccion
 	actualizar_etiqueta_estado()
 
 	if es_fallo:
