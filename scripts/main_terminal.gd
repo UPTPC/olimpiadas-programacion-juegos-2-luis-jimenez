@@ -752,6 +752,34 @@ func _configurar_estado_campana_dia() -> void:
 			velocidad_extraccion = gestor_progreso.calcular_velocidad_intrusion(velocidad_base * multiplicador_extraccion, 0.0)
 
 
+func _aplicar_test_dia(dia: int, texto_original: String) -> void:
+	modo_incidente_activo = false
+	juego_terminado = false
+	juego_iniciado = true
+	amenaza_congelada = false
+
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	if gestor_progreso != null and gestor_progreso.has_method("establecer_dia"):
+		gestor_progreso.establecer_dia(dia)
+
+	nivel_amenaza = 0.0
+	nivel_integridad = 100.0
+	multiplicador_extraccion = 1.0
+	if is_instance_valid(barra_amenaza):
+		barra_amenaza.value = 0.0
+	if is_instance_valid(barra_integridad):
+		barra_integridad.value = 100.0
+
+	_configurar_estado_campana_dia()
+	actualizar_etiqueta_estado()
+
+	vista_terminal.append_text("> " + texto_original + "\n")
+	if dia == 1:
+		vista_terminal.append_text("[color=#00ff99]>>> [MODO PRUEBA - DÍA 1]: Inducción activa. Barra de intrusión desactivada.[/color]\n\n")
+	else:
+		vista_terminal.append_text("[color=#ffaa00]>>> [MODO PRUEBA - DÍA %d]: Ataque activo. Barra de intrusión con clamp activa (velocidad %.2fx).[/color]\n\n" % [dia, velocidad_extraccion])
+
+
 func _modificar_velocidad_extraccion(es_fallo: bool) -> void:
 	if not juego_iniciado or juego_terminado or not _es_intrusion_campana_activa():
 		return
@@ -1161,6 +1189,32 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				_agregar_archivo_lista("quimera_maestro")
 				vista_terminal.append_text("> " + texto + "\n")
 				vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Archivo maestro desbloqueado para pruebas de final.[/color]\n\n")
+			else:
+				audio_error.play()
+				vista_terminal.append_text("> " + texto + "\n")
+				vista_terminal.append_text("[color=red]Error: Comando no reconocido. Escribe 'ayuda'.[/color]\n\n")
+				if juego_iniciado:
+					ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+					_modificar_velocidad_extraccion(true)
+					vista_terminal.append_text("\n")
+
+		"test_dia", "test_dia1", "test_dia2", "test_dia3":
+			if modo_debug:
+				var dia_objetivo: int = 0
+				if comando_base == "test_dia1":
+					dia_objetivo = 1
+				elif comando_base == "test_dia2":
+					dia_objetivo = 2
+				elif comando_base == "test_dia3":
+					dia_objetivo = 3
+				elif argumento.strip_edges().is_valid_int():
+					dia_objetivo = int(argumento.strip_edges())
+
+				if dia_objetivo >= 1 and dia_objetivo <= 3:
+					_aplicar_test_dia(dia_objetivo, texto)
+				else:
+					vista_terminal.append_text("> " + texto + "\n")
+					vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Uso 'test_dia <1|2|3>' o 'test_dia1', 'test_dia2', 'test_dia3'.[/color]\n\n")
 			else:
 				audio_error.play()
 				vista_terminal.append_text("> " + texto + "\n")
