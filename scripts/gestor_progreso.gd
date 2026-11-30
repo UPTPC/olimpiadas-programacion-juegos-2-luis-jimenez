@@ -1,5 +1,7 @@
 extends Node
 
+const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
+
 signal progreso_actualizado
 signal intrusion_completada
 signal vidas_agotadas
@@ -22,6 +24,7 @@ var incidentes_desbloqueados: Array[String] = [INCIDENTE_INICIAL]
 var incidentes_completados: Array[String] = []
 var vidas_maximas: int = VIDAS_POR_DEFECTO
 var vidas_actuales: int = VIDAS_POR_DEFECTO
+var incidente_actual: String = ""
 
 
 func es_intrusion_activa() -> bool:
@@ -66,6 +69,10 @@ func reiniciar_intrusion() -> void:
 	velocidad_intrusion = 0.0
 
 
+func obtener_catalogo_incidentes() -> Array[Dictionary]:
+	return DatosIncidentesScript.listar_ordenados()
+
+
 func desbloquear_incidente(id_incidente: String) -> void:
 	if id_incidente.is_empty():
 		return
@@ -78,11 +85,31 @@ func esta_incidente_desbloqueado(id_incidente: String) -> bool:
 	return incidentes_desbloqueados.has(id_incidente)
 
 
+func esta_incidente_completado(id_incidente: String) -> bool:
+	return incidentes_completados.has(id_incidente)
+
+
+func iniciar_incidente(id_incidente: String) -> bool:
+	if not esta_incidente_desbloqueado(id_incidente):
+		return false
+	var datos: Dictionary = DatosIncidentesScript.obtener_incidente(id_incidente)
+	if datos.is_empty():
+		return false
+	incidente_actual = id_incidente
+	reiniciar_vidas(int(datos.get("vidas_iniciales", VIDAS_POR_DEFECTO)))
+	progreso_intrusion = INTRUSION_MIN
+	velocidad_intrusion = clampf(float(datos.get("velocidad_base_intrusion", VELOCIDAD_MIN)), VELOCIDAD_MIN, VELOCIDAD_MAX)
+	progreso_actualizado.emit()
+	return true
+
+
 func completar_incidente(id_incidente: String, siguiente_incidente: String = "") -> void:
 	if not id_incidente.is_empty() and not incidentes_completados.has(id_incidente):
 		incidentes_completados.append(id_incidente)
-	if not siguiente_incidente.is_empty():
-		desbloquear_incidente(siguiente_incidente)
+	var siguiente: String = siguiente_incidente if not siguiente_incidente.is_empty() else DatosIncidentesScript.obtener_siguiente_id(id_incidente)
+	if not siguiente.is_empty():
+		desbloquear_incidente(siguiente)
+	guardar_progreso()
 	progreso_actualizado.emit()
 
 
