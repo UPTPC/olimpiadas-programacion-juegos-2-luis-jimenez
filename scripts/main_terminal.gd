@@ -1230,8 +1230,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					dia_objetivo = 2
 				elif comando_base == "test_dia3":
 					dia_objetivo = 3
-				elif argumento.strip_edges().is_valid_int():
-					dia_objetivo = int(argumento.strip_edges())
+				elif partes.size() >= 2 and partes[1].strip_edges().is_valid_int():
+					dia_objetivo = int(partes[1].strip_edges())
 
 				if dia_objetivo >= 1 and dia_objetivo <= 3:
 					_aplicar_test_dia(dia_objetivo, texto)
