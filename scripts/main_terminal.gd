@@ -615,6 +615,8 @@ func refrescar_lista_archivos() -> void:
 			lista_archivos.set_item_custom_fg_color(exif_p_idx, Color(0.55, 0.95, 1.0))
 
 func imprimir_ruido(texto: String) -> void:
+	if _es_dia_capacitacion():
+		return
 	vista_terminal.append_text("[color=gray]" + texto + "[/color]\n")
 	if is_instance_valid(audio_correo):
 		audio_correo.play()
@@ -625,7 +627,8 @@ func _process(delta: float) -> void:
 
 	# --- RITMO DINÁMICO ---
 	tiempo_juego += delta
-	tiempo_hacker += delta
+	if _es_intrusion_campana_activa():
+		tiempo_hacker += delta
 
 	# Avance continuo de la barra de extracción según velocidad dinámica (solo en Días 2 y 3)
 	if not amenaza_congelada and _es_intrusion_campana_activa():
@@ -655,38 +658,39 @@ func _process(delta: float) -> void:
 	if cooldown_token > 0.0:
 		cooldown_token = max(0.0, cooldown_token - delta)
 
-	# --- MENSAJES BURLONES DEL HACKER ---
-	if tiempo_hacker >= 20.0 and not hacker_msg_1:
-		hacker_msg_1 = true
-		vista_terminal.append_text("\n[color=purple][INTRUSO]: ¿Crees que puedes detenerme con eso? Patético.[/color]\n")
+	# --- MENSAJES BURLONES DEL HACKER (solo en Días 2 y 3 / Incidentes) ---
+	if _es_intrusion_campana_activa():
+		if tiempo_hacker >= 20.0 and not hacker_msg_1:
+			hacker_msg_1 = true
+			vista_terminal.append_text("\n[color=purple][INTRUSO]: ¿Crees que puedes detenerme con eso? Patético.[/color]\n")
 
-	if tiempo_hacker >= 45.0 and not hacker_msg_2:
-		hacker_msg_2 = true
-		vista_terminal.append_text("\n[color=purple][INTRUSO]: Elysium te está mintiendo, operador. Pregúntate qué es Quimera.[/color]\n")
+		if tiempo_hacker >= 45.0 and not hacker_msg_2:
+			hacker_msg_2 = true
+			vista_terminal.append_text("\n[color=purple][INTRUSO]: Elysium te está mintiendo, operador. Pregúntate qué es Quimera.[/color]\n")
 
-	if tiempo_hacker >= 60.0 and not hacker_msg_4:
-		hacker_msg_4 = true
-		vista_terminal.append_text("\n[color=purple][INTRUSO]: Te estás quedando sin tiempo, operador. ¿O crees que Elysium te va a salvar?[/color]\n")
+		if tiempo_hacker >= 60.0 and not hacker_msg_4:
+			hacker_msg_4 = true
+			vista_terminal.append_text("\n[color=purple][INTRUSO]: Te estás quedando sin tiempo, operador. ¿O crees que Elysium te va a salvar?[/color]\n")
 
-	if tiempo_hacker >= 75.0 and not hacker_msg_3:
-		hacker_msg_3 = true
-		vista_terminal.append_text("\n[color=purple][INTRUSO]: Ya casi termino. No te preocupes, a ti no te van a culpar... bueno, sí.[/color]\n")
+		if tiempo_hacker >= 75.0 and not hacker_msg_3:
+			hacker_msg_3 = true
+			vista_terminal.append_text("\n[color=purple][INTRUSO]: Ya casi termino. No te preocupes, a ti no te van a culpar... bueno, sí.[/color]\n")
 
-	# --- TIMER DE RESCATE Y RUIDO AMBIENTAL (pausados durante el clímax) ---
-	if not amenaza_congelada:
-		# Salvavidas contra estancamiento
-		tiempo_inactividad += delta
-		if tiempo_inactividad >= TIEMPO_RESCATE:
-			tiempo_inactividad = 0.0
-			_forzar_siguiente_archivo()
+		# --- TIMER DE RESCATE Y RUIDO AMBIENTAL (pausados durante el clímax) ---
+		if not amenaza_congelada:
+			# Salvavidas contra estancamiento
+			tiempo_inactividad += delta
+			if tiempo_inactividad >= TIEMPO_RESCATE:
+				tiempo_inactividad = 0.0
+				_forzar_siguiente_archivo()
 
-		# Ruido de fondo cíclico
-		tiempo_ruido += delta
-		if tiempo_ruido >= INTERVALO_RUIDO:
-			tiempo_ruido = 0.0
-			var clave_ruido: String = ARCHIVOS_RUIDO.pick_random()
-			if DatosEvidencia.ARCHIVOS.has(clave_ruido):
-				imprimir_ruido("\n>>> [SISTEMA] " + DatosEvidencia.ARCHIVOS[clave_ruido])
+			# Ruido de fondo cíclico
+			tiempo_ruido += delta
+			if tiempo_ruido >= INTERVALO_RUIDO:
+				tiempo_ruido = 0.0
+				var clave_ruido: String = ARCHIVOS_RUIDO.pick_random()
+				if DatosEvidencia.ARCHIVOS.has(clave_ruido):
+					imprimir_ruido("\n>>> [SISTEMA] " + DatosEvidencia.ARCHIVOS[clave_ruido])
 
 	# Comprobar condiciones de derrota
 	if nivel_amenaza >= 100.0 or nivel_integridad <= 0.0:
@@ -781,6 +785,13 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	nivel_amenaza = 0.0
 	nivel_integridad = 100.0
 	multiplicador_extraccion = 1.0
+	tiempo_hacker = 0.0
+	tiempo_ruido = 0.0
+	tiempo_inactividad = 0.0
+	hacker_msg_1 = false
+	hacker_msg_2 = false
+	hacker_msg_3 = false
+	hacker_msg_4 = false
 	if is_instance_valid(barra_amenaza):
 		barra_amenaza.value = 0.0
 	if is_instance_valid(barra_integridad):
