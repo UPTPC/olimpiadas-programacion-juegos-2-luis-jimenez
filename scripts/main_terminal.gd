@@ -962,7 +962,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				var decodificado: String = DatosCapacitacionDia1Script.decodificar_base64(entrada_b64)
 				if decodificado.is_empty():
 					audio_error.play()
-					vista_terminal.append_text("[color=red]base64: entrada inválida.[/color]\n\n")
+					vista_terminal.append_text("[color=red]base64: entrada inválida o secuencia UTF-8 no legible.[/color]\n\n")
 				else:
 					audio_exito.play()
 					vista_terminal.append_text("[color=cyan][BASE64 DECODIFICADO]: %s[/color]\n" % decodificado)
@@ -2016,8 +2016,9 @@ func _on_vista_terminal_meta_clicked(meta: Variant) -> void:
 		return
 	if not _es_autocompletado_activo():
 		return
-	var text: String = str(meta).strip_edges().to_lower()
-	var primera_palabra: String = text.split(" ", false)[0] if not text.is_empty() else ""
+	var text_original: String = str(meta).strip_edges()
+	var text_lower: String = text_original.to_lower()
+	var primera_palabra: String = text_lower.split(" ", false)[0] if not text_lower.is_empty() else ""
 
 	var comandos_directos: Array[String] = [
 		"ayuda", "help", "man", "ls", "archivos", "dir", "leer", "cat", "analizar", "file",
@@ -2027,14 +2028,14 @@ func _on_vista_terminal_meta_clicked(meta: Variant) -> void:
 		"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "extraer", "capturar", "resolver", "verificar", "marcar"
 	]
 
-	if text == "descifrar elysium" or text == "parchear elysium" or text == "elysium":
+	if text_lower == "descifrar elysium" or text_lower == "parchear elysium" or text_lower == "elysium":
 		entrada_comando.text = "validar elysium"
 	elif primera_palabra in comandos_directos:
-		entrada_comando.text = text
-	elif text.find(".") != -1 or text.is_valid_int():
-		entrada_comando.text = "bloquear " + text
+		entrada_comando.text = text_original
+	elif text_lower.find(".") != -1 or text_lower.is_valid_int():
+		entrada_comando.text = "bloquear " + text_original
 	else:
-		entrada_comando.text = "descifrar " + text
+		entrada_comando.text = "descifrar " + text_original
 
 	entrada_comando.grab_focus()
 	entrada_comando.caret_column = entrada_comando.text.length()

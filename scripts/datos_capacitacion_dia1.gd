@@ -201,9 +201,51 @@ static func obtener_metadatos_imagen(entrada: Dictionary) -> Dictionary:
 
 static func decodificar_base64(cadena: String) -> String:
 	var limpia: String = cadena.strip_edges()
-	if limpia.is_empty():
+	if limpia.is_empty() or limpia.length() % 4 != 0:
 		return ""
-	return Marshalls.base64_to_utf8(limpia)
+	for i: int in range(limpia.length()):
+		var c: int = limpia.unicode_at(i)
+		var es_b64: bool = (
+			(c >= 65 and c <= 90)
+			or (c >= 97 and c <= 122)
+			or (c >= 48 and c <= 57)
+			or c == 43
+			or c == 47
+			or c == 61
+		)
+		if not es_b64:
+			return ""
+	var raw: PackedByteArray = Marshalls.base64_to_raw(limpia)
+	if raw.is_empty() or not _es_utf8_valido(raw):
+		return ""
+	var texto: String = raw.get_string_from_utf8()
+	if texto.contains("\ufffd"):
+		return ""
+	return texto
+
+
+static func _es_utf8_valido(bytes: PackedByteArray) -> bool:
+	var i: int = 0
+	var n: int = bytes.size()
+	while i < n:
+		var b0: int = bytes[i]
+		if b0 <= 0x7F:
+			i += 1
+		elif (b0 & 0xE0) == 0xC0:
+			if i + 1 >= n or b0 < 0xC2 or (bytes[i + 1] & 0xC0) != 0x80:
+				return false
+			i += 2
+		elif (b0 & 0xF0) == 0xE0:
+			if i + 2 >= n or (bytes[i + 1] & 0xC0) != 0x80 or (bytes[i + 2] & 0xC0) != 0x80:
+				return false
+			i += 3
+		elif (b0 & 0xF8) == 0xF0:
+			if i + 3 >= n or b0 > 0xF4 or (bytes[i + 1] & 0xC0) != 0x80 or (bytes[i + 2] & 0xC0) != 0x80 or (bytes[i + 3] & 0xC0) != 0x80:
+				return false
+			i += 4
+		else:
+			return false
+	return true
 
 
 ## Aplica ROT13 estándar ASCII (equivalente a tr 'A-Za-z' 'N-ZA-Mn-za-m').
