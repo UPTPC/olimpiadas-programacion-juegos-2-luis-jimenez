@@ -108,7 +108,7 @@ var COMANDOS_VALIDOS: Array[String] = [
 	"descifrar", "parchear", "validar", "blindar", "liberar", "limpiar", "clear",
 	"ls", "archivos", "dir", "leer", "cat", "analizar", "file", "pwd", "whoami",
 	"exiftool", "metadatos", "leer_exif",
-	"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "extraer", "resolver", "verificar", "marcar"
+	"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "extraer", "capturar", "resolver", "verificar", "marcar"
 ]
 
 # --- Puzzle Único de Bloqueo de Canal (Base64 / Doble Clic) ---
@@ -151,6 +151,7 @@ var modo_incidente_activo: bool = false
 var incidente_actual_id: String = ""
 var incidente_actual_datos: Dictionary = {}
 var dia1_resueltos: Array[String] = []
+var dia1_pasos_previos: Array[String] = []
 
 func _ready() -> void:
 	var gestor_musica: Node = get_node_or_null("/root/GestorMusica")
@@ -239,6 +240,7 @@ func _ready() -> void:
 		actualizar_etiqueta_estado()
 		if _es_dia_capacitacion():
 			dia1_resueltos.clear()
+			dia1_pasos_previos.clear()
 			archivos_visibles = DatosCapacitacionDia1Script.construir_ventana_inicial(3)
 		else:
 			archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
@@ -757,6 +759,11 @@ func _procesar_extraccion_dia1(dato: String) -> void:
 		audio_error.play()
 		vista_terminal.append_text("[color=orange]Dato '%s' no corresponde a ningún reto activo. Revisa los archivos con 'grep', 'base64', 'rot13' o 'exiftool'.[/color]\n\n" % dato)
 		return
+	if DatosCapacitacionDia1Script.requiere_grep_previo(archivo_resuelto) and not dia1_pasos_previos.has(archivo_resuelto):
+		audio_error.play()
+		var cmd_grep_req: String = DatosCapacitacionDia1Script.obtener_comando_previo(archivo_resuelto)
+		vista_terminal.append_text("[color=orange]>>> [PASO PREVIO REQUERIDO]: Primero filtra '%s' con 'grep' (ej. %s) antes de extraer el dato.[/color]\n\n" % [archivo_resuelto, cmd_grep_req])
+		return
 	audio_exito.play()
 	_resolver_objetivo_dia1(archivo_resuelto, dato)
 
@@ -790,7 +797,8 @@ func _resolver_objetivo_dia1(archivo_resuelto: String, dato_extraido: String = "
 	if not agregado.is_empty():
 		vista_terminal.append_text("[color=cyan]>>> [NUEVA TAREA]: '%s' incorporado a la lista activa.[/color]\n\n" % agregado)
 	elif bool(resultado.get("completado_dia1", false)):
-		vista_terminal.append_text("[color=#00ff99]>>> [CAPACITACIÓN DÍA 1 COMPLETADA]: Todos los ejercicios iniciales fueron resueltos.[/color]\n\n")
+		vista_terminal.append_text("[color=#00ff99]>>> [CAPACITACIÓN DÍA 1 COMPLETADA]: ¡Turno de inducción superado![/color]\n")
+		vista_terminal.append_text("[color=#b8d8be]>>> [MEMO DE OFICINA]: Misterio resuelto: quien dejó la impresora del piso 3 al 14% de tóner y se llevó el último café fue el pasante de mantenimiento. Puedes irte tranquilo... al menos hoy.[/color]\n\n")
 	else:
 		vista_terminal.append_text("\n")
 
@@ -847,6 +855,7 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	actualizar_etiqueta_estado()
 	if dia == 1:
 		dia1_resueltos.clear()
+		dia1_pasos_previos.clear()
 		archivos_visibles = DatosCapacitacionDia1Script.construir_ventana_inicial(3)
 	else:
 		archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
@@ -1059,6 +1068,19 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						vista_terminal.append_text("[color=cyan]--- GREP (%d coincidencias) ---[/color]\n" % resultados_grep.size())
 						for linea_res: String in resultados_grep:
 							vista_terminal.append_text("[color=#b8d8be]%s[/color]\n" % linea_res)
+						if _es_dia_capacitacion():
+							var archivos_filtrados_dia1: Array[String] = []
+							for linea_g_dia1: String in resultados_grep:
+								var arch_g_d1: String = linea_g_dia1.split(":")[0]
+								if DatosCapacitacionDia1Script.ORDEN_ARCHIVOS_DIA1.has(arch_g_d1) and not archivos_filtrados_dia1.has(arch_g_d1):
+									archivos_filtrados_dia1.append(arch_g_d1)
+									if not dia1_pasos_previos.has(arch_g_d1):
+										dia1_pasos_previos.append(arch_g_d1)
+							if _es_autocompletado_activo() and not archivos_filtrados_dia1.is_empty():
+								var primero_g: String = archivos_filtrados_dia1[0]
+								var cmd_sig: String = DatosCapacitacionDia1Script.obtener_comando_reto(primero_g)
+								if not cmd_sig.is_empty():
+									vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Filtrado completado. Haz doble clic en '%s' o usa [url=%s][color=yellow]%s[/color][/url] (o 'capturar ...').[/color]\n" % [primero_g, cmd_sig, cmd_sig])
 						vista_terminal.append_text("\n")
 
 		"sellar", "desbloquear":
@@ -1072,12 +1094,12 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			else:
 				_resolver_puzzle_sellar(partes[1].strip_edges())
 
-		"extraer", "resolver":
+		"extraer", "capturar", "resolver":
 			vista_terminal.append_text("> " + texto + "\n")
 			if not _es_dia_capacitacion():
 				vista_terminal.append_text("[color=gray]Comando exclusivo de los retos de capacitación del Día 1.[/color]\n\n")
 			elif partes.size() < 2:
-				vista_terminal.append_text("[color=gray]Uso: extraer <dato_encontrado>[/color]\n\n")
+				vista_terminal.append_text("[color=gray]Uso: extraer <dato_encontrado> | capturar <dato_encontrado>[/color]\n\n")
 			else:
 				var dato_ext: String = entrada_limpia.substr(partes[0].length()).strip_edges()
 				_procesar_extraccion_dia1(dato_ext)
@@ -1113,7 +1135,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 - [url=rot13 Chregn qr vzcerfben 631 irevsvpnqn][color=#00ff00]rot13 <texto>[/color][/url]: Decodifica texto en ROT13 estándar.
 - [url=decodificar base64 Q2FwYWNpdGFjaW9uIERpYSAx][color=#00ff00]decodificar <base64|rot13> <texto>[/color][/url]: Decodificador unificado.
 - [url=exiftool credencial_practica.jpg][color=#00ff00]exiftool <archivo>[/color][/url] / [url=metadatos credencial_practica.jpg][color=#00ff00]metadatos <archivo>[/color][/url]: Consulta metadatos de práctica.
-- [url=extraer 2104][color=#00ff00]extraer <dato>[/color][/url] / [url=resolver 2104][color=#00ff00]resolver <dato>[/color][/url]: Envía el dato extraído para completar un reto.
+- [url=extraer 2104][color=#00ff00]extraer <dato>[/color][/url] / [url=capturar 2104][color=#00ff00]capturar <dato>[/color][/url]: Envía el dato extraído tras filtrar o decodificar.
 - [url=clear][color=#00ff00]clear[/color][/url] / [url=limpiar][color=#00ff00]limpiar[/color][/url]: Limpia la pantalla de la terminal.""") + "\n\n"
 			elif DatosEvidencia.ARCHIVOS.has("manual_comandos"):
 				texto_ayuda += formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["manual_comandos"]) + "\n\n"
@@ -1752,9 +1774,12 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 		if not pregunta_reto.is_empty():
 			vista_terminal.append_text("[color=yellow]>>> [RETO PRÁCTICO]: %s[/color]\n" % pregunta_reto)
 			if _es_autocompletado_activo():
-				var cmd_reto_archivo: String = DatosCapacitacionDia1Script.obtener_comando_reto(clave_archivo)
+				var cmd_reto_archivo: String = DatosCapacitacionDia1Script.obtener_comando_siguiente_paso(
+					clave_archivo,
+					dia1_pasos_previos.has(clave_archivo)
+				)
 				if not cmd_reto_archivo.is_empty():
-					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Haz clic en [url=%s][color=yellow]%s[/color][/url] para autocompletarlo en la barra y presiona Enter.[/color]\n" % [cmd_reto_archivo, cmd_reto_archivo])
+					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Haz clic en [url=%s][color=yellow]%s[/color][/url] o doble clic en '%s' para autocompletar.[/color]\n" % [cmd_reto_archivo, cmd_reto_archivo, clave_archivo])
 		vista_terminal.append_text("\n")
 		return
 
@@ -1978,6 +2003,17 @@ func _on_lista_archivos_item_activated(index: int) -> void:
 			refrescar_lista_archivos()
 			return
 		var archivo_seleccionado = texto_item.split("] ")[1]
+		if _es_dia_capacitacion() and DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(archivo_seleccionado):
+			if DatosCapacitacionDia1Script.requiere_grep_previo(archivo_seleccionado):
+				entrada_comando.text = DatosCapacitacionDia1Script.obtener_comando_siguiente_paso(
+					archivo_seleccionado,
+					dia1_pasos_previos.has(archivo_seleccionado)
+				)
+			else:
+				entrada_comando.text = "leer " + archivo_seleccionado
+			entrada_comando.grab_focus()
+			entrada_comando.caret_column = entrada_comando.text.length()
+			return
 		entrada_comando.text = "leer " + archivo_seleccionado
 		entrada_comando.grab_focus()
 		entrada_comando.caret_column = entrada_comando.text.length()
@@ -1995,7 +2031,7 @@ func _on_vista_terminal_meta_clicked(meta: Variant) -> void:
 		"exiftool", "metadatos", "leer_exif", "ping", "traza",
 		"aislar", "bloquear", "cortar", "descifrar", "parchear",
 		"validar", "blindar", "liberar", "limpiar", "clear", "pwd", "whoami", "cerrar",
-		"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "extraer", "resolver", "verificar", "marcar"
+		"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "extraer", "capturar", "resolver", "verificar", "marcar"
 	]
 
 	if text == "descifrar elysium" or text == "parchear elysium" or text == "elysium":

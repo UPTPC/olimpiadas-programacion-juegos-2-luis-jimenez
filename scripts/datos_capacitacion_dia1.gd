@@ -58,34 +58,46 @@ Uso: Inspección de propiedades básicas (autor, fecha, resolución y comentario
 
 const RETOS_DIA1: Dictionary = {
 	"nota_turno.txt": {
-		"pregunta": "Filtra el PID activo de esta nota ('grep PID nota_turno.txt') y envíalo con 'extraer <pid>'.",
+		"pregunta": "Filtra el PID activo ('grep PID nota_turno.txt') y luego envíalo con 'extraer <pid>' o 'capturar <pid>'.",
 		"respuestas": ["2104", "pid=2104"],
-		"detalle": "PID activo del turno: 2104 (Estación DSI-01)"
+		"detalle": "PID activo del turno: 2104 (Estación DSI-01)",
+		"requiere_grep": true,
+		"comando_previo": "grep PID nota_turno.txt"
 	},
 	"estado_impresoras.log": {
-		"pregunta": "Filtra la alerta WARN ('grep WARN estado_impresoras.log') y envía la impresora o su PID/tóner con 'extraer <dato>'.",
+		"pregunta": "Filtra la alerta WARN ('grep WARN estado_impresoras.log') y luego envía la impresora o PID con 'extraer <dato>' o 'capturar <dato>'.",
 		"respuestas": ["hp-laser-piso3", "14%", "3418", "pid=3418"],
-		"detalle": "Impresora con tóner bajo: HP-Laser-Piso3 (PID=3418, tóner 14%)"
+		"detalle": "Impresora con tóner bajo: HP-Laser-Piso3 (PID=3418, tóner 14%)",
+		"requiere_grep": true,
+		"comando_previo": "grep WARN estado_impresoras.log"
 	},
 	"puertos_locales.cfg": {
-		"pregunta": "Filtra el servicio en WARN ('grep WARN puertos_locales.cfg') y envía el puerto o servicio con 'extraer <dato>'.",
+		"pregunta": "Filtra el servicio en WARN ('grep WARN puertos_locales.cfg') y luego envía el puerto o servicio con 'extraer <dato>' o 'capturar <dato>'.",
 		"respuestas": ["5432", "5432/tcp", "postgres_dev", "127.0.0.1"],
-		"detalle": "Servicio en WARN: postgres_dev en puerto 5432/tcp (127.0.0.1)"
+		"detalle": "Servicio en WARN: postgres_dev en puerto 5432/tcp (127.0.0.1)",
+		"requiere_grep": true,
+		"comando_previo": "grep WARN puertos_locales.cfg"
 	},
 	"respaldo_diario.log": {
-		"pregunta": "Filtra la advertencia WARN ('grep WARN respaldo_diario.log') y envía el archivo omitido con 'extraer <archivo>'.",
+		"pregunta": "Filtra la advertencia WARN ('grep WARN respaldo_diario.log') y luego envía el archivo omitido con 'extraer <archivo>' o 'capturar <archivo>'.",
 		"respuestas": ["borrador_temporal.tmp"],
-		"detalle": "Archivo temporal omitido: borrador_temporal.tmp (PID=1840)"
+		"detalle": "Archivo temporal omitido: borrador_temporal.tmp (PID=1840)",
+		"requiere_grep": true,
+		"comando_previo": "grep WARN respaldo_diario.log"
 	},
 	"muestra_codificada.txt": {
-		"pregunta": "Decodifica el Base64 o ROT13 ('base64 -d ...' o 'rot13 ...') y envía el texto obtenido con 'extraer <texto>'.",
+		"pregunta": "Decodifica Base64 o ROT13 ('base64 -d ...' o 'rot13 ...') y envía el texto con 'extraer <texto>' o 'capturar <texto>'.",
 		"respuestas": ["capacitacion dia 1", "puerta de impresora 631 verificada"],
-		"detalle": "Texto decodificado: Capacitacion Dia 1"
+		"detalle": "Texto decodificado: Capacitacion Dia 1",
+		"requiere_grep": false,
+		"comando_previo": "base64 -d Q2FwYWNpdGFjaW9uIERpYSAx"
 	},
 	"credencial_practica.jpg": {
-		"pregunta": "Inspecciona los metadatos ('exiftool credencial_practica.jpg') y envía el comentario o autor con 'extraer <dato>'.",
+		"pregunta": "Inspecciona los metadatos ('exiftool credencial_practica.jpg') y envía el comentario o autor con 'extraer <dato>' o 'capturar <dato>'.",
 		"respuestas": ["muestra_entrenamiento_dia1", "equipo_capacitacion"],
-		"detalle": "Metadato extraído: comentario='muestra_entrenamiento_dia1' | autor='equipo_capacitacion'"
+		"detalle": "Metadato extraído: comentario='muestra_entrenamiento_dia1' | autor='equipo_capacitacion'",
+		"requiere_grep": false,
+		"comando_previo": "exiftool credencial_practica.jpg"
 	}
 }
 
@@ -305,6 +317,28 @@ static func obtener_comando_reto(clave_archivo: String) -> String:
 		if not validas.is_empty():
 			return "extraer " + str(validas[0])
 	return ""
+
+
+static func requiere_grep_previo(clave_archivo: String) -> bool:
+	var clave: String = clave_archivo.strip_edges().to_lower()
+	if RETOS_DIA1.has(clave):
+		return bool((RETOS_DIA1[clave] as Dictionary).get("requiere_grep", false))
+	return false
+
+
+static func obtener_comando_previo(clave_archivo: String) -> String:
+	var clave: String = clave_archivo.strip_edges().to_lower()
+	if RETOS_DIA1.has(clave):
+		return str((RETOS_DIA1[clave] as Dictionary).get("comando_previo", ""))
+	return ""
+
+
+static func obtener_comando_siguiente_paso(clave_archivo: String, paso_previo_listo: bool) -> String:
+	if not paso_previo_listo:
+		var previo: String = obtener_comando_previo(clave_archivo)
+		if not previo.is_empty():
+			return previo
+	return obtener_comando_reto(clave_archivo)
 
 
 static func obtener_detalle_extraccion(clave_archivo: String, dato_enviado: String = "") -> String:
