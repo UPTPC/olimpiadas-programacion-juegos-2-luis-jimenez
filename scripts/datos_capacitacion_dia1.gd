@@ -59,27 +59,33 @@ Uso: Inspección de propiedades básicas (autor, fecha, resolución y comentario
 const RETOS_DIA1: Dictionary = {
 	"nota_turno.txt": {
 		"pregunta": "Filtra el PID activo de esta nota ('grep PID nota_turno.txt') y envíalo con 'extraer <pid>'.",
-		"respuestas": ["2104", "pid=2104"]
+		"respuestas": ["2104", "pid=2104"],
+		"detalle": "PID activo del turno: 2104 (Estación DSI-01)"
 	},
 	"estado_impresoras.log": {
 		"pregunta": "Filtra la alerta WARN ('grep WARN estado_impresoras.log') y envía la impresora o su PID/tóner con 'extraer <dato>'.",
-		"respuestas": ["hp-laser-piso3", "14%", "3418", "pid=3418"]
+		"respuestas": ["hp-laser-piso3", "14%", "3418", "pid=3418"],
+		"detalle": "Impresora con tóner bajo: HP-Laser-Piso3 (PID=3418, tóner 14%)"
 	},
 	"puertos_locales.cfg": {
 		"pregunta": "Filtra el servicio en WARN ('grep WARN puertos_locales.cfg') y envía el puerto o servicio con 'extraer <dato>'.",
-		"respuestas": ["5432", "5432/tcp", "postgres_dev", "127.0.0.1"]
+		"respuestas": ["5432", "5432/tcp", "postgres_dev", "127.0.0.1"],
+		"detalle": "Servicio en WARN: postgres_dev en puerto 5432/tcp (127.0.0.1)"
 	},
 	"respaldo_diario.log": {
 		"pregunta": "Filtra la advertencia WARN ('grep WARN respaldo_diario.log') y envía el archivo omitido con 'extraer <archivo>'.",
-		"respuestas": ["borrador_temporal.tmp"]
+		"respuestas": ["borrador_temporal.tmp"],
+		"detalle": "Archivo temporal omitido: borrador_temporal.tmp (PID=1840)"
 	},
 	"muestra_codificada.txt": {
 		"pregunta": "Decodifica el Base64 o ROT13 ('base64 -d ...' o 'rot13 ...') y envía el texto obtenido con 'extraer <texto>'.",
-		"respuestas": ["capacitacion dia 1", "puerta de impresora 631 verificada"]
+		"respuestas": ["capacitacion dia 1", "puerta de impresora 631 verificada"],
+		"detalle": "Texto decodificado: Capacitacion Dia 1"
 	},
 	"credencial_practica.jpg": {
 		"pregunta": "Inspecciona los metadatos ('exiftool credencial_practica.jpg') y envía el comentario o autor con 'extraer <dato>'.",
-		"respuestas": ["muestra_entrenamiento_dia1", "equipo_capacitacion"]
+		"respuestas": ["muestra_entrenamiento_dia1", "equipo_capacitacion"],
+		"detalle": "Metadato extraído: comentario='muestra_entrenamiento_dia1' | autor='equipo_capacitacion'"
 	}
 }
 
@@ -299,6 +305,19 @@ static func obtener_comando_reto(clave_archivo: String) -> String:
 		if not validas.is_empty():
 			return "extraer " + str(validas[0])
 	return ""
+
+
+static func obtener_detalle_extraccion(clave_archivo: String, dato_enviado: String = "") -> String:
+	var clave: String = clave_archivo.strip_edges().to_lower()
+	if clave == "muestra_codificada.txt" and not dato_enviado.strip_edges().is_empty():
+		var limpio: String = dato_enviado.strip_edges()
+		if limpio.to_lower().contains("631"):
+			return "Texto ROT13 decodificado: %s" % limpio
+		return "Texto Base64 decodificado: %s" % limpio
+	if RETOS_DIA1.has(clave):
+		var reto: Dictionary = RETOS_DIA1[clave]
+		return str(reto.get("detalle", dato_enviado))
+	return dato_enviado
 
 
 ## Valida si la respuesta extraída corresponde a algún reto activo del Día 1 y retorna su archivo.

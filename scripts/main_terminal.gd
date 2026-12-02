@@ -595,13 +595,6 @@ func refrescar_lista_archivos() -> void:
 			indice += 1
 
 	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
-	if _es_dia_capacitacion() and _es_autocompletado_activo():
-		for nombre_reto: String in archivos_visibles:
-			var cmd_reto: String = DatosCapacitacionDia1Script.obtener_comando_reto(nombre_reto)
-			if not cmd_reto.is_empty():
-				lista_archivos.add_item("[RETO] %s -> %s" % [nombre_reto, cmd_reto])
-				var reto_idx: int = lista_archivos.item_count - 1
-				lista_archivos.set_item_custom_fg_color(reto_idx, Color(0.35, 1.0, 0.7))
 	if puzzle_sellar_activo and not puzzle_sellar_resuelto and not modo_auditor:
 		for token in TOKENS_CANDIDATOS_PUZZLE:
 			lista_archivos.add_item("[TOKEN] %s" % token)
@@ -765,10 +758,10 @@ func _procesar_extraccion_dia1(dato: String) -> void:
 		vista_terminal.append_text("[color=orange]Dato '%s' no corresponde a ningún reto activo. Revisa los archivos con 'grep', 'base64', 'rot13' o 'exiftool'.[/color]\n\n" % dato)
 		return
 	audio_exito.play()
-	_resolver_objetivo_dia1(archivo_resuelto)
+	_resolver_objetivo_dia1(archivo_resuelto, dato)
 
 
-func _resolver_objetivo_dia1(archivo_resuelto: String) -> void:
+func _resolver_objetivo_dia1(archivo_resuelto: String, dato_extraido: String = "") -> void:
 	if not _es_dia_capacitacion():
 		return
 	if not DatosCapacitacionDia1Script.ORDEN_ARCHIVOS_DIA1.has(archivo_resuelto):
@@ -776,6 +769,7 @@ func _resolver_objetivo_dia1(archivo_resuelto: String) -> void:
 	if dia1_resueltos.has(archivo_resuelto):
 		return
 
+	var detalle_dato: String = DatosCapacitacionDia1Script.obtener_detalle_extraccion(archivo_resuelto, dato_extraido)
 	var resultado: Dictionary = DatosCapacitacionDia1Script.rotar_ventana_resuelto(
 		archivos_visibles,
 		dia1_resueltos,
@@ -790,7 +784,8 @@ func _resolver_objetivo_dia1(archivo_resuelto: String) -> void:
 		dia1_resueltos.append(str(item_res))
 	refrescar_lista_archivos()
 
-	vista_terminal.append_text("[color=#00ff99]>>> [OBJETIVO COMPLETADO]: '%s' resuelto y retirado de la lista activa.[/color]\n" % archivo_resuelto)
+	vista_terminal.append_text("[color=#00ff99]>>> [DATO EXTRAÍDO - %s]: %s[/color]\n" % [archivo_resuelto, detalle_dato])
+	vista_terminal.append_text("[color=#00ff99]>>> [OBJETIVO COMPLETADO]: '%s' retirado de la lista activa.[/color]\n" % archivo_resuelto)
 	var agregado: String = str(resultado.get("agregado", ""))
 	if not agregado.is_empty():
 		vista_terminal.append_text("[color=cyan]>>> [NUEVA TAREA]: '%s' incorporado a la lista activa.[/color]\n\n" % agregado)
@@ -1759,7 +1754,7 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 			if _es_autocompletado_activo():
 				var cmd_reto_archivo: String = DatosCapacitacionDia1Script.obtener_comando_reto(clave_archivo)
 				if not cmd_reto_archivo.is_empty():
-					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Haz doble clic sobre [RETO] en ARCHIVOS o usa [url=%s][color=yellow]%s[/color][/url].[/color]\n" % [cmd_reto_archivo, cmd_reto_archivo])
+					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Haz doble clic sobre '%s' en ARCHIVOS o usa [url=%s][color=yellow]%s[/color][/url].[/color]\n" % [clave_archivo, cmd_reto_archivo, cmd_reto_archivo])
 		vista_terminal.append_text("\n")
 		return
 
@@ -1962,13 +1957,6 @@ func _on_lista_archivos_item_activated(index: int) -> void:
 		return
 	if index >= 0 and index < lista_archivos.item_count:
 		var texto_item = lista_archivos.get_item_text(index)
-		if texto_item.begins_with("[RETO] "):
-			var partes_reto: PackedStringArray = texto_item.split(" -> ")
-			if partes_reto.size() >= 2:
-				var cmd_reto_doble_clic: String = partes_reto[1].strip_edges()
-				vista_terminal.append_text("> [DOBLE CLIC] %s\n" % cmd_reto_doble_clic)
-				_on_entrada_comando_text_submitted(cmd_reto_doble_clic)
-			return
 		if texto_item.begins_with("[TOKEN] "):
 			var token_seleccionado: String = texto_item.trim_prefix("[TOKEN] ").strip_edges()
 			vista_terminal.append_text("> [DOBLE CLIC] sellar %s\n" % token_seleccionado)
@@ -1990,6 +1978,13 @@ func _on_lista_archivos_item_activated(index: int) -> void:
 			refrescar_lista_archivos()
 			return
 		var archivo_seleccionado = texto_item.split("] ")[1]
+		if _es_dia_capacitacion() and DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(archivo_seleccionado):
+			vista_terminal.append_text("> [DOBLE CLIC] %s\n" % archivo_seleccionado)
+			mostrar_contenido_archivo(archivo_seleccionado)
+			var cmd_reto: String = DatosCapacitacionDia1Script.obtener_comando_reto(archivo_seleccionado)
+			if not cmd_reto.is_empty():
+				_procesar_extraccion_dia1(cmd_reto.trim_prefix("extraer "))
+			return
 		entrada_comando.text = "leer " + archivo_seleccionado
 		entrada_comando.grab_focus()
 		entrada_comando.caret_column = entrada_comando.text.length()
