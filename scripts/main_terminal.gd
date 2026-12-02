@@ -595,6 +595,13 @@ func refrescar_lista_archivos() -> void:
 			indice += 1
 
 	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
+	if _es_dia_capacitacion() and _es_autocompletado_activo():
+		for nombre_reto: String in archivos_visibles:
+			var cmd_reto: String = DatosCapacitacionDia1Script.obtener_comando_reto(nombre_reto)
+			if not cmd_reto.is_empty():
+				lista_archivos.add_item("[RETO] %s -> %s" % [nombre_reto, cmd_reto])
+				var reto_idx: int = lista_archivos.item_count - 1
+				lista_archivos.set_item_custom_fg_color(reto_idx, Color(0.35, 1.0, 0.7))
 	if puzzle_sellar_activo and not puzzle_sellar_resuelto and not modo_auditor:
 		for token in TOKENS_CANDIDATOS_PUZZLE:
 			lista_archivos.add_item("[TOKEN] %s" % token)
@@ -955,7 +962,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					vista_terminal.append_text("[color=red]base64: entrada inválida.[/color]\n\n")
 				else:
 					audio_exito.play()
-					vista_terminal.append_text("[color=cyan][BASE64 DECODIFICADO]: %s[/color]\n\n" % decodificado)
+					vista_terminal.append_text("[color=cyan][BASE64 DECODIFICADO]: %s[/color]\n" % decodificado)
+					if _es_dia_capacitacion() and _es_autocompletado_activo():
+						vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Autocompleta con [url=extraer %s][color=yellow]extraer %s[/color][/url].[/color]\n" % [decodificado, decodificado])
+					vista_terminal.append_text("\n")
 
 		"rot13":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -965,7 +975,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				var entrada_rot: String = entrada_limpia.substr(partes[0].length()).strip_edges()
 				var salida_rot: String = DatosCapacitacionDia1Script.aplicar_rot13(entrada_rot)
 				audio_exito.play()
-				vista_terminal.append_text("[color=cyan][ROT13 DECODIFICADO]: %s[/color]\n\n" % salida_rot)
+				vista_terminal.append_text("[color=cyan][ROT13 DECODIFICADO]: %s[/color]\n" % salida_rot)
+				if _es_dia_capacitacion() and _es_autocompletado_activo():
+					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Autocompleta con [url=extraer %s][color=yellow]extraer %s[/color][/url].[/color]\n" % [salida_rot, salida_rot])
+				vista_terminal.append_text("\n")
 
 		"decodificar":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -1743,6 +1756,10 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 		var pregunta_reto: String = DatosCapacitacionDia1Script.obtener_pregunta_reto(clave_archivo)
 		if not pregunta_reto.is_empty():
 			vista_terminal.append_text("[color=yellow]>>> [RETO PRÁCTICO]: %s[/color]\n" % pregunta_reto)
+			if _es_autocompletado_activo():
+				var cmd_reto_archivo: String = DatosCapacitacionDia1Script.obtener_comando_reto(clave_archivo)
+				if not cmd_reto_archivo.is_empty():
+					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Haz doble clic sobre [RETO] en ARCHIVOS o usa [url=%s][color=yellow]%s[/color][/url].[/color]\n" % [cmd_reto_archivo, cmd_reto_archivo])
 		vista_terminal.append_text("\n")
 		return
 
@@ -1894,6 +1911,10 @@ func _mostrar_exif_imagen(nombre_archivo: String) -> void:
 				vista_terminal.append_text("[color=#b8d8be]%s : %s[/color]\n" % [str(clave_m), str(meta_img[clave_m])])
 			if DatosCapacitacionDia1Script.tiene_imagen_disponible(mod_meta):
 				vista_terminal.append_text("[color=#88aa99]Recurso visual: %s[/color]\n" % str(mod_meta.get("ruta_imagen", "")))
+			if _es_dia_capacitacion() and _es_autocompletado_activo():
+				var cmd_meta: String = DatosCapacitacionDia1Script.obtener_comando_reto("credencial_practica.jpg")
+				if not cmd_meta.is_empty():
+					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Autocompleta con [url=%s][color=yellow]%s[/color][/url].[/color]\n" % [cmd_meta, cmd_meta])
 			vista_terminal.append_text("\n")
 		"captura_s7.png":
 			if is_instance_valid(audio_exito):
@@ -1941,6 +1962,13 @@ func _on_lista_archivos_item_activated(index: int) -> void:
 		return
 	if index >= 0 and index < lista_archivos.item_count:
 		var texto_item = lista_archivos.get_item_text(index)
+		if texto_item.begins_with("[RETO] "):
+			var partes_reto: PackedStringArray = texto_item.split(" -> ")
+			if partes_reto.size() >= 2:
+				var cmd_reto_doble_clic: String = partes_reto[1].strip_edges()
+				vista_terminal.append_text("> [DOBLE CLIC] %s\n" % cmd_reto_doble_clic)
+				_on_entrada_comando_text_submitted(cmd_reto_doble_clic)
+			return
 		if texto_item.begins_with("[TOKEN] "):
 			var token_seleccionado: String = texto_item.trim_prefix("[TOKEN] ").strip_edges()
 			vista_terminal.append_text("> [DOBLE CLIC] sellar %s\n" % token_seleccionado)

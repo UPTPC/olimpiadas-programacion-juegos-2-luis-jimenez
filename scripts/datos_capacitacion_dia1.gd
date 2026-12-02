@@ -291,6 +291,16 @@ static func obtener_pregunta_reto(clave_archivo: String) -> String:
 	return ""
 
 
+static func obtener_comando_reto(clave_archivo: String) -> String:
+	var clave: String = clave_archivo.strip_edges().to_lower()
+	if RETOS_DIA1.has(clave):
+		var reto: Dictionary = RETOS_DIA1[clave]
+		var validas: Array = reto.get("respuestas", [])
+		if not validas.is_empty():
+			return "extraer " + str(validas[0])
+	return ""
+
+
 ## Valida si la respuesta extraída corresponde a algún reto activo del Día 1 y retorna su archivo.
 static func validar_respuesta_reto(activos: Array[String], respuesta: String) -> String:
 	var resp_limpia: String = respuesta.strip_edges().to_lower()
