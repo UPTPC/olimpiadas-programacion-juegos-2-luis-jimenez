@@ -1754,7 +1754,7 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 			if _es_autocompletado_activo():
 				var cmd_reto_archivo: String = DatosCapacitacionDia1Script.obtener_comando_reto(clave_archivo)
 				if not cmd_reto_archivo.is_empty():
-					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Haz doble clic sobre '%s' en ARCHIVOS o usa [url=%s][color=yellow]%s[/color][/url].[/color]\n" % [clave_archivo, cmd_reto_archivo, cmd_reto_archivo])
+					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Haz clic en [url=%s][color=yellow]%s[/color][/url] para autocompletarlo en la barra y presiona Enter.[/color]\n" % [cmd_reto_archivo, cmd_reto_archivo])
 		vista_terminal.append_text("\n")
 		return
 
@@ -1978,13 +1978,6 @@ func _on_lista_archivos_item_activated(index: int) -> void:
 			refrescar_lista_archivos()
 			return
 		var archivo_seleccionado = texto_item.split("] ")[1]
-		if _es_dia_capacitacion() and DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(archivo_seleccionado):
-			vista_terminal.append_text("> [DOBLE CLIC] %s\n" % archivo_seleccionado)
-			mostrar_contenido_archivo(archivo_seleccionado)
-			var cmd_reto: String = DatosCapacitacionDia1Script.obtener_comando_reto(archivo_seleccionado)
-			if not cmd_reto.is_empty():
-				_procesar_extraccion_dia1(cmd_reto.trim_prefix("extraer "))
-			return
 		entrada_comando.text = "leer " + archivo_seleccionado
 		entrada_comando.grab_focus()
 		entrada_comando.caret_column = entrada_comando.text.length()

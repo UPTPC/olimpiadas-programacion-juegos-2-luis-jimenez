@@ -4,8 +4,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Eliminados duplicados `[RETO]` en `scripts/main_terminal.gd` (`4568a14` previo): cada archivo del Día 1 es 1 ítem unificado con doble clic directo en modo instructor y comando manual en modo sin asistencia.
-* Añadido `obtener_detalle_extraccion()` en `scripts/datos_capacitacion_dia1.gd` para imprimir explícitamente el dato, PID, puerto o texto decodificado extraído al completar cada reto.
+* Ajustado `_on_lista_archivos_item_activated()` en `scripts/main_terminal.gd` (`1f559b0` previo) para que el doble clic en Día 1 con instructor autocompleten `leer <archivo>` en la barra y enfoque el input sin consumir el archivo.
+* Solo al ejecutar la extracción se muestra el dato extraído, se retira el archivo y rota el siguiente; modo sin asistencia mantiene entrada manual.
 
 ## Siguiente Paso
 * Ampliar los casos de Día 2–3 e incidentes con correlación de logs cruzados (`DatosEvidencia.validar_cruce()`).
