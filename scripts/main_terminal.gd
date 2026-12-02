@@ -1080,7 +1080,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 								var primero_g: String = archivos_filtrados_dia1[0]
 								var cmd_sig: String = DatosCapacitacionDia1Script.obtener_comando_reto(primero_g)
 								if not cmd_sig.is_empty():
-									vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Filtrado completado. Haz doble clic en '%s' o usa [url=%s][color=yellow]%s[/color][/url] (o 'capturar ...').[/color]\n" % [primero_g, cmd_sig, cmd_sig])
+									var cmd_cap: String = "capturar " + cmd_sig.trim_prefix("extraer ")
+									vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Filtrado completado. Ejecuta [url=%s][color=yellow]%s[/color][/url] o [url=%s][color=yellow]%s[/color][/url] para extraer el dato.[/color]\n" % [cmd_sig, cmd_sig, cmd_cap, cmd_cap])
 						vista_terminal.append_text("\n")
 
 		"sellar", "desbloquear":
@@ -1779,7 +1780,7 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 					dia1_pasos_previos.has(clave_archivo)
 				)
 				if not cmd_reto_archivo.is_empty():
-					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Haz clic en [url=%s][color=yellow]%s[/color][/url] o doble clic en '%s' para autocompletar.[/color]\n" % [cmd_reto_archivo, cmd_reto_archivo, clave_archivo])
+					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Ejecuta [url=%s][color=yellow]%s[/color][/url] para continuar.[/color]\n" % [cmd_reto_archivo, cmd_reto_archivo])
 		vista_terminal.append_text("\n")
 		return
 

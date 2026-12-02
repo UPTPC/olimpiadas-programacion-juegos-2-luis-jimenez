@@ -4,8 +4,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Exigido paso previo `grep` antes de `extraer`/`capturar` en retos de filtrado del Día 1 (`5f8dc2e` previo) mediante `dia1_pasos_previos` y `obtener_comando_siguiente_paso()`.
-* Añadido alias `capturar`, doble clic progresivo (`grep` -> `extraer`) en modo instructor y cierre humorístico de oficina al completar el Día 1.
+* Eliminado el aviso redundante de doble clic tras ejecutar `grep` o al leer un archivo abierto en `scripts/main_terminal.gd` (`d9065dd` previo), orientando directo a `extraer`/`capturar`.
+* Mantenidos `grep` previo obligatorio, doble clic progresivo en modo instructor, entrada manual sin asistencia y salida explícita del dato extraído.
 
 ## Siguiente Paso
 * Ampliar los casos de Día 2–3 e incidentes con correlación de logs cruzados (`DatosEvidencia.validar_cruce()`).
