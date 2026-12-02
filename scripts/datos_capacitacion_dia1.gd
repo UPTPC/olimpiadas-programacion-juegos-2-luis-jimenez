@@ -3,7 +3,9 @@ class_name DatosCapacitacionDia1
 const VENTANA_ACTIVA_DIA1: int = 3
 const ORDEN_ARCHIVOS_DIA1: Array[String] = [
 	"nota_turno.txt",
+	"chequeo_red.txt",
 	"estado_impresoras.log",
+	"auditoria_puertos.txt",
 	"puertos_locales.cfg",
 	"respaldo_diario.log",
 	"muestra_codificada.txt",
@@ -53,7 +55,17 @@ base_datos_local=5432/tcp # estado=WARN servicio=postgres_dev mensaje="Solo escu
 
 	"credencial_practica.jpg": """--- ARCHIVO DE PRÁCTICA PARA METADATOS ---
 Nombre: credencial_practica.jpg
-Uso: Inspección de propiedades básicas (autor, fecha, resolución y comentario de prueba) mediante 'exiftool' o 'metadatos'."""
+Uso: Inspección de propiedades básicas (autor, fecha, resolución y comentario de prueba) mediante 'exiftool' o 'metadatos'.""",
+
+	"chequeo_red.txt": """--- VERIFICACIÓN DE CONECTIVIDAD :: RED INTERNA ---
+Servidor de archivos local: 192.168.10.10 (fs-oficina.local)
+Impresora piso 2: 192.168.10.24
+[TAREA]: Comprueba la latencia y respuesta del servidor de archivos con 'ping 192.168.10.10'.""",
+
+	"auditoria_puertos.txt": """--- REVISIÓN DE SERVICIOS EN ESTACIÓN DE PRUEBA ---
+Host de laboratorio: 192.168.10.55 (lab-soporte.local)
+Puertos autorizados: 22/tcp (ssh), 80/tcp (http)
+[TAREA]: Escanea el host con 'nmap 192.168.10.55' para detectar el puerto expuesto no autorizado y ciérralo con 'cortar <puerto>' o 'bloquear <puerto>'."""
 }
 
 const RETOS_DIA1: Dictionary = {
@@ -98,6 +110,20 @@ const RETOS_DIA1: Dictionary = {
 		"detalle": "comentario='muestra_entrenamiento_dia1' | autor='equipo_capacitacion' — Metadatos de práctica verificados.",
 		"requiere_grep": false,
 		"comando_previo": "exiftool credencial_practica.jpg"
+	},
+	"chequeo_red.txt": {
+		"pregunta": "Verifica la conectividad del servidor local ejecutando 'ping 192.168.10.10'.",
+		"respuestas": ["192.168.10.10", "fs-oficina.local"],
+		"detalle": "Conectividad con 192.168.10.10 verificada (latencia 1.4 ms, 0% pérdida de paquetes).",
+		"requiere_grep": false,
+		"comando_previo": "ping 192.168.10.10"
+	},
+	"auditoria_puertos.txt": {
+		"pregunta": "Escanea 'nmap 192.168.10.55' para ubicar el puerto expuesto y ciérralo con 'cortar <puerto>' o 'bloquear <puerto>'.",
+		"respuestas": [],
+		"detalle": "Puerto expuesto 2323/tcp (telnet-expuesto) cerrado en 192.168.10.55; solo 22/tcp y 80/tcp permanecen activos.",
+		"requiere_grep": false,
+		"comando_previo": "nmap 192.168.10.55"
 	}
 }
 

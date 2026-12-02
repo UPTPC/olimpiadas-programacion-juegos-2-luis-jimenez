@@ -106,7 +106,7 @@ var SECUENCIA_RESCATE: Array[String] = [
 var COMANDOS_VALIDOS: Array[String] = [
 	"cerrar", "ayuda", "help", "man", "ping", "traza", "aislar", "bloquear", "cortar",
 	"descifrar", "parchear", "validar", "blindar", "liberar", "limpiar", "clear",
-	"ls", "archivos", "dir", "leer", "cat", "analizar", "file", "pwd", "whoami",
+	"ls", "archivos", "dir", "leer", "cat", "analizar", "file", "pwd", "whoami", "nmap",
 	"exiftool", "metadatos", "leer_exif",
 	"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "extraer", "capturar", "resolver", "verificar", "marcar"
 ]
@@ -1131,6 +1131,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 - [url=pwd][color=#00ff00]pwd[/color][/url] / [url=whoami][color=#00ff00]whoami[/color][/url]: Muestra el directorio actual y el usuario de sesión.
 - [url=cat nota_turno.txt][color=#00ff00]cat <archivo>[/color][/url] / [url=leer nota_turno.txt][color=#00ff00]leer <archivo>[/color][/url]: Imprime el contenido de un archivo.
 - [url=grep -n WARN estado_impresoras.log][color=#00ff00]grep [-n|-c|-v] <patron> [archivo][/color][/url]: Filtra líneas en logs y configuraciones.
+- [color=#00ff00]ping <host_o_ip>[/color] / [color=#00ff00]nmap <host_o_ip>[/color]: Verifica conectividad y escanea puertos locales.
+- [color=#00ff00]cortar <puerto>[/color] / [color=#00ff00]bloquear <puerto>[/color]: Cierra un puerto expuesto tras escanear.
 - [url=base64 -d Q2FwYWNpdGFjaW9uIERpYSAx][color=#00ff00]base64 [-d] <cadena>[/color][/url]: Decodifica texto en Base64 estándar.
 - [url=rot13 Chregn qr vzcerfben 631 irevsvpnqn][color=#00ff00]rot13 <texto>[/color][/url]: Decodifica texto en ROT13 estándar.
 - [url=decodificar base64 Q2FwYWNpdGFjaW9uIERpYSAx][color=#00ff00]decodificar <base64|rot13> <texto>[/color][/url]: Decodificador unificado.
@@ -1143,7 +1145,18 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 
 		"ping", "traza":
 			vista_terminal.append_text("> " + texto + "\n")
-			if not juego_iniciado:
+			if _es_dia_capacitacion():
+				if partes.size() < 2:
+					vista_terminal.append_text("[color=gray]Uso: ping <host_o_ip> (ej. ping 192.168.10.10)[/color]\n\n")
+				else:
+					var objetivo_ping: String = partes[1].strip_edges().to_lower()
+					audio_exito.play()
+					vista_terminal.append_text("[color=#b8d8be]PING %s: 56 bytes de datos\n64 bytes desde %s: icmp_seq=1 ttl=64 tiempo=1.4 ms\n3 paquetes transmitidos, 3 recibidos, 0%% pérdida.[/color]\n" % [objetivo_ping, objetivo_ping])
+					if objetivo_ping in ["192.168.10.10", "fs-oficina.local"] and archivos_visibles.has("chequeo_red.txt"):
+						_resolver_objetivo_dia1("chequeo_red.txt", objetivo_ping)
+					else:
+						vista_terminal.append_text("\n")
+			elif not juego_iniciado:
 				vista_terminal.append_text("[color=gray]Diagnóstico: Latencia 12ms. Red en reposo.[/color]\n\n")
 			elif cooldown_ping > 0.0:
 				vista_terminal.append_text("[color=red]FIREWALL EN ENFRIAMIENTO. Espera unos segundos.[/color]\n\n")
@@ -1153,6 +1166,31 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				vista_terminal.append_text("[color=green]>>> PAQUETE DE CONTROL: Tráfico filtrado (+2% integridad).[/color]\n")
 				_modificar_velocidad_extraccion(false)
 				vista_terminal.append_text("\n")
+
+		"nmap":
+			vista_terminal.append_text("> " + texto + "\n")
+			if partes.size() < 2:
+				vista_terminal.append_text("[color=gray]Uso: nmap <host_o_ip>[/color]\n\n")
+			else:
+				var objetivo_nmap: String = partes[1].strip_edges().to_lower()
+				audio_exito.play()
+				if _es_dia_capacitacion() and objetivo_nmap in ["192.168.10.55", "lab-soporte.local"]:
+					vista_terminal.append_text("""[color=cyan]Iniciando Nmap sobre %s...[/color]
+[color=#b8d8be]PORT     STATE SERVICE
+22/tcp   open  ssh
+80/tcp   open  http[/color]
+[color=orange]2323/tcp open  telnet-expuesto [NO AUTORIZADO][/color]
+""" % objetivo_nmap)
+					if not dia1_pasos_previos.has("auditoria_puertos.txt"):
+						dia1_pasos_previos.append("auditoria_puertos.txt")
+					if _es_autocompletado_activo():
+						vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Escaneo completado. Cierra el puerto expuesto con [url=cortar 2323][color=yellow]cortar 2323[/color][/url] o [url=bloquear 2323][color=yellow]bloquear 2323[/color][/url].[/color]\n")
+					vista_terminal.append_text("\n")
+				else:
+					vista_terminal.append_text("""[color=cyan]Iniciando Nmap sobre %s...[/color]
+[color=#b8d8be]PORT     STATE SERVICE
+22/tcp   open  ssh
+80/tcp   open  http[/color]\n\n""" % objetivo_nmap)
 
 		"aislar":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -1169,7 +1207,21 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 
 		"bloquear", "cortar":
 			vista_terminal.append_text("> " + texto + "\n")
-			if not juego_iniciado:
+			if _es_dia_capacitacion():
+				if partes.size() < 2:
+					vista_terminal.append_text("[color=gray]Uso: cortar <puerto> | bloquear <puerto>[/color]\n\n")
+				else:
+					var obj_d1: String = partes[1].strip_edges().to_lower()
+					if obj_d1 == "2323" and archivos_visibles.has("auditoria_puertos.txt"):
+						if not dia1_pasos_previos.has("auditoria_puertos.txt"):
+							audio_error.play()
+							vista_terminal.append_text("[color=orange]>>> [PASO PREVIO REQUERIDO]: Primero escanea 192.168.10.55 con 'nmap 192.168.10.55' para identificar el puerto expuesto.[/color]\n\n")
+						else:
+							audio_exito.play()
+							_resolver_objetivo_dia1("auditoria_puertos.txt", obj_d1)
+					else:
+						vista_terminal.append_text("[color=gray]El objetivo '%s' no presenta exposición no autorizada en el entorno de práctica.[/color]\n\n" % obj_d1)
+			elif not juego_iniciado:
 				vista_terminal.append_text("[color=gray]No hay intrusiones activas para repeler.[/color]\n\n")
 			elif partes.size() < 2:
 				vista_terminal.append_text("[color=red]Error: Especifica la IP o el puerto a bloquear. Ej: bloquear " + ip_real_actual + " o cortar " + puerto_real_actual + "[/color]\n\n")
@@ -1779,11 +1831,13 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 					dia1_pasos_previos.has(clave_archivo)
 				)
 				if not cmd_reto_archivo.is_empty():
-					if cmd_reto_archivo.begins_with("extraer "):
+					if clave_archivo == "auditoria_puertos.txt" and dia1_pasos_previos.has(clave_archivo):
+						vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Ejecuta [url=cortar 2323][color=yellow]cortar 2323[/color][/url] o [url=bloquear 2323][color=yellow]bloquear 2323[/color][/url] para cerrar el puerto expuesto.[/color]\n")
+					elif cmd_reto_archivo.begins_with("extraer "):
 						var cmd_cap_archivo: String = "capturar " + cmd_reto_archivo.trim_prefix("extraer ")
 						vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Ejecuta [url=%s][color=yellow]%s[/color][/url] o [url=%s][color=yellow]%s[/color][/url] para extraer el dato.[/color]\n" % [cmd_reto_archivo, cmd_reto_archivo, cmd_cap_archivo, cmd_cap_archivo])
 					else:
-						vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Ejecuta [url=%s][color=yellow]%s[/color][/url] para filtrar primero.[/color]\n" % [cmd_reto_archivo, cmd_reto_archivo])
+						vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Ejecuta [url=%s][color=yellow]%s[/color][/url] para continuar.[/color]\n" % [cmd_reto_archivo, cmd_reto_archivo])
 		vista_terminal.append_text("\n")
 		return
 
@@ -2024,7 +2078,7 @@ func _on_vista_terminal_meta_clicked(meta: Variant) -> void:
 		"ayuda", "help", "man", "ls", "archivos", "dir", "leer", "cat", "analizar", "file",
 		"exiftool", "metadatos", "leer_exif", "ping", "traza",
 		"aislar", "bloquear", "cortar", "descifrar", "parchear",
-		"validar", "blindar", "liberar", "limpiar", "clear", "pwd", "whoami", "cerrar",
+		"validar", "blindar", "liberar", "limpiar", "clear", "pwd", "whoami", "nmap", "cerrar",
 		"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "extraer", "capturar", "resolver", "verificar", "marcar"
 	]
 
