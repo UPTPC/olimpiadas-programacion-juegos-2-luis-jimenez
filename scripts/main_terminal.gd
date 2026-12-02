@@ -2007,17 +2007,6 @@ func _on_lista_archivos_item_activated(index: int) -> void:
 			refrescar_lista_archivos()
 			return
 		var archivo_seleccionado = texto_item.split("] ")[1]
-		if _es_dia_capacitacion() and DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(archivo_seleccionado):
-			if DatosCapacitacionDia1Script.requiere_grep_previo(archivo_seleccionado):
-				entrada_comando.text = DatosCapacitacionDia1Script.obtener_comando_siguiente_paso(
-					archivo_seleccionado,
-					dia1_pasos_previos.has(archivo_seleccionado)
-				)
-			else:
-				entrada_comando.text = "leer " + archivo_seleccionado
-			entrada_comando.grab_focus()
-			entrada_comando.caret_column = entrada_comando.text.length()
-			return
 		entrada_comando.text = "leer " + archivo_seleccionado
 		entrada_comando.grab_focus()
 		entrada_comando.caret_column = entrada_comando.text.length()
