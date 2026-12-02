@@ -791,8 +791,7 @@ func _resolver_objetivo_dia1(archivo_resuelto: String, dato_extraido: String = "
 		dia1_resueltos.append(str(item_res))
 	refrescar_lista_archivos()
 
-	vista_terminal.append_text("[color=#00ff99]>>> [DATO EXTRAÍDO - %s]: %s[/color]\n" % [archivo_resuelto, detalle_dato])
-	vista_terminal.append_text("[color=#00ff99]>>> [OBJETIVO COMPLETADO]: '%s' retirado de la lista activa.[/color]\n" % archivo_resuelto)
+	vista_terminal.append_text("[color=#00ff99]>>> [DATO EXTRAÍDO - %s]: %s ('%s' retirado de la lista activa).[/color]\n" % [archivo_resuelto, detalle_dato, archivo_resuelto])
 	var agregado: String = str(resultado.get("agregado", ""))
 	if not agregado.is_empty():
 		vista_terminal.append_text("[color=cyan]>>> [NUEVA TAREA]: '%s' incorporado a la lista activa.[/color]\n\n" % agregado)
@@ -1780,7 +1779,11 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 					dia1_pasos_previos.has(clave_archivo)
 				)
 				if not cmd_reto_archivo.is_empty():
-					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Ejecuta [url=%s][color=yellow]%s[/color][/url] para continuar.[/color]\n" % [cmd_reto_archivo, cmd_reto_archivo])
+					if cmd_reto_archivo.begins_with("extraer "):
+						var cmd_cap_archivo: String = "capturar " + cmd_reto_archivo.trim_prefix("extraer ")
+						vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Ejecuta [url=%s][color=yellow]%s[/color][/url] o [url=%s][color=yellow]%s[/color][/url] para extraer el dato.[/color]\n" % [cmd_reto_archivo, cmd_reto_archivo, cmd_cap_archivo, cmd_cap_archivo])
+					else:
+						vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Ejecuta [url=%s][color=yellow]%s[/color][/url] para filtrar primero.[/color]\n" % [cmd_reto_archivo, cmd_reto_archivo])
 		vista_terminal.append_text("\n")
 		return
 
