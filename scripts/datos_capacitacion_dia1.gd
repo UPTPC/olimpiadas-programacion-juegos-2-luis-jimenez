@@ -56,6 +56,33 @@ Nombre: credencial_practica.jpg
 Uso: Inspección de propiedades básicas (autor, fecha, resolución y comentario de prueba) mediante 'exiftool' o 'metadatos'."""
 }
 
+const RETOS_DIA1: Dictionary = {
+	"nota_turno.txt": {
+		"pregunta": "Filtra el PID activo de esta nota ('grep PID nota_turno.txt') y envíalo con 'extraer <pid>'.",
+		"respuestas": ["2104", "pid=2104"]
+	},
+	"estado_impresoras.log": {
+		"pregunta": "Filtra la alerta WARN ('grep WARN estado_impresoras.log') y envía la impresora o su PID/tóner con 'extraer <dato>'.",
+		"respuestas": ["hp-laser-piso3", "14%", "3418", "pid=3418"]
+	},
+	"puertos_locales.cfg": {
+		"pregunta": "Filtra el servicio en WARN ('grep WARN puertos_locales.cfg') y envía el puerto o servicio con 'extraer <dato>'.",
+		"respuestas": ["5432", "5432/tcp", "postgres_dev", "127.0.0.1"]
+	},
+	"respaldo_diario.log": {
+		"pregunta": "Filtra la advertencia WARN ('grep WARN respaldo_diario.log') y envía el archivo omitido con 'extraer <archivo>'.",
+		"respuestas": ["borrador_temporal.tmp"]
+	},
+	"muestra_codificada.txt": {
+		"pregunta": "Decodifica el Base64 o ROT13 ('base64 -d ...' o 'rot13 ...') y envía el texto obtenido con 'extraer <texto>'.",
+		"respuestas": ["capacitacion dia 1", "puerta de impresora 631 verificada"]
+	},
+	"credencial_practica.jpg": {
+		"pregunta": "Inspecciona los metadatos ('exiftool credencial_practica.jpg') y envía el comentario o autor con 'extraer <dato>'.",
+		"respuestas": ["muestra_entrenamiento_dia1", "equipo_capacitacion"]
+	}
+}
+
 const MODULOS_CAPACITACION: Array[Dictionary] = [
 	{
 		"id": "cap_notas",
@@ -254,3 +281,26 @@ static func rotar_ventana_resuelto(
 		"agregado": agregado,
 		"completado_dia1": completado_dia1
 	}
+
+
+static func obtener_pregunta_reto(clave_archivo: String) -> String:
+	var clave: String = clave_archivo.strip_edges().to_lower()
+	if RETOS_DIA1.has(clave):
+		var reto: Dictionary = RETOS_DIA1[clave]
+		return str(reto.get("pregunta", ""))
+	return ""
+
+
+## Valida si la respuesta extraída corresponde a algún reto activo del Día 1 y retorna su archivo.
+static func validar_respuesta_reto(activos: Array[String], respuesta: String) -> String:
+	var resp_limpia: String = respuesta.strip_edges().to_lower()
+	if resp_limpia.is_empty():
+		return ""
+	for arch: String in activos:
+		if RETOS_DIA1.has(arch):
+			var reto: Dictionary = RETOS_DIA1[arch]
+			var validas: Array = reto.get("respuestas", [])
+			for cand: Variant in validas:
+				if str(cand).to_lower() == resp_limpia:
+					return arch
+	return ""

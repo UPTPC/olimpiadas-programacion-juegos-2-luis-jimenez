@@ -108,7 +108,7 @@ var COMANDOS_VALIDOS: Array[String] = [
 	"descifrar", "parchear", "validar", "blindar", "liberar", "limpiar", "clear",
 	"ls", "archivos", "dir", "leer", "cat", "analizar", "file", "pwd", "whoami",
 	"exiftool", "metadatos", "leer_exif",
-	"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "verificar", "marcar"
+	"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "extraer", "resolver", "verificar", "marcar"
 ]
 
 # --- Puzzle Único de Bloqueo de Canal (Base64 / Doble Clic) ---
@@ -751,6 +751,16 @@ func _es_dia_capacitacion() -> bool:
 	return not modo_incidente_activo and not _es_intrusion_campana_activa()
 
 
+func _procesar_extraccion_dia1(dato: String) -> void:
+	var archivo_resuelto: String = DatosCapacitacionDia1Script.validar_respuesta_reto(archivos_visibles, dato)
+	if archivo_resuelto.is_empty():
+		audio_error.play()
+		vista_terminal.append_text("[color=orange]Dato '%s' no corresponde a ningún reto activo. Revisa los archivos con 'grep', 'base64', 'rot13' o 'exiftool'.[/color]\n\n" % dato)
+		return
+	audio_exito.play()
+	_resolver_objetivo_dia1(archivo_resuelto)
+
+
 func _resolver_objetivo_dia1(archivo_resuelto: String) -> void:
 	if not _es_dia_capacitacion():
 		return
@@ -946,8 +956,6 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				else:
 					audio_exito.play()
 					vista_terminal.append_text("[color=cyan][BASE64 DECODIFICADO]: %s[/color]\n\n" % decodificado)
-					if _es_dia_capacitacion() and decodificado == "Capacitacion Dia 1":
-						_resolver_objetivo_dia1("muestra_codificada.txt")
 
 		"rot13":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -958,8 +966,6 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				var salida_rot: String = DatosCapacitacionDia1Script.aplicar_rot13(entrada_rot)
 				audio_exito.play()
 				vista_terminal.append_text("[color=cyan][ROT13 DECODIFICADO]: %s[/color]\n\n" % salida_rot)
-				if _es_dia_capacitacion() and salida_rot == "Puerta de impresora 631 verificada":
-					_resolver_objetivo_dia1("muestra_codificada.txt")
 
 		"decodificar":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -976,14 +982,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					else:
 						audio_exito.play()
 						vista_terminal.append_text("[color=cyan][BASE64 DECODIFICADO]: %s[/color]\n\n" % res_b64)
-						if _es_dia_capacitacion() and res_b64 == "Capacitacion Dia 1":
-							_resolver_objetivo_dia1("muestra_codificada.txt")
 				elif metodo_dec == "rot13":
 					var res_rot: String = DatosCapacitacionDia1Script.aplicar_rot13(carga_dec)
 					audio_exito.play()
 					vista_terminal.append_text("[color=cyan][ROT13 DECODIFICADO]: %s[/color]\n\n" % res_rot)
-					if _es_dia_capacitacion() and res_rot == "Puerta de impresora 631 verificada":
-						_resolver_objetivo_dia1("muestra_codificada.txt")
 				else:
 					audio_error.play()
 					vista_terminal.append_text("[color=red]Método no soportado '%s'. Usa 'base64' o 'rot13'.[/color]\n\n" % metodo_dec)
@@ -1050,14 +1052,6 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						for linea_res: String in resultados_grep:
 							vista_terminal.append_text("[color=#b8d8be]%s[/color]\n" % linea_res)
 						vista_terminal.append_text("\n")
-					if _es_dia_capacitacion() and not resultados_grep.is_empty():
-						var archivos_grep_resueltos: Array[String] = []
-						for linea_g_res: String in resultados_grep:
-							var arch_match: String = linea_g_res.split(":")[0]
-							if arch_match in ["nota_turno.txt", "estado_impresoras.log", "puertos_locales.cfg", "respaldo_diario.log"] and not archivos_grep_resueltos.has(arch_match):
-								archivos_grep_resueltos.append(arch_match)
-						for arch_res_g: String in archivos_grep_resueltos:
-							_resolver_objetivo_dia1(arch_res_g)
 
 		"sellar", "desbloquear":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -1070,9 +1064,25 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			else:
 				_resolver_puzzle_sellar(partes[1].strip_edges())
 
+		"extraer", "resolver":
+			vista_terminal.append_text("> " + texto + "\n")
+			if not _es_dia_capacitacion():
+				vista_terminal.append_text("[color=gray]Comando exclusivo de los retos de capacitación del Día 1.[/color]\n\n")
+			elif partes.size() < 2:
+				vista_terminal.append_text("[color=gray]Uso: extraer <dato_encontrado>[/color]\n\n")
+			else:
+				var dato_ext: String = entrada_limpia.substr(partes[0].length()).strip_edges()
+				_procesar_extraccion_dia1(dato_ext)
+
 		"verificar", "marcar":
 			vista_terminal.append_text("> " + texto + "\n")
-			if not juego_iniciado:
+			if _es_dia_capacitacion():
+				if partes.size() < 2:
+					vista_terminal.append_text("[color=gray]Uso: verificar <dato_encontrado> (o extraer <dato>)[/color]\n\n")
+				else:
+					var dato_verif: String = entrada_limpia.substr(partes[0].length()).strip_edges()
+					_procesar_extraccion_dia1(dato_verif)
+			elif not juego_iniciado:
 				vista_terminal.append_text("[color=gray]El registro de auditoría está en reposo.[/color]\n\n")
 			elif puzzle_logs_resuelto:
 				vista_terminal.append_text("[color=green]>>> [AUDITORÍA S7]: La anomalía horaria del respaldo ya fue marcada.[/color]\n\n")
@@ -1095,6 +1105,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 - [url=rot13 Chregn qr vzcerfben 631 irevsvpnqn][color=#00ff00]rot13 <texto>[/color][/url]: Decodifica texto en ROT13 estándar.
 - [url=decodificar base64 Q2FwYWNpdGFjaW9uIERpYSAx][color=#00ff00]decodificar <base64|rot13> <texto>[/color][/url]: Decodificador unificado.
 - [url=exiftool credencial_practica.jpg][color=#00ff00]exiftool <archivo>[/color][/url] / [url=metadatos credencial_practica.jpg][color=#00ff00]metadatos <archivo>[/color][/url]: Consulta metadatos de práctica.
+- [url=extraer 2104][color=#00ff00]extraer <dato>[/color][/url] / [url=resolver 2104][color=#00ff00]resolver <dato>[/color][/url]: Envía el dato extraído para completar un reto.
 - [url=clear][color=#00ff00]clear[/color][/url] / [url=limpiar][color=#00ff00]limpiar[/color][/url]: Limpia la pantalla de la terminal.""") + "\n\n"
 			elif DatosEvidencia.ARCHIVOS.has("manual_comandos"):
 				texto_ayuda += formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["manual_comandos"]) + "\n\n"
@@ -1728,7 +1739,11 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 	if DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(clave_archivo):
 		var contenido_dia1: String = DatosCapacitacionDia1Script.obtener_contenido_archivo(clave_archivo)
 		vista_terminal.append_text("[color=cyan]--- " + clave_archivo + " ---[/color]\n")
-		vista_terminal.append_text(formatear_texto_con_colores(contenido_dia1) + "\n\n")
+		vista_terminal.append_text(formatear_texto_con_colores(contenido_dia1) + "\n")
+		var pregunta_reto: String = DatosCapacitacionDia1Script.obtener_pregunta_reto(clave_archivo)
+		if not pregunta_reto.is_empty():
+			vista_terminal.append_text("[color=yellow]>>> [RETO PRÁCTICO]: %s[/color]\n" % pregunta_reto)
+		vista_terminal.append_text("\n")
 		return
 
 	if DatosEvidencia.ARCHIVOS.has(clave_archivo):
@@ -1880,7 +1895,6 @@ func _mostrar_exif_imagen(nombre_archivo: String) -> void:
 			if DatosCapacitacionDia1Script.tiene_imagen_disponible(mod_meta):
 				vista_terminal.append_text("[color=#88aa99]Recurso visual: %s[/color]\n" % str(mod_meta.get("ruta_imagen", "")))
 			vista_terminal.append_text("\n")
-			_resolver_objetivo_dia1("credencial_practica.jpg")
 		"captura_s7.png":
 			if is_instance_valid(audio_exito):
 				audio_exito.play()
@@ -1965,7 +1979,7 @@ func _on_vista_terminal_meta_clicked(meta: Variant) -> void:
 		"exiftool", "metadatos", "leer_exif", "ping", "traza",
 		"aislar", "bloquear", "cortar", "descifrar", "parchear",
 		"validar", "blindar", "liberar", "limpiar", "clear", "pwd", "whoami", "cerrar",
-		"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "verificar", "marcar"
+		"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "extraer", "resolver", "verificar", "marcar"
 	]
 
 	if text == "descifrar elysium" or text == "parchear elysium" or text == "elysium":

@@ -4,8 +4,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Corregida la rotación de Día 1 en `scripts/main_terminal.gd` y `scripts/datos_capacitacion_dia1.gd` (`58c4207` previo): ningún archivo se resuelve solo con `cat`/`leer`, sino mediante su comando real (`grep`, `base64`/`rot13`, `exiftool`).
-* Añadidas guías `[TAREA]` por archivo y resolución completa en `grep` para rotar los 6 ejercicios manteniendo ventana activa de 3 hasta agotar pendientes.
+* Añadidos retos CTF interactivos (`RETOS_DIA1`, `validar_respuesta_reto()`) en `scripts/datos_capacitacion_dia1.gd` (`2ac74de` previo).
+* Implementados `extraer`/`resolver` (y `verificar`/`marcar` en Día 1) en `scripts/main_terminal.gd` para exigir la extracción del dato, borrar el archivo completado de la lista activa y rotar al siguiente pendiente.
 
 ## Siguiente Paso
 * Ampliar los casos de Día 2–3 e incidentes con correlación de logs cruzados (`DatosEvidencia.validar_cruce()`).
