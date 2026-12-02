@@ -60,42 +60,42 @@ const RETOS_DIA1: Dictionary = {
 	"nota_turno.txt": {
 		"pregunta": "Filtra el PID activo ('grep PID nota_turno.txt') y luego envíalo con 'extraer <pid>' o 'capturar <pid>'.",
 		"respuestas": ["2104", "pid=2104"],
-		"detalle": "PID activo del turno: 2104 (Estación DSI-01)",
+		"detalle": "PID 2104 (Estación DSI-01) — Proceso de relevo verificado y activo para el turno.",
 		"requiere_grep": true,
 		"comando_previo": "grep PID nota_turno.txt"
 	},
 	"estado_impresoras.log": {
 		"pregunta": "Filtra la alerta WARN ('grep WARN estado_impresoras.log') y luego envía la impresora o PID con 'extraer <dato>' o 'capturar <dato>'.",
 		"respuestas": ["hp-laser-piso3", "14%", "3418", "pid=3418"],
-		"detalle": "Impresora con tóner bajo: HP-Laser-Piso3 (PID=3418, tóner 14%)",
+		"detalle": "HP-Laser-Piso3 (PID=3418, tóner 14%) — Requiere recambio de tóner en piso 3.",
 		"requiere_grep": true,
 		"comando_previo": "grep WARN estado_impresoras.log"
 	},
 	"puertos_locales.cfg": {
 		"pregunta": "Filtra el servicio en WARN ('grep WARN puertos_locales.cfg') y luego envía el puerto o servicio con 'extraer <dato>' o 'capturar <dato>'.",
 		"respuestas": ["5432", "5432/tcp", "postgres_dev", "127.0.0.1"],
-		"detalle": "Servicio en WARN: postgres_dev en puerto 5432/tcp (127.0.0.1)",
+		"detalle": "postgres_dev en 5432/tcp (127.0.0.1) — Servicio restringido correctamente a localhost.",
 		"requiere_grep": true,
 		"comando_previo": "grep WARN puertos_locales.cfg"
 	},
 	"respaldo_diario.log": {
 		"pregunta": "Filtra la advertencia WARN ('grep WARN respaldo_diario.log') y luego envía el archivo omitido con 'extraer <archivo>' o 'capturar <archivo>'.",
 		"respuestas": ["borrador_temporal.tmp"],
-		"detalle": "Archivo temporal omitido: borrador_temporal.tmp (PID=1840)",
+		"detalle": "borrador_temporal.tmp (PID=1840) — Omitido por regla de exclusión; respaldo finalizado con 0 errores.",
 		"requiere_grep": true,
 		"comando_previo": "grep WARN respaldo_diario.log"
 	},
 	"muestra_codificada.txt": {
 		"pregunta": "Decodifica Base64 o ROT13 ('base64 -d ...' o 'rot13 ...') y envía el texto con 'extraer <texto>' o 'capturar <texto>'.",
 		"respuestas": ["capacitacion dia 1", "puerta de impresora 631 verificada"],
-		"detalle": "Texto decodificado: Capacitacion Dia 1",
+		"detalle": "Capacitacion Dia 1 — Cadena validada para etiquetado de práctica.",
 		"requiere_grep": false,
 		"comando_previo": "base64 -d Q2FwYWNpdGFjaW9uIERpYSAx"
 	},
 	"credencial_practica.jpg": {
 		"pregunta": "Inspecciona los metadatos ('exiftool credencial_practica.jpg') y envía el comentario o autor con 'extraer <dato>' o 'capturar <dato>'.",
 		"respuestas": ["muestra_entrenamiento_dia1", "equipo_capacitacion"],
-		"detalle": "Metadato extraído: comentario='muestra_entrenamiento_dia1' | autor='equipo_capacitacion'",
+		"detalle": "comentario='muestra_entrenamiento_dia1' | autor='equipo_capacitacion' — Metadatos de práctica verificados.",
 		"requiere_grep": false,
 		"comando_previo": "exiftool credencial_practica.jpg"
 	}

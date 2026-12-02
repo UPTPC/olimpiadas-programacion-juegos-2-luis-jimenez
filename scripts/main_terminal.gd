@@ -1136,7 +1136,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 - [url=rot13 Chregn qr vzcerfben 631 irevsvpnqn][color=#00ff00]rot13 <texto>[/color][/url]: Decodifica texto en ROT13 estándar.
 - [url=decodificar base64 Q2FwYWNpdGFjaW9uIERpYSAx][color=#00ff00]decodificar <base64|rot13> <texto>[/color][/url]: Decodificador unificado.
 - [url=exiftool credencial_practica.jpg][color=#00ff00]exiftool <archivo>[/color][/url] / [url=metadatos credencial_practica.jpg][color=#00ff00]metadatos <archivo>[/color][/url]: Consulta metadatos de práctica.
-- [url=extraer 2104][color=#00ff00]extraer <dato>[/color][/url] / [url=capturar 2104][color=#00ff00]capturar <dato>[/color][/url]: Envía el dato extraído tras filtrar o decodificar.
+- [color=#00ff00]extraer <dato>[/color] / [color=#00ff00]capturar <dato>[/color]: Envía el dato extraído tras filtrar o decodificar.
 - [url=clear][color=#00ff00]clear[/color][/url] / [url=limpiar][color=#00ff00]limpiar[/color][/url]: Limpia la pantalla de la terminal.""") + "\n\n"
 			elif DatosEvidencia.ARCHIVOS.has("manual_comandos"):
 				texto_ayuda += formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["manual_comandos"]) + "\n\n"
