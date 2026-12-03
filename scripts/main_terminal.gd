@@ -759,6 +759,10 @@ func _procesar_extraccion_dia1(dato: String) -> void:
 		audio_error.play()
 		vista_terminal.append_text("[color=orange]Dato '%s' no corresponde a ningún reto activo. Revisa los archivos con 'grep', 'base64', 'rot13' o 'exiftool'.[/color]\n\n" % dato)
 		return
+	if archivo_resuelto == "muestra_codificada.ctf" and not dia1_pasos_previos.has("muestra_codificada.ctf"):
+		audio_error.play()
+		vista_terminal.append_text("[color=orange]>>> [PASO PREVIO REQUERIDO]: Primero decodifica 'muestra_codificada.ctf' con 'base64 -d' y luego aplica 'rot13' antes de extraer el texto.[/color]\n\n")
+		return
 	if DatosCapacitacionDia1Script.requiere_grep_previo(archivo_resuelto) and not dia1_pasos_previos.has(archivo_resuelto):
 		audio_error.play()
 		var cmd_grep_req: String = DatosCapacitacionDia1Script.obtener_comando_previo(archivo_resuelto)
@@ -967,7 +971,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					audio_exito.play()
 					vista_terminal.append_text("[color=cyan][BASE64 DECODIFICADO]: %s[/color]\n" % decodificado)
 					if _es_dia_capacitacion() and _es_autocompletado_activo():
-						vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Autocompleta con [url=extraer %s][color=yellow]extraer %s[/color][/url].[/color]\n" % [decodificado, decodificado])
+						if decodificado == "Chregb qr vzcerfben 631 irevsvpnqb":
+							vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: El texto sigue en ROT13. Aplica [url=rot13 %s][color=yellow]rot13 %s[/color][/url].[/color]\n" % [decodificado, decodificado])
+						else:
+							vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Autocompleta con [url=extraer %s][color=yellow]extraer %s[/color][/url].[/color]\n" % [decodificado, decodificado])
 					vista_terminal.append_text("\n")
 
 		"rot13":
@@ -979,8 +986,11 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				var salida_rot: String = DatosCapacitacionDia1Script.aplicar_rot13(entrada_rot)
 				audio_exito.play()
 				vista_terminal.append_text("[color=cyan][ROT13 DECODIFICADO]: %s[/color]\n" % salida_rot)
+				if _es_dia_capacitacion() and salida_rot.to_lower() == "puerto de impresora 631 verificado":
+					if not dia1_pasos_previos.has("muestra_codificada.ctf"):
+						dia1_pasos_previos.append("muestra_codificada.ctf")
 				if _es_dia_capacitacion() and _es_autocompletado_activo():
-					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Autocompleta con [url=extraer %s][color=yellow]extraer %s[/color][/url].[/color]\n" % [salida_rot, salida_rot])
+					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Envía el resultado con [url=extraer %s][color=yellow]extraer %s[/color][/url] o [url=capturar %s][color=yellow]capturar %s[/color][/url].[/color]\n" % [salida_rot, salida_rot, salida_rot, salida_rot])
 				vista_terminal.append_text("\n")
 
 		"decodificar":
@@ -1002,6 +1012,9 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					var res_rot: String = DatosCapacitacionDia1Script.aplicar_rot13(carga_dec)
 					audio_exito.play()
 					vista_terminal.append_text("[color=cyan][ROT13 DECODIFICADO]: %s[/color]\n\n" % res_rot)
+					if _es_dia_capacitacion() and res_rot.to_lower() == "puerto de impresora 631 verificado":
+						if not dia1_pasos_previos.has("muestra_codificada.ctf"):
+							dia1_pasos_previos.append("muestra_codificada.ctf")
 				else:
 					audio_error.play()
 					vista_terminal.append_text("[color=red]Método no soportado '%s'. Usa 'base64' o 'rot13'.[/color]\n\n" % metodo_dec)
@@ -1129,13 +1142,13 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				texto_ayuda += formatear_texto_con_colores("""--- MANUAL DE CAPACITACIÓN (DÍA 1) ---
 - [url=ls][color=#00ff00]ls [-l][/color][/url] / [url=archivos][color=#00ff00]archivos[/color][/url]: Lista los archivos de práctica.
 - [url=pwd][color=#00ff00]pwd[/color][/url] / [url=whoami][color=#00ff00]whoami[/color][/url]: Muestra el directorio actual y el usuario de sesión.
-- [url=cat nota_turno.txt][color=#00ff00]cat <archivo>[/color][/url] / [url=leer nota_turno.txt][color=#00ff00]leer <archivo>[/color][/url]: Imprime el contenido de un archivo.
+- [url=cat estado_impresoras.log][color=#00ff00]cat <archivo>[/color][/url] / [url=leer estado_impresoras.log][color=#00ff00]leer <archivo>[/color][/url]: Imprime el contenido de un archivo.
 - [url=grep -n WARN estado_impresoras.log][color=#00ff00]grep [-n|-c|-v] <patron> [archivo][/color][/url]: Filtra líneas en logs y configuraciones.
 - [color=#00ff00]ping <host_o_ip>[/color] / [color=#00ff00]nmap <host_o_ip>[/color]: Verifica conectividad y escanea puertos locales.
 - [color=#00ff00]cortar <puerto>[/color] / [color=#00ff00]bloquear <puerto>[/color]: Cierra un puerto expuesto tras escanear.
-- [url=base64 -d Q2FwYWNpdGFjaW9uIERpYSAx][color=#00ff00]base64 [-d] <cadena>[/color][/url]: Decodifica texto en Base64 estándar.
-- [url=rot13 Chregn qr vzcerfben 631 irevsvpnqn][color=#00ff00]rot13 <texto>[/color][/url]: Decodifica texto en ROT13 estándar.
-- [url=decodificar base64 Q2FwYWNpdGFjaW9uIERpYSAx][color=#00ff00]decodificar <base64|rot13> <texto>[/color][/url]: Decodificador unificado.
+- [color=#00ff00]base64 [-d] <cadena>[/color]: Decodifica texto en Base64 estándar.
+- [color=#00ff00]rot13 <texto>[/color]: Decodifica texto en ROT13 estándar.
+- [color=#00ff00]decodificar <base64|rot13> <texto>[/color]: Decodificador unificado.
 - [url=exiftool credencial_practica.jpg][color=#00ff00]exiftool <archivo>[/color][/url] / [url=metadatos credencial_practica.jpg][color=#00ff00]metadatos <archivo>[/color][/url]: Consulta metadatos de práctica.
 - [color=#00ff00]extraer <dato>[/color] / [color=#00ff00]capturar <dato>[/color]: Envía el dato extraído tras filtrar o decodificar.
 - [url=clear][color=#00ff00]clear[/color][/url] / [url=limpiar][color=#00ff00]limpiar[/color][/url]: Limpia la pantalla de la terminal.""") + "\n\n"
@@ -1152,8 +1165,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					var objetivo_ping: String = partes[1].strip_edges().to_lower()
 					audio_exito.play()
 					vista_terminal.append_text("[color=#b8d8be]PING %s: 56 bytes de datos\n64 bytes desde %s: icmp_seq=1 ttl=64 tiempo=1.4 ms\n3 paquetes transmitidos, 3 recibidos, 0%% pérdida.[/color]\n" % [objetivo_ping, objetivo_ping])
-					if objetivo_ping in ["192.168.10.10", "fs-oficina.local"] and archivos_visibles.has("chequeo_red.txt"):
-						_resolver_objetivo_dia1("chequeo_red.txt", objetivo_ping)
+					if objetivo_ping in ["192.168.10.10", "fs-oficina.local"] and archivos_visibles.has("chequeo_red.log"):
+						_resolver_objetivo_dia1("chequeo_red.log", objetivo_ping)
 					else:
 						vista_terminal.append_text("\n")
 			elif not juego_iniciado:
@@ -1181,8 +1194,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 80/tcp   open  http[/color]
 [color=orange]2323/tcp open  telnet-expuesto [NO AUTORIZADO][/color]
 """ % objetivo_nmap)
-					if not dia1_pasos_previos.has("auditoria_puertos.txt"):
-						dia1_pasos_previos.append("auditoria_puertos.txt")
+					if not dia1_pasos_previos.has("auditoria_puertos.ctf"):
+						dia1_pasos_previos.append("auditoria_puertos.ctf")
 					if _es_autocompletado_activo():
 						vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Escaneo completado. Cierra el puerto expuesto con [url=cortar 2323][color=yellow]cortar 2323[/color][/url] o [url=bloquear 2323][color=yellow]bloquear 2323[/color][/url].[/color]\n")
 					vista_terminal.append_text("\n")
@@ -1212,13 +1225,13 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					vista_terminal.append_text("[color=gray]Uso: cortar <puerto> | bloquear <puerto>[/color]\n\n")
 				else:
 					var obj_d1: String = partes[1].strip_edges().to_lower()
-					if obj_d1 == "2323" and archivos_visibles.has("auditoria_puertos.txt"):
-						if not dia1_pasos_previos.has("auditoria_puertos.txt"):
+					if obj_d1 == "2323" and archivos_visibles.has("auditoria_puertos.ctf"):
+						if not dia1_pasos_previos.has("auditoria_puertos.ctf"):
 							audio_error.play()
 							vista_terminal.append_text("[color=orange]>>> [PASO PREVIO REQUERIDO]: Primero escanea 192.168.10.55 con 'nmap 192.168.10.55' para identificar el puerto expuesto.[/color]\n\n")
 						else:
 							audio_exito.play()
-							_resolver_objetivo_dia1("auditoria_puertos.txt", obj_d1)
+							_resolver_objetivo_dia1("auditoria_puertos.ctf", obj_d1)
 					else:
 						vista_terminal.append_text("[color=gray]El objetivo '%s' no presenta exposición no autorizada en el entorno de práctica.[/color]\n\n" % obj_d1)
 			elif not juego_iniciado:
@@ -1831,7 +1844,7 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 					dia1_pasos_previos.has(clave_archivo)
 				)
 				if not cmd_reto_archivo.is_empty():
-					if clave_archivo == "auditoria_puertos.txt" and dia1_pasos_previos.has(clave_archivo):
+					if clave_archivo == "auditoria_puertos.ctf" and dia1_pasos_previos.has(clave_archivo):
 						vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Ejecuta [url=cortar 2323][color=yellow]cortar 2323[/color][/url] o [url=bloquear 2323][color=yellow]bloquear 2323[/color][/url] para cerrar el puerto expuesto.[/color]\n")
 					elif cmd_reto_archivo.begins_with("extraer "):
 						var cmd_cap_archivo: String = "capturar " + cmd_reto_archivo.trim_prefix("extraer ")

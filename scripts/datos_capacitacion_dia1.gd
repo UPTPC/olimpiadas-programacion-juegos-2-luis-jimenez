@@ -2,80 +2,42 @@ class_name DatosCapacitacionDia1
 
 const VENTANA_ACTIVA_DIA1: int = 3
 const ORDEN_ARCHIVOS_DIA1: Array[String] = [
-	"nota_turno.txt",
-	"chequeo_red.txt",
 	"estado_impresoras.log",
-	"auditoria_puertos.txt",
-	"puertos_locales.cfg",
-	"respaldo_diario.log",
-	"muestra_codificada.txt",
+	"chequeo_red.log",
+	"muestra_codificada.ctf",
+	"auditoria_puertos.ctf",
 	"credencial_practica.jpg"
 ]
 
 const ARCHIVOS_PRACTICA: Dictionary = {
-	"nota_turno.txt": """--- NOTA DE RELEVO :: SOPORTE TÉCNICO ---
-Turno: Mañana | Estación: DSI-01 | Proceso activo: PID=2104
-Recordatorio operativo:
-1. Revisar la cola de impresión del piso 2 (192.168.10.24:631) y alertas WARN de tóner.
-2. Verificar puertos locales activos en puertos_locales.cfg (80, 443, 631, 5432).
-3. Practicar 'grep WARN estado_impresoras.log' para filtrar incidencias cotidianas.
-4. Probar decodificación Base64/ROT13 en muestra_codificada.txt y metadatos con 'exiftool credencial_practica.jpg'.
-[TAREA]: Filtra el proceso activo de esta nota con 'grep PID nota_turno.txt'.""",
-
 	"estado_impresoras.log": """[08:05:12] [INFO] PID=3410 servicio=cupsd estado=OK mensaje="Cola inicializada en puerto 631/IPP"
 [08:11:40] [OK]   PID=3412 impresora=HP-Laser-Piso2 ip=192.168.10.24 toner=78% cola=0 ultimo=planilla_asistencia.pdf
 [08:16:03] [WARN] PID=3418 impresora=HP-Laser-Piso3 ip=192.168.10.31 toner=14% cola=2 mensaje="Tóner bajo, programar recambio"
 [08:22:19] [OK]   PID=3421 impresora=Epson-Recepcion ip=192.168.10.15 puerto=9100 toner=64% cola=0
-[TAREA]: Filtra la alerta de tóner bajo con 'grep WARN estado_impresoras.log'.""",
+[TAREA]: Filtra la alerta WARN con 'grep WARN estado_impresoras.log' y extrae la impresora o su PID.""",
 
-	"puertos_locales.cfg": """# CONFIGURACIÓN DE PUERTOS LOCALES (ENTORNO DE PRÁCTICA)
-[servicios_activos]
-http_local=80/tcp       # estado=OK servicio=nginx_local PID=1102
-https_local=443/tcp     # estado=OK servicio=tls_interno PID=1105
-ipp_impresion=631/ipp   # estado=OK servicio=cupsd PID=3410
-jetdirect_imp=9100/tcp  # estado=OK servicio=spooler_red PID=3421
-ssh_soporte=22/tcp      # estado=OK servicio=sshd_local PID=980
-base_datos_local=5432/tcp # estado=WARN servicio=postgres_dev mensaje="Solo escucha en 127.0.0.1"
-[TAREA]: Filtra el puerto 5432 o el estado WARN con 'grep 5432 puertos_locales.cfg'.""",
+	"chequeo_red.log": """--- VERIFICACIÓN DE CONECTIVIDAD :: RED INTERNA ---
+Servidor de archivos local: 192.168.10.10 (fs-oficina.local)
+Impresora piso 2: 192.168.10.24
+[TAREA]: Comprueba la latencia y disponibilidad del servidor de archivos con 'ping 192.168.10.10'.""",
 
-	"respaldo_diario.log": """[07:15:00] [INFO] PID=1840 tarea=copia_incremental_oficina.sh estado=INICIADO
-[07:21:18] [OK]   PID=1840 origen=/home/soporte/documentos destino=/mnt/respaldo_local archivos=142
-[07:24:02] [WARN] PID=1840 archivo=borrador_temporal.tmp mensaje="Archivo temporal omitido por regla de exclusión"
-[07:30:05] [OK]   PID=1840 errores=0 duracion=15m05s estado=COMPLETADO
-[TAREA]: Filtra el archivo omitido o el estado final con 'grep COMPLETADO respaldo_diario.log'.""",
+	"muestra_codificada.ctf": """--- RETO DE DECODIFICACIÓN DOBLE (BASE64 -> ROT13) ---
+Cadena cifrada (Base64 + ROT13): Q2hyZWdiIHFyIHZ6Y2VyZmJlbiA2MzEgaXJldnN2cG5xYg==
+Paso 1: Decodifica el Base64 con 'base64 -d Q2hyZWdiIHFyIHZ6Y2VyZmJlbiA2MzEgaXJldnN2cG5xYg=='
+Paso 2: Aplica 'rot13 <texto_obtenido>' al resultado para obtener el mensaje legible.
+Paso 3: Envía el texto final con 'extraer <texto>' o 'capturar <texto>'.""",
 
-	"muestra_codificada.txt": """--- EJERCICIO DE CODIFICACIÓN ESTÁNDAR (BASE64 Y ROT13) ---
-[1] Cadena Base64: Q2FwYWNpdGFjaW9uIERpYSAx
-    Prueba en consola: base64 Q2FwYWNpdGFjaW9uIERpYSAx
-    Equivalente Linux: echo 'Q2FwYWNpdGFjaW9uIERpYSAx' | base64 -d
-
-[2] Cadena ROT13: Chregn qr vzcerfben 631 irevsvpnqn
-    Prueba en consola: rot13 Chregn qr vzcerfben 631 irevsvpnqn
-    Equivalente Linux: echo 'Chregn qr vzcerfben 631 irevsvpnqn' | tr 'A-Za-z' 'N-ZA-Mn-za-m'""",
+	"auditoria_puertos.ctf": """--- REVISIÓN DE PUERTOS EN ESTACIÓN DE PRUEBA ---
+Host de laboratorio: 192.168.10.55 (lab-soporte.local)
+Puertos autorizados: 22/tcp (ssh), 80/tcp (http)
+[TAREA]: Escanea el host con 'nmap 192.168.10.55' para detectar el puerto expuesto no autorizado y ciérralo con 'cortar <puerto>' o 'bloquear <puerto>'.""",
 
 	"credencial_practica.jpg": """--- ARCHIVO DE PRÁCTICA PARA METADATOS ---
 Nombre: credencial_practica.jpg
-Uso: Inspección de propiedades básicas (autor, fecha, resolución y comentario de prueba) mediante 'exiftool' o 'metadatos'.""",
-
-	"chequeo_red.txt": """--- VERIFICACIÓN DE CONECTIVIDAD :: RED INTERNA ---
-Servidor de archivos local: 192.168.10.10 (fs-oficina.local)
-Impresora piso 2: 192.168.10.24
-[TAREA]: Comprueba la latencia y respuesta del servidor de archivos con 'ping 192.168.10.10'.""",
-
-	"auditoria_puertos.txt": """--- REVISIÓN DE SERVICIOS EN ESTACIÓN DE PRUEBA ---
-Host de laboratorio: 192.168.10.55 (lab-soporte.local)
-Puertos autorizados: 22/tcp (ssh), 80/tcp (http)
-[TAREA]: Escanea el host con 'nmap 192.168.10.55' para detectar el puerto expuesto no autorizado y ciérralo con 'cortar <puerto>' o 'bloquear <puerto>'."""
+[TAREA]: Inspecciona los metadatos EXIF con 'exiftool credencial_practica.jpg' y extrae el comentario o autor."""
 }
 
 const RETOS_DIA1: Dictionary = {
-	"nota_turno.txt": {
-		"pregunta": "Filtra el PID activo ('grep PID nota_turno.txt') y luego envíalo con 'extraer <pid>' o 'capturar <pid>'.",
-		"respuestas": ["2104", "pid=2104"],
-		"detalle": "PID 2104 (Estación DSI-01) — Proceso de relevo verificado y activo para el turno.",
-		"requiere_grep": true,
-		"comando_previo": "grep PID nota_turno.txt"
-	},
 	"estado_impresoras.log": {
 		"pregunta": "Filtra la alerta WARN ('grep WARN estado_impresoras.log') y luego envía la impresora o PID con 'extraer <dato>' o 'capturar <dato>'.",
 		"respuestas": ["hp-laser-piso3", "14%", "3418", "pid=3418"],
@@ -83,26 +45,26 @@ const RETOS_DIA1: Dictionary = {
 		"requiere_grep": true,
 		"comando_previo": "grep WARN estado_impresoras.log"
 	},
-	"puertos_locales.cfg": {
-		"pregunta": "Filtra el servicio en WARN ('grep WARN puertos_locales.cfg') y luego envía el puerto o servicio con 'extraer <dato>' o 'capturar <dato>'.",
-		"respuestas": ["5432", "5432/tcp", "postgres_dev", "127.0.0.1"],
-		"detalle": "postgres_dev en 5432/tcp (127.0.0.1) — Servicio restringido correctamente a localhost.",
-		"requiere_grep": true,
-		"comando_previo": "grep WARN puertos_locales.cfg"
-	},
-	"respaldo_diario.log": {
-		"pregunta": "Filtra la advertencia WARN ('grep WARN respaldo_diario.log') y luego envía el archivo omitido con 'extraer <archivo>' o 'capturar <archivo>'.",
-		"respuestas": ["borrador_temporal.tmp"],
-		"detalle": "borrador_temporal.tmp (PID=1840) — Omitido por regla de exclusión; respaldo finalizado con 0 errores.",
-		"requiere_grep": true,
-		"comando_previo": "grep WARN respaldo_diario.log"
-	},
-	"muestra_codificada.txt": {
-		"pregunta": "Decodifica Base64 o ROT13 ('base64 -d ...' o 'rot13 ...') y envía el texto con 'extraer <texto>' o 'capturar <texto>'.",
-		"respuestas": ["capacitacion dia 1", "puerta de impresora 631 verificada"],
-		"detalle": "Capacitacion Dia 1 — Cadena validada para etiquetado de práctica.",
+	"chequeo_red.log": {
+		"pregunta": "Verifica la conectividad del servidor local ejecutando 'ping 192.168.10.10'.",
+		"respuestas": ["192.168.10.10", "fs-oficina.local"],
+		"detalle": "Conectividad con 192.168.10.10 verificada (latencia 1.4 ms, 0% pérdida de paquetes).",
 		"requiere_grep": false,
-		"comando_previo": "base64 -d Q2FwYWNpdGFjaW9uIERpYSAx"
+		"comando_previo": "ping 192.168.10.10"
+	},
+	"muestra_codificada.ctf": {
+		"pregunta": "Decodifica Base64 ('base64 -d ...'), luego aplica 'rot13 <resultado>' y envía el texto final con 'extraer <texto>' o 'capturar <texto>'.",
+		"respuestas": ["puerto de impresora 631 verificado"],
+		"detalle": "Puerto de impresora 631 verificado — Doble decodificación (Base64 -> ROT13) completada.",
+		"requiere_grep": false,
+		"comando_previo": "base64 -d Q2hyZWdiIHFyIHZ6Y2VyZmJlbiA2MzEgaXJldnN2cG5xYg=="
+	},
+	"auditoria_puertos.ctf": {
+		"pregunta": "Escanea 'nmap 192.168.10.55' para ubicar el puerto expuesto y ciérralo con 'cortar <puerto>' o 'bloquear <puerto>'.",
+		"respuestas": [],
+		"detalle": "Puerto expuesto 2323/tcp (telnet-expuesto) cerrado en 192.168.10.55; solo 22/tcp y 80/tcp permanecen activos.",
+		"requiere_grep": false,
+		"comando_previo": "nmap 192.168.10.55"
 	},
 	"credencial_practica.jpg": {
 		"pregunta": "Inspecciona los metadatos ('exiftool credencial_practica.jpg') y envía el comentario o autor con 'extraer <dato>' o 'capturar <dato>'.",
@@ -110,53 +72,38 @@ const RETOS_DIA1: Dictionary = {
 		"detalle": "comentario='muestra_entrenamiento_dia1' | autor='equipo_capacitacion' — Metadatos de práctica verificados.",
 		"requiere_grep": false,
 		"comando_previo": "exiftool credencial_practica.jpg"
-	},
-	"chequeo_red.txt": {
-		"pregunta": "Verifica la conectividad del servidor local ejecutando 'ping 192.168.10.10'.",
-		"respuestas": ["192.168.10.10", "fs-oficina.local"],
-		"detalle": "Conectividad con 192.168.10.10 verificada (latencia 1.4 ms, 0% pérdida de paquetes).",
-		"requiere_grep": false,
-		"comando_previo": "ping 192.168.10.10"
-	},
-	"auditoria_puertos.txt": {
-		"pregunta": "Escanea 'nmap 192.168.10.55' para ubicar el puerto expuesto y ciérralo con 'cortar <puerto>' o 'bloquear <puerto>'.",
-		"respuestas": [],
-		"detalle": "Puerto expuesto 2323/tcp (telnet-expuesto) cerrado en 192.168.10.55; solo 22/tcp y 80/tcp permanecen activos.",
-		"requiere_grep": false,
-		"comando_previo": "nmap 192.168.10.55"
 	}
 }
 
 const MODULOS_CAPACITACION: Array[Dictionary] = [
 	{
-		"id": "cap_notas",
-		"titulo": "Lectura de Notas y Configuración",
-		"objetivo": "Abrir archivos de texto cotidianos y revisar la configuración de puertos locales.",
-		"archivos": ["nota_turno.txt", "puertos_locales.cfg"],
-		"comandos_sugeridos": ["ls", "leer nota_turno.txt", "leer puertos_locales.cfg"],
+		"id": "cap_impresoras_logs",
+		"titulo": "Filtrado de Logs con grep",
+		"objetivo": "Filtrar una alerta WARN en estado_impresoras.log y extraer el dato clave.",
+		"archivos": ["estado_impresoras.log"],
+		"comandos_sugeridos": ["leer estado_impresoras.log", "grep WARN estado_impresoras.log"],
 		"ruta_imagen": "",
 		"metadatos_imagen": {},
 		"tiene_imagen_real": false
 	},
 	{
-		"id": "cap_impresoras_logs",
-		"titulo": "Consulta de Impresoras y Logs Rutinarios",
-		"objetivo": "Verificar el estado normal de impresión y comprobar un respaldo programado sin incidencias.",
-		"archivos": ["estado_impresoras.log", "respaldo_diario.log"],
-		"comandos_sugeridos": ["leer estado_impresoras.log", "leer respaldo_diario.log"],
+		"id": "cap_red",
+		"titulo": "Conectividad y Auditoría de Puertos",
+		"objetivo": "Comprobar conectividad con ping y detectar/cerrar un puerto expuesto con nmap.",
+		"archivos": ["chequeo_red.log", "auditoria_puertos.ctf"],
+		"comandos_sugeridos": ["ping 192.168.10.10", "nmap 192.168.10.55"],
 		"ruta_imagen": "",
 		"metadatos_imagen": {},
 		"tiene_imagen_real": false
 	},
 	{
 		"id": "cap_codificacion",
-		"titulo": "Muestra Sencilla de Codificación (Base64 y ROT13)",
-		"objetivo": "Identificar y decodificar cadenas estándar en Base64 y ROT13 dentro del entorno de práctica.",
-		"archivos": ["muestra_codificada.txt"],
+		"titulo": "Decodificación Base64 + ROT13",
+		"objetivo": "Decodificar Base64 y aplicar ROT13 para recuperar el mensaje legible.",
+		"archivos": ["muestra_codificada.ctf"],
 		"comandos_sugeridos": [
-			"leer muestra_codificada.txt",
-			"base64 Q2FwYWNpdGFjaW9uIERpYSAx",
-			"rot13 Chregn qr vzcerfben 631 irevsvpnqn"
+			"leer muestra_codificada.ctf",
+			"base64 -d Q2hyZWdiIHFyIHZ6Y2VyZmJlbiA2MzEgaXJldnN2cG5xYg=="
 		],
 		"ruta_imagen": "",
 		"metadatos_imagen": {},
@@ -165,7 +112,7 @@ const MODULOS_CAPACITACION: Array[Dictionary] = [
 	{
 		"id": "cap_metadatos",
 		"titulo": "Lectura de Metadatos de Imagen",
-		"objetivo": "Consultar propiedades básicas asociadas a un archivo gráfico de entrenamiento.",
+		"objetivo": "Consultar propiedades EXIF de credencial_practica.jpg y extraer el dato solicitado.",
 		"archivos": ["credencial_practica.jpg"],
 		"comandos_sugeridos": ["exiftool credencial_practica.jpg"],
 		"ruta_imagen": "",
