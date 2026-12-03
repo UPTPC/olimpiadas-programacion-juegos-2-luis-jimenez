@@ -4,8 +4,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Reestructurado el Día 1 en `scripts/datos_capacitacion_dia1.gd` (`081ff22` previo) a 5 retos únicos por mecánica: `estado_impresoras.log` (`grep`), `chequeo_red.log` (`ping`), `muestra_codificada.ctf` (`base64 -d` + `rot13`), `auditoria_puertos.ctf` (`nmap` + cerrar puerto) y `credencial_practica.jpg` (`exiftool`).
-* Actualizado `scripts/main_terminal.gd` exigiendo doble capa `base64 -d` -> `rot13`, sin repetición de `grep`, con rotación limpia y cierre humorístico.
+* Agregado menú `PanelDiaCompletado` por código en `scripts/main_terminal.gd` (`d4a48bc` previo) al completar el día con 3 botones: `Repetir día`, `Guardar y salir al menú principal` y `Pasar al siguiente día`.
+* Validados en caliente los tres botones, reinicio limpio del Día 1, avance al Día 2 con barra de intrusión activa y guardado.
 
 ## Siguiente Paso
 * Ampliar los casos de Día 2–3 e incidentes con correlación de logs cruzados (`DatosEvidencia.validar_cruce()`).

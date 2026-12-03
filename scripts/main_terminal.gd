@@ -152,6 +152,11 @@ var incidente_actual_id: String = ""
 var incidente_actual_datos: Dictionary = {}
 var dia1_resueltos: Array[String] = []
 var dia1_pasos_previos: Array[String] = []
+var panel_dia_completado: PanelContainer = null
+var etiqueta_titulo_dia_completado: Label = null
+var boton_repetir_dia: Button = null
+var boton_guardar_salir_dia: Button = null
+var boton_siguiente_dia: Button = null
 
 func _ready() -> void:
 	var gestor_musica: Node = get_node_or_null("/root/GestorMusica")
@@ -802,6 +807,7 @@ func _resolver_objetivo_dia1(archivo_resuelto: String, dato_extraido: String = "
 	elif bool(resultado.get("completado_dia1", false)):
 		vista_terminal.append_text("[color=#00ff99]>>> [CAPACITACIÓN DÍA 1 COMPLETADA]: ¡Turno de inducción superado![/color]\n")
 		vista_terminal.append_text("[color=#b8d8be]>>> [MEMO DE OFICINA]: Misterio resuelto: quien dejó la impresora del piso 3 al 14% de tóner y se llevó el último café fue el pasante de mantenimiento. Puedes irte tranquilo... al menos hoy.[/color]\n\n")
+		_mostrar_menu_dia_completado(1)
 	else:
 		vista_terminal.append_text("\n")
 
@@ -830,6 +836,7 @@ func _configurar_estado_campana_dia() -> void:
 
 
 func _aplicar_test_dia(dia: int, texto_original: String) -> void:
+	_ocultar_menu_dia_completado()
 	modo_incidente_activo = false
 	juego_terminado = false
 	juego_iniciado = true
@@ -869,6 +876,107 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 		vista_terminal.append_text("[color=#00ff99]>>> [MODO PRUEBA - DÍA 1]: Inducción activa. Barra de intrusión desactivada.[/color]\n\n")
 	else:
 		vista_terminal.append_text("[color=#ffaa00]>>> [MODO PRUEBA - DÍA %d]: Ataque activo. Barra de intrusión con clamp activa (velocidad %.2fx).[/color]\n\n" % [dia, velocidad_extraccion])
+
+
+func _mostrar_menu_dia_completado(dia_completado: int) -> void:
+	amenaza_congelada = true
+	if panel_dia_completado == null:
+		panel_dia_completado = PanelContainer.new()
+		panel_dia_completado.name = "PanelDiaCompletado"
+		panel_dia_completado.set_anchors_preset(Control.PRESET_CENTER)
+		panel_dia_completado.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		panel_dia_completado.grow_vertical = Control.GROW_DIRECTION_BOTH
+		panel_dia_completado.custom_minimum_size = Vector2(340, 210)
+
+		var margen_dc: MarginContainer = MarginContainer.new()
+		margen_dc.add_theme_constant_override("margin_left", 18)
+		margen_dc.add_theme_constant_override("margin_top", 16)
+		margen_dc.add_theme_constant_override("margin_right", 18)
+		margen_dc.add_theme_constant_override("margin_bottom", 16)
+		panel_dia_completado.add_child(margen_dc)
+
+		var vbox_dc: VBoxContainer = VBoxContainer.new()
+		vbox_dc.add_theme_constant_override("separation", 10)
+		margen_dc.add_child(vbox_dc)
+
+		etiqueta_titulo_dia_completado = Label.new()
+		etiqueta_titulo_dia_completado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vbox_dc.add_child(etiqueta_titulo_dia_completado)
+
+		boton_repetir_dia = Button.new()
+		boton_repetir_dia.text = "Repetir día"
+		boton_repetir_dia.custom_minimum_size = Vector2(280, 40)
+		boton_repetir_dia.pressed.connect(_on_repetir_dia_pressed)
+		vbox_dc.add_child(boton_repetir_dia)
+
+		boton_guardar_salir_dia = Button.new()
+		boton_guardar_salir_dia.text = "Guardar y salir al menú principal"
+		boton_guardar_salir_dia.custom_minimum_size = Vector2(280, 40)
+		boton_guardar_salir_dia.pressed.connect(_on_guardar_salir_menu_pressed)
+		vbox_dc.add_child(boton_guardar_salir_dia)
+
+		boton_siguiente_dia = Button.new()
+		boton_siguiente_dia.text = "Pasar al siguiente día"
+		boton_siguiente_dia.custom_minimum_size = Vector2(280, 40)
+		boton_siguiente_dia.pressed.connect(_on_pasar_siguiente_dia_pressed)
+		vbox_dc.add_child(boton_siguiente_dia)
+
+		add_child(panel_dia_completado)
+
+	etiqueta_titulo_dia_completado.text = "DÍA %d COMPLETADO" % dia_completado
+	boton_siguiente_dia.disabled = dia_completado >= 3
+	panel_dia_completado.visible = true
+	if not boton_siguiente_dia.disabled:
+		boton_siguiente_dia.grab_focus()
+	else:
+		boton_repetir_dia.grab_focus()
+
+
+func _ocultar_menu_dia_completado() -> void:
+	if is_instance_valid(panel_dia_completado):
+		panel_dia_completado.visible = false
+
+
+func _cargar_dia_campana(dia: int) -> void:
+	_ocultar_menu_dia_completado()
+	vista_terminal.clear()
+	_aplicar_test_dia(dia, "Iniciar Día %d" % dia)
+	if dia == 1:
+		vista_terminal.append_text("[color=#00ff99]--- ENTORNO DE CAPACITACIÓN :: DÍA 1 ---[/color]\n\n")
+	else:
+		vista_terminal.append_text("[color=#ffaa00]--- JORNADA ACTIVA :: DÍA %d ---[/color]\n" % dia)
+		vista_terminal.append_text("[color=yellow]>>> Escribe 'ayuda' o revisa los archivos en el panel lateral.[/color]\n\n")
+	if is_instance_valid(entrada_comando):
+		entrada_comando.editable = true
+		entrada_comando.grab_focus()
+
+
+func _on_repetir_dia_pressed() -> void:
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	var dia_actual: int = int(gestor_progreso.get("dia_actual")) if gestor_progreso != null else 1
+	_cargar_dia_campana(dia_actual)
+
+
+func _on_guardar_salir_menu_pressed() -> void:
+	_ocultar_menu_dia_completado()
+	guardar_partida()
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	if gestor_progreso != null and gestor_progreso.has_method("guardar_progreso"):
+		gestor_progreso.guardar_progreso()
+	if is_inside_tree():
+		get_tree().change_scene_to_file("res://scenes/menu_principal.tscn")
+
+
+func _on_pasar_siguiente_dia_pressed() -> void:
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	var nuevo_dia: int = 2
+	if gestor_progreso != null:
+		if gestor_progreso.has_method("avanzar_dia"):
+			gestor_progreso.avanzar_dia()
+		if gestor_progreso.has_method("guardar_progreso"):
+			gestor_progreso.guardar_progreso()
+		nuevo_dia = int(gestor_progreso.get("dia_actual"))
+	_cargar_dia_campana(nuevo_dia)
 
 
 func _modificar_velocidad_extraccion(es_fallo: bool) -> void:
