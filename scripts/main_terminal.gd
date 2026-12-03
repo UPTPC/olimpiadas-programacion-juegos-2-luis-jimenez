@@ -1652,6 +1652,33 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					_modificar_velocidad_extraccion(true)
 					vista_terminal.append_text("\n")
 
+		"test_fin_dia", "test_menu_dia":
+			if modo_debug:
+				var gestor_progreso_fin: Node = _obtener_gestor_progreso()
+				var dia_menu: int = int(gestor_progreso_fin.get("dia_actual")) if gestor_progreso_fin != null else 1
+				if partes.size() >= 2:
+					var arg_dia: String = partes[1].strip_edges()
+					if arg_dia.is_valid_int() and int(arg_dia) >= 1 and int(arg_dia) <= 3:
+						dia_menu = int(arg_dia)
+						if gestor_progreso_fin != null and gestor_progreso_fin.has_method("establecer_dia"):
+							gestor_progreso_fin.establecer_dia(dia_menu)
+					else:
+						vista_terminal.append_text("> " + texto + "\n")
+						vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Uso 'test_fin_dia [1|2|3]' o 'test_menu_dia [1|2|3]'.[/color]\n\n")
+						dia_menu = 0
+				if dia_menu >= 1 and dia_menu <= 3:
+					vista_terminal.append_text("> " + texto + "\n")
+					vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Menú de fin de Día %d abierto.[/color]\n\n" % dia_menu)
+					_mostrar_menu_dia_completado(dia_menu)
+			else:
+				audio_error.play()
+				vista_terminal.append_text("> " + texto + "\n")
+				vista_terminal.append_text("[color=red]Error: Comando no reconocido. Escribe 'ayuda'.[/color]\n\n")
+				if juego_iniciado:
+					ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+					_modificar_velocidad_extraccion(true)
+					vista_terminal.append_text("\n")
+
 		_:
 			audio_error.play()
 			vista_terminal.append_text("> " + texto + "\n")

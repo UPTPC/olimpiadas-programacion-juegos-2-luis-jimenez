@@ -4,8 +4,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Agregado menú `PanelDiaCompletado` por código en `scripts/main_terminal.gd` (`d4a48bc` previo) al completar el día con 3 botones: `Repetir día`, `Guardar y salir al menú principal` y `Pasar al siguiente día`.
-* Validados en caliente los tres botones, reinicio limpio del Día 1, avance al Día 2 con barra de intrusión activa y guardado.
+* Agregados comandos dev `test_fin_dia` y `test_menu_dia` (con parámetro opcional `[1|2|3]`) en `scripts/main_terminal.gd` (`55156fe` previo) para abrir directo el menú `PanelDiaCompletado`.
+* Verificados en caliente los tres botones (`Repetir día`, `Guardar y salir al menú principal`, `Pasar al siguiente día`), `test_dia` y `test_maestro`.
 
 ## Siguiente Paso
 * Ampliar los casos de Día 2–3 e incidentes con correlación de logs cruzados (`DatosEvidencia.validar_cruce()`).
