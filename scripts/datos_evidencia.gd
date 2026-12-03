@@ -24,7 +24,11 @@ Aquí tienes los comandos disponibles para proteger el sistema. Puedes hacer cli
 [color=#555555]- sudo <comando>: Ejecuta instrucciones como superusuario (root). [Próximamente en v1.1][/color]
 [color=#555555]- whoami: Consulta el usuario efectivo en la sesión actual. [Próximamente en v1.1][/color]""",
 
-	"correo_rrhh": """DE: Recursos Humanos - Elysium Corp.
+	"correo_rrhh": """+----------------------------------------------+
+|   ELYSIUM GROUP :: RECURSOS HUMANOS (RRHH)   |
+|     [ DIRECTIVA DE SILENCIO OPERATIVO ]      |
++----------------------------------------------+
+DE: Recursos Humanos - Elysium Corp.
 ASUNTO: DIRECTIVA DE SILENCIO OPERATIVO
 
 Bienvenido al turno de noche en el Sector 7. Su única labor es mantener la integridad de los servidores por encima del umbral crítico. Tiene estrictamente prohibido indagar en directorios ajenos a su nivel de seguridad.

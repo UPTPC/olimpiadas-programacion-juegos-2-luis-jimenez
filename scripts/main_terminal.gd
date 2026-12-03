@@ -157,8 +157,6 @@ var etiqueta_titulo_dia_completado: Label = null
 var boton_repetir_dia: Button = null
 var boton_guardar_salir_dia: Button = null
 var boton_siguiente_dia: Button = null
-var panel_aviso_rrhh: PanelContainer = null
-var boton_cerrar_rrhh: Button = null
 
 func _ready() -> void:
 	var gestor_musica: Node = get_node_or_null("/root/GestorMusica")
@@ -250,7 +248,13 @@ func _ready() -> void:
 			dia1_pasos_previos.clear()
 			archivos_visibles = DatosCapacitacionDia1Script.construir_ventana_inicial(3)
 		else:
-			archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
+			var gp_inicio_lista: Node = _obtener_gestor_progreso()
+			if not modo_incidente_activo and gp_inicio_lista != null and int(gp_inicio_lista.get("dia_actual")) == 2:
+				velocidad_base = 0.6
+				multiplicador_extraccion = 0.60
+				archivos_visibles = ["correo_rrhh", "manual_comandos"]
+			else:
+				archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
 		refrescar_lista_archivos()
 
 		vista_terminal.clear()
@@ -304,9 +308,6 @@ func _ready() -> void:
 
 		entrada_comando.editable = true
 		entrada_comando.grab_focus()
-		var gp_inicio: Node = _obtener_gestor_progreso()
-		if not _es_dia_capacitacion() and not modo_incidente_activo and gp_inicio != null and int(gp_inicio.get("dia_actual")) == 2:
-			_mostrar_aviso_rrhh_dia2()
 
 func _ejecutar_prologo() -> void:
 	if not is_instance_valid(prologo_overlay) or not is_instance_valid(texto_prologo):
@@ -842,8 +843,6 @@ func _configurar_estado_campana_dia() -> void:
 
 func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	_ocultar_menu_dia_completado()
-	if is_instance_valid(panel_aviso_rrhh):
-		panel_aviso_rrhh.visible = false
 	modo_incidente_activo = false
 	juego_terminado = false
 	juego_iniciado = true
@@ -874,6 +873,8 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 		dia1_resueltos.clear()
 		dia1_pasos_previos.clear()
 		archivos_visibles = DatosCapacitacionDia1Script.construir_ventana_inicial(3)
+	elif dia == 2:
+		archivos_visibles = ["correo_rrhh", "manual_comandos"]
 	else:
 		archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
 	refrescar_lista_archivos()
@@ -882,11 +883,11 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	if dia == 1:
 		vista_terminal.append_text("[color=#00ff99]>>> [MODO PRUEBA - DÍA 1]: Inducción activa. Barra de intrusión desactivada.[/color]\n\n")
 	elif dia == 2:
-		velocidad_base = 0.35
-		multiplicador_extraccion = 0.8
+		velocidad_base = 0.6
+		multiplicador_extraccion = 0.60
 		_configurar_estado_campana_dia()
 		actualizar_etiqueta_estado()
-		_mostrar_aviso_rrhh_dia2()
+		vista_terminal.append_text("[color=#ffaa00]>>> [DÍA 2]: Ataque suave activo (flujo %.2fx). Revisa 'correo_rrhh' y 'manual_comandos'.[/color]\n\n" % multiplicador_extraccion)
 	else:
 		vista_terminal.append_text("[color=#ffaa00]>>> [MODO PRUEBA - DÍA %d]: Ataque activo. Barra de intrusión con clamp activa (velocidad %.2fx).[/color]\n\n" % [dia, velocidad_extraccion])
 
@@ -963,86 +964,15 @@ func _cargar_dia_campana(dia: int) -> void:
 	_aplicar_test_dia(dia, "Iniciar Día %d" % dia)
 	if dia == 1:
 		vista_terminal.append_text("[color=#00ff99]--- ENTORNO DE CAPACITACIÓN :: DÍA 1 ---[/color]\n\n")
-		if is_instance_valid(entrada_comando):
-			entrada_comando.editable = true
-			entrada_comando.grab_focus()
 	elif dia == 2:
-		vista_terminal.append_text("[color=#ffaa00]--- JORNADA :: DÍA 2 (ESPERANDO CONFIRMACIÓN DE RR. HH.) ---[/color]\n\n")
+		vista_terminal.append_text("[color=#ffaa00]--- JORNADA ACTIVA :: DÍA 2 ---[/color]\n")
+		if DatosEvidencia.ARCHIVOS.has("correo_rrhh"):
+			vista_terminal.append_text("[color=cyan]--- correo_rrhh ---[/color]\n")
+			vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["correo_rrhh"]) + "\n\n")
+		vista_terminal.append_text("[color=yellow]>>> Escribe 'ayuda' o abre 'correo_rrhh' / 'manual_comandos' en el panel lateral.[/color]\n\n")
 	else:
 		vista_terminal.append_text("[color=#ffaa00]--- JORNADA ACTIVA :: DÍA %d ---[/color]\n" % dia)
 		vista_terminal.append_text("[color=yellow]>>> Escribe 'ayuda' o revisa los archivos en el panel lateral.[/color]\n\n")
-		if is_instance_valid(entrada_comando):
-			entrada_comando.editable = true
-			entrada_comando.grab_focus()
-
-
-func _mostrar_aviso_rrhh_dia2() -> void:
-	juego_iniciado = false
-	amenaza_congelada = true
-	if is_instance_valid(entrada_comando):
-		entrada_comando.editable = false
-
-	if panel_aviso_rrhh == null:
-		panel_aviso_rrhh = PanelContainer.new()
-		panel_aviso_rrhh.name = "PanelAvisoRRHH"
-		panel_aviso_rrhh.set_anchors_preset(Control.PRESET_CENTER)
-		panel_aviso_rrhh.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		panel_aviso_rrhh.grow_vertical = Control.GROW_DIRECTION_BOTH
-		panel_aviso_rrhh.custom_minimum_size = Vector2(460, 260)
-
-		var estilo_rrhh: StyleBoxFlat = StyleBoxFlat.new()
-		estilo_rrhh.bg_color = Color(0.02, 0.035, 0.03, 0.97)
-		estilo_rrhh.border_color = Color(0.15, 0.75, 0.4, 0.95)
-		estilo_rrhh.set_border_width_all(2)
-		estilo_rrhh.set_corner_radius_all(6)
-		panel_aviso_rrhh.add_theme_stylebox_override("panel", estilo_rrhh)
-
-		var margen_rrhh: MarginContainer = MarginContainer.new()
-		margen_rrhh.add_theme_constant_override("margin_left", 18)
-		margen_rrhh.add_theme_constant_override("margin_top", 16)
-		margen_rrhh.add_theme_constant_override("margin_right", 18)
-		margen_rrhh.add_theme_constant_override("margin_bottom", 16)
-		panel_aviso_rrhh.add_child(margen_rrhh)
-
-		var vbox_rrhh: VBoxContainer = VBoxContainer.new()
-		vbox_rrhh.add_theme_constant_override("separation", 12)
-		margen_rrhh.add_child(vbox_rrhh)
-
-		var titulo_rrhh: Label = Label.new()
-		titulo_rrhh.text = "COMUNICADO DE RECURSOS HUMANOS (RR. HH.)"
-		titulo_rrhh.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vbox_rrhh.add_child(titulo_rrhh)
-
-		var cuerpo_rrhh: Label = Label.new()
-		cuerpo_rrhh.text = str(DatosEvidencia.ARCHIVOS.get("correo_rrhh", "Bienvenido al turno en Sector 7. Mantenga la estabilidad de los servidores."))
-		cuerpo_rrhh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		vbox_rrhh.add_child(cuerpo_rrhh)
-
-		boton_cerrar_rrhh = Button.new()
-		boton_cerrar_rrhh.text = "Cerrar"
-		boton_cerrar_rrhh.custom_minimum_size = Vector2(180, 40)
-		boton_cerrar_rrhh.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		boton_cerrar_rrhh.pressed.connect(_on_cerrar_aviso_rrhh_pressed)
-		vbox_rrhh.add_child(boton_cerrar_rrhh)
-
-		add_child(panel_aviso_rrhh)
-
-	panel_aviso_rrhh.visible = true
-	if is_instance_valid(boton_cerrar_rrhh):
-		boton_cerrar_rrhh.grab_focus()
-
-
-func _on_cerrar_aviso_rrhh_pressed() -> void:
-	if is_instance_valid(panel_aviso_rrhh):
-		panel_aviso_rrhh.visible = false
-	velocidad_base = 0.35
-	multiplicador_extraccion = 0.8
-	juego_iniciado = true
-	amenaza_congelada = false
-	_configurar_estado_campana_dia()
-	actualizar_etiqueta_estado()
-	vista_terminal.append_text("[color=green]>>> DIRECTIVA DE RR. HH. ACEPTADA. INICIANDO DÍA 2 (ACTIVIDAD MODERADA: %.2fx)...[/color]\n\n" % velocidad_extraccion)
-	_procesar_disparador_lectura("correo_rrhh")
 	if is_instance_valid(entrada_comando):
 		entrada_comando.editable = true
 		entrada_comando.grab_focus()
@@ -1806,7 +1736,7 @@ func _agregar_archivo_lista(nombre: String) -> void:
 	refrescar_lista_archivos()
 
 func _eliminar_archivo_lista(nombre: String) -> void:
-	if nombre == "correo_rrhh":
+	if nombre in ["correo_rrhh", "manual_comandos"]:
 		return
 	archivos_visibles.erase(nombre)
 	refrescar_lista_archivos()
