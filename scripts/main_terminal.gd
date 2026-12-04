@@ -108,7 +108,7 @@ var COMANDOS_VALIDOS: Array[String] = [
 	"descifrar", "parchear", "validar", "blindar", "liberar", "limpiar", "clear",
 	"ls", "archivos", "dir", "leer", "cat", "analizar", "file", "pwd", "whoami", "nmap",
 	"exiftool", "metadatos", "leer_exif",
-	"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "extraer", "capturar", "resolver", "verificar", "marcar"
+	"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "correlacionar", "cruzar", "extraer", "capturar", "resolver", "verificar", "marcar"
 ]
 
 # --- Puzzle Único de Bloqueo de Canal (Base64 / Doble Clic) ---
@@ -152,6 +152,7 @@ var incidente_actual_id: String = ""
 var incidente_actual_datos: Dictionary = {}
 var dia1_resueltos: Array[String] = []
 var dia1_pasos_previos: Array[String] = []
+var dia2_completado: bool = false
 var panel_dia_completado: PanelContainer = null
 var etiqueta_titulo_dia_completado: Label = null
 var boton_repetir_dia: Button = null
@@ -818,6 +819,20 @@ func _resolver_objetivo_dia1(archivo_resuelto: String, dato_extraido: String = "
 		vista_terminal.append_text("\n")
 
 
+func _verificar_fin_dia2() -> void:
+	if _es_dia_capacitacion() or modo_incidente_activo or dia2_completado or not juego_iniciado:
+		return
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	if gestor_progreso == null or int(gestor_progreso.get("dia_actual")) != 2:
+		return
+	var tiene_red: bool = not ips_bloqueadas.is_empty() or not puertos_cerrados.is_empty()
+	var tiene_exif: bool = exif_captura_inspeccionada or exif_camara_inspeccionada
+	if puzzle_sellar_resuelto and puzzle_logs_resuelto and tiene_red and tiene_exif:
+		dia2_completado = true
+		vista_terminal.append_text("[color=#00ff99]>>> [JORNADA DÍA 2 COMPLETADA]: Contención inicial, decodificación, cruce de logs y EXIF verificados.[/color]\n\n")
+		_mostrar_menu_dia_completado(2)
+
+
 func _completar_incidente_si_aplica() -> void:
 	if not modo_incidente_activo or incidente_actual_id.is_empty():
 		return
@@ -855,6 +870,7 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	nivel_amenaza = 0.0
 	nivel_integridad = 100.0
 	multiplicador_extraccion = 1.0
+	dia2_completado = false
 	tiempo_hacker = 0.0
 	tiempo_ruido = 0.0
 	tiempo_inactividad = 0.0
@@ -1235,6 +1251,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			vista_terminal.append_text("> " + texto + "\n")
 			if not juego_iniciado:
 				vista_terminal.append_text("[color=gray]El canal aún no está bajo protocolo de turno activo. Escribe 'cerrar' primero.[/color]\n\n")
+
 			elif puzzle_sellar_resuelto:
 				vista_terminal.append_text("[color=green]>>> [BLOQUEO S7]: El canal comprometido ya fue sellado.[/color]\n\n")
 			elif partes.size() < 2:
@@ -1268,6 +1285,31 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				vista_terminal.append_text("[color=yellow]Uso: verificar <hora_o_proceso> (ej. verificar 03:11).[/color]\n\n")
 			else:
 				_resolver_puzzle_logs(partes[1].strip_edges())
+
+		"correlacionar", "cruzar":
+			vista_terminal.append_text("> " + texto + "\n")
+			if not juego_iniciado:
+				vista_terminal.append_text("[color=gray]El módulo de correlación está en reposo.[/color]\n\n")
+			elif partes.size() < 3:
+				vista_terminal.append_text("[color=yellow]Uso: correlacionar <archivo_a> <archivo_b> (ej. correlacionar log_respaldo_9999 log_cron_respaldo).[/color]\n\n")
+			else:
+				var arch_a: String = partes[1].strip_edges().get_file().to_lower()
+				var arch_b: String = partes[2].strip_edges().get_file().to_lower()
+				var cruce: Dictionary = DatosEvidencia.validar_cruce(arch_a, arch_b)
+				if bool(cruce.get("valido", false)):
+					audio_exito.play()
+					vista_terminal.append_text("[color=green]>>> [CRUCE CONFIRMADO]: %s[/color]\n" % str(cruce.get("resumen", "")))
+					if not puzzle_logs_resuelto and ((arch_a == "log_respaldo_9999" and arch_b == "log_cron_respaldo") or (arch_a == "log_cron_respaldo" and arch_b == "log_respaldo_9999")):
+						puzzle_logs_resuelto = true
+						puzzle_logs_activo = false
+						ajustar_balance(0.0, +5.0)
+						_modificar_velocidad_extraccion(false)
+						refrescar_lista_archivos()
+					vista_terminal.append_text("\n")
+					_verificar_fin_dia2()
+				else:
+					audio_error.play()
+					vista_terminal.append_text("[color=orange]>>> [SIN CORRELACIÓN]: %s[/color]\n\n" % str(cruce.get("resumen", "")))
 
 		"ayuda", "help", "man":
 			usos_ayuda += 1
@@ -1401,6 +1443,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						vista_terminal.append_text("[color=green]>>> CONTRAMEDIDA CRÍTICA: Intrusión contenida (+5% integridad).[/color]\n")
 						_modificar_velocidad_extraccion(false)
 						vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+						_verificar_fin_dia2()
 					else:
 						ips_bloqueadas.append(objetivo)
 						cooldown_bloqueo = 8.0
@@ -2123,6 +2166,7 @@ func _resolver_puzzle_sellar(respuesta: String) -> void:
 		_modificar_velocidad_extraccion(false)
 		vista_terminal.append_text("\n")
 		refrescar_lista_archivos()
+		_verificar_fin_dia2()
 	else:
 		audio_error.play()
 		ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
@@ -2144,6 +2188,7 @@ func _resolver_puzzle_logs(respuesta: String) -> void:
 		_modificar_velocidad_extraccion(false)
 		vista_terminal.append_text("\n")
 		refrescar_lista_archivos()
+		_verificar_fin_dia2()
 	else:
 		audio_error.play()
 		ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
@@ -2185,6 +2230,7 @@ UserComment / Note : Parche de emergencia verificado -> clave: [url=descifrar ad
 			else:
 				vista_terminal.append_text("[color=yellow]>>> MODO OPERADOR: Haz DOBLE CLIC sobre la opción [EXIF] en ARCHIVOS o ejecuta 'descifrar admin_root'.[/color]\n\n")
 				refrescar_lista_archivos()
+			_verificar_fin_dia2()
 		"camara_s7.jpg":
 			if is_instance_valid(audio_exito):
 				audio_exito.play()
@@ -2201,6 +2247,7 @@ UserComment / Note : Enlace físico anómalo detectado en puerto activo [url=cor
 			else:
 				vista_terminal.append_text("[color=yellow]>>> MODO OPERADOR: Haz DOBLE CLIC sobre el puerto [EXIF] en ARCHIVOS o ejecuta 'cortar %s'.[/color]\n\n" % puerto_real_actual)
 				refrescar_lista_archivos()
+			_verificar_fin_dia2()
 		"foto_servidor.jpg":
 			if is_instance_valid(audio_exito):
 				audio_exito.play()
@@ -2254,7 +2301,7 @@ func _on_vista_terminal_meta_clicked(meta: Variant) -> void:
 		"exiftool", "metadatos", "leer_exif", "ping", "traza",
 		"aislar", "bloquear", "cortar", "descifrar", "parchear",
 		"validar", "blindar", "liberar", "limpiar", "clear", "pwd", "whoami", "nmap", "cerrar",
-		"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "extraer", "capturar", "resolver", "verificar", "marcar"
+		"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "correlacionar", "cruzar", "extraer", "capturar", "resolver", "verificar", "marcar"
 	]
 
 	if text_lower == "descifrar elysium" or text_lower == "parchear elysium" or text_lower == "elysium":
