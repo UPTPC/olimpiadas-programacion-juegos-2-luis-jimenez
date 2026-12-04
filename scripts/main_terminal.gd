@@ -819,6 +819,19 @@ func _resolver_objetivo_dia1(archivo_resuelto: String, dato_extraido: String = "
 		vista_terminal.append_text("\n")
 
 
+func _reportar_comando_no_reconocido(texto_original: String, comando_base: String) -> void:
+	audio_error.play()
+	vista_terminal.append_text("> " + texto_original + "\n")
+	if _es_dia_capacitacion():
+		vista_terminal.append_text("[color=red]bash: %s: orden no encontrada. Escribe 'ayuda' o 'help'.[/color]\n\n" % comando_base)
+	else:
+		vista_terminal.append_text("[color=red]Error: Comando no reconocido. Escribe 'ayuda'.[/color]\n\n")
+	if juego_iniciado and not _es_dia_capacitacion():
+		ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+		_modificar_velocidad_extraccion(true)
+		vista_terminal.append_text("\n")
+
+
 func _verificar_fin_dia2() -> void:
 	if _es_dia_capacitacion() or modo_incidente_activo or dia2_completado or not juego_iniciado:
 		return
@@ -1688,13 +1701,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				vista_terminal.append_text("> " + texto + "\n")
 				vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Archivo maestro desbloqueado para pruebas de final.[/color]\n\n")
 			else:
-				audio_error.play()
-				vista_terminal.append_text("> " + texto + "\n")
-				vista_terminal.append_text("[color=red]Error: Comando no reconocido. Escribe 'ayuda'.[/color]\n\n")
-				if juego_iniciado:
-					ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
-					_modificar_velocidad_extraccion(true)
-					vista_terminal.append_text("\n")
+				_reportar_comando_no_reconocido(texto, comando_base)
 
 		"test_dia", "test_dia1", "test_dia2", "test_dia3":
 			if modo_debug:
@@ -1714,13 +1721,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					vista_terminal.append_text("> " + texto + "\n")
 					vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Uso 'test_dia <1|2|3>' o 'test_dia1', 'test_dia2', 'test_dia3'.[/color]\n\n")
 			else:
-				audio_error.play()
-				vista_terminal.append_text("> " + texto + "\n")
-				vista_terminal.append_text("[color=red]Error: Comando no reconocido. Escribe 'ayuda'.[/color]\n\n")
-				if juego_iniciado:
-					ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
-					_modificar_velocidad_extraccion(true)
-					vista_terminal.append_text("\n")
+				_reportar_comando_no_reconocido(texto, comando_base)
 
 		"test_fin_dia", "test_menu_dia":
 			if modo_debug:
@@ -1741,25 +1742,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Menú de fin de Día %d abierto.[/color]\n\n" % dia_menu)
 					_mostrar_menu_dia_completado(dia_menu)
 			else:
-				audio_error.play()
-				vista_terminal.append_text("> " + texto + "\n")
-				vista_terminal.append_text("[color=red]Error: Comando no reconocido. Escribe 'ayuda'.[/color]\n\n")
-				if juego_iniciado:
-					ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
-					_modificar_velocidad_extraccion(true)
-					vista_terminal.append_text("\n")
+				_reportar_comando_no_reconocido(texto, comando_base)
 
 		_:
-			audio_error.play()
-			vista_terminal.append_text("> " + texto + "\n")
-			if _es_dia_capacitacion():
-				vista_terminal.append_text("[color=red]bash: %s: orden no encontrada. Escribe 'ayuda' o 'help'.[/color]\n\n" % comando_base)
-			else:
-				vista_terminal.append_text("[color=red]Error: Comando no reconocido. Escribe 'ayuda'.[/color]\n\n")
-			if juego_iniciado and not _es_dia_capacitacion():
-				ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
-				_modificar_velocidad_extraccion(true)
-				vista_terminal.append_text("\n")
+			_reportar_comando_no_reconocido(texto, comando_base)
 
 	vista_terminal.scroll_following = true
 	if not (is_instance_valid(typewriter_tween) and typewriter_tween.is_running()):

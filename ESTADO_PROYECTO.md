@@ -5,8 +5,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Restaurado `LICENSE` oficial **GNU GPL v3.0** (reemplazando MIT) en coherencia con `README.md` (`bac7b44` previo).
-* Creado `ATRIBUCIONES_AUDIO.md` en la raíz con el registro de los 6 `.wav` (pendientes de verificación manual, en especial `musica_menu.wav` y `musica_terminal.wav`) y `default_bus_layout.tres`.
+* Agregada variedad de retos en Día 2 (`d43f8fb`: `correlacionar`/`cruzar` con `DatosEvidencia.validar_cruce()`, sellado Base64, red/puertos y EXIF) con ritmo suave `0.60x` y apertura de `PanelDiaCompletado(2)`.
+* Extraído `_reportar_comando_no_reconocido()` en `scripts/main_terminal.gd` eliminando 4 bloques duplicados; licencias GPL v3.0 y `ATRIBUCIONES_AUDIO.md` actualizadas.
 
 ## Siguiente Paso
-* Completar la verificación manual de autoría en `ATRIBUCIONES_AUDIO.md` y continuar con la progresión de los Días 2, 3 y 4.
+* Configurar la progresión y escalado de ritmo para los Días 3 y 4 manteniendo los topes con `clamp`.
