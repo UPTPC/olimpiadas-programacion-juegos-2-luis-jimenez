@@ -5,9 +5,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Reestructurado exclusivamente el Día 2 en `scripts/dia_2_datos.gd` y `scripts/main_terminal.gd` con 5 archivos propios (`d2_alerta_perimetro.log`, `d2_canal_s7.log`, `d2_respaldo_red.log`, `d2_cron_s7.log`, `d2_captura_nodo.png`) y metadatos dedicados.
-* Eliminada la inyección masiva y el ruido falso heredado en Día 2; al pasar a `OPERACION_ACTIVA` (`0.60x`) solo se libera el paso 1 y cada reto siguiente avanza al resolver el anterior.
-* Integrados `whoami`, `nmap`, `ssh`/`exit`, `enum4linux` y `sudo` gradualmente en las 4 fases del Día 2 manteniendo intactos Día 1, `correo_rrhh`, `manual_comandos` y comandos `test_dia`.
+* Habilitado el doble clic en modo operador para ejecutar `nmap 192.168.10.55` en el reto `auditoria_puertos.ctf` del Día 1 (`[NMAP] 192.168.10.55` en `ListaArchivos` y enlace `[url=nmap 192.168.10.55]` en `scripts/datos_capacitacion_dia1.gd`), reutilizando `_on_entrada_comando_text_submitted`.
+* Día 2 dosificado en 4 pasos exclusivos (`scripts/dia_2_datos.gd` y `scripts/main_terminal.gd`) a `0.60x` tras `SENALES_INTRUSION`.
 
 ## Siguiente Paso
-* Validar manualmente el flujo completo del Día 2 antes de construir los Días 3 y 4 con topes `clamp`.
+* Validar manualmente el flujo de Día 1 y Día 2 antes de construir los Días 3 y 4 con topes `clamp`.

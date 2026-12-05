@@ -663,6 +663,10 @@ func refrescar_lista_archivos() -> void:
 			lista_archivos.add_item("[EXIF] Cortar puerto: %s" % puerto_exif)
 			var exif_p_idx: int = lista_archivos.item_count - 1
 			lista_archivos.set_item_custom_fg_color(exif_p_idx, Color(0.55, 0.95, 1.0))
+	if _es_dia_capacitacion() and _es_autocompletado_activo() and archivos_visibles.has("auditoria_puertos.ctf") and not dia1_pasos_previos.has("auditoria_puertos.ctf"):
+		lista_archivos.add_item("[NMAP] 192.168.10.55")
+		var nmap_d1_idx: int = lista_archivos.item_count - 1
+		lista_archivos.set_item_custom_fg_color(nmap_d1_idx, Color(0.35, 0.9, 1.0))
 
 func imprimir_ruido(texto: String) -> void:
 	if _es_dia_capacitacion():
@@ -769,6 +773,7 @@ func _ejecutar_comando_red_animado(comando: String, args: Array[String], es_sudo
 			var res_n: Dictionary = ComandosAvanzadosScript.construir_secuencia_nmap(objetivo, ctx)
 			if bool(res_n.get("marca_paso_dia1", false)) and not dia1_pasos_previos.has("auditoria_puertos.ctf"):
 				dia1_pasos_previos.append("auditoria_puertos.ctf")
+				refrescar_lista_archivos()
 			var pasos_n: Array[Dictionary] = res_n.get("pasos", [])
 			consola_animada.reproducir_secuencia(pasos_n)
 
@@ -2768,6 +2773,10 @@ func _on_lista_archivos_item_activated(index: int) -> void:
 			var puerto_sel: String = texto_item.trim_prefix("[EXIF] Cortar puerto: ").strip_edges()
 			_on_entrada_comando_text_submitted("cortar " + puerto_sel)
 			refrescar_lista_archivos()
+			return
+		if texto_item.begins_with("[NMAP] "):
+			var objetivo_nmap_sel: String = texto_item.trim_prefix("[NMAP] ").strip_edges()
+			_on_entrada_comando_text_submitted("nmap " + objetivo_nmap_sel)
 			return
 		var archivo_seleccionado = texto_item.split("] ")[1]
 		entrada_comando.text = "leer " + archivo_seleccionado

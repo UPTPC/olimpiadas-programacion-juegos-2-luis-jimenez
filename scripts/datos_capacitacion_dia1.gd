@@ -28,7 +28,7 @@ Paso 2: Aplica 'rot13 <texto_obtenido>' al resultado para obtener el mensaje leg
 Paso 3: Envía el texto final con 'extraer <texto>' o 'capturar <texto>'.""",
 
 	"auditoria_puertos.ctf": """--- REVISIÓN DE PUERTOS EN ESTACIÓN DE PRUEBA ---
-Host de laboratorio: 192.168.10.55 (lab-soporte.local)
+Host de laboratorio: [url=nmap 192.168.10.55][color=yellow]192.168.10.55[/color][/url] (lab-soporte.local)
 Puertos autorizados: 22/tcp (ssh), 80/tcp (http)
 [TAREA]: Escanea el host con 'nmap 192.168.10.55' para detectar el puerto expuesto no autorizado y ciérralo con 'cortar <puerto>' o 'bloquear <puerto>'.""",
 
