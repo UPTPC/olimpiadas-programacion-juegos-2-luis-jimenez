@@ -144,6 +144,8 @@ var hacker_msg_1: bool = false
 var hacker_msg_2: bool = false
 const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
 const DatosCapacitacionDia1Script = preload("res://scripts/datos_capacitacion_dia1.gd")
+const Dia1DatosScript = preload("res://scripts/dia_1_datos.gd")
+const Dia2DatosScript = preload("res://scripts/dia_2_datos.gd")
 
 var hacker_msg_3: bool = false
 var hacker_msg_4: bool = false
@@ -247,13 +249,13 @@ func _ready() -> void:
 		if _es_dia_capacitacion():
 			dia1_resueltos.clear()
 			dia1_pasos_previos.clear()
-			archivos_visibles = DatosCapacitacionDia1Script.construir_ventana_inicial(3)
+			archivos_visibles = Dia1DatosScript.obtener_archivos_iniciales()
 		else:
 			var gp_inicio_lista: Node = _obtener_gestor_progreso()
 			if not modo_incidente_activo and gp_inicio_lista != null and int(gp_inicio_lista.get("dia_actual")) == 2:
-				velocidad_base = 0.6
-				multiplicador_extraccion = 0.60
-				archivos_visibles = ["correo_rrhh", "manual_comandos"]
+				velocidad_base = Dia2DatosScript.VELOCIDAD_BASE
+				multiplicador_extraccion = Dia2DatosScript.MULTIPLICADOR_INICIAL
+				archivos_visibles = Dia2DatosScript.obtener_archivos_iniciales()
 			else:
 				archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
 		refrescar_lista_archivos()
@@ -838,9 +840,14 @@ func _verificar_fin_dia2() -> void:
 	var gestor_progreso: Node = _obtener_gestor_progreso()
 	if gestor_progreso == null or int(gestor_progreso.get("dia_actual")) != 2:
 		return
-	var tiene_red: bool = not ips_bloqueadas.is_empty() or not puertos_cerrados.is_empty()
-	var tiene_exif: bool = exif_captura_inspeccionada or exif_camara_inspeccionada
-	if puzzle_sellar_resuelto and puzzle_logs_resuelto and tiene_red and tiene_exif:
+	if Dia2DatosScript.esta_jornada_completa(
+		puzzle_sellar_resuelto,
+		puzzle_logs_resuelto,
+		ips_bloqueadas,
+		puertos_cerrados,
+		exif_captura_inspeccionada,
+		exif_camara_inspeccionada
+	):
 		dia2_completado = true
 		vista_terminal.append_text("[color=#00ff99]>>> [JORNADA DÍA 2 COMPLETADA]: Contención inicial, decodificación, cruce de logs y EXIF verificados.[/color]\n\n")
 		_mostrar_menu_dia_completado(2)
@@ -901,9 +908,9 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	if dia == 1:
 		dia1_resueltos.clear()
 		dia1_pasos_previos.clear()
-		archivos_visibles = DatosCapacitacionDia1Script.construir_ventana_inicial(3)
+		archivos_visibles = Dia1DatosScript.obtener_archivos_iniciales()
 	elif dia == 2:
-		archivos_visibles = ["correo_rrhh", "manual_comandos"]
+		archivos_visibles = Dia2DatosScript.obtener_archivos_iniciales()
 	else:
 		archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
 	refrescar_lista_archivos()
@@ -912,8 +919,8 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	if dia == 1:
 		vista_terminal.append_text("[color=#00ff99]>>> [MODO PRUEBA - DÍA 1]: Inducción activa. Barra de intrusión desactivada.[/color]\n\n")
 	elif dia == 2:
-		velocidad_base = 0.6
-		multiplicador_extraccion = 0.60
+		velocidad_base = Dia2DatosScript.VELOCIDAD_BASE
+		multiplicador_extraccion = Dia2DatosScript.MULTIPLICADOR_INICIAL
 		_configurar_estado_campana_dia()
 		actualizar_etiqueta_estado()
 		vista_terminal.append_text("[color=#ffaa00]>>> [DÍA 2]: Ataque suave activo (flujo %.2fx). Revisa 'correo_rrhh' y 'manual_comandos'.[/color]\n\n" % multiplicador_extraccion)
@@ -1765,7 +1772,7 @@ func _agregar_archivo_lista(nombre: String) -> void:
 	refrescar_lista_archivos()
 
 func _eliminar_archivo_lista(nombre: String) -> void:
-	if nombre in ["correo_rrhh", "manual_comandos"]:
+	if Dia2DatosScript.es_archivo_persistente(nombre):
 		return
 	archivos_visibles.erase(nombre)
 	refrescar_lista_archivos()
