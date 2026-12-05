@@ -5,9 +5,9 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Separada la progresión de comandos entre Día 1 (base limpia en `scripts/dia_1_datos.gd`, reservando `ssh`/`sudo`/`enum4linux`) y Día 2 (`scripts/dia_2_datos.gd` y `scripts/main_terminal.gd` en 3 fases graduales tras `SENALES_INTRUSION` a `0.60x`).
-* Ajustado `whoami` en `scripts/comandos_avanzados.gd` para mostrar contexto simple de inducción en Día 1 y sesión completa de Sector 7 desde Día 2.
-* Reorganizados `ayuda` y `manual_comandos` en `scripts/datos_evidencia.gd` diferenciando comandos base, contención e investigación y progresión avanzada desde Día 2.
+* Reestructurado exclusivamente el Día 2 en `scripts/dia_2_datos.gd` y `scripts/main_terminal.gd` con 5 archivos propios (`d2_alerta_perimetro.log`, `d2_canal_s7.log`, `d2_respaldo_red.log`, `d2_cron_s7.log`, `d2_captura_nodo.png`) y metadatos dedicados.
+* Eliminada la inyección masiva y el ruido falso heredado en Día 2; al pasar a `OPERACION_ACTIVA` (`0.60x`) solo se libera el paso 1 y cada reto siguiente avanza al resolver el anterior.
+* Integrados `whoami`, `nmap`, `ssh`/`exit`, `enum4linux` y `sudo` gradualmente en las 4 fases del Día 2 manteniendo intactos Día 1, `correo_rrhh`, `manual_comandos` y comandos `test_dia`.
 
 ## Siguiente Paso
-* Implementar el contenido, datos y escalado de ritmo para el Día 3 manteniendo los topes con `clamp` sobre la máquina de estados.
+* Validar manualmente el flujo completo del Día 2 antes de construir los Días 3 y 4 con topes `clamp`.

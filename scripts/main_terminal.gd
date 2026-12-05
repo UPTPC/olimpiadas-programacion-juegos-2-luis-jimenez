@@ -168,6 +168,7 @@ var incidente_actual_datos: Dictionary = {}
 var dia1_resueltos: Array[String] = []
 var dia1_pasos_previos: Array[String] = []
 var dia2_completado: bool = false
+var dia2_paso_desbloqueado: int = 0
 var dia2_fases_comandos_mostradas: Array[String] = []
 var panel_dia_completado: PanelContainer = null
 var etiqueta_titulo_dia_completado: Label = null
@@ -554,6 +555,7 @@ func guardar_partida() -> void:
 		"puzzle_logs_resuelto": puzzle_logs_resuelto,
 		"exif_captura_inspeccionada": exif_captura_inspeccionada,
 		"exif_camara_inspeccionada": exif_camara_inspeccionada,
+		"dia2_paso_desbloqueado": dia2_paso_desbloqueado,
 		"tiempo_juego": tiempo_juego,
 		"archivos_visibles": archivos_visibles,
 		"archivos_descubiertos": archivos_descubiertos,
@@ -592,6 +594,7 @@ func cargar_partida() -> bool:
 		puzzle_logs_resuelto = bool(datos.get("puzzle_logs_resuelto", false))
 		exif_captura_inspeccionada = bool(datos.get("exif_captura_inspeccionada", false))
 		exif_camara_inspeccionada = bool(datos.get("exif_camara_inspeccionada", false))
+		dia2_paso_desbloqueado = int(datos.get("dia2_paso_desbloqueado", 0))
 		tiempo_juego = float(datos.get("tiempo_juego", tiempo_juego))
 
 		var arrays_estado: Dictionary = {
@@ -629,16 +632,17 @@ func refrescar_lista_archivos() -> void:
 	lista_archivos.clear()
 	var indice: int = 1
 	for nombre in archivos_visibles:
-		if DatosEvidencia.ARCHIVOS.has(nombre) or DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre):
+		if DatosEvidencia.ARCHIVOS.has(nombre) or DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre) or Dia2DatosScript.tiene_archivo(nombre):
 			lista_archivos.add_item("[%d] %s" % [indice, nombre])
 			var item_idx = lista_archivos.item_count - 1
-			if DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre) or nombre in ["log_acceso_01", "log_puerto_443", "log_ssh_nodo_s7", "log_cron_respaldo", "correo_cientifico_1", "correo_cientifico_2", "log_corrupto_02", "chat_interceptado", "expediente_borrado", "reporte_sujetos", "log_respaldo_9999", "correo_urgente_jefe", "foto_servidor.jpg", "metadatos_foto", "captura_s7.png", "camara_s7.jpg"]:
+			if DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre) or Dia2DatosScript.tiene_archivo(nombre) or nombre in ["log_acceso_01", "log_puerto_443", "log_ssh_nodo_s7", "log_cron_respaldo", "correo_cientifico_1", "correo_cientifico_2", "log_corrupto_02", "chat_interceptado", "expediente_borrado", "reporte_sujetos", "log_respaldo_9999", "correo_urgente_jefe", "foto_servidor.jpg", "metadatos_foto", "captura_s7.png", "camara_s7.jpg"]:
 				lista_archivos.set_item_custom_fg_color(item_idx, COLOR_DATOS)
 			else:
 				lista_archivos.set_item_custom_fg_color(item_idx, COLOR_HISTORIA)
 			indice += 1
 
 	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
+	var es_d2_campana: bool = _es_dia2_campana()
 	if puzzle_sellar_activo and not puzzle_sellar_resuelto and not modo_auditor:
 		for token in TOKENS_CANDIDATOS_PUZZLE:
 			lista_archivos.add_item("[TOKEN] %s" % token)
@@ -649,12 +653,12 @@ func refrescar_lista_archivos() -> void:
 			lista_archivos.add_item("[PISTA] %s" % pista_log)
 			var pista_idx: int = lista_archivos.item_count - 1
 			lista_archivos.set_item_custom_fg_color(pista_idx, Color(1.0, 0.8, 0.3))
-	if exif_captura_inspeccionada and not claves_usadas.has("admin_root") and not modo_auditor:
+	if not es_d2_campana and exif_captura_inspeccionada and not claves_usadas.has("admin_root") and not modo_auditor:
 		for clave_exif in ["admin_root", "guest_00"]:
 			lista_archivos.add_item("[EXIF] Aplicar clave: %s" % clave_exif)
 			var exif_idx: int = lista_archivos.item_count - 1
 			lista_archivos.set_item_custom_fg_color(exif_idx, Color(0.55, 0.95, 1.0))
-	if exif_camara_inspeccionada and not puertos_cerrados.has(puerto_real_actual) and not modo_auditor:
+	if not es_d2_campana and exif_camara_inspeccionada and not puertos_cerrados.has(puerto_real_actual) and not modo_auditor:
 		for puerto_exif in [puerto_real_actual, "9001"]:
 			lista_archivos.add_item("[EXIF] Cortar puerto: %s" % puerto_exif)
 			var exif_p_idx: int = lista_archivos.item_count - 1
@@ -815,6 +819,7 @@ func _reiniciar_estado_nueva_partida() -> void:
 	dia1_resueltos.clear()
 	dia1_pasos_previos.clear()
 	dia2_completado = false
+	dia2_paso_desbloqueado = 0
 	dia2_fases_comandos_mostradas.clear()
 	ips_bloqueadas.clear()
 	puertos_cerrados.clear()
@@ -906,6 +911,19 @@ func _mostrar_senales_previas_intrusion_dia2() -> void:
 	_reproducir_pulso_intrusion_previa()
 
 
+func _es_dia2_campana() -> bool:
+	if modo_incidente_activo or _es_dia_capacitacion():
+		return false
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	return gestor_progreso != null and int(gestor_progreso.get("dia_actual")) == 2
+
+
+func _tiene_contencion_red_real_dia2() -> bool:
+	var ip_ok: bool = not ip_real_actual.is_empty() and ips_bloqueadas.has(ip_real_actual)
+	var puerto_ok: bool = not puerto_real_actual.is_empty() and puertos_cerrados.has(puerto_real_actual)
+	return ip_ok or puerto_ok
+
+
 func _mostrar_pista_progresion_dia2(fase: String) -> void:
 	if _es_dia_capacitacion() or dia2_fases_comandos_mostradas.has(fase):
 		return
@@ -916,14 +934,44 @@ func _mostrar_pista_progresion_dia2(fase: String) -> void:
 	vista_terminal.append_text(texto_pista)
 
 
+func _desbloquear_paso_dia2(paso: int) -> void:
+	if not _es_dia2_campana() or paso <= dia2_paso_desbloqueado or paso < 1 or paso > 4:
+		return
+	if dia2_paso_desbloqueado >= 1:
+		for arch_previo: String in Dia2DatosScript.obtener_archivos_paso(dia2_paso_desbloqueado):
+			_eliminar_archivo_lista(arch_previo)
+	dia2_paso_desbloqueado = paso
+	for arch_nuevo: String in Dia2DatosScript.obtener_archivos_paso(paso):
+		_desbloquear_archivo(arch_nuevo, "")
+	var aviso_paso: String = Dia2DatosScript.obtener_aviso_paso(paso)
+	if not aviso_paso.is_empty():
+		vista_terminal.append_text(aviso_paso)
+	_mostrar_pista_progresion_dia2("fase_%d" % paso)
+
+
+func _avanzar_progresion_dia2() -> void:
+	if not _es_dia2_campana() or not juego_iniciado or dia2_completado:
+		return
+	var paso_objetivo: int = Dia2DatosScript.obtener_paso_actual(
+		_tiene_contencion_red_real_dia2(),
+		puzzle_sellar_resuelto,
+		puzzle_logs_resuelto,
+		exif_captura_inspeccionada or exif_camara_inspeccionada
+	)
+	if paso_objetivo >= 5:
+		_verificar_fin_dia2()
+		return
+	if paso_objetivo > dia2_paso_desbloqueado:
+		_desbloquear_paso_dia2(paso_objetivo)
+
+
 func _iniciar_operacion_dia2_desde_senales() -> void:
 	_detener_pulso_intrusion_previa()
 	tiempo_hacker = 0.0
 	_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA)
 	vista_terminal.clear()
 	vista_terminal.append_text("[color=green]>>> TURNO OPERATIVO INICIADO (flujo %.2fx). Escribe 'ayuda' o abre los archivos del panel.[/color]\n\n" % multiplicador_extraccion)
-	_mostrar_pista_progresion_dia2("fase_1")
-	_procesar_disparador_lectura("correo_rrhh")
+	_desbloquear_paso_dia2(1)
 
 
 func _process(delta: float) -> void:
@@ -965,37 +1013,52 @@ func _process(delta: float) -> void:
 
 	# --- MENSAJES BURLONES DEL HACKER (solo en Días 2 y 3 / Incidentes) ---
 	if _es_intrusion_campana_activa():
-		if tiempo_hacker >= 20.0 and not hacker_msg_1:
-			hacker_msg_1 = true
-			vista_terminal.append_text("\n[color=purple][INTRUSO]: ¿Crees que puedes detenerme con eso? Patético.[/color]\n")
+		if _es_dia2_campana():
+			if tiempo_hacker >= 35.0 and not hacker_msg_1:
+				hacker_msg_1 = true
+				vista_terminal.append_text("\n[color=purple][INTRUSO]: Primeras defensas activas... veamos cuánto tardas en detectar la traza real en Sector 7.[/color]\n")
+			if tiempo_hacker >= 85.0 and not hacker_msg_2:
+				hacker_msg_2 = true
+				vista_terminal.append_text("\n[color=purple][INTRUSO]: Sigue revisando registros, operador. Este apenas es el primer barrido.[/color]\n")
+			if not amenaza_congelada:
+				tiempo_inactividad += delta
+				if tiempo_inactividad >= TIEMPO_RESCATE:
+					tiempo_inactividad = 0.0
+					var recordatorio: String = Dia2DatosScript.obtener_recordatorio_paso(dia2_paso_desbloqueado, ip_real_actual, puerto_real_actual)
+					if not recordatorio.is_empty():
+						vista_terminal.append_text(recordatorio)
+		else:
+			if tiempo_hacker >= 20.0 and not hacker_msg_1:
+				hacker_msg_1 = true
+				vista_terminal.append_text("\n[color=purple][INTRUSO]: ¿Crees que puedes detenerme con eso? Patético.[/color]\n")
 
-		if tiempo_hacker >= 45.0 and not hacker_msg_2:
-			hacker_msg_2 = true
-			vista_terminal.append_text("\n[color=purple][INTRUSO]: Elysium te está mintiendo, operador. Pregúntate qué es Quimera.[/color]\n")
+			if tiempo_hacker >= 45.0 and not hacker_msg_2:
+				hacker_msg_2 = true
+				vista_terminal.append_text("\n[color=purple][INTRUSO]: Elysium te está mintiendo, operador. Pregúntate qué es Quimera.[/color]\n")
 
-		if tiempo_hacker >= 60.0 and not hacker_msg_4:
-			hacker_msg_4 = true
-			vista_terminal.append_text("\n[color=purple][INTRUSO]: Te estás quedando sin tiempo, operador. ¿O crees que Elysium te va a salvar?[/color]\n")
+			if tiempo_hacker >= 60.0 and not hacker_msg_4:
+				hacker_msg_4 = true
+				vista_terminal.append_text("\n[color=purple][INTRUSO]: Te estás quedando sin tiempo, operador. ¿O crees que Elysium te va a salvar?[/color]\n")
 
-		if tiempo_hacker >= 75.0 and not hacker_msg_3:
-			hacker_msg_3 = true
-			vista_terminal.append_text("\n[color=purple][INTRUSO]: Ya casi termino. No te preocupes, a ti no te van a culpar... bueno, sí.[/color]\n")
+			if tiempo_hacker >= 75.0 and not hacker_msg_3:
+				hacker_msg_3 = true
+				vista_terminal.append_text("\n[color=purple][INTRUSO]: Ya casi termino. No te preocupes, a ti no te van a culpar... bueno, sí.[/color]\n")
 
-		# --- TIMER DE RESCATE Y RUIDO AMBIENTAL (pausados durante el clímax) ---
-		if not amenaza_congelada:
-			# Salvavidas contra estancamiento
-			tiempo_inactividad += delta
-			if tiempo_inactividad >= TIEMPO_RESCATE:
-				tiempo_inactividad = 0.0
-				_forzar_siguiente_archivo()
+			# --- TIMER DE RESCATE Y RUIDO AMBIENTAL (pausados durante el clímax) ---
+			if not amenaza_congelada:
+				# Salvavidas contra estancamiento
+				tiempo_inactividad += delta
+				if tiempo_inactividad >= TIEMPO_RESCATE:
+					tiempo_inactividad = 0.0
+					_forzar_siguiente_archivo()
 
-			# Ruido de fondo cíclico
-			tiempo_ruido += delta
-			if tiempo_ruido >= INTERVALO_RUIDO:
-				tiempo_ruido = 0.0
-				var clave_ruido: String = ARCHIVOS_RUIDO.pick_random()
-				if DatosEvidencia.ARCHIVOS.has(clave_ruido):
-					imprimir_ruido("\n>>> [SISTEMA] " + DatosEvidencia.ARCHIVOS[clave_ruido])
+				# Ruido de fondo cíclico
+				tiempo_ruido += delta
+				if tiempo_ruido >= INTERVALO_RUIDO:
+					tiempo_ruido = 0.0
+					var clave_ruido: String = ARCHIVOS_RUIDO.pick_random()
+					if DatosEvidencia.ARCHIVOS.has(clave_ruido):
+						imprimir_ruido("\n>>> [SISTEMA] " + DatosEvidencia.ARCHIVOS[clave_ruido])
 
 	# Comprobar condiciones de derrota
 	if nivel_amenaza >= 100.0 or nivel_integridad <= 0.0:
@@ -1127,11 +1190,13 @@ func _verificar_fin_dia2() -> void:
 	var gestor_progreso: Node = _obtener_gestor_progreso()
 	if gestor_progreso == null or int(gestor_progreso.get("dia_actual")) != 2:
 		return
+	var ips_reales: Array[String] = [ip_real_actual] if (not ip_real_actual.is_empty() and ips_bloqueadas.has(ip_real_actual)) else []
+	var puertos_reales: Array[String] = [puerto_real_actual] if (not puerto_real_actual.is_empty() and puertos_cerrados.has(puerto_real_actual)) else []
 	if Dia2DatosScript.esta_jornada_completa(
 		puzzle_sellar_resuelto,
 		puzzle_logs_resuelto,
-		ips_bloqueadas,
-		puertos_cerrados,
+		ips_reales,
+		puertos_reales,
 		exif_captura_inspeccionada,
 		exif_camara_inspeccionada
 	):
@@ -1187,7 +1252,18 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	nivel_integridad = 100.0
 	multiplicador_extraccion = 1.0
 	dia2_completado = false
+	dia2_paso_desbloqueado = 0
 	dia2_fases_comandos_mostradas.clear()
+	ips_bloqueadas.clear()
+	puertos_cerrados.clear()
+	claves_usadas.clear()
+	archivos_descubiertos.clear()
+	puzzle_sellar_activo = false
+	puzzle_sellar_resuelto = false
+	puzzle_logs_activo = false
+	puzzle_logs_resuelto = false
+	exif_captura_inspeccionada = false
+	exif_camara_inspeccionada = false
 	tiempo_hacker = 0.0
 	tiempo_ruido = 0.0
 	tiempo_inactividad = 0.0
@@ -1534,11 +1610,12 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				var archivo_grep: String = args_grep[1].get_file().to_lower() if args_grep.size() >= 2 else ""
 				var existe_archivo_g: bool = true
 				if not archivo_grep.is_empty():
-					existe_archivo_g = (
-						DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(archivo_grep)
-						if _es_dia_capacitacion()
-						else DatosEvidencia.ARCHIVOS.has(archivo_grep)
-					)
+					if _es_dia_capacitacion():
+						existe_archivo_g = DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(archivo_grep)
+					elif _es_dia2_campana():
+						existe_archivo_g = Dia2DatosScript.tiene_archivo(archivo_grep) or DatosEvidencia.ARCHIVOS.has(archivo_grep)
+					else:
+						existe_archivo_g = DatosEvidencia.ARCHIVOS.has(archivo_grep)
 				if not existe_archivo_g:
 					audio_error.play()
 					vista_terminal.append_text("[color=red]grep: %s: No existe el archivo o el directorio[/color]\n\n" % args_grep[1])
@@ -1549,8 +1626,13 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					else:
 						var archivos_buscar: Array[String] = [archivo_grep] if not archivo_grep.is_empty() else archivos_visibles
 						for arch_g: String in archivos_buscar:
-							if DatosEvidencia.ARCHIVOS.has(arch_g):
-								var lineas_ev: PackedStringArray = DatosEvidencia.ARCHIVOS[arch_g].split("\n")
+							var contenido_g: String = ""
+							if _es_dia2_campana() and Dia2DatosScript.tiene_archivo(arch_g):
+								contenido_g = Dia2DatosScript.obtener_contenido(arch_g, ip_real_actual, puerto_real_actual)
+							elif DatosEvidencia.ARCHIVOS.has(arch_g):
+								contenido_g = DatosEvidencia.ARCHIVOS[arch_g]
+							if not contenido_g.is_empty():
+								var lineas_ev: PackedStringArray = contenido_g.split("\n")
 								for idx_ev: int in range(lineas_ev.size()):
 									var linea_g: String = lineas_ev[idx_ev]
 									var coincide_ev: bool = linea_g.to_lower().contains(patron_grep.to_lower())
@@ -1630,21 +1712,25 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			if not juego_iniciado:
 				vista_terminal.append_text("[color=gray]El módulo de correlación está en reposo.[/color]\n\n")
 			elif partes.size() < 3:
-				vista_terminal.append_text("[color=yellow]Uso: correlacionar <archivo_a> <archivo_b> (ej. correlacionar log_respaldo_9999 log_cron_respaldo).[/color]\n\n")
+				var ej_cruce: String = "correlacionar d2_respaldo_red.log d2_cron_s7.log" if _es_dia2_campana() else "correlacionar log_respaldo_9999 log_cron_respaldo"
+				vista_terminal.append_text("[color=yellow]Uso: correlacionar <archivo_a> <archivo_b> (ej. %s).[/color]\n\n" % ej_cruce)
 			else:
 				var arch_a: String = partes[1].strip_edges().get_file().to_lower()
 				var arch_b: String = partes[2].strip_edges().get_file().to_lower()
-				var cruce: Dictionary = DatosEvidencia.validar_cruce(arch_a, arch_b)
+				var cruce: Dictionary = DatosEvidencia.validar_cruce(arch_a, arch_b, Dia2DatosScript.METADATOS_DIA2)
 				if bool(cruce.get("valido", false)):
 					audio_exito.play()
 					vista_terminal.append_text("[color=green]>>> [CRUCE CONFIRMADO]: %s[/color]\n" % str(cruce.get("resumen", "")))
-					if not puzzle_logs_resuelto and ((arch_a == "log_respaldo_9999" and arch_b == "log_cron_respaldo") or (arch_a == "log_cron_respaldo" and arch_b == "log_respaldo_9999")):
+					var par_dia2_ok: bool = (arch_a == "d2_respaldo_red.log" and arch_b == "d2_cron_s7.log") or (arch_a == "d2_cron_s7.log" and arch_b == "d2_respaldo_red.log")
+					var par_legacy_ok: bool = (arch_a == "log_respaldo_9999" and arch_b == "log_cron_respaldo") or (arch_a == "log_cron_respaldo" and arch_b == "log_respaldo_9999")
+					if not puzzle_logs_resuelto and (par_dia2_ok or par_legacy_ok):
 						puzzle_logs_resuelto = true
 						puzzle_logs_activo = false
 						ajustar_balance(0.0, +5.0)
 						_modificar_velocidad_extraccion(false)
 						refrescar_lista_archivos()
 					vista_terminal.append_text("\n")
+					_avanzar_progresion_dia2()
 					_verificar_fin_dia2()
 				else:
 					audio_error.play()
@@ -1808,6 +1894,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						vista_terminal.append_text("[color=green]>>> CONTRAMEDIDA CRÍTICA: Intrusión contenida (+5% integridad).[/color]\n")
 						_modificar_velocidad_extraccion(false)
 						vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+						_avanzar_progresion_dia2()
 						_verificar_fin_dia2()
 					else:
 						ips_bloqueadas.append(objetivo)
@@ -1826,6 +1913,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						vista_terminal.append_text("[color=green]>>> PUERTO BLOQUEADO: Conexión terminada (+5% integridad).[/color]\n")
 						_modificar_velocidad_extraccion(false)
 						vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+						_avanzar_progresion_dia2()
+						_verificar_fin_dia2()
 					else:
 						puertos_cerrados.append(objetivo)
 						cooldown_bloqueo = 8.0
@@ -2011,13 +2100,21 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 								archivo_objetivo = arch
 								break
 
-					# 3. Búsqueda exacta en DatosEvidencia.ARCHIVOS o DatosCapacitacionDia1
-					if archivo_objetivo == "" and DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(argumento):
+					# 3. Búsqueda exacta en Dia2Datos, DatosCapacitacionDia1 o DatosEvidencia.ARCHIVOS
+					if archivo_objetivo == "" and _es_dia2_campana() and Dia2DatosScript.tiene_archivo(argumento):
+						archivo_objetivo = argumento
+					elif archivo_objetivo == "" and DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(argumento):
 						archivo_objetivo = argumento
 					elif archivo_objetivo == "" and DatosEvidencia.ARCHIVOS.has(argumento):
 						archivo_objetivo = argumento
 
-					# 4. Búsqueda por prefijo / parcial en DatosEvidencia.ARCHIVOS
+					# 4. Búsqueda por prefijo / parcial en Dia2Datos o DatosEvidencia.ARCHIVOS
+					if archivo_objetivo == "" and _es_dia2_campana():
+						for clave_d2: Variant in Dia2DatosScript.ARCHIVOS_DIA2.keys():
+							var c_d2: String = str(clave_d2)
+							if c_d2.to_lower().begins_with(argumento) or c_d2.to_lower().contains(argumento):
+								archivo_objetivo = c_d2
+								break
 					if archivo_objetivo == "":
 						for clave in DatosEvidencia.ARCHIVOS.keys():
 							if clave.to_lower().begins_with(argumento) or clave.to_lower().contains(argumento):
@@ -2141,6 +2238,8 @@ func _desbloquear_archivo(nombre: String, aviso: String) -> bool:
 
 # Cadena reactiva: leer un archivo clave revela el siguiente eslabón
 func _procesar_disparador_lectura(clave_archivo: String) -> void:
+	if _es_dia2_campana():
+		return
 	match clave_archivo:
 		"correo_rrhh":
 			_desbloquear_archivo("log_acceso_01", "[color=yellow]>>> NUEVO REGISTRO DE RED DETECTADO.[/color]\n")
@@ -2408,6 +2507,26 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 		vista_terminal.append_text("\n")
 		return
 
+	if Dia2DatosScript.tiene_archivo(clave_archivo):
+		var contenido_d2: String = Dia2DatosScript.obtener_contenido(clave_archivo, ip_real_actual, puerto_real_actual)
+		vista_terminal.append_text("[color=cyan]--- " + clave_archivo + " ---[/color]\n")
+		vista_terminal.append_text(formatear_texto_con_colores(contenido_d2) + "\n\n")
+		if clave_archivo == "d2_canal_s7.log" and not puzzle_sellar_resuelto and not puzzle_sellar_activo:
+			_activar_puzzle_sellar(true)
+		elif clave_archivo == "d2_cron_s7.log" and not puzzle_logs_resuelto and not puzzle_logs_activo:
+			puzzle_logs_activo = true
+			var modo_auditor_d2: bool = bool(get_tree().get_meta("modo_auditor", false))
+			if modo_auditor_d2:
+				vista_terminal.append_text("[color=yellow]>>> CONTRASTE DE REGISTROS: Compara 'd2_cron_s7.log' con 'd2_respaldo_red.log' y ejecuta 'correlacionar d2_respaldo_red.log d2_cron_s7.log' o 'verificar 03:11'.[/color]\n\n")
+			else:
+				vista_terminal.append_text("[color=yellow]>>> CONTRASTE DE REGISTROS: Haz DOBLE CLIC sobre la [PISTA] anómala en ARCHIVOS o ejecuta 'correlacionar d2_respaldo_red.log d2_cron_s7.log'.[/color]\n\n")
+				refrescar_lista_archivos()
+		vista_terminal.visible_characters = -1
+		vista_terminal.scroll_following = true
+		vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
+		tiempo_inactividad = 0.0
+		return
+
 	if DatosEvidencia.ARCHIVOS.has(clave_archivo):
 		var contenido_archivo: String = DatosEvidencia.ARCHIVOS[clave_archivo]
 
@@ -2494,7 +2613,8 @@ func _activar_puzzle_sellar(refrescar_ahora: bool = true) -> void:
 	var modo_auditor_actual: bool = bool(get_tree().get_meta("modo_auditor", false))
 	vista_terminal.append_text("[color=cyan]=== BLOQUEO DE CANAL COMPROMETIDO [SECTOR 7] ===[/color]\n")
 	vista_terminal.append_text("[color=white]TOKEN CIFRADO (Base64): [b]%s[/b][/color]\n" % TOKEN_PUZZLE_BASE64)
-	vista_terminal.append_text("[color=#aaaaaa]PISTA DE REGISTRO: Combina la zona de tu turno (correo_rrhh) y el protocolo de acceso (log_acceso_01).[/color]\n")
+	var pista_canal_ref: String = "d2_canal_s7.log" if _es_dia2_campana() else "log_acceso_01"
+	vista_terminal.append_text("[color=#aaaaaa]PISTA DE REGISTRO: Combina la zona de tu turno (correo_rrhh) y el protocolo de acceso (%s).[/color]\n" % pista_canal_ref)
 	if modo_auditor_actual:
 		vista_terminal.append_text("[color=yellow]>>> MODO AUDITOR: Decodifica con 'base64 %s' y ejecuta 'sellar <clave>' en consola.[/color]\n\n" % TOKEN_PUZZLE_BASE64)
 	else:
@@ -2515,11 +2635,13 @@ func _resolver_puzzle_sellar(respuesta: String) -> void:
 		_modificar_velocidad_extraccion(false)
 		vista_terminal.append_text("\n")
 		refrescar_lista_archivos()
+		_avanzar_progresion_dia2()
 		_verificar_fin_dia2()
 	else:
 		audio_error.play()
 		ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
-		vista_terminal.append_text("[color=red][ERROR DE SELLADO] Token '%s' rechazado (-5%% integridad). Pista: Revisa la zona de tu turno en correo_rrhh y el protocolo en log_acceso_01.[/color]\n" % respuesta)
+		var canal_pista: String = "d2_canal_s7.log" if _es_dia2_campana() else "log_acceso_01"
+		vista_terminal.append_text("[color=red][ERROR DE SELLADO] Token '%s' rechazado (-5%% integridad). Pista: Revisa la zona de tu turno en correo_rrhh y el protocolo en %s.[/color]\n" % [respuesta, canal_pista])
 		_modificar_velocidad_extraccion(true)
 		vista_terminal.append_text("\n")
 
@@ -2537,11 +2659,13 @@ func _resolver_puzzle_logs(respuesta: String) -> void:
 		_modificar_velocidad_extraccion(false)
 		vista_terminal.append_text("\n")
 		refrescar_lista_archivos()
+		_avanzar_progresion_dia2()
 		_verificar_fin_dia2()
 	else:
 		audio_error.play()
 		ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
-		vista_terminal.append_text("[color=red][PISTA DESCARTADA] '%s' corresponde a la ventana nominal o no es la anomalía (-5%% integridad). Contrasta 'log_respaldo_9999' con 'log_cron_respaldo'.[/color]\n" % respuesta)
+		var par_logs: String = "'d2_respaldo_red.log' con 'd2_cron_s7.log'" if _es_dia2_campana() else "'log_respaldo_9999' con 'log_cron_respaldo'"
+		vista_terminal.append_text("[color=red][PISTA DESCARTADA] '%s' corresponde a la ventana nominal o no es la anomalía (-5%% integridad). Contrasta %s.[/color]\n" % [respuesta, par_logs])
 		_modificar_velocidad_extraccion(true)
 		vista_terminal.append_text("\n")
 
@@ -2563,6 +2687,20 @@ func _mostrar_exif_imagen(nombre_archivo: String) -> void:
 				if not cmd_meta.is_empty():
 					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Autocompleta con [url=%s][color=yellow]%s[/color][/url].[/color]\n" % [cmd_meta, cmd_meta])
 			vista_terminal.append_text("\n")
+		"d2_captura_nodo.png":
+			if is_instance_valid(audio_exito):
+				audio_exito.play()
+			exif_captura_inspeccionada = true
+			vista_terminal.append_text("""[color=cyan]=== EXIFTOOL :: d2_captura_nodo.png ===[/color]
+[color=#b8d8be]Date/Time Original : 2026:11:20 03:11:09
+Device / Source    : TTY-GRABBER // s7-node.internal
+MIME / Resolution  : image/png | 800x450
+Artist / Signature : Operador_Anterior (ID_OP_00)
+UserComment / Note : Proceso oculto ./sync --silent ejecutado sobre /mnt/sec7[/color]
+""")
+			vista_terminal.append_text("[color=yellow]>>> [EVIDENCIA EXIF VERIFICADA]: Anomalía registrada. Puedes revisar el estado con [url=sudo estado][color=cyan]sudo estado[/color][/url].[/color]\n\n")
+			_avanzar_progresion_dia2()
+			_verificar_fin_dia2()
 		"captura_s7.png":
 			if is_instance_valid(audio_exito):
 				audio_exito.play()
