@@ -117,6 +117,7 @@ var COMANDOS_VALIDOS: Array[String] = [
 	"cerrar", "operar", "continuar", "ayuda", "help", "man", "ping", "traza", "aislar", "bloquear", "cortar",
 	"descifrar", "parchear", "validar", "blindar", "liberar", "limpiar", "clear",
 	"ls", "archivos", "dir", "leer", "cat", "analizar", "file", "pwd", "whoami", "nmap",
+	"ssh", "sudo", "enum4linux", "exit", "logout",
 	"exiftool", "metadatos", "leer_exif",
 	"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "correlacionar", "cruzar", "extraer", "capturar", "resolver", "verificar", "marcar"
 ]
@@ -156,6 +157,8 @@ const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
 const DatosCapacitacionDia1Script = preload("res://scripts/datos_capacitacion_dia1.gd")
 const Dia1DatosScript = preload("res://scripts/dia_1_datos.gd")
 const Dia2DatosScript = preload("res://scripts/dia_2_datos.gd")
+const ConsolaAnimadaScript = preload("res://scripts/consola_animada.gd")
+const ComandosAvanzadosScript = preload("res://scripts/comandos_avanzados.gd")
 
 var hacker_msg_3: bool = false
 var hacker_msg_4: bool = false
@@ -170,6 +173,10 @@ var etiqueta_titulo_dia_completado: Label = null
 var boton_repetir_dia: Button = null
 var boton_guardar_salir_dia: Button = null
 var boton_siguiente_dia: Button = null
+var consola_animada: ConsolaAnimadaScript = null
+var sesion_ssh_activa: bool = false
+var sesion_ssh_usuario: String = ""
+var sesion_ssh_host: String = ""
 
 func _ready() -> void:
 	var gestor_musica: Node = get_node_or_null("/root/GestorMusica")
@@ -194,8 +201,9 @@ func _ready() -> void:
 		if gestor_progreso != null and gestor_progreso.get("incidente_actual") != incidente_actual_id:
 			gestor_progreso.iniciar_incidente(incidente_actual_id)
 
+	consola_animada = ConsolaAnimadaScript.new(vista_terminal, audio_tecleo, audio_exito, audio_error)
 	if is_instance_valid(prompt_terminal):
-		prompt_terminal.text = "auditor@dsi-os:/sector7# " if modo_auditor else "operador@sector7:~$ "
+		_actualizar_prompt_terminal()
 		entrada_comando.visibility_changed.connect(func() -> void:
 			if is_instance_valid(prompt_terminal) and is_instance_valid(entrada_comando):
 				prompt_terminal.visible = entrada_comando.visible
@@ -658,7 +666,115 @@ func imprimir_ruido(texto: String) -> void:
 	if is_instance_valid(audio_correo):
 		audio_correo.play()
 
+func _cancelar_consola_animada() -> void:
+	if consola_animada != null:
+		consola_animada.cancelar()
+
+
+func _actualizar_prompt_terminal() -> void:
+	if not is_instance_valid(prompt_terminal):
+		return
+	if sesion_ssh_activa:
+		prompt_terminal.text = "%s@%s:~# " % [sesion_ssh_usuario, sesion_ssh_host]
+		return
+	var modo_auditor_activo: bool = bool(get_tree().get_meta("modo_auditor", false))
+	prompt_terminal.text = "auditor@dsi-os:/sector7# " if modo_auditor_activo else "operador@sector7:~$ "
+
+
+func _cerrar_sesion_ssh_silenciosa() -> void:
+	sesion_ssh_activa = false
+	sesion_ssh_usuario = ""
+	sesion_ssh_host = ""
+	_actualizar_prompt_terminal()
+
+
+func _extraer_args(partes: PackedStringArray, desde: int = 1) -> Array[String]:
+	var salida: Array[String] = []
+	for i: int in range(desde, partes.size()):
+		salida.append(partes[i])
+	return salida
+
+
+func _construir_contexto_comandos(es_sudo: bool = false) -> Dictionary:
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	var dia_actual: int = int(gestor_progreso.get("dia_actual")) if gestor_progreso != null else 1
+	var nombre_estado: String = "INICIO_LECTURA"
+	match estado_jornada:
+		EstadoJornada.SENALES_INTRUSION:
+			nombre_estado = "SENALES_INTRUSION"
+		EstadoJornada.OPERACION_ACTIVA:
+			nombre_estado = "OPERACION_ACTIVA"
+		EstadoJornada.INTERVENCION_CRITICA:
+			nombre_estado = "INTERVENCION_CRITICA"
+		EstadoJornada.JORNADA_COMPLETADA:
+			nombre_estado = "JORNADA_COMPLETADA"
+	return {
+		"es_dia1": _es_dia_capacitacion(),
+		"dia_actual": dia_actual,
+		"modo_auditor": bool(get_tree().get_meta("modo_auditor", false)),
+		"autocompletado": _es_autocompletado_activo(),
+		"juego_iniciado": juego_iniciado,
+		"estado_jornada_nombre": nombre_estado,
+		"nivel_amenaza": nivel_amenaza,
+		"nivel_integridad": nivel_integridad,
+		"ip_real": ip_real_actual,
+		"puerto_real": puerto_real_actual,
+		"sesion_ssh_activa": sesion_ssh_activa,
+		"sesion_ssh_usuario": sesion_ssh_usuario,
+		"sesion_ssh_host": sesion_ssh_host,
+		"es_sudo": es_sudo
+	}
+
+
+func _ejecutar_comando_red_animado(comando: String, args: Array[String], es_sudo: bool = false) -> void:
+	var ctx: Dictionary = _construir_contexto_comandos(es_sudo)
+	var objetivo: String = args[0] if not args.is_empty() else ""
+
+	match comando:
+		"ping", "traza":
+			var es_traza: bool = (comando == "traza")
+			if _es_dia_capacitacion():
+				var res_p1: Dictionary = ComandosAvanzadosScript.construir_secuencia_ping(objetivo, es_traza, ctx)
+				var pasos_p1: Array[Dictionary] = res_p1.get("pasos", [])
+				var obj_limpio: String = objetivo.strip_edges().to_lower()
+				var resolver_red: bool = bool(res_p1.get("ok", false)) and obj_limpio in ["192.168.10.10", "fs-oficina.local"] and archivos_visibles.has("chequeo_red.log")
+				consola_animada.reproducir_secuencia(pasos_p1, func() -> void:
+					if resolver_red:
+						_resolver_objetivo_dia1("chequeo_red.log", obj_limpio)
+				)
+			elif not juego_iniciado:
+				vista_terminal.append_text("[color=gray]Diagnóstico: Latencia 12ms. Red en reposo.[/color]\n\n")
+			elif cooldown_ping > 0.0:
+				if is_instance_valid(audio_error):
+					audio_error.play()
+				vista_terminal.append_text("[color=red]FIREWALL EN ENFRIAMIENTO. Espera unos segundos.[/color]\n\n")
+			else:
+				cooldown_ping = 3.0
+				var obj_d2: String = objetivo if not objetivo.strip_edges().is_empty() else (ip_real_actual if not ip_real_actual.is_empty() else "sector7-core.internal")
+				var res_p2: Dictionary = ComandosAvanzadosScript.construir_secuencia_ping(obj_d2, es_traza, ctx)
+				var pasos_p2: Array[Dictionary] = res_p2.get("pasos", [])
+				consola_animada.reproducir_secuencia(pasos_p2, func() -> void:
+					if juego_iniciado and not juego_terminado:
+						ajustar_balance(0.0, +2.0)
+						_modificar_velocidad_extraccion(false)
+						vista_terminal.append_text("\n")
+				)
+
+		"nmap":
+			var res_n: Dictionary = ComandosAvanzadosScript.construir_secuencia_nmap(objetivo, ctx)
+			if bool(res_n.get("marca_paso_dia1", false)) and not dia1_pasos_previos.has("auditoria_puertos.ctf"):
+				dia1_pasos_previos.append("auditoria_puertos.ctf")
+			var pasos_n: Array[Dictionary] = res_n.get("pasos", [])
+			consola_animada.reproducir_secuencia(pasos_n)
+
+		"enum4linux":
+			var res_e: Dictionary = ComandosAvanzadosScript.construir_secuencia_enum4linux(objetivo, ctx)
+			var pasos_e: Array[Dictionary] = res_e.get("pasos", [])
+			consola_animada.reproducir_secuencia(pasos_e)
+
+
 func _cambiar_estado_jornada(nuevo_estado: EstadoJornada) -> void:
+	_cancelar_consola_animada()
 	estado_jornada = nuevo_estado
 	match nuevo_estado:
 		EstadoJornada.INICIO_LECTURA, EstadoJornada.SENALES_INTRUSION:
@@ -675,6 +791,8 @@ func _cambiar_estado_jornada(nuevo_estado: EstadoJornada) -> void:
 
 
 func _reiniciar_estado_nueva_partida() -> void:
+	_cancelar_consola_animada()
+	_cerrar_sesion_ssh_silenciosa()
 	var gestor_progreso: Node = _obtener_gestor_progreso()
 	if gestor_progreso != null:
 		if gestor_progreso.has_method("establecer_dia"):
@@ -1037,6 +1155,8 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 		vista_terminal.append_text("> " + texto_original + "\n")
 		vista_terminal.append_text("[color=yellow]>>> [MODO PRUEBA]: El Día %d aún no está implementado (días disponibles: 1 y 2).[/color]\n\n" % dia)
 		return
+	_cancelar_consola_animada()
+	_cerrar_sesion_ssh_silenciosa()
 	_detener_pulso_intrusion_previa()
 	_ocultar_menu_dia_completado()
 	modo_incidente_activo = false
@@ -1274,6 +1394,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 	if is_instance_valid(typewriter_tween) and typewriter_tween.is_running():
 		typewriter_tween.kill()
 		vista_terminal.visible_characters = -1
+	_cancelar_consola_animada()
 
 	var entrada_limpia: String = texto.strip_edges()
 	if entrada_limpia == "":
@@ -1526,6 +1647,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 - [url=cat estado_impresoras.log][color=#00ff00]cat <archivo>[/color][/url] / [url=leer estado_impresoras.log][color=#00ff00]leer <archivo>[/color][/url]: Imprime el contenido de un archivo.
 - [url=grep -n WARN estado_impresoras.log][color=#00ff00]grep [-n|-c|-v] <patron> [archivo][/color][/url]: Filtra líneas en logs y configuraciones.
 - [color=#00ff00]ping <host_o_ip>[/color] / [color=#00ff00]nmap <host_o_ip>[/color]: Verifica conectividad y escanea puertos locales.
+- [color=#00ff00]ssh <usuario@host>[/color] / [color=#00ff00]sudo <cmd>[/color] / [color=#00ff00]enum4linux <host>[/color]: Conexión remota, privilegios auditados y enumeración de red.
 - [color=#00ff00]cortar <puerto>[/color] / [color=#00ff00]bloquear <puerto>[/color]: Cierra un puerto expuesto tras escanear.
 - [color=#00ff00]base64 [-d] <cadena>[/color]: Decodifica texto en Base64 estándar.
 - [color=#00ff00]rot13 <texto>[/color]: Decodifica texto en ROT13 estándar.
@@ -1539,52 +1661,68 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 
 		"ping", "traza":
 			vista_terminal.append_text("> " + texto + "\n")
-			if _es_dia_capacitacion():
-				if partes.size() < 2:
-					vista_terminal.append_text("[color=gray]Uso: ping <host_o_ip> (ej. ping 192.168.10.10)[/color]\n\n")
-				else:
-					var objetivo_ping: String = partes[1].strip_edges().to_lower()
-					audio_exito.play()
-					vista_terminal.append_text("[color=#b8d8be]PING %s: 56 bytes de datos\n64 bytes desde %s: icmp_seq=1 ttl=64 tiempo=1.4 ms\n3 paquetes transmitidos, 3 recibidos, 0%% pérdida.[/color]\n" % [objetivo_ping, objetivo_ping])
-					if objetivo_ping in ["192.168.10.10", "fs-oficina.local"] and archivos_visibles.has("chequeo_red.log"):
-						_resolver_objetivo_dia1("chequeo_red.log", objetivo_ping)
-					else:
-						vista_terminal.append_text("\n")
-			elif not juego_iniciado:
-				vista_terminal.append_text("[color=gray]Diagnóstico: Latencia 12ms. Red en reposo.[/color]\n\n")
-			elif cooldown_ping > 0.0:
-				vista_terminal.append_text("[color=red]FIREWALL EN ENFRIAMIENTO. Espera unos segundos.[/color]\n\n")
-			else:
-				cooldown_ping = 3.0
-				ajustar_balance(0.0, +2.0)
-				vista_terminal.append_text("[color=green]>>> PAQUETE DE CONTROL: Tráfico filtrado (+2% integridad).[/color]\n")
-				_modificar_velocidad_extraccion(false)
-				vista_terminal.append_text("\n")
+			_ejecutar_comando_red_animado(comando_base, _extraer_args(partes, 1), false)
 
 		"nmap":
 			vista_terminal.append_text("> " + texto + "\n")
-			if partes.size() < 2:
-				vista_terminal.append_text("[color=gray]Uso: nmap <host_o_ip>[/color]\n\n")
-			else:
-				var objetivo_nmap: String = partes[1].strip_edges().to_lower()
-				audio_exito.play()
-				if _es_dia_capacitacion() and objetivo_nmap in ["192.168.10.55", "lab-soporte.local"]:
-					vista_terminal.append_text("""[color=cyan]Iniciando Nmap sobre %s...[/color]
-[color=#b8d8be]PORT     STATE SERVICE
-22/tcp   open  ssh
-80/tcp   open  http[/color]
-[color=orange]2323/tcp open  telnet-expuesto [NO AUTORIZADO][/color]
-""" % objetivo_nmap)
-					if not dia1_pasos_previos.has("auditoria_puertos.ctf"):
-						dia1_pasos_previos.append("auditoria_puertos.ctf")
-					if _es_autocompletado_activo():
-						vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Escaneo completado. Cierra el puerto expuesto con [url=cortar 2323][color=yellow]cortar 2323[/color][/url] o [url=bloquear 2323][color=yellow]bloquear 2323[/color][/url].[/color]\n")
-					vista_terminal.append_text("\n")
+			_ejecutar_comando_red_animado("nmap", _extraer_args(partes, 1), false)
+
+		"enum4linux":
+			vista_terminal.append_text("> " + texto + "\n")
+			_ejecutar_comando_red_animado("enum4linux", _extraer_args(partes, 1), false)
+
+		"ssh":
+			vista_terminal.append_text("> " + texto + "\n")
+			var arg_ssh: String = partes[1].strip_edges() if partes.size() >= 2 else ""
+			if arg_ssh.to_lower() in ["salir", "cerrar", "exit"]:
+				if sesion_ssh_activa:
+					var host_previo: String = sesion_ssh_host
+					_cerrar_sesion_ssh_silenciosa()
+					if is_instance_valid(audio_exito):
+						audio_exito.play()
+					vista_terminal.append_text("[color=cyan]Conexión con %s cerrada. Sesión local restaurada.[/color]\n\n" % host_previo)
 				else:
-					vista_terminal.append_text("""[color=cyan]Iniciando Nmap sobre %s...[/color]
-[color=#b8d8be]PORT     STATE SERVICE
-22/tcp   open  ssh
-80/tcp   open  http[/color]\n\n""" % objetivo_nmap)
+					vista_terminal.append_text("[color=gray]No hay ninguna sesión SSH remota activa.[/color]\n\n")
+			else:
+				var res_ssh: Dictionary = ComandosAvanzadosScript.construir_secuencia_ssh(arg_ssh, _construir_contexto_comandos())
+				var pasos_ssh: Array[Dictionary] = res_ssh.get("pasos", [])
+				var conectar_ssh: bool = bool(res_ssh.get("conectar", false))
+				var u_ssh: String = str(res_ssh.get("usuario", ""))
+				var h_ssh: String = str(res_ssh.get("host", ""))
+				consola_animada.reproducir_secuencia(pasos_ssh, func() -> void:
+					if conectar_ssh:
+						sesion_ssh_activa = true
+						sesion_ssh_usuario = u_ssh
+						sesion_ssh_host = h_ssh
+						_actualizar_prompt_terminal()
+				)
+
+		"exit", "logout":
+			vista_terminal.append_text("> " + texto + "\n")
+			if sesion_ssh_activa:
+				var host_saliente: String = sesion_ssh_host
+				_cerrar_sesion_ssh_silenciosa()
+				if is_instance_valid(audio_exito):
+					audio_exito.play()
+				vista_terminal.append_text("[color=cyan]Conexión con %s cerrada. Sesión local restaurada.[/color]\n\n" % host_saliente)
+			else:
+				vista_terminal.append_text("[color=gray]No hay sesión SSH activa (usa el menú de pausa o Esc para salir del turno).[/color]\n\n")
+
+		"sudo":
+			vista_terminal.append_text("> " + texto + "\n")
+			var sub_args: Array[String] = _extraer_args(partes, 1)
+			var res_sudo: Dictionary = ComandosAvanzadosScript.construir_secuencia_sudo(sub_args, _construir_contexto_comandos())
+			var pasos_sudo: Array[Dictionary] = res_sudo.get("pasos", [])
+			var cmd_delegado: String = str(res_sudo.get("delegar", ""))
+			var args_delegado_raw: Variant = res_sudo.get("delegar_args", [])
+			var args_delegado: Array[String] = []
+			if args_delegado_raw is Array:
+				for item_arg: Variant in args_delegado_raw:
+					args_delegado.append(str(item_arg))
+			consola_animada.reproducir_secuencia(pasos_sudo, func() -> void:
+				if not cmd_delegado.is_empty():
+					_ejecutar_comando_red_animado(cmd_delegado, args_delegado, true)
+			)
 
 		"aislar":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -1752,6 +1890,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				disparar_final_hacker()
 
 		"limpiar", "clear":
+			_cancelar_consola_animada()
 			vista_terminal.clear()
 
 		"pwd":
@@ -1760,10 +1899,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 
 		"whoami":
 			vista_terminal.append_text("> " + texto + "\n")
-			if _es_dia_capacitacion():
-				vista_terminal.append_text("soporte\n\n")
-			else:
-				vista_terminal.append_text(("auditor\n\n" if bool(get_tree().get_meta("modo_auditor", false)) else "operador\n\n"))
+			vista_terminal.append_text(ComandosAvanzadosScript.construir_salida_whoami(_construir_contexto_comandos()))
 
 		"analizar", "file":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -2184,6 +2320,7 @@ func disparar_final_hacker() -> void:
 
 func disparar_game_over(motivo: String) -> void:
 	if juego_terminado: return
+	_cancelar_consola_animada()
 	if modo_incidente_activo:
 		var gestor_progreso: Node = _obtener_gestor_progreso()
 		if gestor_progreso != null and gestor_progreso.has_method("descontar_vida"):
@@ -2217,6 +2354,7 @@ func formatear_texto_con_colores(texto: String) -> String:
 	return regex.sub(texto, "[url$1][color=orange]$2[/color][/url]", true)
 
 func mostrar_contenido_archivo(nombre_archivo: String) -> void:
+	_cancelar_consola_animada()
 	if is_instance_valid(typewriter_tween) and typewriter_tween.is_running():
 		typewriter_tween.kill()
 		vista_terminal.visible_characters = -1
@@ -2486,7 +2624,9 @@ func _on_vista_terminal_meta_clicked(meta: Variant) -> void:
 		"ayuda", "help", "man", "ls", "archivos", "dir", "leer", "cat", "analizar", "file",
 		"exiftool", "metadatos", "leer_exif", "ping", "traza",
 		"aislar", "bloquear", "cortar", "descifrar", "parchear",
-		"validar", "blindar", "liberar", "limpiar", "clear", "pwd", "whoami", "nmap", "cerrar", "operar", "continuar",
+		"validar", "blindar", "liberar", "limpiar", "clear", "pwd", "whoami", "nmap",
+		"ssh", "sudo", "enum4linux", "exit", "logout",
+		"cerrar", "operar", "continuar",
 		"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "correlacionar", "cruzar", "extraer", "capturar", "resolver", "verificar", "marcar"
 	]
 

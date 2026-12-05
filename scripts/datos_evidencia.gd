@@ -18,11 +18,12 @@ Aquí tienes los comandos disponibles para proteger el sistema. Puedes hacer cli
 - [url=liberar][color=#00ff00]liberar[/color][/url]: Decisión hacker. Filtra la verdad al dominio público.
 - [url=limpiar][color=#00ff00]limpiar[/color][/url]: Vacía la terminal.
 
-[COMANDOS AVANZADOS UNIX/LINUX (RESTRINGIDOS)]
-[color=#555555]- nmap <ip>: Escáner de puertos y servicios en red. [Próximamente en v1.1][/color]
-[color=#555555]- ssh <usuario@host>: Conexión remota cifrada a nodos externos. [Próximamente en v1.1][/color]
-[color=#555555]- sudo <comando>: Ejecuta instrucciones como superusuario (root). [Próximamente en v1.1][/color]
-[color=#555555]- whoami: Consulta el usuario efectivo en la sesión actual. [Próximamente en v1.1][/color]""",
+[COMANDOS AVANZADOS UNIX/LINUX]
+- [url=nmap 192.168.10.55][color=#00ff00]nmap <ip|host>[/color][/url]: Escáner progresivo de puertos y servicios en red.
+- [url=ssh operador@sector7-core.internal][color=#00ff00]ssh <usuario@host>[/color][/url] / [url=exit][color=#00ff00]exit[/color][/url]: Conexión remota cifrada a nodos autorizados y cierre de sesión.
+- [url=sudo -l][color=#00ff00]sudo <comando>[/color][/url]: Ejecuta diagnósticos auditados o consulta permisos (`sudo -l`) bajo Directiva Sector 7.
+- [url=whoami][color=#00ff00]whoami[/color][/url]: Consulta usuario efectivo, UID/GID y sesión SSH activa.
+- [url=enum4linux sector7-core.internal][color=#00ff00]enum4linux <ip|host>[/color][/url]: Enumeración progresiva de recursos SMB/RPC y cuentas en nodos de red.""",
 
 	"correo_rrhh": """+----------------------------------------------+
 |   ELYSIUM GROUP :: RECURSOS HUMANOS (RRHH)   |
@@ -57,11 +58,12 @@ El operador anterior hizo preguntas innecesarias y su contrato fue rescindido. S
 - [url=blindar][color=#00ff00]blindar[/color][/url] / [url=liberar][color=#00ff00]liberar[/color][/url]: Protocolos maestros de resolución crítica.
 - [url=limpiar][color=#00ff00]limpiar[/color][/url]: Limpia la pantalla de la terminal.
 
-[COMANDOS AVANZADOS UNIX/LINUX (RESTRINGIDOS)]
-[color=#555555]- nmap <ip>: Escáner de puertos y servicios en red para mapear topologías activas. [Próximamente en v1.1][/color]
-[color=#555555]- ssh <usuario@host>: Protocolo de shell seguro para conexión remota cifrada a nodos externos. [Próximamente en v1.1][/color]
-[color=#555555]- sudo <comando>: Ejecuta instrucciones con privilegios de superusuario (root). Deshabilitado por directiva de Sector 7. [Próximamente en v1.1][/color]
-[color=#555555]- whoami: Consulta el identificador de usuario efectivo en la sesión actual del kernel. [Próximamente en v1.1][/color]""",
+[COMANDOS AVANZADOS UNIX/LINUX]
+- [url=nmap sector7-core.internal][color=#00ff00]nmap <ip|host>[/color][/url]: Escáner de puertos y servicios en red para mapear topologías activas.
+- [url=ssh operador@sector7-core.internal][color=#00ff00]ssh <usuario@host>[/color][/url] / [url=exit][color=#00ff00]exit[/color][/url]: Conexión segura a nodos internos autorizados y cierre de sesión.
+- [url=sudo -l][color=#00ff00]sudo <comando>[/color][/url]: Elevación auditada de red/diagnóstico según Directiva Sector 7 (ej. `sudo -l`, `sudo estado`, `sudo nmap <ip>`).
+- [url=whoami][color=#00ff00]whoami[/color][/url]: Muestra usuario efectivo, UID/GID, contexto de privilegios y sesión SSH.
+- [url=enum4linux sector7-core.internal][color=#00ff00]enum4linux <ip|host>[/color][/url]: Enumera recursos SMB/RPC y cuentas expuestas en nodos internos.""",
 
 	"log_borrado": """--- REGISTRO DE RED PARCIALMENTE CORRUPTO ---
 [ERROR: SECTOR DE MEMORIA DAÑADO]
