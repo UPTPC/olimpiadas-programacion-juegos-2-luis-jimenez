@@ -33,6 +33,13 @@ var puertos_cerrados: Array[String] = []
 var claves_usadas: Array[String] = []
 
 # --- Estado del Juego y Temporizadores ---
+enum EstadoJornada {
+	INICIO_LECTURA,
+	OPERACION_ACTIVA,
+	INTERVENCION_CRITICA,
+	JORNADA_COMPLETADA
+}
+var estado_jornada: EstadoJornada = EstadoJornada.INICIO_LECTURA
 var juego_iniciado: bool = false
 var juego_terminado: bool = false
 var decisiones_disponibles: bool = false
@@ -104,7 +111,7 @@ var SECUENCIA_RESCATE: Array[String] = [
 
 # Comandos reconocidos: reinician el temporizador de inactividad
 var COMANDOS_VALIDOS: Array[String] = [
-	"cerrar", "ayuda", "help", "man", "ping", "traza", "aislar", "bloquear", "cortar",
+	"cerrar", "operar", "ayuda", "help", "man", "ping", "traza", "aislar", "bloquear", "cortar",
 	"descifrar", "parchear", "validar", "blindar", "liberar", "limpiar", "clear",
 	"ls", "archivos", "dir", "leer", "cat", "analizar", "file", "pwd", "whoami", "nmap",
 	"exiftool", "metadatos", "leer_exif",
@@ -264,7 +271,7 @@ func _ready() -> void:
 		await _ejecutar_arranque_linux(modo_auditor)
 
 		if _es_dia_capacitacion():
-			juego_iniciado = true
+			_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA)
 			vista_terminal.append_text("[color=#00ff99]--- ENTORNO DE CAPACITACIÓN :: DÍA 1 ---[/color]\n")
 			vista_terminal.append_text("[color=#b8d8be]Archivos de práctica cargados en el panel lateral.[/color]\n\n")
 			if _es_autocompletado_activo():
@@ -272,6 +279,7 @@ func _ready() -> void:
 			else:
 				vista_terminal.append_text("[color=#00ff99]>>> [DÍA 1 - SIN ASISTENCIA]: Sesión de verificación inicial sin barra de intrusión activa.\n>>> Escribe los comandos manualmente ('ls', 'leer <archivo>', 'base64', 'exiftool credencial_practica.jpg', 'ayuda').[/color]\n\n")
 		else:
+			_cambiar_estado_jornada(EstadoJornada.INICIO_LECTURA)
 			# 1. Logo en ASCII con bloques sólidos (Verde Neón)
 			var logo = """
 	███████╗██╗  ██╗   ██╗███████╗██╗██╗   ██╗███╗   ███╗
@@ -553,7 +561,7 @@ func cargar_partida() -> bool:
 
 	var datos: Variant = JSON.parse_string(contenido)
 	if datos is Dictionary and datos.get("guardado_activo", false):
-		juego_iniciado = bool(datos.get("juego_iniciado", false))
+		_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA if bool(datos.get("juego_iniciado", false)) else EstadoJornada.INICIO_LECTURA)
 		nivel_amenaza = float(datos.get("nivel_amenaza", nivel_amenaza))
 		multiplicador_extraccion = clampf(float(datos.get("multiplicador_extraccion", 1.0)), velocidad_minima, velocidad_maxima)
 		velocidad_extraccion = velocidad_base * multiplicador_extraccion
@@ -639,8 +647,24 @@ func imprimir_ruido(texto: String) -> void:
 	if is_instance_valid(audio_correo):
 		audio_correo.play()
 
+func _cambiar_estado_jornada(nuevo_estado: EstadoJornada) -> void:
+	estado_jornada = nuevo_estado
+	match nuevo_estado:
+		EstadoJornada.INICIO_LECTURA:
+			juego_iniciado = false
+			amenaza_congelada = true
+		EstadoJornada.OPERACION_ACTIVA:
+			juego_iniciado = true
+			amenaza_congelada = false
+		EstadoJornada.INTERVENCION_CRITICA:
+			juego_iniciado = true
+			amenaza_congelada = true
+		EstadoJornada.JORNADA_COMPLETADA:
+			amenaza_congelada = true
+
+
 func _process(delta: float) -> void:
-	if not juego_iniciado or juego_terminado:
+	if estado_jornada != EstadoJornada.OPERACION_ACTIVA or not juego_iniciado or juego_terminado:
 		return
 
 	# --- RITMO DINÁMICO ---
@@ -880,8 +904,10 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	_ocultar_menu_dia_completado()
 	modo_incidente_activo = false
 	juego_terminado = false
-	juego_iniciado = true
-	amenaza_congelada = false
+	if dia == 2:
+		_cambiar_estado_jornada(EstadoJornada.INICIO_LECTURA)
+	else:
+		_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA)
 
 	var gestor_progreso: Node = _obtener_gestor_progreso()
 	if gestor_progreso != null and gestor_progreso.has_method("establecer_dia"):
@@ -923,13 +949,13 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 		multiplicador_extraccion = Dia2DatosScript.MULTIPLICADOR_INICIAL
 		_configurar_estado_campana_dia()
 		actualizar_etiqueta_estado()
-		vista_terminal.append_text("[color=#ffaa00]>>> [DÍA 2]: Ataque suave activo (flujo %.2fx). Revisa 'correo_rrhh' y 'manual_comandos'.[/color]\n\n" % multiplicador_extraccion)
+		vista_terminal.append_text("[color=#ffaa00]>>> [DÍA 2 - LECTURA INICIAL]: Temporizador pausado. Lee 'correo_rrhh' / 'manual_comandos' y escribe 'cerrar' o 'operar' para iniciar el flujo suave (%.2fx).[/color]\n\n" % multiplicador_extraccion)
 	else:
 		vista_terminal.append_text("[color=#ffaa00]>>> [MODO PRUEBA - DÍA %d]: Ataque activo. Barra de intrusión con clamp activa (velocidad %.2fx).[/color]\n\n" % [dia, velocidad_extraccion])
 
 
 func _mostrar_menu_dia_completado(dia_completado: int) -> void:
-	amenaza_congelada = true
+	_cambiar_estado_jornada(EstadoJornada.JORNADA_COMPLETADA)
 	if panel_dia_completado == null:
 		panel_dia_completado = PanelContainer.new()
 		panel_dia_completado.name = "PanelDiaCompletado"
@@ -1005,7 +1031,7 @@ func _cargar_dia_campana(dia: int) -> void:
 		if DatosEvidencia.ARCHIVOS.has("correo_rrhh"):
 			vista_terminal.append_text("[color=cyan]--- correo_rrhh ---[/color]\n")
 			vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["correo_rrhh"]) + "\n\n")
-		vista_terminal.append_text("[color=yellow]>>> Escribe 'ayuda' o abre 'correo_rrhh' / 'manual_comandos' en el panel lateral.[/color]\n\n")
+		vista_terminal.append_text("[color=yellow]>>> Escribe 'cerrar' o 'operar' para iniciar el turno activo, o abre 'correo_rrhh' / 'manual_comandos' en el panel lateral.[/color]\n\n")
 	else:
 		vista_terminal.append_text("[color=#ffaa00]--- JORNADA ACTIVA :: DÍA %d ---[/color]\n" % dia)
 		vista_terminal.append_text("[color=yellow]>>> Escribe 'ayuda' o revisa los archivos en el panel lateral.[/color]\n\n")
@@ -1113,12 +1139,17 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 		audio_tecleo.play()
 
 	match comando_base:
-		"cerrar":
-			if not juego_iniciado:
-				juego_iniciado = true
+		"cerrar", "operar":
+			if estado_jornada == EstadoJornada.INICIO_LECTURA or not juego_iniciado:
+				_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA)
 				vista_terminal.clear()
-				vista_terminal.append_text("[color=green]>>> DIRECTIVA ACEPTADA. INICIANDO TURNO DE NOCHE...[/color]\n\n")
-				vista_terminal.append_text("[color=yellow]>>> [BLOQUEO S7]: Canal comprometido detectado. Escribe [url=sellar][color=cyan]sellar[/color][/url] para inspeccionar el reto de autorización.[/color]\n\n")
+				var gp_cerrar: Node = _obtener_gestor_progreso()
+				var dia_cerrar: int = int(gp_cerrar.get("dia_actual")) if gp_cerrar != null else 1
+				if dia_cerrar == 2 and not modo_incidente_activo:
+					vista_terminal.append_text("[color=green]>>> TURNO OPERATIVO INICIADO (flujo %.2fx). Escribe 'ayuda' o abre los archivos del panel.[/color]\n\n" % multiplicador_extraccion)
+				else:
+					vista_terminal.append_text("[color=green]>>> DIRECTIVA ACEPTADA. INICIANDO TURNO DE NOCHE...[/color]\n\n")
+					vista_terminal.append_text("[color=yellow]>>> [BLOQUEO S7]: Canal comprometido detectado. Escribe [url=sellar][color=cyan]sellar[/color][/url] para inspeccionar el reto de autorización.[/color]\n\n")
 				# El correo de RRHH ya fue leído en la pantalla de inicio: dispara el primer eslabón
 				_procesar_disparador_lectura("correo_rrhh")
 			else:
@@ -1703,7 +1734,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 
 		"test_maestro":
 			if modo_debug:
-				juego_iniciado = true
+				_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA)
 				_agregar_archivo_lista("quimera_maestro")
 				vista_terminal.append_text("> " + texto + "\n")
 				vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Archivo maestro desbloqueado para pruebas de final.[/color]\n\n")
@@ -1850,6 +1881,7 @@ func _evaluar_logros_final(tipo_final: String) -> void:
 
 func disparar_final_corporativo() -> void:
 	if juego_terminado: return
+	_cambiar_estado_jornada(EstadoJornada.INTERVENCION_CRITICA)
 	juego_terminado = true
 	_completar_incidente_si_aplica()
 	_evaluar_logros_final("corporativo")
@@ -1924,6 +1956,7 @@ func disparar_final_corporativo() -> void:
 
 func disparar_final_hacker() -> void:
 	if juego_terminado: return
+	_cambiar_estado_jornada(EstadoJornada.INTERVENCION_CRITICA)
 	juego_terminado = true
 	_completar_incidente_si_aplica()
 	_evaluar_logros_final("hacker")
