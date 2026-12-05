@@ -198,14 +198,19 @@ static func construir_secuencia_sudo(subpartes: Array[String], contexto: Diction
 
 
 static func construir_salida_whoami(contexto: Dictionary) -> String:
-	var usuario_local: String = _obtener_usuario_local(contexto)
 	var es_dia1: bool = bool(contexto.get("es_dia1", false))
+	if es_dia1:
+		return """[color=#00ff99]soporte[/color]
+[color=#7da88d]  Sesión    : local (capacitación Día 1 - sin intrusión activa)
+  Contexto  : comandos avanzados (ssh, sudo, enum4linux) disponibles desde el Día 2.[/color]\n\n"""
+
+	var usuario_local: String = _obtener_usuario_local(contexto)
 	var modo_auditor: bool = bool(contexto.get("modo_auditor", false))
 	var ssh_activa: bool = bool(contexto.get("sesion_ssh_activa", false))
 	var usuario_efectivo: String = str(contexto.get("sesion_ssh_usuario", usuario_local)) if ssh_activa else usuario_local
 	var host_actual: String = str(contexto.get("sesion_ssh_host", "dsi-os-k7")) if ssh_activa else "dsi-os-k7"
 	var tipo_sesion: String = ("SSH remota -> %s@%s" % [usuario_efectivo, host_actual]) if ssh_activa else ("local (%s)" % host_actual)
-	var nivel_priv: String = "soporte (inducción)" if es_dia1 else ("auditor (sin autocompletado)" if modo_auditor else "operador estándar (Directiva Sector 7)")
+	var nivel_priv: String = "auditor (sin autocompletado)" if modo_auditor else "operador estándar (Directiva Sector 7)"
 	var uid_gid: String = "uid=1001(%s) gid=1001(sector7) grupos=1001(sector7),27(auditoria)" % usuario_efectivo
 
 	return """[color=#00ff99]%s[/color]

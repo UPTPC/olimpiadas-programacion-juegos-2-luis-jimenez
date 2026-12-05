@@ -4,26 +4,34 @@ const ARCHIVOS: Dictionary[String, String] = {
 	"ayuda": """--- MANUAL DE COMANDOS DE TERMINAL ---
 Aquí tienes los comandos disponibles para proteger el sistema. Puedes hacer clic en las palabras resaltadas para auto-completar el comando (deshabilitado en Modo Auditor).
 
+[COMANDOS BASE (INDUCCIÓN DESDE DÍA 1)]
 - [url=ayuda][color=#00ff00]ayuda[/color][/url]: Muestra este manual.
 - [url=ls][color=#00ff00]ls[/color][/url] / [url=archivos][color=#00ff00]archivos[/color][/url]: Lista los archivos del servidor.
+- [url=pwd][color=#00ff00]pwd[/color][/url]: Muestra el directorio de trabajo actual.
 - [url=leer 1][color=#00ff00]leer <num|nombre>[/color][/url] / [url=cat 1][color=#00ff00]cat <num|nombre>[/color][/url]: Abre un archivo. Ej: leer 1.
-- [url=analizar foto_servidor.jpg][color=#00ff00]analizar <archivo>[/color][/url] / [url=file foto_servidor.jpg][color=#00ff00]file <archivo>[/color][/url]: Extrae metadatos ocultos. Ej: analizar foto_servidor.jpg.
+- [url=grep -n WARN estado_impresoras.log][color=#00ff00]grep [-n|-c|-v] <patron> [archivo][/color][/url]: Filtra líneas en logs y configuraciones.
+- [url=base64 -d Q2hyZWdiIHFyIHZ6Y2VyZmJlbiA2MzEgaXJldnN2cG5xYg==][color=#00ff00]base64[/color][/url] / [url=rot13][color=#00ff00]rot13[/color][/url]: Decodificadores de evidencias.
 - [url=exiftool captura_s7.png][color=#00ff00]exiftool <archivo>[/color][/url] / [url=metadatos captura_s7.png][color=#00ff00]metadatos <archivo>[/color][/url] / [url=leer_exif captura_s7.png][color=#00ff00]leer_exif <archivo>[/color][/url]: Inspecciona metadatos EXIF de imágenes.
-- [url=ping][color=#00ff00]ping[/color][/url] / [url=traza][color=#00ff00]traza[/color][/url]: Diagnóstico rápido (-2% amenaza, +2% integridad).
+- [url=ping][color=#00ff00]ping[/color][/url]: Diagnóstico de conectividad (-2% amenaza, +2% integridad en intrusión).
+- [url=nmap 192.168.10.55][color=#00ff00]nmap <ip|host>[/color][/url]: Escáner de puertos locales (Día 1) y mapeo de red (Día 2+).
+- [url=limpiar][color=#00ff00]limpiar[/color][/url]: Vacía la terminal.
+
+[CONTENCIÓN E INVESTIGACIÓN (JORNADAS DE INTRUSIÓN DESDE DÍA 2)]
+- [url=analizar foto_servidor.jpg][color=#00ff00]analizar <archivo>[/color][/url] / [url=file foto_servidor.jpg][color=#00ff00]file <archivo>[/color][/url]: Extrae metadatos ocultos. Ej: analizar foto_servidor.jpg.
+- [url=traza][color=#00ff00]traza[/color][/url]: Traza de ruta rápida (-2% amenaza, +2% integridad).
 - [url=aislar][color=#00ff00]aislar[/color][/url]: Desconecta un nodo (-5% amenaza, +5% integridad).
 - [url=bloquear][color=#00ff00]bloquear[/color][/url] / [url=cortar][color=#00ff00]cortar[/color][/url] <objetivo>: Cortafuegos pesado (-5% amenaza, +5% integridad).
 - [url=descifrar admin123][color=#00ff00]descifrar <clave>[/color][/url] / [url=parchear admin123][color=#00ff00]parchear <clave>[/color][/url]: Contramedida mayor (-10% amenaza, +10% integridad). Ej: descifrar root.
+- [url=sellar][color=#00ff00]sellar[/color][/url] / [url=correlacionar][color=#00ff00]correlacionar[/color][/url]: Retos de autorización y cruce de logs.
 - [url=validar elysium][color=#00ff00]validar <token>[/color][/url]: Autentica credenciales directivas de emergencia.
-- [url=blindar][color=#00ff00]blindar[/color][/url]: Decisión corporativa. Purga al intruso y sella la red.
-- [url=liberar][color=#00ff00]liberar[/color][/url]: Decisión hacker. Filtra la verdad al dominio público.
-- [url=limpiar][color=#00ff00]limpiar[/color][/url]: Vacía la terminal.
+- [url=blindar][color=#00ff00]blindar[/color][/url] / [url=liberar][color=#00ff00]liberar[/color][/url]: Decisión corporativa o hacker al descubrir la verdad.
 
-[COMANDOS AVANZADOS UNIX/LINUX]
-- [url=nmap 192.168.10.55][color=#00ff00]nmap <ip|host>[/color][/url]: Escáner progresivo de puertos y servicios en red.
+[COMANDOS AVANZADOS DE RED Y PRIVILEGIOS (PROGRESIÓN DESDE DÍA 2)]
+- [url=nmap sector7-core.internal][color=#00ff00]nmap <ip|host>[/color][/url]: Escáner progresivo de puertos y servicios en subredes de Sector 7.
+- [url=whoami][color=#00ff00]whoami[/color][/url]: Consulta usuario efectivo, UID/GID y sesión SSH activa (básico en Día 1).
 - [url=ssh operador@sector7-core.internal][color=#00ff00]ssh <usuario@host>[/color][/url] / [url=exit][color=#00ff00]exit[/color][/url]: Conexión remota cifrada a nodos autorizados y cierre de sesión.
-- [url=sudo -l][color=#00ff00]sudo <comando>[/color][/url]: Ejecuta diagnósticos auditados o consulta permisos (`sudo -l`) bajo Directiva Sector 7.
-- [url=whoami][color=#00ff00]whoami[/color][/url]: Consulta usuario efectivo, UID/GID y sesión SSH activa.
-- [url=enum4linux sector7-core.internal][color=#00ff00]enum4linux <ip|host>[/color][/url]: Enumeración progresiva de recursos SMB/RPC y cuentas en nodos de red.""",
+- [url=enum4linux sector7-core.internal][color=#00ff00]enum4linux <ip|host>[/color][/url]: Enumeración progresiva de recursos SMB/RPC y cuentas en nodos de red.
+- [url=sudo -l][color=#00ff00]sudo <comando>[/color][/url]: Ejecuta diagnósticos auditados o consulta permisos (`sudo -l`) bajo Directiva Sector 7.""",
 
 	"correo_rrhh": """+----------------------------------------------+
 |   ELYSIUM GROUP :: RECURSOS HUMANOS (RRHH)   |
@@ -44,26 +52,34 @@ El operador anterior hizo preguntas innecesarias y su contrato fue rescindido. S
 
 	"manual_comandos": """--- MANUAL DE COMANDOS DEL SISTEMA (ELYSIUM OS v1.0) ---
 
-[COMANDOS OPERATIVOS DISPONIBLES]
+[COMANDOS BASE (INDUCCIÓN DESDE DÍA 1)]
 - [url=ayuda][color=#00ff00]ayuda[/color][/url]: Despliega la guía rápida de sintaxis en terminal.
 - [url=ls][color=#00ff00]ls[/color][/url] / [url=archivos][color=#00ff00]archivos[/color][/url]: Lista los archivos activos en el directorio del servidor.
+- [url=pwd][color=#00ff00]pwd[/color][/url]: Muestra el directorio actual.
 - [url=leer 1][color=#00ff00]leer <num|nombre>[/color][/url] / [url=cat 1][color=#00ff00]cat <num|nombre>[/color][/url]: Imprime el contenido de un archivo.
-- [url=analizar foto_servidor.jpg][color=#00ff00]analizar <archivo>[/color][/url] / [url=file foto_servidor.jpg][color=#00ff00]file <archivo>[/color][/url]: Extrae metadatos ocultos de un archivo.
+- [url=grep -n WARN estado_impresoras.log][color=#00ff00]grep [-n|-c|-v] <patron> [archivo][/color][/url]: Filtra líneas en registros y configuraciones.
+- [url=base64 -d Q2hyZWdiIHFyIHZ6Y2VyZmJlbiA2MzEgaXJldnN2cG5xYg==][color=#00ff00]base64[/color][/url] / [url=rot13][color=#00ff00]rot13[/color][/url]: Decodifica cadenas de texto en evidencias.
 - [url=exiftool captura_s7.png][color=#00ff00]exiftool <archivo>[/color][/url] / [url=metadatos captura_s7.png][color=#00ff00]metadatos <archivo>[/color][/url] / [url=leer_exif captura_s7.png][color=#00ff00]leer_exif <archivo>[/color][/url]: Extrae metadatos EXIF completos de evidencias de imagen.
-- [url=ping][color=#00ff00]ping[/color][/url] / [url=traza][color=#00ff00]traza[/color][/url]: Diagnóstico rápido de tráfico (-2% amenaza, +2% integridad).
+- [url=ping][color=#00ff00]ping[/color][/url]: Diagnóstico rápido de tráfico (-2% amenaza, +2% integridad en intrusión).
+- [url=nmap 192.168.10.55][color=#00ff00]nmap <ip|host>[/color][/url]: Escáner de puertos locales en Día 1 y topologías desde Día 2.
+- [url=limpiar][color=#00ff00]limpiar[/color][/url]: Limpia la pantalla de la terminal.
+
+[CONTENCIÓN E INVESTIGACIÓN (JORNADAS DE INTRUSIÓN DESDE DÍA 2)]
+- [url=analizar foto_servidor.jpg][color=#00ff00]analizar <archivo>[/color][/url] / [url=file foto_servidor.jpg][color=#00ff00]file <archivo>[/color][/url]: Extrae metadatos ocultos de un archivo.
+- [url=traza][color=#00ff00]traza[/color][/url]: Traza de ruta rápida (-2% amenaza, +2% integridad).
 - [url=aislar][color=#00ff00]aislar[/color][/url]: Aísla el nodo comprometido (-5% amenaza, +5% integridad).
 - [url=bloquear][color=#00ff00]bloquear[/color][/url] / [url=cortar][color=#00ff00]cortar[/color][/url] <IP|puerto>: Cierra conexiones entrantes sospechosas.
 - [url=descifrar admin123][color=#00ff00]descifrar <clave>[/color][/url] / [url=parchear admin123][color=#00ff00]parchear <clave>[/color][/url]: Aplica parches de contención (-10% amenaza, +10% integridad).
+- [url=sellar][color=#00ff00]sellar[/color][/url] / [url=correlacionar][color=#00ff00]correlacionar[/color][/url]: Protocolos de autorización y cruce de logs.
 - [url=validar elysium][color=#00ff00]validar <token>[/color][/url]: Autentica credenciales directivas de emergencia.
 - [url=blindar][color=#00ff00]blindar[/color][/url] / [url=liberar][color=#00ff00]liberar[/color][/url]: Protocolos maestros de resolución crítica.
-- [url=limpiar][color=#00ff00]limpiar[/color][/url]: Limpia la pantalla de la terminal.
 
-[COMANDOS AVANZADOS UNIX/LINUX]
-- [url=nmap sector7-core.internal][color=#00ff00]nmap <ip|host>[/color][/url]: Escáner de puertos y servicios en red para mapear topologías activas.
-- [url=ssh operador@sector7-core.internal][color=#00ff00]ssh <usuario@host>[/color][/url] / [url=exit][color=#00ff00]exit[/color][/url]: Conexión segura a nodos internos autorizados y cierre de sesión.
-- [url=sudo -l][color=#00ff00]sudo <comando>[/color][/url]: Elevación auditada de red/diagnóstico según Directiva Sector 7 (ej. `sudo -l`, `sudo estado`, `sudo nmap <ip>`).
+[COMANDOS AVANZADOS DE RED Y PRIVILEGIOS (PROGRESIÓN DESDE DÍA 2)]
+- [url=nmap sector7-core.internal][color=#00ff00]nmap <ip|host>[/color][/url]: Escáner de puertos y servicios en red para mapear nodos de Sector 7.
 - [url=whoami][color=#00ff00]whoami[/color][/url]: Muestra usuario efectivo, UID/GID, contexto de privilegios y sesión SSH.
-- [url=enum4linux sector7-core.internal][color=#00ff00]enum4linux <ip|host>[/color][/url]: Enumera recursos SMB/RPC y cuentas expuestas en nodos internos.""",
+- [url=ssh operador@sector7-core.internal][color=#00ff00]ssh <usuario@host>[/color][/url] / [url=exit][color=#00ff00]exit[/color][/url]: Conexión segura a nodos internos autorizados y cierre de sesión.
+- [url=enum4linux sector7-core.internal][color=#00ff00]enum4linux <ip|host>[/color][/url]: Enumera recursos SMB/RPC y cuentas expuestas en nodos internos.
+- [url=sudo -l][color=#00ff00]sudo <comando>[/color][/url]: Elevación auditada de red/diagnóstico según Directiva Sector 7 (ej. `sudo -l`, `sudo estado`, `sudo nmap <ip>`).""",
 
 	"log_borrado": """--- REGISTRO DE RED PARCIALMENTE CORRUPTO ---
 [ERROR: SECTOR DE MEMORIA DAÑADO]

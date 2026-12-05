@@ -168,6 +168,7 @@ var incidente_actual_datos: Dictionary = {}
 var dia1_resueltos: Array[String] = []
 var dia1_pasos_previos: Array[String] = []
 var dia2_completado: bool = false
+var dia2_fases_comandos_mostradas: Array[String] = []
 var panel_dia_completado: PanelContainer = null
 var etiqueta_titulo_dia_completado: Label = null
 var boton_repetir_dia: Button = null
@@ -814,6 +815,7 @@ func _reiniciar_estado_nueva_partida() -> void:
 	dia1_resueltos.clear()
 	dia1_pasos_previos.clear()
 	dia2_completado = false
+	dia2_fases_comandos_mostradas.clear()
 	ips_bloqueadas.clear()
 	puertos_cerrados.clear()
 	claves_usadas.clear()
@@ -904,12 +906,23 @@ func _mostrar_senales_previas_intrusion_dia2() -> void:
 	_reproducir_pulso_intrusion_previa()
 
 
+func _mostrar_pista_progresion_dia2(fase: String) -> void:
+	if _es_dia_capacitacion() or dia2_fases_comandos_mostradas.has(fase):
+		return
+	var texto_pista: String = Dia2DatosScript.obtener_pista_progresion(fase)
+	if texto_pista.is_empty():
+		return
+	dia2_fases_comandos_mostradas.append(fase)
+	vista_terminal.append_text(texto_pista)
+
+
 func _iniciar_operacion_dia2_desde_senales() -> void:
 	_detener_pulso_intrusion_previa()
 	tiempo_hacker = 0.0
 	_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA)
 	vista_terminal.clear()
 	vista_terminal.append_text("[color=green]>>> TURNO OPERATIVO INICIADO (flujo %.2fx). Escribe 'ayuda' o abre los archivos del panel.[/color]\n\n" % multiplicador_extraccion)
+	_mostrar_pista_progresion_dia2("fase_1")
 	_procesar_disparador_lectura("correo_rrhh")
 
 
@@ -1174,6 +1187,7 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	nivel_integridad = 100.0
 	multiplicador_extraccion = 1.0
 	dia2_completado = false
+	dia2_fases_comandos_mostradas.clear()
 	tiempo_hacker = 0.0
 	tiempo_ruido = 0.0
 	tiempo_inactividad = 0.0
@@ -1647,14 +1661,14 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 - [url=cat estado_impresoras.log][color=#00ff00]cat <archivo>[/color][/url] / [url=leer estado_impresoras.log][color=#00ff00]leer <archivo>[/color][/url]: Imprime el contenido de un archivo.
 - [url=grep -n WARN estado_impresoras.log][color=#00ff00]grep [-n|-c|-v] <patron> [archivo][/color][/url]: Filtra líneas en logs y configuraciones.
 - [color=#00ff00]ping <host_o_ip>[/color] / [color=#00ff00]nmap <host_o_ip>[/color]: Verifica conectividad y escanea puertos locales.
-- [color=#00ff00]ssh <usuario@host>[/color] / [color=#00ff00]sudo <cmd>[/color] / [color=#00ff00]enum4linux <host>[/color]: Conexión remota, privilegios auditados y enumeración de red.
 - [color=#00ff00]cortar <puerto>[/color] / [color=#00ff00]bloquear <puerto>[/color]: Cierra un puerto expuesto tras escanear.
 - [color=#00ff00]base64 [-d] <cadena>[/color]: Decodifica texto en Base64 estándar.
 - [color=#00ff00]rot13 <texto>[/color]: Decodifica texto en ROT13 estándar.
 - [color=#00ff00]decodificar <base64|rot13> <texto>[/color]: Decodificador unificado.
 - [url=exiftool credencial_practica.jpg][color=#00ff00]exiftool <archivo>[/color][/url] / [url=metadatos credencial_practica.jpg][color=#00ff00]metadatos <archivo>[/color][/url]: Consulta metadatos de práctica.
 - [color=#00ff00]extraer <dato>[/color] / [color=#00ff00]capturar <dato>[/color]: Envía el dato extraído tras filtrar o decodificar.
-- [url=clear][color=#00ff00]clear[/color][/url] / [url=limpiar][color=#00ff00]limpiar[/color][/url]: Limpia la pantalla de la terminal.""") + "\n\n"
+- [url=clear][color=#00ff00]clear[/color][/url] / [url=limpiar][color=#00ff00]limpiar[/color][/url]: Limpia la pantalla de la terminal.
+[color=#7da88d]Nota: Las herramientas avanzadas de red y privilegios (ssh, sudo, enum4linux) se habilitan progresivamente desde el Día 2.[/color]""") + "\n\n"
 			elif DatosEvidencia.ARCHIVOS.has("manual_comandos"):
 				texto_ayuda += formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["manual_comandos"]) + "\n\n"
 			vista_terminal.append_text(texto_ayuda)
@@ -1669,33 +1683,39 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 
 		"enum4linux":
 			vista_terminal.append_text("> " + texto + "\n")
-			_ejecutar_comando_red_animado("enum4linux", _extraer_args(partes, 1), false)
+			if _es_dia_capacitacion() and Dia1DatosScript.es_comando_reservado_dia2(comando_base):
+				vista_terminal.append_text(Dia1DatosScript.obtener_aviso_comando_reservado(comando_base))
+			else:
+				_ejecutar_comando_red_animado("enum4linux", _extraer_args(partes, 1), false)
 
 		"ssh":
 			vista_terminal.append_text("> " + texto + "\n")
-			var arg_ssh: String = partes[1].strip_edges() if partes.size() >= 2 else ""
-			if arg_ssh.to_lower() in ["salir", "cerrar", "exit"]:
-				if sesion_ssh_activa:
-					var host_previo: String = sesion_ssh_host
-					_cerrar_sesion_ssh_silenciosa()
-					if is_instance_valid(audio_exito):
-						audio_exito.play()
-					vista_terminal.append_text("[color=cyan]Conexión con %s cerrada. Sesión local restaurada.[/color]\n\n" % host_previo)
-				else:
-					vista_terminal.append_text("[color=gray]No hay ninguna sesión SSH remota activa.[/color]\n\n")
+			if _es_dia_capacitacion() and Dia1DatosScript.es_comando_reservado_dia2(comando_base):
+				vista_terminal.append_text(Dia1DatosScript.obtener_aviso_comando_reservado(comando_base))
 			else:
-				var res_ssh: Dictionary = ComandosAvanzadosScript.construir_secuencia_ssh(arg_ssh, _construir_contexto_comandos())
-				var pasos_ssh: Array[Dictionary] = res_ssh.get("pasos", [])
-				var conectar_ssh: bool = bool(res_ssh.get("conectar", false))
-				var u_ssh: String = str(res_ssh.get("usuario", ""))
-				var h_ssh: String = str(res_ssh.get("host", ""))
-				consola_animada.reproducir_secuencia(pasos_ssh, func() -> void:
-					if conectar_ssh:
-						sesion_ssh_activa = true
-						sesion_ssh_usuario = u_ssh
-						sesion_ssh_host = h_ssh
-						_actualizar_prompt_terminal()
-				)
+				var arg_ssh: String = partes[1].strip_edges() if partes.size() >= 2 else ""
+				if arg_ssh.to_lower() in ["salir", "cerrar", "exit"]:
+					if sesion_ssh_activa:
+						var host_previo: String = sesion_ssh_host
+						_cerrar_sesion_ssh_silenciosa()
+						if is_instance_valid(audio_exito):
+							audio_exito.play()
+						vista_terminal.append_text("[color=cyan]Conexión con %s cerrada. Sesión local restaurada.[/color]\n\n" % host_previo)
+					else:
+						vista_terminal.append_text("[color=gray]No hay ninguna sesión SSH remota activa.[/color]\n\n")
+				else:
+					var res_ssh: Dictionary = ComandosAvanzadosScript.construir_secuencia_ssh(arg_ssh, _construir_contexto_comandos())
+					var pasos_ssh: Array[Dictionary] = res_ssh.get("pasos", [])
+					var conectar_ssh: bool = bool(res_ssh.get("conectar", false))
+					var u_ssh: String = str(res_ssh.get("usuario", ""))
+					var h_ssh: String = str(res_ssh.get("host", ""))
+					consola_animada.reproducir_secuencia(pasos_ssh, func() -> void:
+						if conectar_ssh:
+							sesion_ssh_activa = true
+							sesion_ssh_usuario = u_ssh
+							sesion_ssh_host = h_ssh
+							_actualizar_prompt_terminal()
+					)
 
 		"exit", "logout":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -1710,19 +1730,22 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 
 		"sudo":
 			vista_terminal.append_text("> " + texto + "\n")
-			var sub_args: Array[String] = _extraer_args(partes, 1)
-			var res_sudo: Dictionary = ComandosAvanzadosScript.construir_secuencia_sudo(sub_args, _construir_contexto_comandos())
-			var pasos_sudo: Array[Dictionary] = res_sudo.get("pasos", [])
-			var cmd_delegado: String = str(res_sudo.get("delegar", ""))
-			var args_delegado_raw: Variant = res_sudo.get("delegar_args", [])
-			var args_delegado: Array[String] = []
-			if args_delegado_raw is Array:
-				for item_arg: Variant in args_delegado_raw:
-					args_delegado.append(str(item_arg))
-			consola_animada.reproducir_secuencia(pasos_sudo, func() -> void:
-				if not cmd_delegado.is_empty():
-					_ejecutar_comando_red_animado(cmd_delegado, args_delegado, true)
-			)
+			if _es_dia_capacitacion() and Dia1DatosScript.es_comando_reservado_dia2(comando_base):
+				vista_terminal.append_text(Dia1DatosScript.obtener_aviso_comando_reservado(comando_base))
+			else:
+				var sub_args: Array[String] = _extraer_args(partes, 1)
+				var res_sudo: Dictionary = ComandosAvanzadosScript.construir_secuencia_sudo(sub_args, _construir_contexto_comandos())
+				var pasos_sudo: Array[Dictionary] = res_sudo.get("pasos", [])
+				var cmd_delegado: String = str(res_sudo.get("delegar", ""))
+				var args_delegado_raw: Variant = res_sudo.get("delegar_args", [])
+				var args_delegado: Array[String] = []
+				if args_delegado_raw is Array:
+					for item_arg: Variant in args_delegado_raw:
+						args_delegado.append(str(item_arg))
+				consola_animada.reproducir_secuencia(pasos_sudo, func() -> void:
+					if not cmd_delegado.is_empty():
+						_ejecutar_comando_red_animado(cmd_delegado, args_delegado, true)
+				)
 
 		"aislar":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -2124,6 +2147,7 @@ func _procesar_disparador_lectura(clave_archivo: String) -> void:
 		"log_acceso_01":
 			_desbloquear_archivo("log_puerto_443", "[color=yellow]>>> ALERTA DE RED: ESCANEO DE PUERTOS DETECTADO.[/color]\n")
 			_desbloquear_archivo("log_ssh_nodo_s7", "[color=yellow]>>> REGISTRO SSH INTERNO DETECTADO: 'log_ssh_nodo_s7' disponible en directorio.[/color]\n")
+			_mostrar_pista_progresion_dia2("fase_2")
 		"log_puerto_443":
 			if not archivos_descubiertos.has("correo_cientifico_1"):
 				# Se elimina antes de agregar para no desplazar otro archivo por el límite de lista
@@ -2132,6 +2156,7 @@ func _procesar_disparador_lectura(clave_archivo: String) -> void:
 				_desbloquear_archivo("correo_cientifico_1", "[color=yellow]>>> NUEVO CORREO CIENTÍFICO INTERCEPTADO.[/color]\n")
 			_desbloquear_archivo("foto_servidor.jpg", "[color=yellow]>>> ARCHIVO ADJUNTO DETECTADO: 'foto_servidor.jpg' disponible en directorio.[/color]\n")
 			_desbloquear_archivo("captura_s7.png", "[color=yellow]>>> IMAGEN CAPTURADA: 'captura_s7.png' disponible en directorio.[/color]\n")
+			_mostrar_pista_progresion_dia2("fase_3")
 		"correo_cientifico_1":
 			_desbloquear_archivo("log_respaldo_9999", "[color=yellow]>>> AVISO DE SUBRED: Registro 'log_respaldo_9999' capturado.[/color]\n")
 			_desbloquear_archivo("log_cron_respaldo", "[color=yellow]>>> TAREA PROGRAMADA DETECTADA: 'log_cron_respaldo' disponible en directorio.[/color]\n")
