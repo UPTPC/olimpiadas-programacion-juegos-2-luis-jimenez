@@ -35,6 +35,7 @@ var claves_usadas: Array[String] = []
 # --- Estado del Juego y Temporizadores ---
 enum EstadoJornada {
 	INICIO_LECTURA,
+	SENALES_INTRUSION,
 	OPERACION_ACTIVA,
 	INTERVENCION_CRITICA,
 	JORNADA_COMPLETADA
@@ -111,7 +112,7 @@ var SECUENCIA_RESCATE: Array[String] = [
 
 # Comandos reconocidos: reinician el temporizador de inactividad
 var COMANDOS_VALIDOS: Array[String] = [
-	"cerrar", "operar", "ayuda", "help", "man", "ping", "traza", "aislar", "bloquear", "cortar",
+	"cerrar", "operar", "continuar", "ayuda", "help", "man", "ping", "traza", "aislar", "bloquear", "cortar",
 	"descifrar", "parchear", "validar", "blindar", "liberar", "limpiar", "clear",
 	"ls", "archivos", "dir", "leer", "cat", "analizar", "file", "pwd", "whoami", "nmap",
 	"exiftool", "metadatos", "leer_exif",
@@ -650,7 +651,7 @@ func imprimir_ruido(texto: String) -> void:
 func _cambiar_estado_jornada(nuevo_estado: EstadoJornada) -> void:
 	estado_jornada = nuevo_estado
 	match nuevo_estado:
-		EstadoJornada.INICIO_LECTURA:
+		EstadoJornada.INICIO_LECTURA, EstadoJornada.SENALES_INTRUSION:
 			juego_iniciado = false
 			amenaza_congelada = true
 		EstadoJornada.OPERACION_ACTIVA:
@@ -661,6 +662,39 @@ func _cambiar_estado_jornada(nuevo_estado: EstadoJornada) -> void:
 			amenaza_congelada = true
 		EstadoJornada.JORNADA_COMPLETADA:
 			amenaza_congelada = true
+
+
+func _reproducir_pulso_intrusion_previa() -> void:
+	if is_instance_valid(audio_error):
+		audio_error.play()
+	if not is_instance_valid(vista_terminal):
+		return
+	var tween_pulso: Tween = create_tween()
+	tween_pulso.tween_property(vista_terminal, "modulate", Color(1.0, 0.35, 0.25, 1.0), 0.06)
+	tween_pulso.tween_property(vista_terminal, "modulate", Color(1.0, 0.78, 0.2, 1.0), 0.07)
+	tween_pulso.tween_property(vista_terminal, "modulate", Color(1.0, 0.35, 0.25, 1.0), 0.06)
+	tween_pulso.tween_property(vista_terminal, "modulate", Color.WHITE, 0.09)
+
+
+func _mostrar_senales_previas_intrusion_dia2() -> void:
+	_cambiar_estado_jornada(EstadoJornada.SENALES_INTRUSION)
+	vista_terminal.clear()
+	_reproducir_pulso_intrusion_previa()
+	vista_terminal.append_text("[color=#ffaa00][b]>>> [ALERTA TEMPRANA - SEÑALES PREVIAS DE INTRUSIÓN][/b][/color]\n")
+	vista_terminal.append_text("[color=#ff5555]+------------------------------------------------------------+\n")
+	vista_terminal.append_text("| [RED-S7] Tráfico anómalo detectado en puertos internos     |\n")
+	vista_terminal.append_text("| ORIGEN: IP externa no autorizada :: ESCANEO ACTIVO         |\n")
+	vista_terminal.append_text("+------------------------------------------------------------+[/color]\n\n")
+	vista_terminal.append_text("[color=#cccccc]Alguien está intentando colarse en la subred de Elysium. El temporizador de intrusión sigue pausado (0.0) mientras revisas esta alerta.[/color]\n")
+	vista_terminal.append_text("[color=yellow]>>> Escribe [url=continuar][color=cyan]continuar[/color][/url] (o presiona Enter) para iniciar el turno operativo (flujo %.2fx).[/color]\n\n" % multiplicador_extraccion)
+
+
+func _iniciar_operacion_dia2_desde_senales() -> void:
+	tiempo_hacker = 0.0
+	_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA)
+	vista_terminal.clear()
+	vista_terminal.append_text("[color=green]>>> TURNO OPERATIVO INICIADO (flujo %.2fx). Escribe 'ayuda' o abre los archivos del panel.[/color]\n\n" % multiplicador_extraccion)
+	_procesar_disparador_lectura("correo_rrhh")
 
 
 func _process(delta: float) -> void:
@@ -1128,7 +1162,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 		vista_terminal.visible_characters = -1
 
 	var entrada_limpia: String = texto.strip_edges()
-	if entrada_limpia == "": return
+	if entrada_limpia == "":
+		if estado_jornada == EstadoJornada.SENALES_INTRUSION:
+			_iniciar_operacion_dia2_desde_senales()
+		return
 
 	var partes: PackedStringArray = entrada_limpia.split(" ", false)
 	var comando_base: String = partes[0].to_lower()
@@ -1139,19 +1176,21 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 		audio_tecleo.play()
 
 	match comando_base:
-		"cerrar", "operar":
-			if estado_jornada == EstadoJornada.INICIO_LECTURA or not juego_iniciado:
-				_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA)
-				vista_terminal.clear()
+		"cerrar", "operar", "continuar":
+			if estado_jornada == EstadoJornada.SENALES_INTRUSION:
+				_iniciar_operacion_dia2_desde_senales()
+			elif estado_jornada == EstadoJornada.INICIO_LECTURA or not juego_iniciado:
 				var gp_cerrar: Node = _obtener_gestor_progreso()
 				var dia_cerrar: int = int(gp_cerrar.get("dia_actual")) if gp_cerrar != null else 1
 				if dia_cerrar == 2 and not modo_incidente_activo:
-					vista_terminal.append_text("[color=green]>>> TURNO OPERATIVO INICIADO (flujo %.2fx). Escribe 'ayuda' o abre los archivos del panel.[/color]\n\n" % multiplicador_extraccion)
+					_mostrar_senales_previas_intrusion_dia2()
 				else:
+					_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA)
+					vista_terminal.clear()
 					vista_terminal.append_text("[color=green]>>> DIRECTIVA ACEPTADA. INICIANDO TURNO DE NOCHE...[/color]\n\n")
 					vista_terminal.append_text("[color=yellow]>>> [BLOQUEO S7]: Canal comprometido detectado. Escribe [url=sellar][color=cyan]sellar[/color][/url] para inspeccionar el reto de autorización.[/color]\n\n")
-				# El correo de RRHH ya fue leído en la pantalla de inicio: dispara el primer eslabón
-				_procesar_disparador_lectura("correo_rrhh")
+					# El correo de RRHH ya fue leído en la pantalla de inicio: dispara el primer eslabón
+					_procesar_disparador_lectura("correo_rrhh")
 			else:
 				vista_terminal.append_text("> " + texto + "\n")
 				vista_terminal.append_text("El turno ya está en curso, operador.\n\n")
@@ -2326,7 +2365,7 @@ func _on_vista_terminal_meta_clicked(meta: Variant) -> void:
 		"ayuda", "help", "man", "ls", "archivos", "dir", "leer", "cat", "analizar", "file",
 		"exiftool", "metadatos", "leer_exif", "ping", "traza",
 		"aislar", "bloquear", "cortar", "descifrar", "parchear",
-		"validar", "blindar", "liberar", "limpiar", "clear", "pwd", "whoami", "nmap", "cerrar",
+		"validar", "blindar", "liberar", "limpiar", "clear", "pwd", "whoami", "nmap", "cerrar", "operar", "continuar",
 		"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "correlacionar", "cruzar", "extraer", "capturar", "resolver", "verificar", "marcar"
 	]
 
