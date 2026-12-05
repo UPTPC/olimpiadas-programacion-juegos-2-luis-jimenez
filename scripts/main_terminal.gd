@@ -46,6 +46,8 @@ var juego_terminado: bool = false
 var decisiones_disponibles: bool = false
 var amenaza_congelada: bool = false
 var typewriter_tween: Tween = null
+var pulso_intrusion_tween: Tween = null
+const DIA_MAXIMO_IMPLEMENTADO: int = 2
 var modo_debug: bool = true
 var esperando_fin_juego: bool = false
 var en_creditos: bool = false
@@ -205,6 +207,8 @@ func _ready() -> void:
 
 	# Si es nueva partida, ocultar la interfaz completa antes del boot CRT para mostrar el prólogo en pantalla limpia
 	var es_nueva_partida: bool = not intentar_cargar or not FileAccess.file_exists("user://quimera.save")
+	if es_nueva_partida and not modo_incidente_activo:
+		_reiniciar_estado_nueva_partida()
 	if es_nueva_partida:
 		if is_instance_valid(margen_principal):
 			margen_principal.visible = false
@@ -526,8 +530,11 @@ func _ejecutar_arranque_linux(modo_auditor: bool) -> void:
 	prologo_saltado = false
 
 func guardar_partida() -> void:
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	var dia_guardado: int = int(gestor_progreso.get("dia_actual")) if gestor_progreso != null else 1
 	var datos: Dictionary = {
 		"guardado_activo": true,
+		"dia_actual": dia_guardado,
 		"juego_iniciado": juego_iniciado,
 		"nivel_amenaza": nivel_amenaza,
 		"multiplicador_extraccion": multiplicador_extraccion,
@@ -562,6 +569,9 @@ func cargar_partida() -> bool:
 
 	var datos: Variant = JSON.parse_string(contenido)
 	if datos is Dictionary and datos.get("guardado_activo", false):
+		var gestor_progreso_carga: Node = _obtener_gestor_progreso()
+		if gestor_progreso_carga != null and gestor_progreso_carga.has_method("establecer_dia") and datos.has("dia_actual"):
+			gestor_progreso_carga.establecer_dia(clampi(int(datos.get("dia_actual", 1)), 1, DIA_MAXIMO_IMPLEMENTADO))
 		_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA if bool(datos.get("juego_iniciado", false)) else EstadoJornada.INICIO_LECTURA)
 		nivel_amenaza = float(datos.get("nivel_amenaza", nivel_amenaza))
 		multiplicador_extraccion = clampf(float(datos.get("multiplicador_extraccion", 1.0)), velocidad_minima, velocidad_maxima)
@@ -664,22 +674,108 @@ func _cambiar_estado_jornada(nuevo_estado: EstadoJornada) -> void:
 			amenaza_congelada = true
 
 
+func _reiniciar_estado_nueva_partida() -> void:
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	if gestor_progreso != null:
+		if gestor_progreso.has_method("establecer_dia"):
+			gestor_progreso.establecer_dia(1)
+		if gestor_progreso.has_method("reiniciar_intrusion"):
+			gestor_progreso.reiniciar_intrusion()
+	nivel_amenaza = 0.0
+	nivel_integridad = 100.0
+	multiplicador_extraccion = 1.0
+	velocidad_extraccion = 0.0
+	tiempo_juego = 0.0
+	tiempo_hacker = 0.0
+	tiempo_ruido = 0.0
+	tiempo_inactividad = 0.0
+	hacker_msg_1 = false
+	hacker_msg_2 = false
+	hacker_msg_3 = false
+	hacker_msg_4 = false
+	dia1_resueltos.clear()
+	dia1_pasos_previos.clear()
+	dia2_completado = false
+	ips_bloqueadas.clear()
+	puertos_cerrados.clear()
+	claves_usadas.clear()
+	archivos_visibles.clear()
+	archivos_descubiertos.clear()
+	puzzle_sellar_activo = false
+	puzzle_sellar_resuelto = false
+	puzzle_logs_activo = false
+	puzzle_logs_resuelto = false
+	exif_captura_inspeccionada = false
+	exif_camara_inspeccionada = false
+
+
+func _detener_pulso_intrusion_previa() -> void:
+	if is_instance_valid(pulso_intrusion_tween) and pulso_intrusion_tween.is_running():
+		pulso_intrusion_tween.kill()
+	pulso_intrusion_tween = null
+	if is_instance_valid(margen_principal):
+		margen_principal.modulate = Color.WHITE
+	if is_instance_valid(vista_terminal):
+		vista_terminal.modulate = Color.WHITE
+	if is_instance_valid(%CapaTransicion):
+		%CapaTransicion.modulate = Color(1.0, 1.0, 1.0, 0.0)
+
+
 func _reproducir_pulso_intrusion_previa() -> void:
+	_detener_pulso_intrusion_previa()
 	if is_instance_valid(audio_error):
 		audio_error.play()
-	if not is_instance_valid(vista_terminal):
-		return
-	var tween_pulso: Tween = create_tween()
-	tween_pulso.tween_property(vista_terminal, "modulate", Color(1.0, 0.35, 0.25, 1.0), 0.06)
-	tween_pulso.tween_property(vista_terminal, "modulate", Color(1.0, 0.78, 0.2, 1.0), 0.07)
-	tween_pulso.tween_property(vista_terminal, "modulate", Color(1.0, 0.35, 0.25, 1.0), 0.06)
-	tween_pulso.tween_property(vista_terminal, "modulate", Color.WHITE, 0.09)
+
+	pulso_intrusion_tween = create_tween()
+	if is_instance_valid(%CapaTransicion):
+		%CapaTransicion.visible = true
+		%CapaTransicion.scale = Vector2.ONE
+		%CapaTransicion.modulate = Color(1.0, 1.0, 1.0, 0.0)
+
+	# Destellos rápidos y marcados en el contenedor principal y la capa de pantalla (sin alterar layout)
+	var picos: Array[Dictionary] = [
+		{"ui": Color(1.0, 0.25, 0.2, 1.0), "capa": 0.75, "dur": 0.08, "audio": false},
+		{"ui": Color(1.0, 0.85, 0.25, 1.0), "capa": 0.10, "dur": 0.07, "audio": false},
+		{"ui": Color(1.0, 0.18, 0.18, 1.0), "capa": 0.88, "dur": 0.09, "audio": true},
+		{"ui": Color(1.0, 0.78, 0.2, 1.0), "capa": 0.08, "dur": 0.07, "audio": false},
+		{"ui": Color(1.0, 0.28, 0.2, 1.0), "capa": 0.65, "dur": 0.08, "audio": false}
+	]
+	for paso: Dictionary in picos:
+		if bool(paso["audio"]):
+			pulso_intrusion_tween.tween_callback(func() -> void:
+				if is_instance_valid(audio_error):
+					audio_error.play()
+			)
+		var dur: float = float(paso["dur"])
+		var color_ui: Color = paso["ui"]
+		var alpha_capa: float = float(paso["capa"])
+		var primero: bool = true
+		if is_instance_valid(margen_principal):
+			pulso_intrusion_tween.tween_property(margen_principal, "modulate", color_ui, dur)
+			primero = false
+		if is_instance_valid(vista_terminal):
+			if primero:
+				pulso_intrusion_tween.tween_property(vista_terminal, "modulate", color_ui, dur)
+				primero = false
+			else:
+				pulso_intrusion_tween.parallel().tween_property(vista_terminal, "modulate", color_ui, dur)
+		if is_instance_valid(%CapaTransicion):
+			if primero:
+				pulso_intrusion_tween.tween_property(%CapaTransicion, "modulate:a", alpha_capa, dur)
+			else:
+				pulso_intrusion_tween.parallel().tween_property(%CapaTransicion, "modulate:a", alpha_capa, dur)
+
+	if is_instance_valid(margen_principal):
+		pulso_intrusion_tween.tween_property(margen_principal, "modulate", Color.WHITE, 0.12)
+	if is_instance_valid(vista_terminal):
+		pulso_intrusion_tween.parallel().tween_property(vista_terminal, "modulate", Color.WHITE, 0.12)
+	if is_instance_valid(%CapaTransicion):
+		pulso_intrusion_tween.parallel().tween_property(%CapaTransicion, "modulate:a", 0.0, 0.12)
 
 
 func _mostrar_senales_previas_intrusion_dia2() -> void:
 	_cambiar_estado_jornada(EstadoJornada.SENALES_INTRUSION)
 	vista_terminal.clear()
-	_reproducir_pulso_intrusion_previa()
 	vista_terminal.append_text("[color=#ffaa00][b]>>> [ALERTA TEMPRANA - SEÑALES PREVIAS DE INTRUSIÓN][/b][/color]\n")
 	vista_terminal.append_text("[color=#ff5555]+------------------------------------------------------------+\n")
 	vista_terminal.append_text("| [RED-S7] Tráfico anómalo detectado en puertos internos     |\n")
@@ -687,9 +783,11 @@ func _mostrar_senales_previas_intrusion_dia2() -> void:
 	vista_terminal.append_text("+------------------------------------------------------------+[/color]\n\n")
 	vista_terminal.append_text("[color=#cccccc]Alguien está intentando colarse en la subred de Elysium. El temporizador de intrusión sigue pausado (0.0) mientras revisas esta alerta.[/color]\n")
 	vista_terminal.append_text("[color=yellow]>>> Escribe [url=continuar][color=cyan]continuar[/color][/url] (o presiona Enter) para iniciar el turno operativo (flujo %.2fx).[/color]\n\n" % multiplicador_extraccion)
+	_reproducir_pulso_intrusion_previa()
 
 
 func _iniciar_operacion_dia2_desde_senales() -> void:
+	_detener_pulso_intrusion_previa()
 	tiempo_hacker = 0.0
 	_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA)
 	vista_terminal.clear()
@@ -935,6 +1033,11 @@ func _configurar_estado_campana_dia() -> void:
 
 
 func _aplicar_test_dia(dia: int, texto_original: String) -> void:
+	if dia > DIA_MAXIMO_IMPLEMENTADO:
+		vista_terminal.append_text("> " + texto_original + "\n")
+		vista_terminal.append_text("[color=yellow]>>> [MODO PRUEBA]: El Día %d aún no está implementado (días disponibles: 1 y 2).[/color]\n\n" % dia)
+		return
+	_detener_pulso_intrusion_previa()
 	_ocultar_menu_dia_completado()
 	modo_incidente_activo = false
 	juego_terminado = false
@@ -1041,7 +1144,9 @@ func _mostrar_menu_dia_completado(dia_completado: int) -> void:
 		add_child(panel_dia_completado)
 
 	etiqueta_titulo_dia_completado.text = "DÍA %d COMPLETADO" % dia_completado
-	boton_siguiente_dia.disabled = dia_completado >= 3
+	var siguiente_disponible: bool = dia_completado < DIA_MAXIMO_IMPLEMENTADO
+	boton_siguiente_dia.disabled = not siguiente_disponible
+	boton_siguiente_dia.text = "Pasar al siguiente día" if siguiente_disponible else "Día %d (En desarrollo)" % (dia_completado + 1)
 	panel_dia_completado.visible = true
 	if not boton_siguiente_dia.disabled:
 		boton_siguiente_dia.grab_focus()
@@ -1092,9 +1197,18 @@ func _on_guardar_salir_menu_pressed() -> void:
 
 func _on_pasar_siguiente_dia_pressed() -> void:
 	var gestor_progreso: Node = _obtener_gestor_progreso()
-	var nuevo_dia: int = 2
+	var dia_actual: int = int(gestor_progreso.get("dia_actual")) if gestor_progreso != null else 1
+	if dia_actual >= DIA_MAXIMO_IMPLEMENTADO:
+		if is_instance_valid(boton_siguiente_dia):
+			boton_siguiente_dia.disabled = true
+			boton_siguiente_dia.text = "Día %d (En desarrollo)" % (dia_actual + 1)
+		vista_terminal.append_text("[color=yellow]>>> [AVISO]: El Día %d aún no está implementado. Puedes repetir el Día %d o guardar y salir.[/color]\n\n" % [dia_actual + 1, dia_actual])
+		return
+	var nuevo_dia: int = dia_actual + 1
 	if gestor_progreso != null:
-		if gestor_progreso.has_method("avanzar_dia"):
+		if gestor_progreso.has_method("establecer_dia"):
+			gestor_progreso.establecer_dia(nuevo_dia)
+		elif gestor_progreso.has_method("avanzar_dia"):
 			gestor_progreso.avanzar_dia()
 		if gestor_progreso.has_method("guardar_progreso"):
 			gestor_progreso.guardar_progreso()
@@ -1792,11 +1906,14 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				elif partes.size() >= 2 and partes[1].strip_edges().is_valid_int():
 					dia_objetivo = int(partes[1].strip_edges())
 
-				if dia_objetivo >= 1 and dia_objetivo <= 3:
+				if dia_objetivo >= 1 and dia_objetivo <= DIA_MAXIMO_IMPLEMENTADO:
 					_aplicar_test_dia(dia_objetivo, texto)
+				elif dia_objetivo > DIA_MAXIMO_IMPLEMENTADO:
+					vista_terminal.append_text("> " + texto + "\n")
+					vista_terminal.append_text("[color=yellow]>>> MODO PRUEBA: El Día %d aún no está implementado (disponibles: 1 y 2).[/color]\n\n" % dia_objetivo)
 				else:
 					vista_terminal.append_text("> " + texto + "\n")
-					vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Uso 'test_dia <1|2|3>' o 'test_dia1', 'test_dia2', 'test_dia3'.[/color]\n\n")
+					vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Uso 'test_dia <1|2>' o 'test_dia1', 'test_dia2'.[/color]\n\n")
 			else:
 				_reportar_comando_no_reconocido(texto, comando_base)
 
@@ -1806,15 +1923,19 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				var dia_menu: int = int(gestor_progreso_fin.get("dia_actual")) if gestor_progreso_fin != null else 1
 				if partes.size() >= 2:
 					var arg_dia: String = partes[1].strip_edges()
-					if arg_dia.is_valid_int() and int(arg_dia) >= 1 and int(arg_dia) <= 3:
+					if arg_dia.is_valid_int() and int(arg_dia) >= 1 and int(arg_dia) <= DIA_MAXIMO_IMPLEMENTADO:
 						dia_menu = int(arg_dia)
 						if gestor_progreso_fin != null and gestor_progreso_fin.has_method("establecer_dia"):
 							gestor_progreso_fin.establecer_dia(dia_menu)
+					elif arg_dia.is_valid_int() and int(arg_dia) > DIA_MAXIMO_IMPLEMENTADO:
+						vista_terminal.append_text("> " + texto + "\n")
+						vista_terminal.append_text("[color=yellow]>>> MODO PRUEBA: El Día %d aún no está implementado (disponibles: 1 y 2).[/color]\n\n" % int(arg_dia))
+						dia_menu = 0
 					else:
 						vista_terminal.append_text("> " + texto + "\n")
-						vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Uso 'test_fin_dia [1|2|3]' o 'test_menu_dia [1|2|3]'.[/color]\n\n")
+						vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Uso 'test_fin_dia [1|2]' o 'test_menu_dia [1|2]'.[/color]\n\n")
 						dia_menu = 0
-				if dia_menu >= 1 and dia_menu <= 3:
+				if dia_menu >= 1 and dia_menu <= DIA_MAXIMO_IMPLEMENTADO:
 					vista_terminal.append_text("> " + texto + "\n")
 					vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Menú de fin de Día %d abierto.[/color]\n\n" % dia_menu)
 					_mostrar_menu_dia_completado(dia_menu)

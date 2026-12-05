@@ -5,9 +5,9 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Agregado estado `SENALES_INTRUSION` en `scripts/main_terminal.gd` al cerrar `correo_rrhh` en Día 2, con pulso visual en terminal y audio `AudioError` (`error.wav`).
-* Muestra alerta previa de tráfico/escaneo anómalo manteniendo el temporizador de amenaza pausado (`0.0`) hasta confirmar con `continuar` (o Enter).
-* Al avanzar desde el aviso, inicia `OPERACION_ACTIVA` con flujo `0.60x` y arranca el temporizador de ataques del hacker.
+* Reforzado el parpadeo de señales previas de intrusión en Día 2 (`scripts/main_terminal.gd`) con destellos marcados en `margen_principal`, `vista_terminal` y `%CapaTransicion` sincronizados con `AudioError`, manteniendo el temporizador en `0.0` hasta `OPERACION_ACTIVA` (`0.60x`).
+* Corregida `Nueva Partida` en `scripts/menu_principal.gd` y `scripts/main_terminal.gd` para reiniciar explícitamente a Día 1, amenaza `0` y estado/archivos limpios, preservando la continuidad con `dia_actual` para reanudar sesión.
+* Protegido el avance al Día 3 (`DIA_MAXIMO_IMPLEMENTADO = 2`) en el menú de fin de día y comandos `test_dia`/`test_fin_dia`, bloqueando y avisando limpiamente mientras Día 3 está en desarrollo.
 
 ## Siguiente Paso
-* Configurar la progresión y escalado de ritmo para los Días 3 y 4 manteniendo los topes con `clamp` sobre la nueva máquina de estados.
+* Implementar el contenido, datos y escalado de ritmo para el Día 3 manteniendo los topes con `clamp` sobre la máquina de estados.

@@ -181,7 +181,18 @@ func _iniciar_nueva_partida(modo_auditor: bool) -> void:
 		tween.tween_property(capa_transicion, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE)
 		await tween.finished
 
+	var gestor_progreso: Node = get_node_or_null("/root/GestorProgreso")
+	if gestor_progreso != null:
+		if gestor_progreso.has_method("establecer_dia"):
+			gestor_progreso.establecer_dia(1)
+		if gestor_progreso.has_method("establecer_modo_instructor"):
+			gestor_progreso.establecer_modo_instructor(not modo_auditor)
+		if gestor_progreso.has_method("reiniciar_intrusion"):
+			gestor_progreso.reiniciar_intrusion()
+
 	get_tree().set_meta("modo_auditor", modo_auditor)
+	get_tree().set_meta("modo_incidente", false)
+	get_tree().set_meta("incidente_id", "")
 	get_tree().set_meta("cargar_partida", false)
 	get_tree().change_scene_to_file(ESCENA_TERMINAL)
 
@@ -189,6 +200,11 @@ func _on_boton_continuar_pressed() -> void:
 	if transicion_en_curso or boton_continuar.disabled:
 		return
 	_reproducir_audio_ui()
+	var gestor_progreso: Node = get_node_or_null("/root/GestorProgreso")
+	if gestor_progreso != null and gestor_progreso.has_method("cargar_progreso"):
+		gestor_progreso.cargar_progreso()
+	get_tree().set_meta("modo_incidente", false)
+	get_tree().set_meta("incidente_id", "")
 	get_tree().set_meta("cargar_partida", true)
 	get_tree().change_scene_to_file("res://scenes/main_terminal.tscn")
 
