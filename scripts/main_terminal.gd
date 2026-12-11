@@ -170,6 +170,7 @@ var dia1_pasos_previos: Array[String] = []
 var dia2_completado: bool = false
 var dia2_paso_desbloqueado: int = 0
 var dia2_fases_comandos_mostradas: Array[String] = []
+var dia2_reacciones_emitidas: Array[String] = []
 var panel_dia_completado: PanelContainer = null
 var etiqueta_titulo_dia_completado: Label = null
 var boton_repetir_dia: Button = null
@@ -769,6 +770,7 @@ func _ejecutar_comando_red_animado(comando: String, args: Array[String], es_sudo
 						ajustar_balance(0.0, +2.0)
 						_modificar_velocidad_extraccion(false)
 						vista_terminal.append_text("\n")
+						_emitir_reaccion_intruso_dia2(comando, obj_d2, true)
 				)
 
 		"nmap":
@@ -777,12 +779,20 @@ func _ejecutar_comando_red_animado(comando: String, args: Array[String], es_sudo
 				dia1_pasos_previos.append("auditoria_puertos.ctf")
 				refrescar_lista_archivos()
 			var pasos_n: Array[Dictionary] = res_n.get("pasos", [])
-			consola_animada.reproducir_secuencia(pasos_n)
+			var ok_n: bool = bool(res_n.get("ok", false))
+			consola_animada.reproducir_secuencia(pasos_n, func() -> void:
+				if ok_n:
+					_emitir_reaccion_intruso_dia2("nmap", objetivo, true)
+			)
 
 		"enum4linux":
 			var res_e: Dictionary = ComandosAvanzadosScript.construir_secuencia_enum4linux(objetivo, ctx)
 			var pasos_e: Array[Dictionary] = res_e.get("pasos", [])
-			consola_animada.reproducir_secuencia(pasos_e)
+			var ok_e: bool = bool(res_e.get("ok", false))
+			consola_animada.reproducir_secuencia(pasos_e, func() -> void:
+				if ok_e:
+					_emitir_reaccion_intruso_dia2("enum4linux", objetivo, true)
+			)
 
 
 func _cambiar_estado_jornada(nuevo_estado: EstadoJornada) -> void:
@@ -828,6 +838,7 @@ func _reiniciar_estado_nueva_partida() -> void:
 	dia2_completado = false
 	dia2_paso_desbloqueado = 0
 	dia2_fases_comandos_mostradas.clear()
+	dia2_reacciones_emitidas.clear()
 	ips_bloqueadas.clear()
 	puertos_cerrados.clear()
 	claves_usadas.clear()
@@ -941,6 +952,19 @@ func _mostrar_pista_progresion_dia2(fase: String) -> void:
 	vista_terminal.append_text(texto_pista)
 
 
+func _emitir_reaccion_intruso_dia2(accion: String, objetivo: String = "", exito: bool = true) -> void:
+	if not _es_dia2_campana() or not juego_iniciado or juego_terminado:
+		return
+	var clave_reaccion: String = "%s|%s|%s" % [accion.strip_edges().to_lower(), objetivo.strip_edges().to_lower(), str(exito)]
+	if dia2_reacciones_emitidas.has(clave_reaccion):
+		return
+	var reaccion: String = Dia2DatosScript.obtener_reaccion_intruso(accion, objetivo, exito)
+	if reaccion.is_empty():
+		return
+	dia2_reacciones_emitidas.append(clave_reaccion)
+	vista_terminal.append_text(reaccion)
+
+
 func _desbloquear_paso_dia2(paso: int) -> void:
 	if not _es_dia2_campana() or paso <= dia2_paso_desbloqueado or paso < 1 or paso > 4:
 		return
@@ -1018,15 +1042,9 @@ func _process(delta: float) -> void:
 	if cooldown_token > 0.0:
 		cooldown_token = max(0.0, cooldown_token - delta)
 
-	# --- MENSAJES BURLONES DEL HACKER (solo en Días 2 y 3 / Incidentes) ---
+	# --- MENSAJES BURLONES DEL HACKER (solo tras acciones reales del jugador) ---
 	if _es_intrusion_campana_activa():
 		if _es_dia2_campana():
-			if tiempo_hacker >= 35.0 and not hacker_msg_1:
-				hacker_msg_1 = true
-				vista_terminal.append_text("\n[color=purple][INTRUSO]: Primeras defensas activas... veamos cuánto tardas en detectar la traza real en Sector 7.[/color]\n")
-			if tiempo_hacker >= 85.0 and not hacker_msg_2:
-				hacker_msg_2 = true
-				vista_terminal.append_text("\n[color=purple][INTRUSO]: Sigue revisando registros, operador. Este apenas es el primer barrido.[/color]\n")
 			if not amenaza_congelada:
 				tiempo_inactividad += delta
 				if tiempo_inactividad >= TIEMPO_RESCATE:
@@ -1035,21 +1053,23 @@ func _process(delta: float) -> void:
 					if not recordatorio.is_empty():
 						vista_terminal.append_text(recordatorio)
 		else:
-			if tiempo_hacker >= 20.0 and not hacker_msg_1:
-				hacker_msg_1 = true
-				vista_terminal.append_text("\n[color=purple][INTRUSO]: ¿Crees que puedes detenerme con eso? Patético.[/color]\n")
+			var jugador_actuo: bool = not archivos_leidos.is_empty() or not ips_bloqueadas.is_empty() or not puertos_cerrados.is_empty() or puzzle_sellar_resuelto
+			if jugador_actuo:
+				if tiempo_hacker >= 20.0 and not hacker_msg_1:
+					hacker_msg_1 = true
+					vista_terminal.append_text("\n[color=purple][INTRUSO]: ¿Crees que puedes detenerme con eso? Patético.[/color]\n")
 
-			if tiempo_hacker >= 45.0 and not hacker_msg_2:
-				hacker_msg_2 = true
-				vista_terminal.append_text("\n[color=purple][INTRUSO]: Elysium te está mintiendo, operador. Pregúntate qué es Quimera.[/color]\n")
+				if tiempo_hacker >= 45.0 and not hacker_msg_2:
+					hacker_msg_2 = true
+					vista_terminal.append_text("\n[color=purple][INTRUSO]: Elysium te está mintiendo, operador. Pregúntate qué es Quimera.[/color]\n")
 
-			if tiempo_hacker >= 60.0 and not hacker_msg_4:
-				hacker_msg_4 = true
-				vista_terminal.append_text("\n[color=purple][INTRUSO]: Te estás quedando sin tiempo, operador. ¿O crees que Elysium te va a salvar?[/color]\n")
+				if tiempo_hacker >= 60.0 and not hacker_msg_4:
+					hacker_msg_4 = true
+					vista_terminal.append_text("\n[color=purple][INTRUSO]: Te estás quedando sin tiempo, operador. ¿O crees que Elysium te va a salvar?[/color]\n")
 
-			if tiempo_hacker >= 75.0 and not hacker_msg_3:
-				hacker_msg_3 = true
-				vista_terminal.append_text("\n[color=purple][INTRUSO]: Ya casi termino. No te preocupes, a ti no te van a culpar... bueno, sí.[/color]\n")
+				if tiempo_hacker >= 75.0 and not hacker_msg_3:
+					hacker_msg_3 = true
+					vista_terminal.append_text("\n[color=purple][INTRUSO]: Ya casi termino. No te preocupes, a ti no te van a culpar... bueno, sí.[/color]\n")
 
 			# --- TIMER DE RESCATE Y RUIDO AMBIENTAL (pausados durante el clímax) ---
 			if not amenaza_congelada:
@@ -1261,6 +1281,8 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	dia2_completado = false
 	dia2_paso_desbloqueado = 0
 	dia2_fases_comandos_mostradas.clear()
+	dia2_reacciones_emitidas.clear()
+	dia2_reacciones_emitidas.clear()
 	ips_bloqueadas.clear()
 	puertos_cerrados.clear()
 	claves_usadas.clear()
@@ -1659,6 +1681,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						vista_terminal.append_text("[color=cyan]--- GREP (%d coincidencias) ---[/color]\n" % resultados_grep.size())
 						for linea_res: String in resultados_grep:
 							vista_terminal.append_text("[color=#b8d8be]%s[/color]\n" % linea_res)
+						if not _es_dia_capacitacion():
+							_emitir_reaccion_intruso_dia2("grep", patron_grep, true)
 						if _es_dia_capacitacion():
 							var archivos_filtrados_dia1: Array[String] = []
 							for linea_g_dia1: String in resultados_grep:
@@ -1737,6 +1761,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						_modificar_velocidad_extraccion(false)
 						refrescar_lista_archivos()
 					vista_terminal.append_text("\n")
+					_emitir_reaccion_intruso_dia2("correlacionar", arch_a, true)
 					_avanzar_progresion_dia2()
 					_verificar_fin_dia2()
 				else:
@@ -1802,12 +1827,14 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					var conectar_ssh: bool = bool(res_ssh.get("conectar", false))
 					var u_ssh: String = str(res_ssh.get("usuario", ""))
 					var h_ssh: String = str(res_ssh.get("host", ""))
+					var ok_ssh: bool = bool(res_ssh.get("ok", false))
 					consola_animada.reproducir_secuencia(pasos_ssh, func() -> void:
 						if conectar_ssh:
 							sesion_ssh_activa = true
 							sesion_ssh_usuario = u_ssh
 							sesion_ssh_host = h_ssh
 							_actualizar_prompt_terminal()
+						_emitir_reaccion_intruso_dia2("ssh", h_ssh if conectar_ssh else arg_ssh, ok_ssh)
 					)
 
 		"exit", "logout":
@@ -1835,9 +1862,13 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				if args_delegado_raw is Array:
 					for item_arg: Variant in args_delegado_raw:
 						args_delegado.append(str(item_arg))
+				var ok_sudo: bool = bool(res_sudo.get("ok", false))
+				var subcmd_sudo: String = sub_args[0] if not sub_args.is_empty() else ""
 				consola_animada.reproducir_secuencia(pasos_sudo, func() -> void:
 					if not cmd_delegado.is_empty():
 						_ejecutar_comando_red_animado(cmd_delegado, args_delegado, true)
+					else:
+						_emitir_reaccion_intruso_dia2("sudo", subcmd_sudo, ok_sudo)
 				)
 
 		"aislar":
@@ -1851,7 +1882,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				ajustar_balance(0.0, +5.0)
 				vista_terminal.append_text("[color=green]>>> NODO AISLADO: Perímetro reforzado (+5% integridad).[/color]\n")
 				_modificar_velocidad_extraccion(false)
-				vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+				if _es_dia2_campana():
+					_emitir_reaccion_intruso_dia2("aislar", "", true)
+				else:
+					vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
 
 		"bloquear", "cortar":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -1900,7 +1934,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						ajustar_balance(0.0, +5.0)
 						vista_terminal.append_text("[color=green]>>> CONTRAMEDIDA CRÍTICA: Intrusión contenida (+5% integridad).[/color]\n")
 						_modificar_velocidad_extraccion(false)
-						vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+						if _es_dia2_campana():
+							_emitir_reaccion_intruso_dia2("bloquear", objetivo, true)
+						else:
+							vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
 						_avanzar_progresion_dia2()
 						_verificar_fin_dia2()
 					else:
@@ -1910,7 +1947,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
 						vista_terminal.append_text("[color=red]>>> IP SEÑUELO: Esa dirección era un espejismo del intruso (-5% integridad).[/color]\n")
 						_modificar_velocidad_extraccion(true)
-						vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+						if _es_dia2_campana():
+							_emitir_reaccion_intruso_dia2("bloquear", objetivo, false)
+						else:
+							vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
 				else:
 					if objetivo == puerto_real_actual:
 						puertos_cerrados.append(objetivo)
@@ -1919,7 +1959,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						ajustar_balance(0.0, +5.0)
 						vista_terminal.append_text("[color=green]>>> PUERTO BLOQUEADO: Conexión terminada (+5% integridad).[/color]\n")
 						_modificar_velocidad_extraccion(false)
-						vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+						if _es_dia2_campana():
+							_emitir_reaccion_intruso_dia2("cortar", objetivo, true)
+						else:
+							vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
 						_avanzar_progresion_dia2()
 						_verificar_fin_dia2()
 					else:
@@ -1929,7 +1972,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
 						vista_terminal.append_text("[color=red]>>> PUERTO SEÑUELO: Ese puerto era una trampa vacía (-5% integridad).[/color]\n")
 						_modificar_velocidad_extraccion(true)
-						vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+						if _es_dia2_campana():
+							_emitir_reaccion_intruso_dia2("cortar", objetivo, false)
+						else:
+							vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
 
 		"descifrar", "parchear":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -2019,6 +2065,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 		"whoami":
 			vista_terminal.append_text("> " + texto + "\n")
 			vista_terminal.append_text(ComandosAvanzadosScript.construir_salida_whoami(_construir_contexto_comandos()))
+			_emitir_reaccion_intruso_dia2("whoami", "", true)
 
 		"analizar", "file":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -2532,6 +2579,7 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 		vista_terminal.scroll_following = true
 		vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
 		tiempo_inactividad = 0.0
+		_emitir_reaccion_intruso_dia2("leer", clave_archivo, true)
 		return
 
 	if DatosEvidencia.ARCHIVOS.has(clave_archivo):
@@ -2641,6 +2689,7 @@ func _resolver_puzzle_sellar(respuesta: String) -> void:
 		vista_terminal.append_text("[color=green][ACCESO CONCEDIDO] Canal comprometido sellado correctamente (+5% integridad).[/color]\n")
 		_modificar_velocidad_extraccion(false)
 		vista_terminal.append_text("\n")
+		_emitir_reaccion_intruso_dia2("sellar", respuesta, true)
 		refrescar_lista_archivos()
 		_avanzar_progresion_dia2()
 		_verificar_fin_dia2()
@@ -2651,6 +2700,7 @@ func _resolver_puzzle_sellar(respuesta: String) -> void:
 		vista_terminal.append_text("[color=red][ERROR DE SELLADO] Token '%s' rechazado (-5%% integridad). Pista: Revisa la zona de tu turno en correo_rrhh y el protocolo en %s.[/color]\n" % [respuesta, canal_pista])
 		_modificar_velocidad_extraccion(true)
 		vista_terminal.append_text("\n")
+		_emitir_reaccion_intruso_dia2("sellar", respuesta, false)
 
 func _resolver_puzzle_logs(respuesta: String) -> void:
 	if not juego_iniciado or juego_terminado or puzzle_logs_resuelto:
@@ -2665,6 +2715,7 @@ func _resolver_puzzle_logs(respuesta: String) -> void:
 		vista_terminal.append_text("[color=green][ANOMALÍA CONFIRMADA] Sincronización fuera de ventana (03:11 AM) aislada (+5% integridad).[/color]\n")
 		_modificar_velocidad_extraccion(false)
 		vista_terminal.append_text("\n")
+		_emitir_reaccion_intruso_dia2("verificar", respuesta, true)
 		refrescar_lista_archivos()
 		_avanzar_progresion_dia2()
 		_verificar_fin_dia2()
@@ -2675,6 +2726,7 @@ func _resolver_puzzle_logs(respuesta: String) -> void:
 		vista_terminal.append_text("[color=red][PISTA DESCARTADA] '%s' corresponde a la ventana nominal o no es la anomalía (-5%% integridad). Contrasta %s.[/color]\n" % [respuesta, par_logs])
 		_modificar_velocidad_extraccion(true)
 		vista_terminal.append_text("\n")
+		_emitir_reaccion_intruso_dia2("verificar", respuesta, false)
 
 func _mostrar_exif_imagen(nombre_archivo: String) -> void:
 	var modo_auditor_exif: bool = bool(get_tree().get_meta("modo_auditor", false))
@@ -2706,6 +2758,7 @@ Artist / Signature : Operador_Anterior (ID_OP_00)
 UserComment / Note : Proceso oculto ./sync --silent ejecutado sobre /mnt/sec7[/color]
 """)
 			vista_terminal.append_text("[color=yellow]>>> [EVIDENCIA EXIF VERIFICADA]: Anomalía registrada. Puedes revisar el estado con [url=sudo estado][color=cyan]sudo estado[/color][/url].[/color]\n\n")
+			_emitir_reaccion_intruso_dia2("exiftool", "d2_captura_nodo.png", true)
 			_avanzar_progresion_dia2()
 			_verificar_fin_dia2()
 		"captura_s7.png":

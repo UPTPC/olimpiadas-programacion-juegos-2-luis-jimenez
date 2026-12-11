@@ -148,6 +148,75 @@ static func obtener_recordatorio_paso(paso: int, ip_real: String, puerto_real: S
 			return ""
 
 
+static func obtener_reaccion_intruso(accion: String, objetivo: String = "", exito: bool = true) -> String:
+	var cmd: String = accion.strip_edges().to_lower()
+	var obj: String = objetivo.strip_edges().to_lower()
+	match cmd:
+		"leer":
+			match obj:
+				"d2_alerta_perimetro.log":
+					return "[color=purple][INTRUSO]: ¿Mirando el paquete SYN en tu firewall? Llegas tarde, ya sondeé esa interfaz.[/color]\n\n"
+				"d2_canal_s7.log":
+					return "[color=purple][INTRUSO]: Ese handshake en el puerto 22 no era para ti... ni se te ocurra sellar el canal.[/color]\n\n"
+				"d2_respaldo_red.log":
+					return "[color=purple][INTRUSO]: ¿Rastreando la salida hacia elysium-backup? El flujo cifrado ya va en camino.[/color]\n\n"
+				"d2_cron_s7.log":
+					return "[color=purple][INTRUSO]: ¿Revisando el crontab? A las 03:11 AM nadie vigila este turno.[/color]\n\n"
+				"d2_captura_nodo.png":
+					return "[color=purple][INTRUSO]: ¡Oye! ¿De dónde sacaste esa captura de s7-node? No toques los metadatos.[/color]\n\n"
+				"correo_rrhh":
+					return "[color=purple][INTRUSO]: ¿Releyendo la directiva de silencio de RRHH? Qué obediente.[/color]\n\n"
+				_:
+					return ""
+		"whoami":
+			return "[color=purple][INTRUSO]: ¿Comprobando quién eres? Para Elysium solo eres otro operador desechable de turno.[/color]\n\n"
+		"nmap":
+			var blanco_n: String = obj if not obj.is_empty() else "la subred"
+			return "[color=purple][INTRUSO]: Sigue escaneando %s... solo vas a ver los puertos que quise dejar expuestos.[/color]\n\n" % blanco_n
+		"ssh":
+			if exito:
+				var blanco_s: String = obj if not obj.is_empty() else "sector7"
+				return "[color=purple][INTRUSO]: ¿Asomándote por SSH a %s? Cuidado con lo que encuentras en ese nodo.[/color]\n\n" % blanco_s
+			return "[color=purple][INTRUSO]: Ni lo intentes por ahí; ese túnel no responde a tus credenciales.[/color]\n\n"
+		"sudo":
+			if exito:
+				return "[color=purple][INTRUSO]: ¿Auditando privilegios con sudo? Tus permisos siguen atados por la directiva corporativa.[/color]\n\n"
+			return "[color=purple][INTRUSO]: Jaja, ni siquiera tienes root en tu propia consola.[/color]\n\n"
+		"enum4linux":
+			return "[color=purple][INTRUSO]: ¿Enumerando cuentas y recursos SMB? Eso no va a cerrar mi puerta trasera.[/color]\n\n"
+		"ping":
+			return "[color=purple][INTRUSO]: Mandando ecos ICMP... ¿crees que un ping va a frenar la extracción?[/color]\n\n"
+		"traza":
+			return "[color=purple][INTRUSO]: Trazando saltos por la subred... ya reboté mi ruta tres veces.[/color]\n\n"
+		"aislar":
+			return "[color=purple][INTRUSO]: Aíslas un nodo y yo salto al siguiente enlace interno.[/color]\n\n"
+		"bloquear":
+			if exito:
+				return "[color=purple][INTRUSO]: ¡Tsk! Cortaste mi IP %s... tendré que abrir otro pivote.[/color]\n\n" % obj
+			return "[color=purple][INTRUSO]: Bloqueando señuelos otra vez. Gracias por distraerte con esa IP falsa.[/color]\n\n"
+		"cortar":
+			if exito:
+				return "[color=purple][INTRUSO]: Cerraste el puerto %s justo a tiempo... no subestimaré tu turno.[/color]\n\n" % obj
+			return "[color=purple][INTRUSO]: Ese puerto estaba vacío; mi flujo real pasa por otro lado.[/color]\n\n"
+		"sellar":
+			if exito:
+				return "[color=purple][INTRUSO]: ¿Sellaste el canal S7? Maldición... me dejaste fuera del acceso administrativo.[/color]\n\n"
+			return "[color=purple][INTRUSO]: Token incorrecto. La puerta del Sector 7 sigue abierta para mí.[/color]\n\n"
+		"correlacionar":
+			return "[color=purple][INTRUSO]: ¡Enlazaste el flujo de red con el cron de las 03:11! No debiste ver esa firma.[/color]\n\n"
+		"verificar":
+			if exito:
+				return "[color=purple][INTRUSO]: Aislaste sync_cache_s7.sh... me estás cortando las rutas silenciosas.[/color]\n\n"
+			return "[color=purple][INTRUSO]: Esa hora es mantenimiento normal. Sigue buscando a ciegas.[/color]\n\n"
+		"exiftool":
+			var blanco_e: String = obj if not obj.is_empty() else "esa captura"
+			return "[color=purple][INTRUSO]: ¡Aléjate de los metadatos de %s! Ahí quedó rastro del operador anterior.[/color]\n\n" % blanco_e
+		"grep":
+			return "[color=purple][INTRUSO]: Filtrando líneas con grep... te acercas demasiado a las marcas de tiempo reales.[/color]\n\n"
+		_:
+			return ""
+
+
 static func obtener_archivos_iniciales() -> Array[String]:
 	return ARCHIVOS_INICIALES.duplicate()
 
