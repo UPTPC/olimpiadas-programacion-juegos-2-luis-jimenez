@@ -108,13 +108,13 @@ static func obtener_archivos_paso(paso: int) -> Array[String]:
 static func obtener_aviso_paso(paso: int) -> String:
 	match paso:
 		1:
-			return "[color=yellow]>>> [DÍA 2 - PASO 1/4]: Primer registro capturado ('d2_alerta_perimetro.log'). Léelo con 'leer d2_alerta_perimetro.log'.[/color]\n"
+			return "[color=yellow]>>> [DÍA 2 - PASO 1/4]: Primer registro capturado ('d2_alerta_perimetro.log'). Abre el archivo con [url=leer d2_alerta_perimetro.log][color=cyan]leer d2_alerta_perimetro.log[/color][/url].[/color]\n"
 		2:
-			return "[color=yellow]>>> [DÍA 2 - PASO 2/4]: Perímetro contenido. Nuevo registro SSH ('d2_canal_s7.log') disponible en el panel.[/color]\n"
+			return "[color=yellow]>>> [DÍA 2 - PASO 2/4]: Perímetro contenido. Nuevo registro SSH ([url=leer d2_canal_s7.log][color=cyan]d2_canal_s7.log[/color][/url]) disponible en el panel.[/color]\n"
 		3:
 			return "[color=yellow]>>> [DÍA 2 - PASO 3/4]: Canal sellado. Capturados 'd2_respaldo_red.log' y 'd2_cron_s7.log' para cruce de horarios.[/color]\n"
 		4:
-			return "[color=yellow]>>> [DÍA 2 - PASO 4/4]: Anomalía horaria aislada. Evidencia visual 'd2_captura_nodo.png' lista para análisis EXIF.[/color]\n"
+			return "[color=yellow]>>> [DÍA 2 - PASO 4/4]: Anomalía horaria aislada. Evidencia visual ([url=exiftool d2_captura_nodo.png][color=cyan]d2_captura_nodo.png[/color][/url]) lista para análisis EXIF.[/color]\n"
 		_:
 			return ""
 
@@ -122,7 +122,7 @@ static func obtener_aviso_paso(paso: int) -> String:
 static func obtener_pista_progresion(fase: String) -> String:
 	match fase:
 		"fase_1":
-			return "[color=cyan]>>> [PROGRESIÓN DÍA 2 - FASE 1]: Verifica tu sesión con [url=whoami][color=yellow]whoami[/color][/url], mapea la red con [url=nmap sector7-core.internal][color=yellow]nmap sector7-core.internal[/color][/url] y revisa 'd2_alerta_perimetro.log'.[/color]\n\n"
+			return "[color=cyan]>>> [PROGRESIÓN DÍA 2 - FASE 1]: Puedes confirmar tu sesión con [url=whoami][color=yellow]whoami[/color][/url] y revisar 'manual_comandos' sin prisa.[/color]\n\n"
 		"fase_2":
 			return "[color=cyan]>>> [PROGRESIÓN DÍA 2 - FASE 2]: Inspecciona el nodo con [url=ssh operador@sector7-core.internal][color=yellow]ssh operador@sector7-core.internal[/color][/url] ('exit' para volver), decodifica con 'base64 -d' y sella el canal.[/color]\n\n"
 		"fase_3":

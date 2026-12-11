@@ -583,6 +583,8 @@ func cargar_partida() -> bool:
 		var gestor_progreso_carga: Node = _obtener_gestor_progreso()
 		if gestor_progreso_carga != null and gestor_progreso_carga.has_method("establecer_dia") and datos.has("dia_actual"):
 			gestor_progreso_carga.establecer_dia(clampi(int(datos.get("dia_actual", 1)), 1, DIA_MAXIMO_IMPLEMENTADO))
+		if _es_dia2_campana():
+			velocidad_base = Dia2DatosScript.VELOCIDAD_BASE
 		_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA if bool(datos.get("juego_iniciado", false)) else EstadoJornada.INICIO_LECTURA)
 		nivel_amenaza = float(datos.get("nivel_amenaza", nivel_amenaza))
 		multiplicador_extraccion = clampf(float(datos.get("multiplicador_extraccion", 1.0)), velocidad_minima, velocidad_maxima)
