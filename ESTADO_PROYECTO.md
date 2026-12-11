@@ -5,7 +5,7 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Pulido el arranque progresivo del Día 2 (`scripts/dia_2_datos.gd` y `scripts/main_terminal.gd`) a `0.60x` sin avisos redundantes en Paso 1/4 y asegurando `VELOCIDAD_BASE` al reanudar sesión guardada.
+* Refinados los logs y pistas del Día 2 (`scripts/dia_2_datos.gd`) con redacción y mecánicas variadas por paso a `0.60x` sin logs falsos pesados.
 * Habilitado el doble clic en modo operador para `nmap 192.168.10.55` en el Día 1 (`[NMAP] 192.168.10.55`).
 
 ## Siguiente Paso
