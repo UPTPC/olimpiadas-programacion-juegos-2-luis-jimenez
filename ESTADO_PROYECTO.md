@@ -5,8 +5,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Eliminadas las réplicas espontáneas del intruso por temporizador en Día 2 y agregadas reacciones específicas por comando/acción (`scripts/dia_2_datos.gd` y `scripts/main_terminal.gd`).
-* Refinados los logs y pistas del Día 2 a `0.60x` sin logs falsos pesados.
+* Implementada cascada estricta paso a paso en Día 2 (`scripts/dia_2_datos.gd` y `scripts/main_terminal.gd`): cada log solo muestra el primer paso y revela el siguiente tras ejecutar el comando previo.
+* Eliminadas las réplicas espontáneas del intruso por temporizador en Día 2 y agregadas reacciones específicas por comando/acción.
 
 ## Siguiente Paso
 * Validar manualmente el flujo de Día 1 y Día 2 antes de construir los Días 3 y 4 con topes `clamp`.

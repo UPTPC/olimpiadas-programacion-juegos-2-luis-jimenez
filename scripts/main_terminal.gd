@@ -1570,6 +1570,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 							vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: El texto sigue en ROT13. Aplica [url=rot13 %s][color=yellow]rot13 %s[/color][/url].[/color]\n" % [decodificado, decodificado])
 						else:
 							vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Autocompleta con [url=extraer %s][color=yellow]extraer %s[/color][/url].[/color]\n" % [decodificado, decodificado])
+					elif _es_dia2_campana() and decodificado == TOKEN_PUZZLE_CLAVE and not puzzle_sellar_resuelto:
+						puzzle_sellar_activo = true
+						refrescar_lista_archivos()
+						vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 2]: Clave obtenida. Sella el canal con [url=sellar %s][color=cyan]sellar %s[/color][/url].[/color]\n" % [TOKEN_PUZZLE_CLAVE, TOKEN_PUZZLE_CLAVE])
 					vista_terminal.append_text("\n")
 
 		"rot13":
@@ -1683,6 +1687,11 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 							vista_terminal.append_text("[color=#b8d8be]%s[/color]\n" % linea_res)
 						if not _es_dia_capacitacion():
 							_emitir_reaccion_intruso_dia2("grep", patron_grep, true)
+							if _es_dia2_campana() and dia2_paso_desbloqueado == 3 and not puzzle_logs_resuelto:
+								if not puzzle_logs_activo:
+									puzzle_logs_activo = true
+									refrescar_lista_archivos()
+								vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 2]: Anomalía filtrada. Ahora enlaza ambos registros con [url=correlacionar d2_respaldo_red.log d2_cron_s7.log][color=cyan]correlacionar d2_respaldo_red.log d2_cron_s7.log[/color][/url] (o 'verificar 03:11').[/color]\n")
 						if _es_dia_capacitacion():
 							var archivos_filtrados_dia1: Array[String] = []
 							for linea_g_dia1: String in resultados_grep:
@@ -1835,6 +1844,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 							sesion_ssh_host = h_ssh
 							_actualizar_prompt_terminal()
 						_emitir_reaccion_intruso_dia2("ssh", h_ssh if conectar_ssh else arg_ssh, ok_ssh)
+						if conectar_ssh and _es_dia2_campana() and dia2_paso_desbloqueado == 2 and not puzzle_sellar_resuelto:
+							vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 2]: Sello cifrado detectado en el nodo ([b]%s[/b]). Decodifícalo con [url=base64 -d %s][color=cyan]base64 -d %s[/color][/url].[/color]\n\n" % [TOKEN_PUZZLE_BASE64, TOKEN_PUZZLE_BASE64, TOKEN_PUZZLE_BASE64])
 					)
 
 		"exit", "logout":
@@ -2565,16 +2576,6 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 		var contenido_d2: String = Dia2DatosScript.obtener_contenido(clave_archivo, ip_real_actual, puerto_real_actual)
 		vista_terminal.append_text("[color=cyan]--- " + clave_archivo + " ---[/color]\n")
 		vista_terminal.append_text(formatear_texto_con_colores(contenido_d2) + "\n\n")
-		if clave_archivo == "d2_canal_s7.log" and not puzzle_sellar_resuelto and not puzzle_sellar_activo:
-			_activar_puzzle_sellar(true)
-		elif clave_archivo == "d2_cron_s7.log" and not puzzle_logs_resuelto and not puzzle_logs_activo:
-			puzzle_logs_activo = true
-			var modo_auditor_d2: bool = bool(get_tree().get_meta("modo_auditor", false))
-			if modo_auditor_d2:
-				vista_terminal.append_text("[color=yellow]>>> CONTRASTE DE REGISTROS: Compara 'd2_cron_s7.log' con 'd2_respaldo_red.log' y ejecuta 'correlacionar d2_respaldo_red.log d2_cron_s7.log' o 'verificar 03:11'.[/color]\n\n")
-			else:
-				vista_terminal.append_text("[color=yellow]>>> CONTRASTE DE REGISTROS: Haz DOBLE CLIC sobre la [PISTA] anómala en ARCHIVOS o ejecuta 'correlacionar d2_respaldo_red.log d2_cron_s7.log'.[/color]\n\n")
-				refrescar_lista_archivos()
 		vista_terminal.visible_characters = -1
 		vista_terminal.scroll_following = true
 		vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
@@ -2757,7 +2758,7 @@ MIME / Resolution  : image/png | 800x450
 Artist / Signature : Operador_Anterior (ID_OP_00)
 UserComment / Note : Proceso oculto ./sync --silent ejecutado sobre /mnt/sec7[/color]
 """)
-			vista_terminal.append_text("[color=yellow]>>> [EVIDENCIA EXIF VERIFICADA]: Anomalía registrada. Puedes revisar el estado con [url=sudo estado][color=cyan]sudo estado[/color][/url].[/color]\n\n")
+			vista_terminal.append_text("[color=yellow]>>> [EVIDENCIA EXIF VERIFICADA]: Anomalía registrada.[/color]\n\n")
 			_emitir_reaccion_intruso_dia2("exiftool", "d2_captura_nodo.png", true)
 			_avanzar_progresion_dia2()
 			_verificar_fin_dia2()

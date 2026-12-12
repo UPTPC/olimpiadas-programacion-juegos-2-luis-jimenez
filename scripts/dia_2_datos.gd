@@ -9,13 +9,12 @@ const COMANDOS_AVANZADOS_DIA2: Array[String] = ["nmap", "whoami", "ssh", "exit",
 const ARCHIVOS_DIA2: Dictionary = {
 	"d2_alerta_perimetro.log": """[IDS-PERÍMETRO :: 03:08:14]
 PAQUETE : SYN_SCAN [url=nmap {{IP_REAL}}][color=orange]{{IP_REAL}}[/color][/url] -> sector7-core.internal:{{PUERTO_REAL}}
-RESUMEN : Barrido inicial sobre servicio expuesto en el puerto {{PUERTO_REAL}}.
-PASO    : Confirma puertos con [url=nmap {{IP_REAL}}][color=yellow]nmap {{IP_REAL}}[/color][/url] y cierra la entrada con [url=bloquear {{IP_REAL}}][color=red]bloquear {{IP_REAL}}[/color][/url] o [url=cortar {{PUERTO_REAL}}][color=red]cortar {{PUERTO_REAL}}[/color][/url].""",
+RESUMEN : Barrido inicial sobre servicio expuesto en el nodo perimetral.
+PASO 1  : Sondea el origen con [url=nmap {{IP_REAL}}][color=yellow]nmap {{IP_REAL}}[/color][/url] para identificar el puerto activo.""",
 
 	"d2_canal_s7.log": """[AUTH-DAEMON // NODO sector7-core.internal]
 EVENTO  : Handshake SSH atípico detectado en puerto 22 (03:10 AM).
-SELLO   : Llave de emergencia en Base64 -> U0VDVE9SNy1TU0g=
-NOTA    : Puedes comprobar el banner del nodo con [url=ssh operador@sector7-core.internal][color=cyan]ssh operador@sector7-core.internal[/color][/url] ('exit' para volver), decodificar con [url=base64 -d U0VDVE9SNy1TU0g=][color=yellow]base64 -d U0VDVE9SNy1TU0g=[/color][/url] y ejecutar 'sellar <clave>'.""",
+PASO 1  : Inspecciona el nodo afectado con [url=ssh operador@sector7-core.internal][color=cyan]ssh operador@sector7-core.internal[/color][/url] ('exit' para volver).""",
 
 	"d2_respaldo_red.log": """[NETFLOW :: SUBRED SECTOR 7 - 03:11 AM]
 RUTA    : 10.7.4.19 (sector7-core) => elysium-backup.local:9999
@@ -26,7 +25,7 @@ DETALLE : Transferencia cifrada saliente fuera de la ventana de respaldo.""",
 # HORA      SCRIPT              CUENTA      FIRMA              ESTADO
   04:00 AM  backup_diario.sh    svc_cron    8a1f02b9c011aa04   NOMINAL (Mantenimiento)
   03:11 AM  sync_cache_s7.sh    svc_backup  e4d909c290d0fb1c   ANÓMALO (Fuera de ventana)
-CRUCE   : Filtra con 'grep 03:11 d2_cron_s7.log' o enlaza ambos registros con [url=correlacionar d2_respaldo_red.log d2_cron_s7.log][color=cyan]correlacionar d2_respaldo_red.log d2_cron_s7.log[/color][/url] (o 'verificar 03:11').""",
+PASO 1  : Aísla la línea anómala con [url=grep 03:11 d2_cron_s7.log][color=yellow]grep 03:11 d2_cron_s7.log[/color][/url].""",
 
 	"d2_captura_nodo.png": """+----------------------------------------+
 |  CAPTURA DE TERMINAL :: NODO S7-NODE   |
@@ -36,7 +35,7 @@ CRUCE   : Filtra con 'grep 03:11 d2_cron_s7.log' o enlaza ambos registros con [u
 |  | [!] sesion remota sin registro   |  |
 |  '----------------------------------'  |
 +----------------------------------------+
-FORENSE : Extrae las propiedades ocultas de la imagen con [url=exiftool d2_captura_nodo.png][color=cyan]exiftool d2_captura_nodo.png[/color][/url] y consulta tu nivel en [url=sudo -l][color=yellow]sudo -l[/color][/url]."""
+PASO 1  : Extrae las propiedades ocultas con [url=exiftool d2_captura_nodo.png][color=cyan]exiftool d2_captura_nodo.png[/color][/url]."""
 }
 
 const METADATOS_DIA2: Dictionary = {
@@ -121,13 +120,13 @@ static func obtener_aviso_paso(paso: int) -> String:
 static func obtener_pista_progresion(fase: String) -> String:
 	match fase:
 		"fase_1":
-			return "[color=cyan]>>> [SESIÓN]: Puedes validar tu usuario actual con [url=whoami][color=yellow]whoami[/color][/url] antes de contener el primer escaneo.[/color]\n\n"
+			return "[color=cyan]>>> [SESIÓN]: Puedes validar tu usuario actual con [url=whoami][color=yellow]whoami[/color][/url] antes de iniciar el sondeo.[/color]\n\n"
 		"fase_2":
-			return "[color=cyan]>>> [ACCESO]: Prueba la conexión remota con [url=ssh operador@sector7-core.internal][color=yellow]ssh operador@sector7-core.internal[/color][/url] ('exit' para salir) antes de decodificar el sello.[/color]\n\n"
+			return "[color=cyan]>>> [ACCESO]: Conéctate al nodo con [url=ssh operador@sector7-core.internal][color=yellow]ssh operador@sector7-core.internal[/color][/url] ('exit' para volver) para inspeccionar el canal.[/color]\n\n"
 		"fase_3":
-			return "[color=cyan]>>> [RED]: Si necesitas más contexto de cuentas, ejecuta [url=enum4linux sector7-core.internal][color=yellow]enum4linux sector7-core.internal[/color][/url] y luego cruza los dos logs.[/color]\n\n"
+			return "[color=cyan]>>> [RED]: Si necesitas contexto de cuentas, ejecuta [url=enum4linux sector7-core.internal][color=yellow]enum4linux sector7-core.internal[/color][/url] y revisa el crontab.[/color]\n\n"
 		"fase_4":
-			return "[color=cyan]>>> [AUDITORÍA]: Revisa tus permisos activos con [url=sudo estado][color=yellow]sudo estado[/color][/url] y extrae los metadatos de la captura.[/color]\n\n"
+			return "[color=cyan]>>> [FORENSE]: Revisa la captura con [url=exiftool d2_captura_nodo.png][color=yellow]exiftool d2_captura_nodo.png[/color][/url] para completar la evidencia del día.[/color]\n\n"
 		_:
 			return ""
 
