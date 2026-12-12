@@ -5,8 +5,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Implementada cascada estricta paso a paso en Día 2 (`scripts/dia_2_datos.gd` y `scripts/main_terminal.gd`): cada log solo muestra el primer paso y revela el siguiente tras ejecutar el comando previo.
-* Eliminadas las réplicas espontáneas del intruso por temporizador en Día 2 y agregadas reacciones específicas por comando/acción.
+* Corregidos ternarios de `Array[String]` en `scripts/main_terminal.gd` (`_verificar_fin_dia2`, `grep`), agregadas pistas breves de Quimera por paso del Día 2 (`scripts/dia_2_datos.gd`) y transiciones suaves de cierre y cambio de jornada.
+* Implementada cascada estricta paso a paso y reacciones del intruso ligadas a acciones reales en Día 2.
 
 ## Siguiente Paso
 * Validar manualmente el flujo de Día 1 y Día 2 antes de construir los Días 3 y 4 con topes `clamp`.

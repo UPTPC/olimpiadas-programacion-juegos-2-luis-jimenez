@@ -171,6 +171,7 @@ var dia2_completado: bool = false
 var dia2_paso_desbloqueado: int = 0
 var dia2_fases_comandos_mostradas: Array[String] = []
 var dia2_reacciones_emitidas: Array[String] = []
+var transicion_dia_en_curso: bool = false
 var panel_dia_completado: PanelContainer = null
 var etiqueta_titulo_dia_completado: Label = null
 var boton_repetir_dia: Button = null
@@ -969,6 +970,9 @@ func _desbloquear_paso_dia2(paso: int) -> void:
 	if not _es_dia2_campana() or paso <= dia2_paso_desbloqueado or paso < 1 or paso > 4:
 		return
 	if dia2_paso_desbloqueado >= 1:
+		var pista_quimera: String = Dia2DatosScript.obtener_pista_quimera_paso(dia2_paso_desbloqueado)
+		if not pista_quimera.is_empty():
+			vista_terminal.append_text(pista_quimera)
 		for arch_previo: String in Dia2DatosScript.obtener_archivos_paso(dia2_paso_desbloqueado):
 			_eliminar_archivo_lista(arch_previo)
 	dia2_paso_desbloqueado = paso
@@ -1193,7 +1197,7 @@ func _resolver_objetivo_dia1(archivo_resuelto: String, dato_extraido: String = "
 	elif bool(resultado.get("completado_dia1", false)):
 		vista_terminal.append_text("[color=#00ff99]>>> [CAPACITACIÓN DÍA 1 COMPLETADA]: ¡Turno de inducción superado![/color]\n")
 		vista_terminal.append_text("[color=#b8d8be]>>> [MEMO DE OFICINA]: Misterio resuelto: quien dejó la impresora del piso 3 al 14% de tóner y se llevó el último café fue el pasante de mantenimiento. Puedes irte tranquilo... al menos hoy.[/color]\n\n")
-		_mostrar_menu_dia_completado(1)
+		_programar_menu_dia_completado(1)
 	else:
 		vista_terminal.append_text("\n")
 
@@ -1217,8 +1221,12 @@ func _verificar_fin_dia2() -> void:
 	var gestor_progreso: Node = _obtener_gestor_progreso()
 	if gestor_progreso == null or int(gestor_progreso.get("dia_actual")) != 2:
 		return
-	var ips_reales: Array[String] = [ip_real_actual] if (not ip_real_actual.is_empty() and ips_bloqueadas.has(ip_real_actual)) else []
-	var puertos_reales: Array[String] = [puerto_real_actual] if (not puerto_real_actual.is_empty() and puertos_cerrados.has(puerto_real_actual)) else []
+	var ips_reales: Array[String] = []
+	if not ip_real_actual.is_empty() and ips_bloqueadas.has(ip_real_actual):
+		ips_reales.append(ip_real_actual)
+	var puertos_reales: Array[String] = []
+	if not puerto_real_actual.is_empty() and puertos_cerrados.has(puerto_real_actual):
+		puertos_reales.append(puerto_real_actual)
 	if Dia2DatosScript.esta_jornada_completa(
 		puzzle_sellar_resuelto,
 		puzzle_logs_resuelto,
@@ -1228,8 +1236,11 @@ func _verificar_fin_dia2() -> void:
 		exif_camara_inspeccionada
 	):
 		dia2_completado = true
+		var pista_final_d2: String = Dia2DatosScript.obtener_pista_quimera_paso(4)
+		if not pista_final_d2.is_empty():
+			vista_terminal.append_text(pista_final_d2)
 		vista_terminal.append_text("[color=#00ff99]>>> [JORNADA DÍA 2 COMPLETADA]: Contención inicial, decodificación, cruce de logs y EXIF verificados.[/color]\n\n")
-		_mostrar_menu_dia_completado(2)
+		_programar_menu_dia_completado(2)
 
 
 func _completar_incidente_si_aplica() -> void:
@@ -1386,11 +1397,30 @@ func _mostrar_menu_dia_completado(dia_completado: int) -> void:
 	var siguiente_disponible: bool = dia_completado < DIA_MAXIMO_IMPLEMENTADO
 	boton_siguiente_dia.disabled = not siguiente_disponible
 	boton_siguiente_dia.text = "Pasar al siguiente día" if siguiente_disponible else "Día %d (En desarrollo)" % (dia_completado + 1)
+	panel_dia_completado.modulate.a = 0.0
 	panel_dia_completado.visible = true
+	var tween_menu: Tween = create_tween()
+	tween_menu.tween_property(panel_dia_completado, "modulate:a", 1.0, 0.28).set_trans(Tween.TRANS_SINE)
 	if not boton_siguiente_dia.disabled:
 		boton_siguiente_dia.grab_focus()
 	else:
 		boton_repetir_dia.grab_focus()
+
+
+func _programar_menu_dia_completado(dia_completado: int) -> void:
+	_cambiar_estado_jornada(EstadoJornada.JORNADA_COMPLETADA)
+	if is_instance_valid(entrada_comando):
+		entrada_comando.editable = false
+	var pasos_cierre: Array[Dictionary] = [
+		{"texto": "[color=#7da88d]>>> Consolidando registros del Día %d y cerrando canal...[/color]\n" % dia_completado, "retardo": 0.45, "audio": "tecleo"},
+		{"texto": "[color=#00ff99]>>> Turno cerrado. Desplegando resumen de jornada...[/color]\n\n", "retardo": 0.50, "audio": "exito"}
+	]
+	if consola_animada != null:
+		consola_animada.reproducir_secuencia(pasos_cierre, func() -> void:
+			_mostrar_menu_dia_completado(dia_completado)
+		)
+	else:
+		_mostrar_menu_dia_completado(dia_completado)
 
 
 func _ocultar_menu_dia_completado() -> void:
@@ -1398,8 +1428,7 @@ func _ocultar_menu_dia_completado() -> void:
 		panel_dia_completado.visible = false
 
 
-func _cargar_dia_campana(dia: int) -> void:
-	_ocultar_menu_dia_completado()
+func _aplicar_carga_dia_campana(dia: int) -> void:
 	vista_terminal.clear()
 	_aplicar_test_dia(dia, "Iniciar Día %d" % dia)
 	if dia == 1:
@@ -1416,6 +1445,74 @@ func _cargar_dia_campana(dia: int) -> void:
 	if is_instance_valid(entrada_comando):
 		entrada_comando.editable = true
 		entrada_comando.grab_focus()
+
+
+func _cargar_dia_campana(dia: int) -> void:
+	if transicion_dia_en_curso:
+		return
+	transicion_dia_en_curso = true
+	_cancelar_consola_animada()
+	_ocultar_menu_dia_completado()
+	if is_instance_valid(entrada_comando):
+		entrada_comando.editable = false
+
+	if is_instance_valid(%CapaTransicion):
+		%CapaTransicion.visible = true
+		%CapaTransicion.scale = Vector2.ONE
+		var tween_out: Tween = create_tween()
+		tween_out.tween_property(%CapaTransicion, "modulate:a", 1.0, 0.25).set_trans(Tween.TRANS_SINE)
+		await tween_out.finished
+
+	if is_instance_valid(margen_principal):
+		margen_principal.visible = false
+	if is_instance_valid(prologo_overlay) and is_instance_valid(texto_prologo):
+		prologo_overlay.visible = true
+		texto_prologo.clear()
+		texto_prologo.visible_characters = -1
+		if is_instance_valid(pista_prologo):
+			pista_prologo.text = ""
+		var color_marco: String = "#ffaa00" if dia >= 2 else "#00ff99"
+		var subtitulo_dia: String = "Sincronizando credenciales de Sector 7..." if dia >= 2 else "Preparando entorno de capacitación..."
+		var detalle_dia: String = "Cargando directiva de turno y registros iniciales..." if dia >= 2 else "Restaurando estación de prácticas..."
+		texto_prologo.append_text("""\n\n\n[center][color=%s]+----------------------------------------------+
+|     ELYSIUM CORP :: CAMBIO DE JORNADA        |
+|           INICIANDO TURNO :: DÍA %d           |
++----------------------------------------------+[/color]
+
+[color=#00ff99]>>> %s[/color]
+[color=#b8d8be]>>> %s[/color][/center]""" % [color_marco, dia, subtitulo_dia, detalle_dia])
+
+	if is_instance_valid(audio_exito):
+		audio_exito.play()
+
+	if is_instance_valid(%CapaTransicion):
+		var tween_banner_in: Tween = create_tween()
+		tween_banner_in.tween_property(%CapaTransicion, "modulate:a", 0.0, 0.25).set_trans(Tween.TRANS_SINE)
+		await tween_banner_in.finished
+
+	await get_tree().create_timer(1.35).timeout
+
+	if is_instance_valid(%CapaTransicion):
+		var tween_banner_out: Tween = create_tween()
+		tween_banner_out.tween_property(%CapaTransicion, "modulate:a", 1.0, 0.20).set_trans(Tween.TRANS_SINE)
+		await tween_banner_out.finished
+
+	if is_instance_valid(texto_prologo):
+		texto_prologo.clear()
+	if is_instance_valid(prologo_overlay):
+		prologo_overlay.visible = false
+	if is_instance_valid(margen_principal):
+		margen_principal.visible = true
+
+	_aplicar_carga_dia_campana(dia)
+
+	if dia == 2 and is_instance_valid(audio_correo):
+		audio_correo.play()
+
+	if is_instance_valid(%CapaTransicion):
+		var tween_in: Tween = create_tween()
+		tween_in.tween_property(%CapaTransicion, "modulate:a", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
+	transicion_dia_en_curso = false
 
 
 func _on_repetir_dia_pressed() -> void:
@@ -1657,7 +1754,11 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					if _es_dia_capacitacion():
 						resultados_grep = DatosCapacitacionDia1Script.filtrar_lineas_grep(patron_grep, archivo_grep, archivos_visibles, mostrar_num_grep, invertir_grep)
 					else:
-						var archivos_buscar: Array[String] = [archivo_grep] if not archivo_grep.is_empty() else archivos_visibles
+						var archivos_buscar: Array[String] = []
+						if not archivo_grep.is_empty():
+							archivos_buscar.append(archivo_grep)
+						else:
+							archivos_buscar.assign(archivos_visibles)
 						for arch_g: String in archivos_buscar:
 							var contenido_g: String = ""
 							if _es_dia2_campana() and Dia2DatosScript.tiene_archivo(arch_g):

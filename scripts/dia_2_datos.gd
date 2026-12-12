@@ -147,6 +147,20 @@ static func obtener_recordatorio_paso(paso: int, ip_real: String, puerto_real: S
 			return ""
 
 
+static func obtener_pista_quimera_paso(paso_resuelto: int) -> String:
+	match paso_resuelto:
+		1:
+			return "[color=#9ec4b0]>>> [FRAGMENTO DE TRÁFICO]: En los paquetes descartados aparece una etiqueta repetida: 'PROYECTO QUIMERA :: PARTIDA PRESUPUESTARIA Q4'. ¿Por qué un nodo de soporte mueve fondos así?[/color]\n"
+		2:
+			return "[color=#9ec4b0]>>> [FRAGMENTO DE TRÁFICO]: Al cerrarse el túnel SSH quedó un memo truncado: 'Ampliar llamado de personal nocturno; rotación estricta sin preguntas'.[/color]\n"
+		3:
+			return "[color=#9ec4b0]>>> [FRAGMENTO DE TRÁFICO]: El intruso no buscaba cuentas bancarias: sus consultas rastreaban registros antiguos bajo el nombre clave Quimera.[/color]\n"
+		4:
+			return "[color=#9ec4b0]>>> [FRAGMENTO DE TRÁFICO]: Quedó una nota residual: 'Recorte de presupuesto en auditoría para sostener Quimera...'. El detalle completo está cifrado para turnos superiores.[/color]\n\n"
+		_:
+			return ""
+
+
 static func obtener_reaccion_intruso(accion: String, objetivo: String = "", exito: bool = true) -> String:
 	var cmd: String = accion.strip_edges().to_lower()
 	var obj: String = objetivo.strip_edges().to_lower()
