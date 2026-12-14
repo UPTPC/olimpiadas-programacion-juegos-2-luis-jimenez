@@ -56,7 +56,13 @@ static func construir_secuencia_nmap(objetivo_raw: String, contexto: Dictionary)
 [color=#7da88d]Nmap finalizado: 1 host externo (tráfico reflejado / señuelo sin puerto de extracción activo).[/color]\n\n"""
 	elif not es_dia1 and ((not ip_real.is_empty() and objetivo == ip_real) or objetivo in HOSTS_EXTERNOS):
 		var servicio_anomalo: String = _nombre_servicio_puerto(puerto_real)
-		tabla_resultado = """[color=#b8d8be]PORT     STATE    SERVICE
+		if dia_actual == 4:
+			tabla_resultado = """[color=#b8d8be]PORT     STATE    SERVICE
+22/tcp   open     ssh (filtrado)[/color]
+[color=red]%s/tcp   open     %s [TRÁFICO HOSTIL][/color]
+[color=#88aa99]Nmap finalizado: 1 host externo activo.[/color]\n\n""" % [puerto_real, servicio_anomalo]
+		else:
+			tabla_resultado = """[color=#b8d8be]PORT     STATE    SERVICE
 22/tcp   open     ssh (filtrado)[/color]
 [color=red]%s/tcp   open     %s [TRÁFICO HOSTIL][/color]
 [color=yellow]>>> Sugerencia: [url=bloquear %s][color=cyan]bloquear %s[/color][/url] o [url=cortar %s][color=cyan]cortar %s[/color][/url][/color]
@@ -141,12 +147,14 @@ static func construir_secuencia_ssh(destino_raw: String, contexto: Dictionary) -
 		]
 		return {"ok": false, "conectar": false, "usuario": "", "host": "", "pasos": pasos_root}
 
+	var dia_actual: int = int(contexto.get("dia_actual", 1))
 	var banner_nodo: String = _obtener_banner_ssh(host)
+	var pie_ssh: String = "" if dia_actual == 4 else "[color=gray]Usa 'whoami' para revisar tu contexto o 'exit' para volver a la terminal local.[/color]\n"
 	var pasos_ok: Array[Dictionary] = [
 		_paso("[color=cyan]ssh: conectando a %s:22 (%s)...[/color]\n" % [host, usuario], 0.0, "tecleo"),
 		_paso("[color=#7da88d]  Negociando cifrado curve25519-sha256 / chacha20-poly1305...[/color]\n", 0.10, "tecleo"),
 		_paso("[color=#7da88d]  Huella ED25519 verificada en /etc/ssh/ssh_known_hosts.[/color]\n", 0.10, ""),
-		_paso("[color=#00ff99]>>> SESIÓN SSH ACTIVA: %s@%s[/color]\n%s[color=gray]Usa 'whoami' para revisar tu contexto o 'exit' para volver a la terminal local.[/color]\n\n" % [usuario, host, banner_nodo], 0.10, "exito")
+		_paso("[color=#00ff99]>>> SESIÓN SSH ACTIVA: %s@%s[/color]\n%s%s\n" % [usuario, host, banner_nodo, pie_ssh], 0.10, "exito")
 	]
 	return {"ok": true, "conectar": true, "usuario": usuario, "host": host, "pasos": pasos_ok}
 

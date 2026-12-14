@@ -47,7 +47,7 @@ var decisiones_disponibles: bool = false
 var amenaza_congelada: bool = false
 var typewriter_tween: Tween = null
 var pulso_intrusion_tween: Tween = null
-const DIA_MAXIMO_IMPLEMENTADO: int = 3
+const DIA_MAXIMO_IMPLEMENTADO: int = 4
 var modo_debug: bool = true
 var esperando_fin_juego: bool = false
 var en_creditos: bool = false
@@ -184,6 +184,9 @@ var dia3_enum_verificado: bool = false
 var dia3_nmap_verificado: bool = false
 var dia3_exif_volcado: bool = false
 var dia3_ruta_red: String = "puerto"
+var dia4_completado: bool = false
+var dia4_etapa: int = 0
+var dia4_reacciones_emitidas: Array[String] = []
 var transicion_dia_en_curso: bool = false
 var esperando_tecla_fin_dia: bool = false
 var dia_pendiente_modal: int = 0
@@ -309,6 +312,10 @@ func _ready() -> void:
 				velocidad_base = DatosEvidencia.Dia3.VELOCIDAD_BASE
 				multiplicador_extraccion = DatosEvidencia.Dia3.MULTIPLICADOR_INICIAL
 				archivos_visibles = DatosEvidencia.Dia3.obtener_archivos_iniciales()
+			elif not modo_incidente_activo and gp_inicio_lista != null and int(gp_inicio_lista.get("dia_actual")) == 4:
+				velocidad_base = DatosEvidencia.Dia4.VELOCIDAD_BASE
+				multiplicador_extraccion = DatosEvidencia.Dia4.MULTIPLICADOR_INICIAL
+				archivos_visibles = DatosEvidencia.Dia4.obtener_archivos_iniciales()
 			else:
 				archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
 		refrescar_lista_archivos()
@@ -326,8 +333,15 @@ func _ready() -> void:
 				vista_terminal.append_text("[color=#00ff99]>>> [DÍA 1 - SIN ASISTENCIA]: Sesión de verificación inicial sin barra de intrusión activa.\n>>> Escribe los comandos manualmente ('ls', 'leer <archivo>', 'base64', 'exiftool credencial_practica.jpg', 'ayuda').[/color]\n\n")
 		else:
 			_cambiar_estado_jornada(EstadoJornada.INICIO_LECTURA)
-			# 1. Logo en ASCII con bloques sólidos (Verde Neón)
-			var logo = """
+			if _es_dia4_campana():
+				vista_terminal.append_text(DatosEvidencia.Dia4.obtener_encabezado_jornada_activa())
+				if DatosEvidencia.ARCHIVOS.has("correo_rrhh"):
+					vista_terminal.append_text("[color=cyan]--- correo_rrhh ---[/color]\n")
+					vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["correo_rrhh"]) + "\n\n")
+				vista_terminal.append_text(DatosEvidencia.Dia4.obtener_aviso_lectura_inicial(multiplicador_extraccion))
+			else:
+				# 1. Logo en ASCII con bloques sólidos (Verde Neón)
+				var logo = """
 	███████╗██╗  ██╗   ██╗███████╗██╗██╗   ██╗███╗   ███╗
 	██╔════╝██║  ╚██╗ ██╔╝██╔════╝██║██║   ██║████╗ ████║
 	█████╗  ██║   ╚████╔╝ ███████╗██║██║   ██║██╔████╔██║
@@ -336,14 +350,14 @@ func _ready() -> void:
 	╚══════╝╚══════╝╚═╝   ╚══════╝╚═╝ ╚═════╝ ╚═╝     ╚═╝
 	                  G R O U P
 	"""
-			vista_terminal.append_text("[color=#00ff00]" + logo + "[/color]\n\n")
+				vista_terminal.append_text("[color=#00ff00]" + logo + "[/color]\n\n")
 
-			# 2. Mostrar el correo de RRHH automáticamente
-			if DatosEvidencia.ARCHIVOS.has("correo_rrhh"):
-				vista_terminal.append_text("[color=cyan]--- correo_rrhh ---[/color]\n")
-				vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["correo_rrhh"]) + "\n\n")
+				# 2. Mostrar el correo de RRHH automáticamente
+				if DatosEvidencia.ARCHIVOS.has("correo_rrhh"):
+					vista_terminal.append_text("[color=cyan]--- correo_rrhh ---[/color]\n")
+					vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["correo_rrhh"]) + "\n\n")
 
-			vista_terminal.append_text("[color=yellow]>>> Escribe 'cerrar' para aceptar la directiva y comenzar el turno.[/color]\n\n")
+				vista_terminal.append_text("[color=yellow]>>> Escribe 'cerrar' para aceptar la directiva y comenzar el turno.[/color]\n\n")
 			if modo_incidente_activo and not incidente_actual_datos.is_empty():
 				var gestor_progreso: Node = _obtener_gestor_progreso()
 				var vidas_act: int = int(gestor_progreso.get("vidas_actuales")) if gestor_progreso != null else int(incidente_actual_datos.get("vidas_iniciales", 3))
@@ -598,6 +612,8 @@ func guardar_partida() -> void:
 		"dia3_nmap_verificado": dia3_nmap_verificado,
 		"dia3_exif_volcado": dia3_exif_volcado,
 		"dia3_ruta_red": dia3_ruta_red,
+		"dia4_completado": dia4_completado,
+		"dia4_etapa": dia4_etapa,
 		"brecha_70_disparada": brecha_70_disparada,
 		"tiempo_juego": tiempo_juego,
 		"archivos_visibles": archivos_visibles,
@@ -630,6 +646,8 @@ func cargar_partida() -> bool:
 			velocidad_base = Dia2DatosScript.VELOCIDAD_BASE
 		elif _es_dia3_campana():
 			velocidad_base = DatosEvidencia.Dia3.VELOCIDAD_BASE
+		elif _es_dia4_campana():
+			velocidad_base = DatosEvidencia.Dia4.VELOCIDAD_BASE
 		_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA if bool(datos.get("juego_iniciado", false)) else EstadoJornada.INICIO_LECTURA)
 		nivel_amenaza = float(datos.get("nivel_amenaza", nivel_amenaza))
 		multiplicador_extraccion = clampf(float(datos.get("multiplicador_extraccion", 1.0)), velocidad_minima, velocidad_maxima)
@@ -653,6 +671,8 @@ func cargar_partida() -> bool:
 		dia3_nmap_verificado = bool(datos.get("dia3_nmap_verificado", false))
 		dia3_exif_volcado = bool(datos.get("dia3_exif_volcado", false))
 		dia3_ruta_red = str(datos.get("dia3_ruta_red", "puerto"))
+		dia4_completado = bool(datos.get("dia4_completado", false))
+		dia4_etapa = int(datos.get("dia4_etapa", 0))
 		brecha_70_disparada = bool(datos.get("brecha_70_disparada", nivel_amenaza >= 70.0))
 		tiempo_juego = float(datos.get("tiempo_juego", tiempo_juego))
 
@@ -682,6 +702,8 @@ func cargar_partida() -> bool:
 		if juego_iniciado:
 			vista_terminal.clear()
 			vista_terminal.append_text("[color=green]>>> SESIÓN RESTAURADA DESDE EL ÚLTIMO GUARDADO.[/color]\n\n")
+			if _es_dia4_campana() and dia4_etapa >= 1:
+				vista_terminal.append_text(DatosEvidencia.Dia4.obtener_directiva_etapa(dia4_etapa, ip_real_actual, puerto_real_actual, _es_autocompletado_activo()))
 
 		return true
 
@@ -693,23 +715,29 @@ func refrescar_lista_archivos() -> void:
 	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
 	var es_d2_campana: bool = _es_dia2_campana()
 	var es_d3_campana: bool = _es_dia3_campana()
+	var es_d4_campana: bool = _es_dia4_campana()
 	for nombre in archivos_visibles:
-		if DatosEvidencia.ARCHIVOS.has(nombre) or DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre) or Dia2DatosScript.tiene_archivo(nombre) or DatosEvidencia.Dia3.tiene_archivo(nombre):
+		if DatosEvidencia.ARCHIVOS.has(nombre) or DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre) or Dia2DatosScript.tiene_archivo(nombre) or DatosEvidencia.Dia3.tiene_archivo(nombre) or DatosEvidencia.Dia4.tiene_archivo(nombre):
 			var etiqueta_item: String = "[%d] %s" % [indice, nombre]
 			if es_d3_campana:
 				if DatosEvidencia.Dia3.tiene_archivo(nombre):
 					etiqueta_item = "[%d] %s (Activo)" % [indice, nombre]
 				elif DatosEvidencia.Dia3.es_archivo_persistente(nombre):
 					etiqueta_item = "[%d] %s (Ref.)" % [indice, nombre]
+			elif es_d4_campana:
+				if DatosEvidencia.Dia4.tiene_archivo(nombre):
+					etiqueta_item = "[%d] %s (Activo)" % [indice, nombre]
+				elif DatosEvidencia.Dia4.es_archivo_persistente(nombre):
+					etiqueta_item = "[%d] %s (Ref.)" % [indice, nombre]
 			lista_archivos.add_item(etiqueta_item)
 			var item_idx = lista_archivos.item_count - 1
-			if DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre) or Dia2DatosScript.tiene_archivo(nombre) or DatosEvidencia.Dia3.tiene_archivo(nombre) or nombre in ["log_acceso_01", "log_puerto_443", "log_ssh_nodo_s7", "log_cron_respaldo", "correo_cientifico_1", "correo_cientifico_2", "log_corrupto_02", "chat_interceptado", "expediente_borrado", "reporte_sujetos", "log_respaldo_9999", "correo_urgente_jefe", "foto_servidor.jpg", "metadatos_foto", "captura_s7.png", "camara_s7.jpg"]:
+			if DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre) or Dia2DatosScript.tiene_archivo(nombre) or DatosEvidencia.Dia3.tiene_archivo(nombre) or DatosEvidencia.Dia4.tiene_archivo(nombre) or nombre in ["log_acceso_01", "log_puerto_443", "log_ssh_nodo_s7", "log_cron_respaldo", "correo_cientifico_1", "correo_cientifico_2", "log_corrupto_02", "chat_interceptado", "expediente_borrado", "reporte_sujetos", "log_respaldo_9999", "correo_urgente_jefe", "foto_servidor.jpg", "metadatos_foto", "captura_s7.png", "camara_s7.jpg"]:
 				lista_archivos.set_item_custom_fg_color(item_idx, COLOR_DATOS)
 			else:
 				lista_archivos.set_item_custom_fg_color(item_idx, COLOR_HISTORIA)
 			indice += 1
 
-	if not es_d3_campana:
+	if not es_d3_campana and not es_d4_campana:
 		if puzzle_sellar_activo and not puzzle_sellar_resuelto and not modo_auditor:
 			for token in TOKENS_CANDIDATOS_PUZZLE:
 				lista_archivos.add_item("[TOKEN] %s" % token)
@@ -723,12 +751,12 @@ func refrescar_lista_archivos() -> void:
 				lista_archivos.add_item("[PISTA] %s" % pista_log)
 				var pista_idx: int = lista_archivos.item_count - 1
 				lista_archivos.set_item_custom_fg_color(pista_idx, Color(1.0, 0.8, 0.3))
-	if not es_d2_campana and not es_d3_campana and exif_captura_inspeccionada and not claves_usadas.has("admin_root") and not modo_auditor:
+	if not es_d2_campana and not es_d3_campana and not es_d4_campana and exif_captura_inspeccionada and not claves_usadas.has("admin_root") and not modo_auditor:
 		for clave_exif in ["admin_root", "guest_00"]:
 			lista_archivos.add_item("[EXIF] Aplicar clave: %s" % clave_exif)
 			var exif_idx: int = lista_archivos.item_count - 1
 			lista_archivos.set_item_custom_fg_color(exif_idx, Color(0.55, 0.95, 1.0))
-	if not es_d2_campana and not es_d3_campana and exif_camara_inspeccionada and not puertos_cerrados.has(puerto_real_actual) and not modo_auditor:
+	if not es_d2_campana and not es_d3_campana and not es_d4_campana and exif_camara_inspeccionada and not puertos_cerrados.has(puerto_real_actual) and not modo_auditor:
 		for puerto_exif in [puerto_real_actual, "9001"]:
 			lista_archivos.add_item("[EXIF] Cortar puerto: %s" % puerto_exif)
 			var exif_p_idx: int = lista_archivos.item_count - 1
@@ -837,7 +865,19 @@ func _ejecutar_comando_red_animado(comando: String, args: Array[String], es_sudo
 						ajustar_balance(0.0, +2.0)
 						_modificar_velocidad_extraccion(false)
 						vista_terminal.append_text("\n")
-						_emitir_reaccion_intruso_dia2(comando, obj_d2, true)
+						if _es_dia4_campana():
+							var coincide_ip_d4: bool = ip_real_actual.is_empty() or obj_d2.strip_edges().to_lower() == ip_real_actual.to_lower()
+							if coincide_ip_d4:
+								if not es_traza:
+									if not _avanzar_etapa_dia4(7, "ping", obj_d2):
+										_emitir_reaccion_intruso_dia4("ping", obj_d2, true)
+								else:
+									if not _avanzar_etapa_dia4(8, "traza", obj_d2):
+										_emitir_reaccion_intruso_dia4("traza", obj_d2, true)
+							else:
+								_emitir_reaccion_intruso_dia4(comando, obj_d2, true)
+						else:
+							_emitir_reaccion_intruso_dia2(comando, obj_d2, true)
 				)
 
 		"nmap":
@@ -852,6 +892,11 @@ func _ejecutar_comando_red_animado(comando: String, args: Array[String], es_sudo
 					if _es_dia3_campana() and not ip_real_actual.is_empty() and objetivo.strip_edges().to_lower() == ip_real_actual.to_lower():
 						dia3_nmap_verificado = true
 						refrescar_lista_archivos()
+					elif _es_dia4_campana():
+						var obj_n_d4: String = objetivo.strip_edges().to_lower()
+						if (not ip_real_actual.is_empty() and obj_n_d4 == ip_real_actual.to_lower()) or obj_n_d4 == "sector7-core.internal":
+							if _avanzar_etapa_dia4(9, "nmap", objetivo):
+								return
 					_emitir_reaccion_intruso_dia2("nmap", objetivo, true)
 			)
 
@@ -866,6 +911,9 @@ func _ejecutar_comando_red_animado(comando: String, args: Array[String], es_sudo
 						_avanzar_progresion_dia3()
 						_verificar_fin_dia3()
 						refrescar_lista_archivos()
+					elif _es_dia4_campana() and objetivo.strip_edges().to_lower() in ["s7-node", "s7-node.internal", "sector7-core.internal", "10.7.4.19", "elysium-backup.local"]:
+						if _avanzar_etapa_dia4(13, "enum4linux", objetivo):
+							return
 					_emitir_reaccion_intruso_dia2("enum4linux", objetivo, true)
 			)
 
@@ -930,6 +978,9 @@ func _reiniciar_estado_nueva_partida() -> void:
 	dia3_nmap_verificado = false
 	dia3_exif_volcado = false
 	dia3_ruta_red = "puerto"
+	dia4_completado = false
+	dia4_etapa = 0
+	dia4_reacciones_emitidas.clear()
 	esperando_tecla_fin_dia = false
 	dia_pendiente_modal = 0
 	_reiniciar_estado_brecha_70()
@@ -1051,6 +1102,9 @@ func _emitir_reaccion_intruso_dia2(accion: String, objetivo: String = "", exito:
 		return
 	if _es_dia3_campana():
 		_emitir_reaccion_intruso_dia3(accion, objetivo, exito)
+		return
+	if _es_dia4_campana():
+		_emitir_reaccion_intruso_dia4(accion, objetivo, exito)
 		return
 	if not _es_dia2_campana():
 		return
@@ -1251,6 +1305,95 @@ func _verificar_fin_dia3() -> void:
 		_programar_menu_dia_completado(3)
 
 
+func _es_dia4_campana() -> bool:
+	if modo_incidente_activo or _es_dia_capacitacion():
+		return false
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	return gestor_progreso != null and int(gestor_progreso.get("dia_actual")) == 4
+
+
+func _emitir_reaccion_intruso_dia4(accion: String, objetivo: String = "", exito: bool = true) -> void:
+	if not _es_dia4_campana() or not juego_iniciado or juego_terminado:
+		return
+	var clave_reaccion_d4: String = "%s|%s|%s" % [accion.strip_edges().to_lower(), objetivo.strip_edges().to_lower(), str(exito)]
+	if dia4_reacciones_emitidas.has(clave_reaccion_d4):
+		return
+	var reaccion_d4: String = DatosEvidencia.Dia4.obtener_reaccion_intruso(accion, objetivo, exito, maxi(1, dia4_etapa))
+	if reaccion_d4.is_empty():
+		return
+	dia4_reacciones_emitidas.append(clave_reaccion_d4)
+	vista_terminal.append_text(reaccion_d4)
+
+
+func _mostrar_senales_previas_intrusion_dia4() -> void:
+	_cambiar_estado_jornada(EstadoJornada.SENALES_INTRUSION)
+	vista_terminal.clear()
+	var pasos_alerta: Array[Dictionary] = DatosEvidencia.Dia4.obtener_pasos_alerta_temprana(multiplicador_extraccion)
+	if consola_animada != null:
+		consola_animada.reproducir_secuencia(pasos_alerta)
+	else:
+		for paso: Dictionary in pasos_alerta:
+			vista_terminal.append_text(str(paso.get("texto", "")))
+	_reproducir_pulso_intrusion_previa()
+
+
+func _iniciar_operacion_dia4_desde_senales() -> void:
+	_detener_pulso_intrusion_previa()
+	tiempo_hacker = 0.0
+	_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA)
+	dia4_etapa = 1
+	vista_terminal.clear()
+	vista_terminal.append_text("[color=#ff4444]>>> JORNADA FINAL DÍA 4 INICIADA (flujo %.2fx). Control del servidor disputado.[/color]\n\n" % multiplicador_extraccion)
+	vista_terminal.append_text(DatosEvidencia.Dia4.obtener_directiva_etapa(dia4_etapa, ip_real_actual, puerto_real_actual, _es_autocompletado_activo()))
+	refrescar_lista_archivos()
+
+
+func _avanzar_etapa_dia4(etapa_esperada: int, accion: String, objetivo: String = "") -> bool:
+	if not _es_dia4_campana() or not juego_iniciado or juego_terminado or dia4_etapa != etapa_esperada:
+		return false
+	_emitir_reaccion_intruso_dia4(accion, objetivo, true)
+	var rastro: String = DatosEvidencia.Dia4.obtener_rastro_etapa(etapa_esperada)
+	if not rastro.is_empty():
+		vista_terminal.append_text(rastro)
+	var pista_q: String = DatosEvidencia.Dia4.obtener_pista_quimera_etapa(etapa_esperada)
+	if not pista_q.is_empty():
+		vista_terminal.append_text(pista_q)
+	if etapa_esperada == 7:
+		cooldown_ping = 0.0
+	elif etapa_esperada == 10:
+		cooldown_bloqueo = 0.0
+	dia4_etapa = etapa_esperada + 1
+	match etapa_esperada:
+		5:
+			_desbloquear_archivo("d4_brecha_nucleo.log", "")
+		12:
+			_eliminar_archivo_lista("d4_brecha_nucleo.log")
+			_desbloquear_archivo("d4_nodo_quimera.log", "")
+		19:
+			_eliminar_archivo_lista("d4_nodo_quimera.log")
+			_desbloquear_archivo("d4_purga_memoria.log", "")
+		20:
+			_desbloquear_archivo("d4_registro_sujetos.log", "")
+		21:
+			_eliminar_archivo_lista("d4_purga_memoria.log")
+			_eliminar_archivo_lista("d4_registro_sujetos.log")
+			_desbloquear_archivo("d4_evidencia_s7.jpg", "")
+		24:
+			_eliminar_archivo_lista("d4_evidencia_s7.jpg")
+		25:
+			_desbloquear_archivo("d4_quimera_maestro.log", "")
+		26:
+			decisiones_disponibles = true
+			amenaza_congelada = true
+			dia4_completado = true
+	var microsuceso: String = DatosEvidencia.Dia4.obtener_microsuceso_etapa(dia4_etapa)
+	if not microsuceso.is_empty():
+		vista_terminal.append_text(microsuceso)
+	vista_terminal.append_text(DatosEvidencia.Dia4.obtener_directiva_etapa(dia4_etapa, ip_real_actual, puerto_real_actual, _es_autocompletado_activo()))
+	refrescar_lista_archivos()
+	return true
+
+
 func _process(delta: float) -> void:
 	if estado_jornada != EstadoJornada.OPERACION_ACTIVA or not juego_iniciado or juego_terminado:
 		return
@@ -1308,6 +1451,14 @@ func _process(delta: float) -> void:
 					var recordatorio_d3: String = DatosEvidencia.Dia3.obtener_recordatorio_paso(dia3_paso_desbloqueado, ip_real_actual, puerto_real_actual)
 					if not recordatorio_d3.is_empty():
 						vista_terminal.append_text(recordatorio_d3)
+		elif _es_dia4_campana():
+			if not amenaza_congelada:
+				tiempo_inactividad += delta
+				if tiempo_inactividad >= TIEMPO_RESCATE:
+					tiempo_inactividad = 0.0
+					var recordatorio_d4: String = DatosEvidencia.Dia4.obtener_recordatorio_etapa(dia4_etapa, ip_real_actual, puerto_real_actual)
+					if not recordatorio_d4.is_empty():
+						vista_terminal.append_text(recordatorio_d4)
 		else:
 			var jugador_actuo: bool = not archivos_leidos.is_empty() or not ips_bloqueadas.is_empty() or not puertos_cerrados.is_empty() or puzzle_sellar_resuelto
 			if jugador_actuo:
@@ -1574,6 +1725,8 @@ func _verificar_brecha_70() -> void:
 		vista_terminal.append_text("[color=purple][INTRUSO]: 70% dentro de tu turno... un poco más y ni todo Sector 7 podrá ocultar lo que extraje.[/color]\n\n")
 	elif _es_dia3_campana():
 		vista_terminal.append_text("[color=purple][INTRUSO]: 70% en el Día 3... a este ritmo voy a exponer cada registro del Subnivel S7-B antes de que cierres el enlace.[/color]\n\n")
+	elif _es_dia4_campana():
+		vista_terminal.append_text("[color=purple][INTRUSO]: 70% sobre el núcleo... si no descubres qué es Quimera antes del colapso, te borrarán la memoria igual que a mí.[/color]\n\n")
 	else:
 		vista_terminal.append_text("[color=purple][INTRUSO]: 70% superado. Tu perímetro ya está cediendo, operador.[/color]\n\n")
 
@@ -1635,7 +1788,7 @@ func _configurar_estado_campana_dia() -> void:
 func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	if dia > DIA_MAXIMO_IMPLEMENTADO:
 		vista_terminal.append_text("> " + texto_original + "\n")
-		vista_terminal.append_text("[color=yellow]>>> [MODO PRUEBA]: El Día %d aún no está implementado (días disponibles: 1, 2 y 3).[/color]\n\n" % dia)
+		vista_terminal.append_text("[color=yellow]>>> [MODO PRUEBA]: El Día %d aún no está implementado (días disponibles: 1, 2, 3 y 4).[/color]\n\n" % dia)
 		return
 	_cancelar_consola_animada()
 	_cerrar_sesion_ssh_silenciosa()
@@ -1643,7 +1796,7 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	_ocultar_menu_dia_completado()
 	modo_incidente_activo = false
 	juego_terminado = false
-	if dia == 2 or dia == 3:
+	if dia == 2 or dia == 3 or dia == 4:
 		_cambiar_estado_jornada(EstadoJornada.INICIO_LECTURA)
 	else:
 		_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA)
@@ -1672,6 +1825,9 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	dia3_nmap_verificado = false
 	dia3_exif_volcado = false
 	dia3_ruta_red = "puerto"
+	dia4_completado = false
+	dia4_etapa = 0
+	dia4_reacciones_emitidas.clear()
 	esperando_tecla_fin_dia = false
 	dia_pendiente_modal = 0
 	_reiniciar_estado_brecha_70()
@@ -1707,6 +1863,8 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 		archivos_visibles = Dia2DatosScript.obtener_archivos_iniciales()
 	elif dia == 3:
 		archivos_visibles = DatosEvidencia.Dia3.obtener_archivos_iniciales()
+	elif dia == 4:
+		archivos_visibles = DatosEvidencia.Dia4.obtener_archivos_iniciales()
 	else:
 		archivos_visibles = ["correo_rrhh", "manual_elysium", "log_borrado", "manual_comandos"]
 	refrescar_lista_archivos()
@@ -1726,6 +1884,12 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 		_configurar_estado_campana_dia()
 		actualizar_etiqueta_estado()
 		vista_terminal.append_text(DatosEvidencia.Dia3.obtener_aviso_lectura_inicial(multiplicador_extraccion))
+	elif dia == 4:
+		velocidad_base = DatosEvidencia.Dia4.VELOCIDAD_BASE
+		multiplicador_extraccion = DatosEvidencia.Dia4.MULTIPLICADOR_INICIAL
+		_configurar_estado_campana_dia()
+		actualizar_etiqueta_estado()
+		vista_terminal.append_text(DatosEvidencia.Dia4.obtener_aviso_lectura_inicial(multiplicador_extraccion))
 	else:
 		vista_terminal.append_text("[color=#ffaa00]>>> [MODO PRUEBA - DÍA %d]: Ataque activo. Barra de intrusión con clamp activa (velocidad %.2fx).[/color]\n\n" % [dia, velocidad_extraccion])
 
@@ -1839,6 +2003,12 @@ func _aplicar_carga_dia_campana(dia: int) -> void:
 			vista_terminal.append_text("[color=cyan]--- correo_rrhh ---[/color]\n")
 			vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["correo_rrhh"]) + "\n\n")
 		vista_terminal.append_text("[color=yellow]>>> Escribe 'cerrar' o 'operar' para iniciar el turno activo (%.2fx), o abre 'correo_rrhh' / 'manual_comandos' en el panel lateral.[/color]\n\n" % multiplicador_extraccion)
+	elif dia == 4:
+		vista_terminal.append_text(DatosEvidencia.Dia4.obtener_encabezado_jornada_activa())
+		if DatosEvidencia.ARCHIVOS.has("correo_rrhh"):
+			vista_terminal.append_text("[color=cyan]--- correo_rrhh ---[/color]\n")
+			vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["correo_rrhh"]) + "\n\n")
+		vista_terminal.append_text("[color=yellow]>>> Escribe 'cerrar' o 'operar' para iniciar el turno final (%.2fx), o abre 'correo_rrhh' / 'manual_comandos' en el panel lateral.[/color]\n\n" % multiplicador_extraccion)
 	else:
 		vista_terminal.append_text("[color=#ffaa00]--- JORNADA ACTIVA :: DÍA %d ---[/color]\n" % dia)
 		vista_terminal.append_text("[color=yellow]>>> Escribe 'ayuda' o revisa los archivos en el panel lateral.[/color]\n\n")
@@ -1863,12 +2033,14 @@ func _obtener_banner_transicion_dia(dia: int) -> Dictionary:
 		}
 	if dia >= 4:
 		return {
-			"pista": "[ CONTROL HOSTIL EN CONSOLA :: PRESIONA CUALQUIER TECLA O HAZ CLIC PARA CONTINUAR ]",
-			"color_pista": Color(1.0, 0.30, 0.30, 0.98),
-			"texto": """\n\n\n[center][color=#ff3344]+====================================================+
+			"pista": "[ ROOT-OVERRIDE ACTIVO :: PRESIONA CUALQUIER TECLA O HAZ CLIC PARA CONTINUAR ]",
+			"color_pista": Color(1.0, 0.22, 0.28, 0.98),
+			"texto": """\n\n[center][color=#aa1133]▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓[/color]
+[font_size=18][color=#ff2233]+====================================================+
 |  [ROOT-OVERRIDE] DSI-OS-K-7.1 :: DÍA %d (CRÍTICO)   |
 |  PERÍMETRO REBASADO // AUDITORÍA LOCAL ANULADA     |
-+====================================================+[/color]
++====================================================+[/color][/font_size]
+[color=#aa1133]▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓[/color]
 
 [color=#ff4444]>>> [ALERTA DE NÚCLEO]: Privilegios del servidor bajo disputa activa[/color]
 [color=#ffaa00]>>> [SECTOR 7]: Contención automática deshabilitada por sesión remota[/color]
@@ -1952,7 +2124,7 @@ func _cargar_dia_campana(dia: int) -> void:
 
 	_aplicar_carga_dia_campana(dia)
 
-	if (dia == 2 or dia == 3) and is_instance_valid(audio_correo):
+	if (dia == 2 or dia == 3 or dia == 4) and is_instance_valid(audio_correo):
 		audio_correo.play()
 
 	if is_instance_valid(%CapaTransicion):
@@ -2002,7 +2174,7 @@ func _modificar_velocidad_extraccion(es_fallo: bool) -> void:
 	if not juego_iniciado or juego_terminado or not _es_intrusion_campana_activa():
 		return
 
-	if not es_fallo and _es_dia3_campana():
+	if not es_fallo and (_es_dia3_campana() or _es_dia4_campana()):
 		vista_terminal.append_text("[color=green][DEFENSA] Contramedida aplicada; el flujo de extracción se mantiene en %.2fx.[/color]\n" % multiplicador_extraccion)
 		return
 
@@ -2065,7 +2237,9 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 	var entrada_limpia: String = texto.strip_edges()
 	if entrada_limpia == "":
 		if estado_jornada == EstadoJornada.SENALES_INTRUSION:
-			if _es_dia3_campana():
+			if _es_dia4_campana():
+				_iniciar_operacion_dia4_desde_senales()
+			elif _es_dia3_campana():
 				_iniciar_operacion_dia3_desde_senales()
 			else:
 				_iniciar_operacion_dia2_desde_senales()
@@ -2082,7 +2256,9 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 	match comando_base:
 		"cerrar", "operar", "continuar":
 			if estado_jornada == EstadoJornada.SENALES_INTRUSION:
-				if _es_dia3_campana():
+				if _es_dia4_campana():
+					_iniciar_operacion_dia4_desde_senales()
+				elif _es_dia3_campana():
 					_iniciar_operacion_dia3_desde_senales()
 				else:
 					_iniciar_operacion_dia2_desde_senales()
@@ -2093,6 +2269,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					_mostrar_senales_previas_intrusion_dia2()
 				elif dia_cerrar == 3 and not modo_incidente_activo:
 					_mostrar_senales_previas_intrusion_dia3()
+				elif dia_cerrar == 4 and not modo_incidente_activo:
+					_mostrar_senales_previas_intrusion_dia4()
 				else:
 					_cambiar_estado_jornada(EstadoJornada.OPERACION_ACTIVA)
 					vista_terminal.clear()
@@ -2135,6 +2313,11 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						var pista_rot_d3: String = "[url=rot13 %s][color=cyan]rot13 %s[/color][/url]" % [decodificado, decodificado] if _es_autocompletado_activo() else "rot13 %s" % decodificado
 						vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Primera capa abierta; el texto sigue en ROT13. Aplica %s.[/color]\n" % pista_rot_d3)
 						_emitir_reaccion_intruso_dia2("base64", entrada_b64, true)
+					elif _es_dia4_campana() and decodificado == DatosEvidencia.Dia4.TOKEN_ROT13 and not puzzle_sellar_resuelto:
+						if dia4_etapa < 16:
+							vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Abre primero la sesión SSH en 's7-node.internal' antes de decodificar esta capa.[/color]\n")
+						else:
+							_avanzar_etapa_dia4(16, "base64", entrada_b64)
 					vista_terminal.append_text("\n")
 
 		"rot13":
@@ -2161,6 +2344,12 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					else:
 						vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Clave obtenida. Conéctate por SSH a 's7-node.internal' antes de ejecutar 'sellar %s'.[/color]\n" % DatosEvidencia.Dia3.TOKEN_CLAVE)
 					_emitir_reaccion_intruso_dia2("rot13", salida_rot, true)
+				elif _es_dia4_campana() and salida_rot.to_upper() == DatosEvidencia.Dia4.TOKEN_CLAVE and not puzzle_sellar_resuelto:
+					if dia4_etapa < 17:
+						vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Decodifica primero la capa Base64 con 'base64 -d %s'.[/color]\n" % DatosEvidencia.Dia4.TOKEN_BASE64)
+					else:
+						puzzle_sellar_activo = true
+						_avanzar_etapa_dia4(17, "rot13", salida_rot)
 				vista_terminal.append_text("\n")
 
 		"decodificar":
@@ -2183,6 +2372,11 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 							refrescar_lista_archivos()
 							vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Sigue en ROT13. Aplica 'rot13 %s'.[/color]\n" % res_b64)
 							_emitir_reaccion_intruso_dia2("base64", carga_dec, true)
+						elif _es_dia4_campana() and res_b64 == DatosEvidencia.Dia4.TOKEN_ROT13 and not puzzle_sellar_resuelto:
+							if dia4_etapa < 16:
+								vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Abre primero la sesión SSH en 's7-node.internal' antes de decodificar esta capa.[/color]\n")
+							else:
+								_avanzar_etapa_dia4(16, "base64", carga_dec)
 						vista_terminal.append_text("\n")
 				elif metodo_dec == "rot13":
 					var res_rot: String = DatosCapacitacionDia1Script.aplicar_rot13(carga_dec)
@@ -2197,6 +2391,12 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						refrescar_lista_archivos()
 						vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Clave final obtenida ('%s').[/color]\n" % DatosEvidencia.Dia3.TOKEN_CLAVE)
 						_emitir_reaccion_intruso_dia2("rot13", res_rot, true)
+					elif _es_dia4_campana() and res_rot.to_upper() == DatosEvidencia.Dia4.TOKEN_CLAVE and not puzzle_sellar_resuelto:
+						if dia4_etapa < 17:
+							vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Decodifica primero la capa Base64 con 'base64 -d %s'.[/color]\n" % DatosEvidencia.Dia4.TOKEN_BASE64)
+						else:
+							puzzle_sellar_activo = true
+							_avanzar_etapa_dia4(17, "rot13", res_rot)
 					vista_terminal.append_text("\n")
 				else:
 					audio_error.play()
@@ -2233,6 +2433,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						existe_archivo_g = Dia2DatosScript.tiene_archivo(archivo_grep) or DatosEvidencia.ARCHIVOS.has(archivo_grep)
 					elif _es_dia3_campana():
 						existe_archivo_g = DatosEvidencia.Dia3.tiene_archivo(archivo_grep) or DatosEvidencia.ARCHIVOS.has(archivo_grep)
+					elif _es_dia4_campana():
+						existe_archivo_g = DatosEvidencia.Dia4.tiene_archivo(archivo_grep) or DatosEvidencia.ARCHIVOS.has(archivo_grep)
 					else:
 						existe_archivo_g = DatosEvidencia.ARCHIVOS.has(archivo_grep)
 				if not existe_archivo_g:
@@ -2254,6 +2456,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 								contenido_g = Dia2DatosScript.obtener_contenido(arch_g, ip_real_actual, puerto_real_actual)
 							elif _es_dia3_campana() and DatosEvidencia.Dia3.tiene_archivo(arch_g):
 								contenido_g = DatosEvidencia.Dia3.obtener_contenido(arch_g, ip_real_actual, puerto_real_actual)
+							elif _es_dia4_campana() and DatosEvidencia.Dia4.tiene_archivo(arch_g):
+								contenido_g = DatosEvidencia.Dia4.obtener_contenido(arch_g, ip_real_actual, puerto_real_actual)
 							elif DatosEvidencia.ARCHIVOS.has(arch_g):
 								contenido_g = DatosEvidencia.ARCHIVOS[arch_g]
 							if not contenido_g.is_empty():
@@ -2278,7 +2482,18 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						for linea_res: String in resultados_grep:
 							vista_terminal.append_text("[color=#b8d8be]%s[/color]\n" % linea_res)
 						if not _es_dia_capacitacion():
-							_emitir_reaccion_intruso_dia2("grep", patron_grep, true)
+							if _es_dia4_campana() and dia4_etapa == 20:
+								var patron_l_d4: String = patron_grep.to_lower()
+								var es_filtro_d4: bool = patron_l_d4 in ["op_00", "id_op_00", "03:19", "poda_memoria", "poda_memoria.sh", "quimera"]
+								var toco_purga_d4: bool = archivo_grep in ["", "d4_purga_memoria.log"]
+								if es_filtro_d4 and toco_purga_d4:
+									puzzle_logs_activo = true
+									_avanzar_etapa_dia4(20, "grep", patron_grep)
+								else:
+									_emitir_reaccion_intruso_dia4("grep", patron_grep, true)
+									vista_terminal.append_text("[color=gray]>>> [FILTRO DÍA 4]: Filtra por 'OP_00' sobre 'd4_purga_memoria.log'.[/color]\n")
+							else:
+								_emitir_reaccion_intruso_dia2("grep", patron_grep, true)
 							if _es_dia2_campana() and dia2_paso_desbloqueado == 3 and not puzzle_logs_resuelto:
 								if not puzzle_logs_activo:
 									puzzle_logs_activo = true
@@ -2323,7 +2538,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			vista_terminal.append_text("> " + texto + "\n")
 			if not juego_iniciado:
 				vista_terminal.append_text("[color=gray]El canal aún no está bajo protocolo de turno activo. Escribe 'cerrar' primero.[/color]\n\n")
-
+			elif _es_dia4_campana() and decisiones_disponibles:
+				disparar_final_corporativo()
 			elif puzzle_sellar_resuelto:
 				vista_terminal.append_text("[color=green]>>> [BLOQUEO S7]: El canal comprometido ya fue sellado.[/color]\n\n")
 			elif partes.size() < 2:
@@ -2354,7 +2570,11 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			elif puzzle_logs_resuelto:
 				vista_terminal.append_text("[color=green]>>> [AUDITORÍA S7]: La anomalía horaria del respaldo ya fue marcada.[/color]\n\n")
 			elif partes.size() < 2:
-				var ej_verif: String = "verificar 03:17" if _es_dia3_campana() else "verificar 03:11"
+				var ej_verif: String = "verificar 03:11"
+				if _es_dia3_campana():
+					ej_verif = "verificar 03:17"
+				elif _es_dia4_campana():
+					ej_verif = "verificar 03:19"
 				vista_terminal.append_text("[color=yellow]Uso: verificar <hora_o_proceso> (ej. %s).[/color]\n\n" % ej_verif)
 			else:
 				_resolver_puzzle_logs(partes[1].strip_edges())
@@ -2369,6 +2589,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					ej_cruce = "correlacionar d2_respaldo_red.log d2_cron_s7.log"
 				elif _es_dia3_campana():
 					ej_cruce = "correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log"
+				elif _es_dia4_campana():
+					ej_cruce = "correlacionar d4_purga_memoria.log d4_registro_sujetos.log"
 				vista_terminal.append_text("[color=yellow]Uso: correlacionar <archivo_a> <archivo_b> (ej. %s).[/color]\n\n" % ej_cruce)
 			elif _es_dia3_campana() and dia3_paso_desbloqueado < 3:
 				audio_error.play()
@@ -2379,29 +2601,41 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			elif _es_dia3_campana() and not dia3_sudo_auditado:
 				audio_error.play()
 				vista_terminal.append_text("[color=orange]>>> [AUDITORÍA REQUERIDA]: Eleva el diagnóstico del kernel con 'sudo logs' (o 'sudo estado') antes de confirmar el cruce S7-B.[/color]\n\n")
+			elif _es_dia4_campana() and dia4_etapa < 21:
+				audio_error.play()
+				vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Filtra primero 'OP_00' en 'd4_purga_memoria.log' con grep antes de correlacionar expedientes.[/color]\n\n")
 			else:
 				var arch_a: String = partes[1].strip_edges().get_file().to_lower()
 				var arch_b: String = partes[2].strip_edges().get_file().to_lower()
-				var tabla_meta: Dictionary = DatosEvidencia.Dia3.METADATOS_DIA3 if _es_dia3_campana() else Dia2DatosScript.METADATOS_DIA2
+				var tabla_meta: Dictionary = Dia2DatosScript.METADATOS_DIA2
+				if _es_dia3_campana():
+					tabla_meta = DatosEvidencia.Dia3.METADATOS_DIA3
+				elif _es_dia4_campana():
+					tabla_meta = DatosEvidencia.Dia4.METADATOS_DIA4
 				var cruce: Dictionary = DatosEvidencia.validar_cruce(arch_a, arch_b, tabla_meta)
 				if bool(cruce.get("valido", false)):
 					audio_exito.play()
 					vista_terminal.append_text("[color=green]>>> [CRUCE CONFIRMADO]: %s[/color]\n" % str(cruce.get("resumen", "")))
 					var par_dia2_ok: bool = (arch_a == "d2_respaldo_red.log" and arch_b == "d2_cron_s7.log") or (arch_a == "d2_cron_s7.log" and arch_b == "d2_respaldo_red.log")
 					var par_dia3_ok: bool = _es_dia3_campana() and ((arch_a == "d3_telemetria_s7b.log" and arch_b == "d3_auditoria_turnos.log") or (arch_a == "d3_auditoria_turnos.log" and arch_b == "d3_telemetria_s7b.log"))
+					var par_dia4_ok: bool = _es_dia4_campana() and ((arch_a == "d4_purga_memoria.log" and arch_b == "d4_registro_sujetos.log") or (arch_a == "d4_registro_sujetos.log" and arch_b == "d4_purga_memoria.log"))
 					var par_legacy_ok: bool = (arch_a == "log_respaldo_9999" and arch_b == "log_cron_respaldo") or (arch_a == "log_cron_respaldo" and arch_b == "log_respaldo_9999")
-					if not puzzle_logs_resuelto and (par_dia2_ok or par_dia3_ok or par_legacy_ok):
+					if not puzzle_logs_resuelto and (par_dia2_ok or par_dia3_ok or par_dia4_ok or par_legacy_ok):
 						puzzle_logs_resuelto = true
 						puzzle_logs_activo = false
 						ajustar_balance(0.0, +5.0)
 						_modificar_velocidad_extraccion(false)
 						refrescar_lista_archivos()
 					vista_terminal.append_text("\n")
-					_emitir_reaccion_intruso_dia2("correlacionar", arch_a, true)
-					_avanzar_progresion_dia2()
-					_verificar_fin_dia2()
-					_avanzar_progresion_dia3()
-					_verificar_fin_dia3()
+					if _es_dia4_campana():
+						if not _avanzar_etapa_dia4(21, "correlacionar", arch_a):
+							_emitir_reaccion_intruso_dia4("correlacionar", arch_a, true)
+					else:
+						_emitir_reaccion_intruso_dia2("correlacionar", arch_a, true)
+						_avanzar_progresion_dia2()
+						_verificar_fin_dia2()
+						_avanzar_progresion_dia3()
+						_verificar_fin_dia3()
 				else:
 					audio_error.play()
 					vista_terminal.append_text("[color=orange]>>> [SIN CORRELACIÓN]: %s[/color]\n\n" % str(cruce.get("resumen", "")))
@@ -2428,6 +2662,9 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			elif DatosEvidencia.ARCHIVOS.has("manual_comandos"):
 				texto_ayuda += formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["manual_comandos"]) + "\n\n"
 			vista_terminal.append_text(texto_ayuda)
+			if _es_dia4_campana() and juego_iniciado:
+				if not _avanzar_etapa_dia4(1, "ayuda"):
+					_emitir_reaccion_intruso_dia4("ayuda", "", true)
 
 		"ping", "traza":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -2457,8 +2694,15 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						if is_instance_valid(audio_exito):
 							audio_exito.play()
 						vista_terminal.append_text("[color=cyan]Conexión con %s cerrada. Sesión local restaurada.[/color]\n\n" % host_previo)
+						if _es_dia4_campana():
+							if not _avanzar_etapa_dia4(18, "exit", host_previo):
+								_emitir_reaccion_intruso_dia4("exit", host_previo, true)
 					else:
 						vista_terminal.append_text("[color=gray]No hay ninguna sesión SSH remota activa.[/color]\n\n")
+				elif _es_dia4_campana() and not arg_ssh.is_empty() and dia4_etapa < 15:
+					if is_instance_valid(audio_error):
+						audio_error.play()
+					vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Completa la enumeración SMB y la elevación 'sudo logs' antes de abrir SSH en 's7-node.internal'.[/color]\n\n")
 				else:
 					var res_ssh: Dictionary = ComandosAvanzadosScript.construir_secuencia_ssh(arg_ssh, _construir_contexto_comandos())
 					var pasos_ssh: Array[Dictionary] = res_ssh.get("pasos", [])
@@ -2472,15 +2716,22 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 							sesion_ssh_usuario = u_ssh
 							sesion_ssh_host = h_ssh
 							_actualizar_prompt_terminal()
-						_emitir_reaccion_intruso_dia2("ssh", h_ssh if conectar_ssh else arg_ssh, ok_ssh)
-						if conectar_ssh and _es_dia2_campana() and dia2_paso_desbloqueado == 2 and not puzzle_sellar_resuelto:
-							vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 2]: Sello cifrado detectado en el nodo ([b]%s[/b]). Decodifícalo con [url=base64 -d %s][color=cyan]base64 -d %s[/color][/url].[/color]\n\n" % [TOKEN_PUZZLE_BASE64, TOKEN_PUZZLE_BASE64, TOKEN_PUZZLE_BASE64])
-						elif conectar_ssh and _es_dia3_campana() and h_ssh in ["s7-node", "s7-node.internal"]:
-							dia3_ssh_verificado = true
-							refrescar_lista_archivos()
-							if dia3_paso_desbloqueado == 2 and not puzzle_sellar_resuelto:
-								var cmd_b64_d3: String = "[url=base64 -d %s][color=cyan]base64 -d %s[/color][/url]" % [DatosEvidencia.Dia3.TOKEN_BASE64, DatosEvidencia.Dia3.TOKEN_BASE64] if _es_autocompletado_activo() else "base64 -d %s" % DatosEvidencia.Dia3.TOKEN_BASE64
-								vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Sesión SSH auditada en %s. Decodifica con %s -> 'rot13' y sella el nodo.[/color]\n\n" % [h_ssh, cmd_b64_d3])
+						if _es_dia4_campana():
+							if conectar_ssh and h_ssh in ["s7-node", "s7-node.internal"]:
+								if not _avanzar_etapa_dia4(15, "ssh", h_ssh):
+									_emitir_reaccion_intruso_dia4("ssh", h_ssh, true)
+							else:
+								_emitir_reaccion_intruso_dia4("ssh", h_ssh if conectar_ssh else arg_ssh, ok_ssh)
+						else:
+							_emitir_reaccion_intruso_dia2("ssh", h_ssh if conectar_ssh else arg_ssh, ok_ssh)
+							if conectar_ssh and _es_dia2_campana() and dia2_paso_desbloqueado == 2 and not puzzle_sellar_resuelto:
+								vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 2]: Sello cifrado detectado en el nodo ([b]%s[/b]). Decodifícalo con [url=base64 -d %s][color=cyan]base64 -d %s[/color][/url].[/color]\n\n" % [TOKEN_PUZZLE_BASE64, TOKEN_PUZZLE_BASE64, TOKEN_PUZZLE_BASE64])
+							elif conectar_ssh and _es_dia3_campana() and h_ssh in ["s7-node", "s7-node.internal"]:
+								dia3_ssh_verificado = true
+								refrescar_lista_archivos()
+								if dia3_paso_desbloqueado == 2 and not puzzle_sellar_resuelto:
+									var cmd_b64_d3: String = "[url=base64 -d %s][color=cyan]base64 -d %s[/color][/url]" % [DatosEvidencia.Dia3.TOKEN_BASE64, DatosEvidencia.Dia3.TOKEN_BASE64] if _es_autocompletado_activo() else "base64 -d %s" % DatosEvidencia.Dia3.TOKEN_BASE64
+									vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Sesión SSH auditada en %s. Decodifica con %s -> 'rot13' y sella el nodo.[/color]\n\n" % [h_ssh, cmd_b64_d3])
 					)
 
 		"exit", "logout":
@@ -2491,6 +2742,9 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				if is_instance_valid(audio_exito):
 					audio_exito.play()
 				vista_terminal.append_text("[color=cyan]Conexión con %s cerrada. Sesión local restaurada.[/color]\n\n" % host_saliente)
+				if _es_dia4_campana():
+					if not _avanzar_etapa_dia4(18, "exit", host_saliente):
+						_emitir_reaccion_intruso_dia4("exit", host_saliente, true)
 			else:
 				vista_terminal.append_text("[color=gray]No hay sesión SSH activa (usa el menú de pausa o Esc para salir del turno).[/color]\n\n")
 
@@ -2513,6 +2767,14 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				consola_animada.reproducir_secuencia(pasos_sudo, func() -> void:
 					if not cmd_delegado.is_empty():
 						_ejecutar_comando_red_animado(cmd_delegado, args_delegado, true)
+					elif _es_dia4_campana():
+						if ok_sudo and subcmd_sudo in ["logs", "estado", "status", "dmesg"]:
+							if dia4_etapa < 14:
+								vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Ejecuta primero 'enum4linux s7-node.internal' antes de auditar el kernel.[/color]\n\n")
+							elif not _avanzar_etapa_dia4(14, "sudo", subcmd_sudo):
+								_emitir_reaccion_intruso_dia4("sudo", subcmd_sudo, true)
+						else:
+							_emitir_reaccion_intruso_dia4("sudo", subcmd_sudo, ok_sudo)
 					else:
 						_emitir_reaccion_intruso_dia2("sudo", subcmd_sudo, ok_sudo)
 						if ok_sudo and _es_dia3_campana() and subcmd_sudo in ["logs", "estado", "status", "dmesg"]:
@@ -2533,14 +2795,17 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			vista_terminal.append_text("> " + texto + "\n")
 			if not juego_iniciado:
 				vista_terminal.append_text("[color=gray]No hay anomalías activas para aislar.[/color]\n\n")
-			elif cooldown_aislar > 0.0:
+			elif cooldown_aislar > 0.0 and not (_es_dia4_campana() and dia4_etapa == 12):
 				vista_terminal.append_text("[color=red]FIREWALL EN ENFRIAMIENTO. Espera unos segundos.[/color]\n\n")
 			else:
 				cooldown_aislar = 5.0
 				ajustar_balance(0.0, +5.0)
 				vista_terminal.append_text("[color=green]>>> NODO AISLADO: Perímetro reforzado (+5% integridad).[/color]\n")
 				_modificar_velocidad_extraccion(false)
-				if _es_dia2_campana():
+				if _es_dia4_campana():
+					if not _avanzar_etapa_dia4(12, "aislar"):
+						_emitir_reaccion_intruso_dia4("aislar", "", true)
+				elif _es_dia2_campana() or _es_dia3_campana():
 					_emitir_reaccion_intruso_dia2("aislar", "", true)
 				else:
 					vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
@@ -2586,21 +2851,28 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					vista_terminal.append_text("[color=red]FIREWALL EN ENFRIAMIENTO. Espera unos segundos.[/color]\n\n")
 				elif es_ip:
 					if objetivo == ip_real_actual:
-						ips_bloqueadas.append(objetivo)
-						cooldown_bloqueo = 8.0
-						audio_exito.play()
-						ajustar_balance(0.0, +5.0)
-						vista_terminal.append_text("[color=green]>>> CONTRAMEDIDA CRÍTICA: Intrusión contenida (+5% integridad).[/color]\n")
-						_modificar_velocidad_extraccion(false)
-						if _es_dia2_campana() or _es_dia3_campana():
-							_emitir_reaccion_intruso_dia2("bloquear", objetivo, true)
+						if _es_dia4_campana() and dia4_etapa < 10:
+							audio_error.play()
+							vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Completa primero el diagnóstico ping -> traza -> nmap sobre '%s' antes de bloquearla.[/color]\n\n" % objetivo)
 						else:
-							vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
-						_avanzar_progresion_dia2()
-						_verificar_fin_dia2()
-						_registrar_bifurcacion_red_dia3("ip")
-						_avanzar_progresion_dia3()
-						_verificar_fin_dia3()
+							ips_bloqueadas.append(objetivo)
+							cooldown_bloqueo = 8.0
+							audio_exito.play()
+							ajustar_balance(0.0, +5.0)
+							vista_terminal.append_text("[color=green]>>> CONTRAMEDIDA CRÍTICA: Intrusión contenida (+5% integridad).[/color]\n")
+							_modificar_velocidad_extraccion(false)
+							if _es_dia4_campana():
+								if not _avanzar_etapa_dia4(10, "bloquear", objetivo):
+									_emitir_reaccion_intruso_dia4("bloquear", objetivo, true)
+							elif _es_dia2_campana() or _es_dia3_campana():
+								_emitir_reaccion_intruso_dia2("bloquear", objetivo, true)
+							else:
+								vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+							_avanzar_progresion_dia2()
+							_verificar_fin_dia2()
+							_registrar_bifurcacion_red_dia3("ip")
+							_avanzar_progresion_dia3()
+							_verificar_fin_dia3()
 					else:
 						ips_bloqueadas.append(objetivo)
 						cooldown_bloqueo = 8.0
@@ -2608,27 +2880,34 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
 						vista_terminal.append_text("[color=red]>>> IP SEÑUELO: Esa dirección era un espejismo del intruso (-5% integridad).[/color]\n")
 						_modificar_velocidad_extraccion(true)
-						if _es_dia2_campana() or _es_dia3_campana():
+						if _es_dia2_campana() or _es_dia3_campana() or _es_dia4_campana():
 							_emitir_reaccion_intruso_dia2("bloquear", objetivo, false)
 						else:
 							vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
 				else:
 					if objetivo == puerto_real_actual:
-						puertos_cerrados.append(objetivo)
-						cooldown_bloqueo = 8.0
-						audio_exito.play()
-						ajustar_balance(0.0, +5.0)
-						vista_terminal.append_text("[color=green]>>> PUERTO BLOQUEADO: Conexión terminada (+5% integridad).[/color]\n")
-						_modificar_velocidad_extraccion(false)
-						if _es_dia2_campana() or _es_dia3_campana():
-							_emitir_reaccion_intruso_dia2("cortar", objetivo, true)
+						if _es_dia4_campana() and dia4_etapa < 11:
+							audio_error.play()
+							vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Bloquea primero la IP hostil externa antes de cortar el puerto %s.[/color]\n\n" % objetivo)
 						else:
-							vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
-						_avanzar_progresion_dia2()
-						_verificar_fin_dia2()
-						_registrar_bifurcacion_red_dia3("puerto")
-						_avanzar_progresion_dia3()
-						_verificar_fin_dia3()
+							puertos_cerrados.append(objetivo)
+							cooldown_bloqueo = 8.0
+							audio_exito.play()
+							ajustar_balance(0.0, +5.0)
+							vista_terminal.append_text("[color=green]>>> PUERTO BLOQUEADO: Conexión terminada (+5% integridad).[/color]\n")
+							_modificar_velocidad_extraccion(false)
+							if _es_dia4_campana():
+								if not _avanzar_etapa_dia4(11, "cortar", objetivo):
+									_emitir_reaccion_intruso_dia4("cortar", objetivo, true)
+							elif _es_dia2_campana() or _es_dia3_campana():
+								_emitir_reaccion_intruso_dia2("cortar", objetivo, true)
+							else:
+								vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
+							_avanzar_progresion_dia2()
+							_verificar_fin_dia2()
+							_registrar_bifurcacion_red_dia3("puerto")
+							_avanzar_progresion_dia3()
+							_verificar_fin_dia3()
 					else:
 						puertos_cerrados.append(objetivo)
 						cooldown_bloqueo = 8.0
@@ -2636,7 +2915,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
 						vista_terminal.append_text("[color=red]>>> PUERTO SEÑUELO: Ese puerto era una trampa vacía (-5% integridad).[/color]\n")
 						_modificar_velocidad_extraccion(true)
-						if _es_dia2_campana() or _es_dia3_campana():
+						if _es_dia2_campana() or _es_dia3_campana() or _es_dia4_campana():
 							_emitir_reaccion_intruso_dia2("cortar", objetivo, false)
 						else:
 							vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
@@ -2653,7 +2932,31 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				vista_terminal.append_text("\n")
 			else:
 				var clave: String = partes[1].strip_edges().to_lower()
-				if clave == "elysium":
+				if _es_dia4_campana():
+					if clave == DatosEvidencia.Dia4.TOKEN_VALIDACION:
+						vista_terminal.append_text("[color=yellow]>>> AVISO: 'elysium' es un token de validación directa. Usa 'validar elysium'.[/color]\n\n")
+					elif dia4_etapa < 24:
+						audio_error.play()
+						vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Extrae primero los metadatos EXIF de 'd4_evidencia_s7.jpg' antes de aplicar la clave.[/color]\n\n")
+					elif clave == DatosEvidencia.Dia4.CLAVE_DESCIFRADO.to_lower():
+						var clave_d4_mark: String = "d4:" + clave
+						if claves_usadas.has(clave_d4_mark) or dia4_etapa > 24:
+							vista_terminal.append_text("[color=yellow]>>> [NÚCLEO S7]: Esta clave de descifrado ya fue aplicada.[/color]\n\n")
+						else:
+							claves_usadas.append(clave_d4_mark)
+							audio_exito.play()
+							ajustar_balance(0.0, +10.0)
+							vista_terminal.append_text("[color=cyan]>>> PARCHE DE NÚCLEO APLICADO: Contenedor descifrado (+10% integridad).[/color]\n\n")
+							_modificar_velocidad_extraccion(false)
+							_avanzar_etapa_dia4(24, "descifrar", clave)
+					else:
+						audio_error.play()
+						vista_terminal.append_text("[color=red]>>> CLAVE INCORRECTA: Alarma perimetral disparada (-5% integridad).[/color]\n")
+						ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+						_modificar_velocidad_extraccion(true)
+						vista_terminal.append_text("\n")
+						_emitir_reaccion_intruso_dia4("descifrar", clave, false)
+				elif clave == "elysium":
 					vista_terminal.append_text("[color=yellow]>>> AVISO: 'elysium' es un token de validación directa. Usa 'validar elysium'.[/color]\n\n")
 				elif clave in ["quimera", "admin123", "root", "admin", "admin_root"]:
 					if claves_usadas.has(clave):
@@ -2689,6 +2992,21 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			elif partes.size() < 2 or partes[1].strip_edges().to_lower() != "elysium":
 				audio_error.play()
 				vista_terminal.append_text("[color=red]Error: Token inválido o no especificado.[/color]\n\n")
+				if _es_dia4_campana() and partes.size() >= 2:
+					_emitir_reaccion_intruso_dia4("validar", partes[1].strip_edges().to_lower(), false)
+			elif _es_dia4_campana():
+				if dia4_etapa < 25:
+					audio_error.play()
+					vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Descifra primero el contenedor con 'descifrar admin123' antes de validar el token.[/color]\n\n")
+				elif archivos_visibles.has("d4_quimera_maestro.log") or dia4_etapa > 25:
+					vista_terminal.append_text("[color=yellow]>>> PROTOCOLO YA CONCEDIDO: El archivo 'd4_quimera_maestro.log' ya se encuentra disponible.[/color]\n\n")
+				else:
+					cooldown_token = 10.0
+					audio_exito.play()
+					ajustar_balance(0.0, 5.0)
+					_modificar_velocidad_extraccion(false)
+					vista_terminal.append_text("[color=green]>>> AUTENTICACIÓN DIRECTIVA ACEPTADA: Acceso concedido a 'd4_quimera_maestro.log'.[/color]\n\n")
+					_avanzar_etapa_dia4(25, "validar", "elysium")
 			elif archivos_visibles.has("quimera_maestro"):
 				vista_terminal.append_text("[color=yellow]>>> PROTOCOLO YA CONCEDIDO: El archivo 'quimera_maestro' ya se encuentra en el directorio.[/color]\n\n")
 			else:
@@ -2721,15 +3039,27 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 		"limpiar", "clear":
 			_cancelar_consola_animada()
 			vista_terminal.clear()
+			if _es_dia4_campana() and juego_iniciado:
+				if not _avanzar_etapa_dia4(2, "limpiar"):
+					_emitir_reaccion_intruso_dia4("limpiar", "", true)
+					if dia4_etapa > 2 and dia4_etapa <= 27:
+						vista_terminal.append_text(DatosEvidencia.Dia4.obtener_directiva_etapa(dia4_etapa, ip_real_actual, puerto_real_actual, _es_autocompletado_activo()))
 
 		"pwd":
 			vista_terminal.append_text("> " + texto + "\n")
 			vista_terminal.append_text(("/home/soporte/practica_dia1\n\n" if _es_dia_capacitacion() else "/sector7\n\n"))
+			if _es_dia4_campana() and juego_iniciado:
+				if not _avanzar_etapa_dia4(3, "pwd"):
+					_emitir_reaccion_intruso_dia4("pwd", "", true)
 
 		"whoami":
 			vista_terminal.append_text("> " + texto + "\n")
 			vista_terminal.append_text(ComandosAvanzadosScript.construir_salida_whoami(_construir_contexto_comandos()))
-			_emitir_reaccion_intruso_dia2("whoami", "", true)
+			if _es_dia4_campana() and juego_iniciado:
+				if not _avanzar_etapa_dia4(4, "whoami"):
+					_emitir_reaccion_intruso_dia4("whoami", "", true)
+			else:
+				_emitir_reaccion_intruso_dia2("whoami", "", true)
 
 		"analizar", "file":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -2752,6 +3082,18 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					var gestor_logros: Node = get_node_or_null("/root/GestorLogros")
 					if gestor_logros != null:
 						gestor_logros.desbloquear_logro("forense")
+				elif objetivo_archivo == "d4_evidencia_s7.jpg":
+					if _es_dia4_campana() and dia4_etapa < 22:
+						audio_error.play()
+						vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Correlaciona primero los registros S7-B antes de analizar la evidencia visual.[/color]\n\n")
+					else:
+						if is_instance_valid(audio_exito):
+							audio_exito.play()
+						vista_terminal.append_text("[color=green]=== ANÁLISIS BINARIO :: d4_evidencia_s7.jpg ===[/color]\n")
+						vista_terminal.append_text("[color=#b8d8be]Tipo detectado: JPEG/EXIF con bloque auxiliar cifrado de núcleo S7-B (App1/UserComment).[/color]\n\n")
+						if _es_dia4_campana():
+							if not _avanzar_etapa_dia4(22, "analizar", objetivo_archivo):
+								_emitir_reaccion_intruso_dia4("analizar", objetivo_archivo, true)
 				else:
 					vista_terminal.append_text("[color=yellow]No hay metadatos ocultos en este archivo.[/color]\n\n")
 
@@ -2784,6 +3126,9 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					vista_terminal.append_text("  [%d] %s\n" % [num, archivo])
 				num += 1
 			vista_terminal.append_text("\n")
+			if _es_dia4_campana() and juego_iniciado:
+				if not _avanzar_etapa_dia4(5, "ls"):
+					_emitir_reaccion_intruso_dia4("ls", "", true)
 
 		"leer", "cat":
 			if partes.size() < 2:
@@ -2818,17 +3163,19 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 								archivo_objetivo = arch
 								break
 
-					# 3. Búsqueda exacta en Dia2Datos, Dia3, DatosCapacitacionDia1 o DatosEvidencia.ARCHIVOS
+					# 3. Búsqueda exacta en Dia2Datos, Dia3, Dia4, DatosCapacitacionDia1 o DatosEvidencia.ARCHIVOS
 					if archivo_objetivo == "" and _es_dia2_campana() and Dia2DatosScript.tiene_archivo(argumento):
 						archivo_objetivo = argumento
 					elif archivo_objetivo == "" and _es_dia3_campana() and DatosEvidencia.Dia3.tiene_archivo(argumento):
+						archivo_objetivo = argumento
+					elif archivo_objetivo == "" and _es_dia4_campana() and DatosEvidencia.Dia4.tiene_archivo(argumento):
 						archivo_objetivo = argumento
 					elif archivo_objetivo == "" and DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(argumento):
 						archivo_objetivo = argumento
 					elif archivo_objetivo == "" and DatosEvidencia.ARCHIVOS.has(argumento):
 						archivo_objetivo = argumento
 
-					# 4. Búsqueda por prefijo / parcial en Dia2Datos, Dia3 o DatosEvidencia.ARCHIVOS
+					# 4. Búsqueda por prefijo / parcial en Dia2Datos, Dia3, Dia4 o DatosEvidencia.ARCHIVOS
 					if archivo_objetivo == "" and _es_dia2_campana():
 						for clave_d2: Variant in Dia2DatosScript.ARCHIVOS_DIA2.keys():
 							var c_d2: String = str(clave_d2)
@@ -2841,6 +3188,12 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 							if c_d3.to_lower().begins_with(argumento) or c_d3.to_lower().contains(argumento):
 								archivo_objetivo = c_d3
 								break
+					if archivo_objetivo == "" and _es_dia4_campana():
+						for clave_d4: Variant in DatosEvidencia.Dia4.ARCHIVOS_DIA4.keys():
+							var c_d4: String = str(clave_d4)
+							if c_d4.to_lower().begins_with(argumento) or c_d4.to_lower().contains(argumento):
+								archivo_objetivo = c_d4
+								break
 					if archivo_objetivo == "":
 						for clave in DatosEvidencia.ARCHIVOS.keys():
 							if clave.to_lower().begins_with(argumento) or clave.to_lower().contains(argumento):
@@ -2851,6 +3204,12 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					if archivo_objetivo == "quimera_maestro" and not archivos_visibles.has("quimera_maestro"):
 						vista_terminal.append_text("> " + texto + "\n")
 						vista_terminal.append_text("[color=red]ACCESO DENEGADO: El archivo 'quimera_maestro' requiere autorización de emergencia (validar <token>).[/color]\n\n")
+					elif _es_dia4_campana() and DatosEvidencia.Dia4.tiene_archivo(archivo_objetivo) and not archivos_visibles.has(archivo_objetivo) and not archivos_descubiertos.has(archivo_objetivo):
+						vista_terminal.append_text("> " + texto + "\n")
+						if archivo_objetivo == "d4_quimera_maestro.log":
+							vista_terminal.append_text("[color=red]ACCESO DENEGADO: El archivo 'd4_quimera_maestro.log' requiere validar el token de emergencia (validar elysium).[/color]\n\n")
+						else:
+							vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Completa primero la etapa anterior para desbloquear '%s'.[/color]\n\n" % archivo_objetivo)
 					else:
 						vista_terminal.append_text("\n\n")
 						vista_terminal.append_text("> " + texto + "\n")
@@ -2876,7 +3235,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			else:
 				_reportar_comando_no_reconocido(texto, comando_base)
 
-		"test_dia", "test_dia1", "test_dia2", "test_dia3":
+		"test_dia", "test_dia1", "test_dia2", "test_dia3", "test_dia4":
 			if modo_debug:
 				var dia_objetivo: int = 0
 				if comando_base == "test_dia1":
@@ -2885,6 +3244,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					dia_objetivo = 2
 				elif comando_base == "test_dia3":
 					dia_objetivo = 3
+				elif comando_base == "test_dia4":
+					dia_objetivo = 4
 				elif partes.size() >= 2 and partes[1].strip_edges().is_valid_int():
 					dia_objetivo = int(partes[1].strip_edges())
 
@@ -2892,10 +3253,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					_aplicar_test_dia(dia_objetivo, texto)
 				elif dia_objetivo > DIA_MAXIMO_IMPLEMENTADO:
 					vista_terminal.append_text("> " + texto + "\n")
-					vista_terminal.append_text("[color=yellow]>>> MODO PRUEBA: El Día %d aún no está implementado (disponibles: 1, 2 y 3).[/color]\n\n" % dia_objetivo)
+					vista_terminal.append_text("[color=yellow]>>> MODO PRUEBA: El Día %d aún no está implementado (disponibles: 1, 2, 3 y 4).[/color]\n\n" % dia_objetivo)
 				else:
 					vista_terminal.append_text("> " + texto + "\n")
-					vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Uso 'test_dia <1|2|3>' o 'test_dia1', 'test_dia2', 'test_dia3'.[/color]\n\n")
+					vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Uso 'test_dia <1|2|3|4>' o 'test_dia1', 'test_dia2', 'test_dia3', 'test_dia4'.[/color]\n\n")
 			else:
 				_reportar_comando_no_reconocido(texto, comando_base)
 
@@ -2911,11 +3272,11 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 							gestor_progreso_fin.establecer_dia(dia_menu)
 					elif arg_dia.is_valid_int() and int(arg_dia) > DIA_MAXIMO_IMPLEMENTADO:
 						vista_terminal.append_text("> " + texto + "\n")
-						vista_terminal.append_text("[color=yellow]>>> MODO PRUEBA: El Día %d aún no está implementado (disponibles: 1, 2 y 3).[/color]\n\n" % int(arg_dia))
+						vista_terminal.append_text("[color=yellow]>>> MODO PRUEBA: El Día %d aún no está implementado (disponibles: 1, 2, 3 y 4).[/color]\n\n" % int(arg_dia))
 						dia_menu = 0
 					else:
 						vista_terminal.append_text("> " + texto + "\n")
-						vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Uso 'test_fin_dia [1|2|3]' o 'test_menu_dia [1|2|3]'.[/color]\n\n")
+						vista_terminal.append_text("[color=yellow]>>> MODO DEBUG: Uso 'test_fin_dia [1|2|3|4]' o 'test_menu_dia [1|2|3|4]'.[/color]\n\n")
 						dia_menu = 0
 				if dia_menu >= 1 and dia_menu <= DIA_MAXIMO_IMPLEMENTADO:
 					vista_terminal.append_text("> " + texto + "\n")
@@ -2938,14 +3299,14 @@ func _agregar_archivo_lista(nombre: String) -> void:
 	if not archivos_visibles.has(nombre):
 		if archivos_visibles.size() >= 6:
 			for i in range(archivos_visibles.size()):
-				if not (archivos_visibles[i] in ["correo_rrhh", "manual_comandos", "quimera_maestro"]):
+				if not (archivos_visibles[i] in ["correo_rrhh", "manual_comandos", "quimera_maestro", "d4_quimera_maestro.log"]):
 					archivos_visibles.remove_at(i)
 					break
 		archivos_visibles.append(nombre)
 	refrescar_lista_archivos()
 
 func _eliminar_archivo_lista(nombre: String) -> void:
-	if Dia2DatosScript.es_archivo_persistente(nombre) or DatosEvidencia.Dia3.es_archivo_persistente(nombre):
+	if Dia2DatosScript.es_archivo_persistente(nombre) or DatosEvidencia.Dia3.es_archivo_persistente(nombre) or DatosEvidencia.Dia4.es_archivo_persistente(nombre):
 		return
 	archivos_visibles.erase(nombre)
 	refrescar_lista_archivos()
@@ -2964,7 +3325,7 @@ func _desbloquear_archivo(nombre: String, aviso: String) -> bool:
 
 # Cadena reactiva: leer un archivo clave revela el siguiente eslabón
 func _procesar_disparador_lectura(clave_archivo: String) -> void:
-	if _es_dia2_campana() or _es_dia3_campana():
+	if _es_dia2_campana() or _es_dia3_campana() or _es_dia4_campana():
 		return
 	match clave_archivo:
 		"correo_rrhh":
@@ -3255,6 +3616,23 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 		_emitir_reaccion_intruso_dia2("leer", clave_archivo, true)
 		return
 
+	if DatosEvidencia.Dia4.tiene_archivo(clave_archivo):
+		var contenido_d4: String = DatosEvidencia.Dia4.obtener_contenido(clave_archivo, ip_real_actual, puerto_real_actual)
+		vista_terminal.append_text("[color=cyan]--- " + clave_archivo + " ---[/color]\n")
+		vista_terminal.append_text(formatear_texto_con_colores(contenido_d4) + "\n\n")
+		vista_terminal.visible_characters = -1
+		vista_terminal.scroll_following = true
+		vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
+		tiempo_inactividad = 0.0
+		if _es_dia4_campana():
+			if clave_archivo == "d4_brecha_nucleo.log" and dia4_etapa == 6:
+				_avanzar_etapa_dia4(6, "leer", clave_archivo)
+			elif clave_archivo == "d4_quimera_maestro.log" and dia4_etapa == 26:
+				_avanzar_etapa_dia4(26, "leer", clave_archivo)
+			else:
+				_emitir_reaccion_intruso_dia4("leer", clave_archivo, true)
+		return
+
 	if DatosEvidencia.ARCHIVOS.has(clave_archivo):
 		var contenido_archivo: String = DatosEvidencia.ARCHIVOS[clave_archivo]
 
@@ -3339,6 +3717,13 @@ func _activar_puzzle_sellar(refrescar_ahora: bool = true) -> void:
 		return
 	puzzle_sellar_activo = true
 	var modo_auditor_actual: bool = bool(get_tree().get_meta("modo_auditor", false))
+	if _es_dia4_campana():
+		vista_terminal.append_text("[color=#ff4444]=== BLOQUEO DE NÚCLEO [DÍA 4 :: SECTOR 7] ===[/color]\n")
+		vista_terminal.append_text("[color=white]TOKEN CIFRADO (Base64 -> ROT13): [b]%s[/b][/color]\n" % DatosEvidencia.Dia4.TOKEN_BASE64)
+		vista_terminal.append_text(DatosEvidencia.Dia4.obtener_directiva_etapa(dia4_etapa, ip_real_actual, puerto_real_actual, _es_autocompletado_activo()))
+		if refrescar_ahora:
+			refrescar_lista_archivos()
+		return
 	if _es_dia3_campana():
 		vista_terminal.append_text("[color=cyan]=== BLOQUEO DE NODO INTERNO [SUBNIVEL S7-B] ===[/color]\n")
 		vista_terminal.append_text("[color=white]TOKEN CIFRADO (Base64 -> ROT13): [b]%s[/b][/color]\n" % DatosEvidencia.Dia3.TOKEN_BASE64)
@@ -3363,6 +3748,36 @@ func _activar_puzzle_sellar(refrescar_ahora: bool = true) -> void:
 
 func _resolver_puzzle_sellar(respuesta: String) -> void:
 	if not juego_iniciado or juego_terminado or puzzle_sellar_resuelto:
+		return
+
+	if _es_dia4_campana():
+		if dia4_etapa < 19:
+			audio_error.play()
+			if dia4_etapa == 18 and sesion_ssh_activa:
+				vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Cierra primero la sesión SSH con 'exit' antes de sellar el núcleo localmente.[/color]\n\n")
+			else:
+				vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Completa primero la secuencia SSH + Base64 + ROT13 + exit antes de sellar.[/color]\n\n")
+			return
+		if sesion_ssh_activa:
+			audio_error.play()
+			vista_terminal.append_text("[color=orange]>>> [SESIÓN REMOTA ABIERTA]: Ejecuta 'exit' para volver a la terminal local antes de sellar.[/color]\n\n")
+			return
+		if respuesta.strip_edges().to_upper() == DatosEvidencia.Dia4.TOKEN_CLAVE:
+			puzzle_sellar_resuelto = true
+			puzzle_sellar_activo = false
+			audio_exito.play()
+			ajustar_balance(0.0, +5.0)
+			vista_terminal.append_text("[color=green][ACCESO CONCEDIDO] Nodo interno s7-node.internal sellado correctamente (+5% integridad).[/color]\n")
+			_modificar_velocidad_extraccion(false)
+			vista_terminal.append_text("\n")
+			_avanzar_etapa_dia4(19, "sellar", respuesta)
+		else:
+			audio_error.play()
+			ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+			vista_terminal.append_text("[color=red][ERROR DE SELLADO] Token '%s' rechazado (-5%% integridad). Revisa las capas Base64 -> ROT13.[/color]\n" % respuesta)
+			_modificar_velocidad_extraccion(true)
+			vista_terminal.append_text("\n")
+			_emitir_reaccion_intruso_dia4("sellar", respuesta, false)
 		return
 
 	if _es_dia3_campana():
@@ -3421,6 +3836,28 @@ func _resolver_puzzle_logs(respuesta: String) -> void:
 		return
 
 	var normalizada: String = respuesta.strip_edges().to_lower()
+	if _es_dia4_campana():
+		if dia4_etapa < 21:
+			audio_error.play()
+			vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Filtra primero 'OP_00' en 'd4_purga_memoria.log' con grep antes de verificar la anomalía.[/color]\n\n")
+			return
+		if normalizada in ["03:19", "op_00", "id_op_00", "poda_memoria.sh", "poda_memoria"]:
+			puzzle_logs_resuelto = true
+			puzzle_logs_activo = false
+			audio_exito.play()
+			ajustar_balance(0.0, +5.0)
+			vista_terminal.append_text("[color=green][PURGA S7-B VERIFICADA] Anomalía de las 03:19 AM sobre ID_OP_00 confirmada (+5% integridad).[/color]\n")
+			_modificar_velocidad_extraccion(false)
+			vista_terminal.append_text("\n")
+			_avanzar_etapa_dia4(21, "verificar", respuesta)
+		else:
+			audio_error.play()
+			ajustar_balance(0.0, -PENALIZACION_INTEGRIDAD)
+			vista_terminal.append_text("[color=red][PISTA DESCARTADA] '%s' no corresponde a la purga de las 03:19 (-5%% integridad).[/color]\n" % respuesta)
+			_modificar_velocidad_extraccion(true)
+			vista_terminal.append_text("\n")
+			_emitir_reaccion_intruso_dia4("verificar", respuesta, false)
+		return
 	if _es_dia3_campana():
 		if dia3_paso_desbloqueado < 3:
 			audio_error.play()
@@ -3494,6 +3931,25 @@ func _mostrar_exif_imagen(nombre_archivo: String) -> void:
 				if not cmd_meta.is_empty():
 					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Autocompleta con [url=%s][color=yellow]%s[/color][/url].[/color]\n" % [cmd_meta, cmd_meta])
 			vista_terminal.append_text("\n")
+		"d4_evidencia_s7.jpg":
+			if _es_dia4_campana() and dia4_etapa < 23:
+				if is_instance_valid(audio_error):
+					audio_error.play()
+				vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Analiza primero 'd4_evidencia_s7.jpg' con 'analizar d4_evidencia_s7.jpg' antes de extraer los metadatos EXIF.[/color]\n\n")
+			else:
+				if is_instance_valid(audio_exito):
+					audio_exito.play()
+				vista_terminal.append_text("""[color=cyan]=== EXIFTOOL :: d4_evidencia_s7.jpg ===[/color]
+[color=#b8d8be]Date/Time Original : 2026:11:22 03:19:02
+Device / Source    : VAULT-GRABBER // pg-quimera:5432
+MIME / Resolution  : image/jpeg | 1280x720
+Artist / Signature : ID_OP_00 (Ex-Operador Sector 7)
+UserComment / Note : Clave raíz de emergencia -> admin123[/color]
+""")
+				vista_terminal.append_text("[color=yellow]>>> [EVIDENCIA EXIF DÍA 4 VERIFICADA]: Metadatos ocultos extraídos.[/color]\n\n")
+				if _es_dia4_campana():
+					if not _avanzar_etapa_dia4(23, "exiftool", "d4_evidencia_s7.jpg"):
+						_emitir_reaccion_intruso_dia4("exiftool", "d4_evidencia_s7.jpg", true)
 		"d3_volcado_s7b.png":
 			if is_instance_valid(audio_exito):
 				audio_exito.play()

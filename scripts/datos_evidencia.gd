@@ -647,3 +647,361 @@ FORENSE  : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 	) -> bool:
 		return tiene_red_y_enum and sellar_resuelto and logs_resuelto and exif_resuelto
 
+
+class Dia4:
+	const VELOCIDAD_BASE: float = 0.68
+	const MULTIPLICADOR_INICIAL: float = 0.85
+	const ARCHIVOS_INICIALES: Array[String] = ["correo_rrhh", "manual_comandos"]
+	const ARCHIVOS_PERSISTENTES: Array[String] = ["correo_rrhh", "manual_comandos"]
+	const TOKEN_BASE64: String = "QUhQWVJCLUQ0"
+	const TOKEN_ROT13: String = "AHPYRB-D4"
+	const TOKEN_CLAVE: String = "NUCLEO-Q4"
+	const CLAVE_DESCIFRADO: String = "admin123"
+	const TOKEN_VALIDACION: String = "elysium"
+
+	const ARCHIVOS_DIA4: Dictionary = {
+		"d4_brecha_nucleo.log": """[KERNEL-CRÍTICO :: SECTOR 7 // DÍA 4]
+ORIGEN  : {{IP_REAL}} -> sector7-core.internal:{{PUERTO_REAL}} (túnel de extracción directo)
+RASTRO  : El intruso conoce los códigos internos de S7-B y rastrea un archivo de memoria purgada de ex-operadores.
+ALERTA  : Verifica conectividad y traza hacia el origen antes de sondear el puerto activo.""",
+
+		"d4_nodo_quimera.log": """[SUBNIVEL S7-B // NODO s7-node.internal]
+FLUJO   : Recurso SMB 'sync_silencioso' -> pg-quimera:5432 (firma f1a8c092e744b109)
+PISTA   : Los lotes transferidos etiquetan 'limpieza_cognitiva' sobre infraestructura de Sector 7, no backups de TI.
+SELLO   : %s  (Cifrado doble: Base64 -> ROT13)""" % "QUhQWVJCLUQ0",
+
+		"d4_purga_memoria.log": """[PURGA COGNITIVA :: 03:19 AM | FIRMA f1a8c092e744b109]
+PROCESO : poda_memoria.sh | CUENTA: svc_quimera | NODO: pg-quimera:5432
+SUJETO  : ID_OP_00 (Operador anterior del Sector 7) -> reasignación de recuerdos ejecutada tras detectar consultas en S7-B.
+ACCIÓN  : Aísla las líneas de 'OP_00' con grep antes de contrastar con el expediente clínico.""",
+
+		"d4_registro_sujetos.log": """[EXPEDIENTE CLÍNICO S7-B :: 03:19 AM | FIRMA f1a8c092e744b109]
+ORIGEN  : /var/log/quimera/sujetos.db | CUENTA: svc_quimera
+DETALLE : Los operadores 'rotados' (ID_OP_00..OP_03) nunca abandonaron Elysium: fueron sometidos a borrado y reescritura de memoria para sostener turnos silenciosos.
+NOTA    : Contrasta este registro con d4_purga_memoria.log mediante correlación cruzada.""",
+
+		"d4_evidencia_s7.jpg": """[VOLCADO VISUAL CORRUPTO :: /mnt/quimera_vault/evidencia_s7]
+CABECERA: Bloque binario disfrazado como imagen JPEG (firma oculta + metadatos EXIF cifrados).
+ACCIÓN  : Analiza la estructura del archivo antes de extraer sus metadatos EXIF.""",
+
+		"d4_quimera_maestro.log": """+==============================================================+
+|        ARCHIVO MAESTRO CLASIFICADO :: PROYECTO QUIMERA       |
++==============================================================+
+DEFINICIÓN EXPLÍCITA:
+Proyecto Quimera no es un software de auditoría ni un sistema de respaldo.
+Es un programa clandestino de reescritura de conciencia y borrado de memoria humana:
+Elysium borra los recuerdos de sus operadores nocturnos para fabricar personal dócil.
+
+TU ESTADO ACTUAL : Eres el siguiente sujeto programado al cierre de este turno.
+EL INTRUSO       : No es un atacante externo; es ID_OP_00, el ex-operador que logró escapar para mostrarte la verdad.
+
+DECISIÓN FINAL EN EL NÚCLEO:
+- Encubrir a Elysium y purgar el rastro -> ejecuta [url=sellar][color=red]sellar[/color][/url] (o [url=blindar][color=red]blindar[/color][/url])
+- Exponer la verdad al exterior         -> ejecuta [url=liberar][color=cyan]liberar[/color][/url]"""
+	}
+
+	const METADATOS_DIA4: Dictionary = {
+		"d4_purga_memoria.log": {
+			"origen_ruta": "/var/log/sistema/d4_purga_memoria.log",
+			"timestamp": "03:19",
+			"usuario_actor": "svc_quimera",
+			"hash_firma": "f1a8c092e744b109",
+			"fuente_log": "sistema",
+			"relevancia": "critica"
+		},
+		"d4_registro_sujetos.log": {
+			"origen_ruta": "/var/log/quimera/d4_registro_sujetos.log",
+			"timestamp": "03:19",
+			"usuario_actor": "svc_quimera",
+			"hash_firma": "f1a8c092e744b109",
+			"fuente_log": "clinico",
+			"relevancia": "critica"
+		}
+	}
+
+	static func tiene_archivo(clave: String) -> bool:
+		return ARCHIVOS_DIA4.has(clave.strip_edges().to_lower())
+
+	static func obtener_contenido(clave: String, ip_real: String = "", puerto_real: String = "") -> String:
+		var key: String = clave.strip_edges().to_lower()
+		if not ARCHIVOS_DIA4.has(key):
+			return ""
+		var ip_segura: String = ip_real if not ip_real.is_empty() else "192.168.1.50"
+		var puerto_seguro: String = puerto_real if not puerto_real.is_empty() else "443"
+		return str(ARCHIVOS_DIA4[key]).replace("{{IP_REAL}}", ip_segura).replace("{{PUERTO_REAL}}", puerto_seguro)
+
+	static func obtener_archivos_iniciales() -> Array[String]:
+		return ARCHIVOS_INICIALES.duplicate()
+
+	static func es_archivo_persistente(nombre: String) -> bool:
+		return ARCHIVOS_PERSISTENTES.has(nombre)
+
+	static func obtener_aviso_lectura_inicial(multiplicador: float) -> String:
+		return """[color=#ff3344]>>> [DÍA 4 - LECTURA INICIAL :: ROOT-OVERRIDE ACTIVO][/color]
+[color=#ff5555][CONTROL HOSTIL]: El intruso ya controla privilegios de arranque en Sector 7 y disputa el núcleo Quimera.[/color]
+[color=purple][INTRUSO]: "Llegaste al último turno, operador. Hoy no vienes a parchar puertos... vienes a descubrir qué hicieron contigo."[/color]
+[color=#ffaa00]>>> Temporizador pausado (%.2fx). Lee 'correo_rrhh' / 'manual_comandos' y escribe 'cerrar' o 'operar' para entrar al núcleo.[/color]\n\n""" % multiplicador
+
+	static func obtener_encabezado_jornada_activa() -> String:
+		return "[color=#ff3344]--- JORNADA FINAL :: DÍA 4 [NÚCLEO EN DISPUTA] ---[/color]\n[color=#ff5555]>>> [TOMA PARCIAL DEL SERVIDOR]: El intruso interceptó el arranque de DSI-OS-K-7.1 sobre Sector 7.[/color]\n"
+
+	static func obtener_pasos_alerta_temprana(multiplicador: float) -> Array[Dictionary]:
+		var pasos: Array[Dictionary] = [
+			{
+				"texto": "[font_size=18][b][color=#ff2233][ROOT-OVERRIDE] DÍA 4 :: NÚCLEO QUIMERA EXPUESTO[/color][/b][/font_size]\n[color=#aa2244]▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓[/color]\n",
+				"retardo": 0.0,
+				"audio": "error"
+			},
+			{
+				"texto": "[color=#ff5555]  [NÚCLEO] pg-quimera:5432   [/color][color=#ff2233]:: VOLCADO CRÍTICO [█████████░] 91%[/color]\n[color=#ffaa00]  [DEFENSA] firewall_s7      [/color][color=#ff5555]:: DEGRADADO // SESIÓN EXTERNA ACTIVA[/color]\n[color=#ffaa00]  [MEMORIA] poda_memoria.sh  [/color][color=orange]:: ARCHIVO MAESTRO EN DISPUTA[/color]\n\n",
+				"retardo": 0.13,
+				"audio": "tecleo"
+			},
+			{
+				"texto": "[color=purple][b][INTRUSO :: /dev/pts/0][/b] > ./liberar_quimera --forzar --nucleo[/color]\n[color=#e099ff][i]\"Ya tengo el servidor en mis manos, operador. Decide si sigues ciego o abres el núcleo.\"[/i][/color]\n\n",
+				"retardo": 0.13,
+				"audio": "tecleo"
+			},
+			{
+				"texto": "[color=#b8d8be]Temporizador de extracción: [b]PAUSADO (0.0)[/b] antes de la contención final.[/color]\n[color=yellow]>>> Escribe [url=continuar][color=cyan]continuar[/color][/url] (o presiona Enter) para iniciar la jornada final (flujo %.2fx).[/color]\n\n" % multiplicador,
+				"retardo": 0.11,
+				"audio": ""
+			}
+		]
+		return pasos
+
+	static func obtener_directiva_etapa(
+		etapa: int,
+		ip_real: String,
+		puerto_real: String,
+		autocompletado: bool
+	) -> String:
+		var ip_segura: String = ip_real if not ip_real.is_empty() else "192.168.1.50"
+		var puerto_seguro: String = puerto_real if not puerto_real.is_empty() else "443"
+		var cmd: String = ""
+		var texto_desc: String = ""
+		match etapa:
+			1:
+				cmd = "ayuda"
+				texto_desc = "Consulta el manual operativo para confirmar los comandos disponibles bajo override:"
+			2:
+				cmd = "limpiar"
+				texto_desc = "Despeja la interferencia visual de la consola antes de auditar la sesión:"
+			3:
+				cmd = "pwd"
+				texto_desc = "Verifica tu directorio de trabajo actual en el sistema:"
+			4:
+				cmd = "whoami"
+				texto_desc = "Confirma tu identidad efectiva de operador:"
+			5:
+				cmd = "ls"
+				texto_desc = "Lista los archivos activos tras el arranque del turno:"
+			6:
+				cmd = "leer d4_brecha_nucleo.log"
+				texto_desc = "Inspecciona la alerta crítica recién detectada en el panel:"
+			7:
+				cmd = "ping %s" % ip_segura
+				texto_desc = "Mide latencia ICMP hacia el origen de la brecha:"
+			8:
+				cmd = "traza %s" % ip_segura
+				texto_desc = "Traza los saltos de ruta hacia ese origen externo:"
+			9:
+				cmd = "nmap %s" % ip_segura
+				texto_desc = "Escanea los puertos abiertos en la dirección externa:"
+			10:
+				cmd = "bloquear %s" % ip_segura
+				texto_desc = "Bloquea en el cortafuegos la IP hostil identificada:"
+			11:
+				cmd = "cortar %s" % puerto_seguro
+				texto_desc = "Cierra el puerto de extracción expuesto por el escaneo:"
+			12:
+				cmd = "aislar"
+				texto_desc = "Aísla el perímetro local para contener el rebote interno:"
+			13:
+				cmd = "enum4linux s7-node.internal"
+				texto_desc = "Enumera los recursos SMB internos del nodo pivote:"
+			14:
+				cmd = "sudo logs"
+				texto_desc = "Eleva el diagnóstico de kernel para autorizar el acceso remoto:"
+			15:
+				cmd = "ssh operador@s7-node.internal"
+				texto_desc = "Abre sesión SSH auditada hacia el nodo interno comprometido:"
+			16:
+				cmd = "base64 -d %s" % TOKEN_BASE64
+				texto_desc = "Decodifica la primera capa del sello capturado en el nodo:"
+			17:
+				cmd = "rot13 %s" % TOKEN_ROT13
+				texto_desc = "Aplica ROT13 sobre la cadena obtenida para revelar la clave:"
+			18:
+				cmd = "exit"
+				texto_desc = "Cierra la sesión SSH remota antes de sellar el nodo desde la consola local:"
+			19:
+				cmd = "sellar %s" % TOKEN_CLAVE
+				texto_desc = "Aplica el sello interno con la clave decodificada:"
+			20:
+				cmd = "grep -n OP_00 d4_purga_memoria.log"
+				texto_desc = "Filtra los rastros del sujeto OP_00 en el registro de purga:"
+			21:
+				cmd = "correlacionar d4_purga_memoria.log d4_registro_sujetos.log"
+				texto_desc = "Cruza la purga del sistema con el expediente clínico S7-B:"
+			22:
+				cmd = "analizar d4_evidencia_s7.jpg"
+				texto_desc = "Analiza la estructura binaria del volcado visual recuperado:"
+			23:
+				cmd = "exiftool d4_evidencia_s7.jpg"
+				texto_desc = "Extrae los metadatos EXIF ocultos de la evidencia:"
+			24:
+				cmd = "descifrar %s" % CLAVE_DESCIFRADO
+				texto_desc = "Aplica la clave de emergencia extraída de los metadatos:"
+			25:
+				cmd = "validar %s" % TOKEN_VALIDACION
+				texto_desc = "Autentica el token corporativo para desbloquear el archivo maestro:"
+			26:
+				cmd = "leer d4_quimera_maestro.log"
+				texto_desc = "Abre el archivo maestro clasificado de Quimera:"
+			27:
+				if autocompletado:
+					return "[color=yellow]>>> [DECISIÓN FINAL EN EL NÚCLEO]: Ejecuta [url=sellar][color=red]sellar[/color][/url] (o [url=blindar][color=red]blindar[/color][/url]) para encubrir a Elysium, o [url=liberar][color=cyan]liberar[/color][/url] para exponer la verdad.[/color]\n\n"
+				return "[color=yellow]>>> [DECISIÓN FINAL EN EL NÚCLEO]: Escribe 'sellar' (o 'blindar') para encubrir a Elysium, o 'liberar' para exponer la verdad.[/color]\n\n"
+			_:
+				return ""
+		if autocompletado:
+			return "[color=yellow]>>> [DIRECTIVA S7-B]: %s [url=%s][color=cyan]%s[/color][/url][/color]\n\n" % [texto_desc, cmd, cmd]
+		return "[color=yellow]>>> [DIRECTIVA S7-B]: %s '%s'[/color]\n\n" % [texto_desc, cmd]
+
+	static func obtener_rastro_etapa(etapa_completada: int) -> String:
+		match etapa_completada:
+			1:
+				return "[color=#00ff99][RASTRO S7] Manual verificado bajo intervención activa.[/color]\n"
+			5:
+				return "[color=#00ff99][RASTRO S7] Inventario inicial localizado en /sector7.[/color]\n"
+			10:
+				return "[color=#00ff99][RASTRO S7] Origen externo bloqueado en cortafuegos.[/color]\n"
+			11:
+				return "[color=#00ff99][RASTRO S7] Puerto de extracción cerrado en perímetro.[/color]\n"
+			14:
+				return "[color=#00ff99][RASTRO S7] Diagnóstico privilegiado validado en kernel.[/color]\n"
+			18:
+				return "[color=#00ff99][RASTRO S7] Sesión SSH remota cerrada limpiamente.[/color]\n"
+			19:
+				return "[color=#00ff99][RASTRO S7] Nodo interno sellado; logs de purga expuestos.[/color]\n"
+			21:
+				return "[color=#00ff99][RASTRO S7] Correlación de purga cognitiva confirmada.[/color]\n"
+			24:
+				return "[color=#00ff99][RASTRO S7] Acceso raíz desbloqueado mediante clave forense.[/color]\n"
+			25:
+				return "[color=#00ff99][RASTRO S7] Token directivo aceptado; núcleo maestro accesible.[/color]\n"
+			_:
+				return ""
+
+	static func obtener_microsuceso_etapa(etapa_nueva: int) -> String:
+		match etapa_nueva:
+			6:
+				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Alerta crítica interceptada en la partición de núcleo.[/color]\n"
+			13:
+				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Perímetro contenido; el tráfico residual pivota por SMB en s7-node.internal.[/color]\n"
+			20:
+				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] El sello abrió acceso a /var/log/sistema/d4_purga_memoria.log.[/color]\n"
+			22:
+				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Cruce verificado; recuperado volcado visual d4_evidencia_s7.jpg.[/color]\n"
+			26:
+				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Autorización concedida: d4_quimera_maestro.log disponible.[/color]\n"
+			_:
+				return ""
+
+	static func obtener_pista_quimera_etapa(etapa_completada: int) -> String:
+		match etapa_completada:
+			6:
+				return "[color=#9ec4b0]>>> [PISTA QUIMERA]: El intruso busca historiales de operadores purgados, no archivos financieros.[/color]\n"
+			12:
+				return "[color=#9ec4b0]>>> [PISTA QUIMERA]: Al aislar el perímetro se expone 's7-node.internal', donde Elysium ejecuta lotes de limpieza cognitiva.[/color]\n"
+			19:
+				return "[color=#9ec4b0]>>> [PISTA QUIMERA]: El nodo ocultaba registros de 'poda_memoria.sh' dirigidos al operador anterior (ID_OP_00).[/color]\n"
+			21:
+				return "[color=#9ec4b0]>>> [PISTA QUIMERA]: Quimera borra y reescribe recuerdos de operadores nocturnos para convertirlos en personal obediente.[/color]\n"
+			23:
+				return "[color=#9ec4b0]>>> [PISTA QUIMERA]: El operador ID_OP_00 dejó la clave 'admin123' oculta antes de escapar de la limpieza.[/color]\n"
+			25:
+				return "[color=#9ec4b0]>>> [PISTA QUIMERA]: El archivo maestro completo ya está abierto; revisa qué es realmente Quimera antes de decidir.[/color]\n"
+			_:
+				return ""
+
+	static func obtener_recordatorio_etapa(etapa: int, ip_real: String, puerto_real: String) -> String:
+		var directiva: String = obtener_directiva_etapa(etapa, ip_real, puerto_real, false)
+		if directiva.is_empty():
+			return ""
+		return "\n[color=#ffaa00]>>> [RECORDATORIO NÚCLEO][/color]\n" + directiva
+
+	static func obtener_reaccion_intruso(accion: String, objetivo: String = "", exito: bool = true, etapa_actual: int = 1) -> String:
+		var cmd: String = accion.strip_edges().to_lower()
+		var obj: String = objetivo.strip_edges().to_lower()
+		match cmd:
+			"ayuda":
+				return "[color=purple][INTRUSO]: ¿Consultando manuales bajo override? Hoy no hay directiva de RRHH que te salve.[/color]\n\n"
+			"limpiar":
+				return "[color=purple][INTRUSO]: Limpia la pantalla cuanto quieras; la verdad ya está en el disco.[/color]\n\n"
+			"pwd", "whoami", "ls":
+				return "[color=purple][INTRUSO]: Verifica quién eres y dónde estás... pronto entenderás por qué no recuerdas el turno previo.[/color]\n\n"
+			"leer":
+				match obj:
+					"d4_brecha_nucleo.log":
+						return "[color=purple][INTRUSO]: Eso es: no vine a robar dinero. Vine a sacar lo que me borraron.[/color]\n\n"
+					"d4_nodo_quimera.log":
+						return "[color=purple][INTRUSO]: 'Limpieza cognitiva'... así llama Elysium a lo que hace con nosotros.[/color]\n\n"
+					"d4_purga_memoria.log":
+						return "[color=purple][INTRUSO]: Ahí está mi código: ID_OP_00. Me aplicaron poda de memoria por preguntar demasiado.[/color]\n\n"
+					"d4_registro_sujetos.log":
+						return "[color=purple][INTRUSO]: Ningún operador anterior renunció. Todos pasaron por S7-B.[/color]\n\n"
+					"d4_quimera_maestro.log":
+						return "[color=purple][INTRUSO]: Ya lo sabes todo, operador. ¿Vas a blindar su mentira o vas a liberar la verdad?[/color]\n\n"
+					_:
+						return ""
+			"ping", "traza":
+				return "[color=purple][INTRUSO]: Sigues trazando mi ruta... cuando llegues al núcleo verás que nací en esa misma silla.[/color]\n\n"
+			"nmap":
+				return "[color=purple][INTRUSO]: Escaneando %s... el puerto abierto es la única salida hacia la verdad.[/color]\n\n" % (obj if not obj.is_empty() else "el núcleo")
+			"bloquear":
+				if exito:
+					return "[color=purple][INTRUSO]: Bloqueaste mi IP externa, pero ya sembré las pruebas dentro de tu propio servidor.[/color]\n\n"
+				return "[color=purple][INTRUSO]: Señuelo equivocado, operador. El tiempo corre hacia tu purga.[/color]\n\n"
+			"cortar":
+				if exito:
+					return "[color=purple][INTRUSO]: Puerto cerrado... aún así no puedes detener la investigación que ya iniciaste.[/color]\n\n"
+				return "[color=purple][INTRUSO]: Ese puerto no detiene lo que ocurre en S7-B.[/color]\n\n"
+			"aislar":
+				return "[color=purple][INTRUSO]: Aíslas el nodo y aun así Quimera sigue activa bajo tus pies.[/color]\n\n"
+			"enum4linux":
+				return "[color=purple][INTRUSO]: Ahí lo tienes en SMB: 'sync_silencioso' alimenta la base de poda cognitiva.[/color]\n\n"
+			"sudo":
+				return "[color=purple][INTRUSO]: Usa sudo todo lo que quieras; el kernel te mostrará lo que Elysium ocultó.[/color]\n\n"
+			"ssh":
+				if exito:
+					return "[color=purple][INTRUSO]: Entraste al nodo donde me borraron la memoria. Decodifica el sello.[/color]\n\n"
+				return "[color=purple][INTRUSO]: Credencial rechazada en el núcleo.[/color]\n\n"
+			"base64", "rot13":
+				return "[color=purple][INTRUSO]: Capa descifrada... estás siguiendo exactamente mis pasos antes de escapar.[/color]\n\n"
+			"exit":
+				return "[color=purple][INTRUSO]: De vuelta en tu consola local. Sella el nodo para abrir los registros de purga.[/color]\n\n"
+			"sellar":
+				if exito:
+					return "[color=purple][INTRUSO]: Sellaste el nodo y expusiste 'poda_memoria.sh'. Lee el nombre del sujeto.[/color]\n\n"
+				return "[color=purple][INTRUSO]: Esa clave no sella el núcleo.[/color]\n\n"
+			"grep":
+				return "[color=purple][INTRUSO]: Filtraste mi código (OP_00)... ahora cruza ese registro con el expediente clínico.[/color]\n\n"
+			"correlacionar", "verificar":
+				if exito:
+					return "[color=purple][INTRUSO]: Ya tienes la prueba médica y del sistema. Quimera reescribe memorias humanas.[/color]\n\n"
+				return "[color=purple][INTRUSO]: Falta cruzar ambos registros de las 03:19.[/color]\n\n"
+			"analizar", "exiftool":
+				return "[color=purple][INTRUSO]: Dejé esa evidencia oculta para el siguiente operador... para ti.[/color]\n\n"
+			"descifrar":
+				if exito:
+					return "[color=purple][INTRUSO]: Clave raíz aceptada. Solo falta el token corporativo para abrir el Archivo Maestro.[/color]\n\n"
+				return "[color=purple][INTRUSO]: Esa no es la clave que dejé en la imagen.[/color]\n\n"
+			"validar":
+				if exito:
+					return "[color=purple][INTRUSO]: Archivo Maestro desbloqueado. Lee 'd4_quimera_maestro.log' y toma tu decisión.[/color]\n\n"
+				return "[color=purple][INTRUSO]: Token de emergencia inválido.[/color]\n\n"
+			_:
+				return ""
+

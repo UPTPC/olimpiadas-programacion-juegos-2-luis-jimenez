@@ -1,3 +1,4 @@
+
 extends Node
 
 const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
@@ -8,7 +9,7 @@ signal vidas_agotadas
 
 const RUTA_GUARDADO: String = "user://progreso_quimera_v2.cfg"
 const DIA_MINIMO: int = 1
-const DIA_MAXIMO: int = 3
+const DIA_MAXIMO: int = 4
 const VELOCIDAD_MIN: float = 0.25
 const VELOCIDAD_MAX: float = 12.0
 const INTRUSION_MIN: float = 0.0
