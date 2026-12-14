@@ -5,8 +5,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Habilitado el clic autocompletable (`[url=base64 -d ...]`, `[url=sellar ...]`) en `d3_pivote_ip.log`, `d3_enlace_interno.log` (`scripts/datos_evidencia.gd`) y en la cascada SSH/ROT13 del Día 3 (`scripts/main_terminal.gd`), manteniendo deshabilitado el autocompletado en Modo Auditor.
-* Conservados aislamiento del Día 2 (`scripts/dia_2_datos.gd` intacto), bifurcación `bloquear`/`cortar`, ritmo `0.75x`, flujo sin reducción tras aciertos y transición diferenciada en Días 3 y 4.
+* Ocultados los indicadores explícitos de pasos/progreso restante del Día 3 en `scripts/datos_evidencia.gd` y `scripts/main_terminal.gd`, escalonando `d3_volcado_s7b.png` tras la correlación para evitar disparos múltiples.
+* Reparado el tipado `Array[String]` en `refrescar_lista_archivos` y `obtener_archivos_paso`, y añadidas guardas + autocompletado explícito en `_on_lista_archivos_item_activated` y `_on_vista_terminal_meta_clicked` para evitar ambigüedades por doble clic, manteniendo intacto el Día 2.
 
 ## Siguiente Paso
-* Validar en Godot la ejecución por clic y teclado de `base64 -d` -> `rot13` -> `sellar` en `d3_pivote_ip.log` y continuar con el Día 4.
+* Validar manualmente el flujo completo del Día 3 en Godot y continuar con la estructura del Día 4.

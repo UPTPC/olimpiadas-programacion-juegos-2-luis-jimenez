@@ -342,20 +342,20 @@ class Dia3:
 ORIGEN_A : [url=nmap 10.24.88.105][color=orange]10.24.88.105[/color][/url] -> sector7-core.internal:80 (eco reflejado sospechoso)
 ORIGEN_B : [url=nmap {{IP_REAL}}][color=orange]{{IP_REAL}}[/color][/url] -> sector7-core.internal:{{PUERTO_REAL}} (ráfaga SYN+ACK persistente)
 SMB_INT  : Tráfico RPC/SMB anómalo detectado en [url=enum4linux s7-node.internal][color=cyan]s7-node.internal[/color][/url]
-PASO 1   : Enumera con 'enum4linux s7-node.internal', verifica IP real con 'nmap' y contén con 'bloquear <ip_real>' o 'cortar <puerto_real>'.""",
+ACCIÓN   : Enumera con 'enum4linux s7-node.internal', verifica IP real con 'nmap' y contén con 'bloquear <ip_real>' o 'cortar <puerto_real>'.""",
 
 		"d3_enlace_interno.log": """[AUTH-S7B // NODO s7-node.internal]
 ALERTA   : Pivote interno hacia pg-quimera (5432/tcp) detectado tras cortar el puerto {{PUERTO_REAL}}.
 SELLO_L2 : [url=base64 -d %s][color=cyan]%s[/color][/url]  (Cifrado doble: Base64 -> ROT13)
-PASO 1   : Audita el nodo por SSH con [url=ssh operador@s7-node.internal][color=cyan]ssh operador@s7-node.internal[/color][/url] ('exit' al terminar).
-PASO 2   : Decodifica con [url=base64 -d %s][color=yellow]base64 -d %s[/color][/url] y luego 'rot13', y ejecuta 'sellar <clave>'.""" % ["RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg=="],
+ACCESO   : Audita el nodo por SSH con [url=ssh operador@s7-node.internal][color=cyan]ssh operador@s7-node.internal[/color][/url] ('exit' al terminar).
+CLAVE    : Decodifica con [url=base64 -d %s][color=yellow]base64 -d %s[/color][/url] y luego 'rot13', y ejecuta 'sellar <clave>'.""" % ["RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg=="],
 
 		"d3_pivote_ip.log": """[NETFLOW-S7B :: CORTE DE IP {{IP_REAL}}]
 EVENTO   : Al bloquear {{IP_REAL}}, el túnel externo cayó y expuso un espejo local en s7-node.internal.
 ANOMALÍA : Caché local sincronizando lotes 'calibracion_sensorial' hacia pg-quimera:5432 sin tráfico externo.
 SELLO_L2 : [url=base64 -d %s][color=cyan]%s[/color][/url]  (Cifrado doble: Base64 -> ROT13)
-PASO 1   : Audita el nodo por SSH con [url=ssh operador@s7-node.internal][color=cyan]ssh operador@s7-node.internal[/color][/url] ('exit' al terminar).
-PASO 2   : Decodifica con [url=base64 -d %s][color=yellow]base64 -d %s[/color][/url] y luego 'rot13', y ejecuta 'sellar <clave>'.""" % ["RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg=="],
+ACCESO   : Audita el nodo por SSH con [url=ssh operador@s7-node.internal][color=cyan]ssh operador@s7-node.internal[/color][/url] ('exit' al terminar).
+CLAVE    : Decodifica con [url=base64 -d %s][color=yellow]base64 -d %s[/color][/url] y luego 'rot13', y ejecuta 'sellar <clave>'.""" % ["RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg=="],
 
 		"d3_telemetria_s7b.log": """[SUBNIVEL S7-B :: TELEMETRÍA - 03:17 AM]
 RUTA     : s7-node.internal -> pg-quimera:5432 (partición /mnt/quimera_vault)
@@ -366,8 +366,8 @@ CARGA    : stream=calibracion_sensorial | lote=OP_01..OP_03 (rotación nocturna 
 # HORA      SCRIPT                  CUENTA       FIRMA              ESTADO
   04:00 AM  sync_inventario.sh      svc_cron     7a02c1f882a1004e   NOMINAL (Inventario)
   03:17 AM  protocolo_retencion.sh  svc_quimera  9c41a8e07f12b305   ANÓMALO (Purga historial OP)
-PASO 1   : Valida firma del kernel con [url=sudo logs][color=yellow]sudo logs[/color][/url] (o 'sudo estado').
-PASO 2   : Filtra [url=grep -n 03:17 d3_auditoria_turnos.log][color=yellow]grep -n 03:17 d3_auditoria_turnos.log[/color][/url], cruza ambos logs con 'correlacionar' e inspecciona [url=exiftool d3_volcado_s7b.png][color=cyan]d3_volcado_s7b.png[/color][/url].""",
+AUDITORÍA: Valida firma del kernel con [url=sudo logs][color=yellow]sudo logs[/color][/url] (o 'sudo estado').
+ANÁLISIS : Filtra [url=grep -n 03:17 d3_auditoria_turnos.log][color=yellow]grep -n 03:17 d3_auditoria_turnos.log[/color][/url] y cruza ambos logs con [url=correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log][color=cyan]correlacionar[/color][/url].""",
 
 		"d3_volcado_s7b.png": """+----------------------------------------+
 |  VOLCADO DE SUBNIVEL :: S7-B / QUIMERA |
@@ -377,7 +377,7 @@ PASO 2   : Filtra [url=grep -n 03:17 d3_auditoria_turnos.log][color=yellow]grep 
 |  | [!] purga_historial_op armada    |  |
 |  '----------------------------------'  |
 +----------------------------------------+
-PASO 1   : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][color=cyan]exiftool d3_volcado_s7b.png[/color][/url]."""
+FORENSE  : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][color=cyan]exiftool d3_volcado_s7b.png[/color][/url]."""
 	}
 
 	const METADATOS_DIA3: Dictionary = {
@@ -411,39 +411,50 @@ PASO 1   : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 		return str(ARCHIVOS_DIA3[key]).replace("{{IP_REAL}}", ip_segura).replace("{{PUERTO_REAL}}", puerto_seguro)
 
 	static func obtener_paso_actual(
-		tiene_red_doble: bool,
+		tiene_red_y_enum: bool,
 		sellar_resuelto: bool,
-		logs_resuelto: bool
+		logs_resuelto: bool,
+		exif_resuelto: bool
 	) -> int:
-		if not tiene_red_doble:
+		if not tiene_red_y_enum:
 			return 1
 		if not sellar_resuelto:
 			return 2
 		if not logs_resuelto:
 			return 3
-		return 4
+		if not exif_resuelto:
+			return 4
+		return 5
 
 	static func obtener_archivos_paso(paso: int, ruta_red: String = "puerto") -> Array[String]:
+		var archivos: Array[String] = []
 		match paso:
 			1:
-				return ["d3_barrido_lateral.log"]
+				archivos.append("d3_barrido_lateral.log")
 			2:
-				return ["d3_pivote_ip.log"] if ruta_red == "ip" else ["d3_enlace_interno.log"]
+				if ruta_red == "ip":
+					archivos.append("d3_pivote_ip.log")
+				else:
+					archivos.append("d3_enlace_interno.log")
 			3:
-				return ["d3_telemetria_s7b.log", "d3_auditoria_turnos.log", "d3_volcado_s7b.png"]
-			_:
-				return []
+				archivos.append("d3_telemetria_s7b.log")
+				archivos.append("d3_auditoria_turnos.log")
+			4:
+				archivos.append("d3_volcado_s7b.png")
+		return archivos
 
 	static func obtener_aviso_paso(paso: int, ruta_red: String = "puerto") -> String:
 		match paso:
 			1:
-				return "[color=yellow]>>> [DÍA 3 - PASO 1/3]: Barrido lateral y SMB detectados en [url=leer d3_barrido_lateral.log][color=cyan]d3_barrido_lateral.log[/color][/url]. Enumera con enum4linux, valida IP con nmap y contén IP o puerto.[/color]\n"
+				return "[color=yellow]>>> [ALERTA S7-B]: Barrido lateral y SMB detectados en [url=leer d3_barrido_lateral.log][color=cyan]d3_barrido_lateral.log[/color][/url]. Enumera con enum4linux, valida IP con nmap y contén IP o puerto.[/color]\n"
 			2:
 				if ruta_red == "ip":
-					return "[color=yellow]>>> [DÍA 3 - PASO 2/3]: IP bloqueada. Espejo local expuesto en [url=leer d3_pivote_ip.log][color=cyan]d3_pivote_ip.log[/color][/url] (SSH + Base64 + ROT13).[/color]\n"
-				return "[color=yellow]>>> [DÍA 3 - PASO 2/3]: Puerto cerrado. Pivote interno activo en [url=leer d3_enlace_interno.log][color=cyan]d3_enlace_interno.log[/color][/url] (SSH + Base64 + ROT13).[/color]\n"
+					return "[color=yellow]>>> [ALERTA S7-B]: IP bloqueada. Espejo local expuesto en [url=leer d3_pivote_ip.log][color=cyan]d3_pivote_ip.log[/color][/url] (SSH + Base64 + ROT13).[/color]\n"
+				return "[color=yellow]>>> [ALERTA S7-B]: Puerto cerrado. Pivote interno activo en [url=leer d3_enlace_interno.log][color=cyan]d3_enlace_interno.log[/color][/url] (SSH + Base64 + ROT13).[/color]\n"
 			3:
-				return "[color=yellow]>>> [DÍA 3 - PASO 3/3]: Enlace sellado. Interceptados registros y volcado del Subnivel S7-B ([url=leer d3_telemetria_s7b.log][color=cyan]d3_telemetria_s7b.log[/color][/url], [url=leer d3_auditoria_turnos.log][color=cyan]d3_auditoria_turnos.log[/color][/url], [url=leer d3_volcado_s7b.png][color=cyan]d3_volcado_s7b.png[/color][/url]).[/color]\n"
+				return "[color=yellow]>>> [ALERTA S7-B]: Enlace sellado. Interceptados dos registros del Subnivel S7-B ([url=leer d3_telemetria_s7b.log][color=cyan]d3_telemetria_s7b.log[/color][/url] y [url=leer d3_auditoria_turnos.log][color=cyan]d3_auditoria_turnos.log[/color][/url]).[/color]\n"
+			4:
+				return "[color=yellow]>>> [ALERTA S7-B]: Correlación confirmada. Se aisló un volcado gráfico ([url=leer d3_volcado_s7b.png][color=cyan]d3_volcado_s7b.png[/color][/url]) pendiente de análisis EXIF.[/color]\n"
 			_:
 				return ""
 
@@ -454,7 +465,9 @@ PASO 1   : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 			"fase_2":
 				return "[color=cyan]>>> [AUDITORÍA SSH]: Conéctate primero con [url=ssh operador@s7-node.internal][color=yellow]ssh operador@s7-node.internal[/color][/url] para habilitar el sellado de doble capa.[/color]\n\n"
 			"fase_3":
-				return "[color=cyan]>>> [KERNEL + FORENSE]: Ejecuta [url=sudo logs][color=yellow]sudo logs[/color][/url], filtra con 'grep -n', correlaciona los logs e inspecciona 'exiftool d3_volcado_s7b.png'.[/color]\n\n"
+				return "[color=cyan]>>> [KERNEL]: Ejecuta [url=sudo logs][color=yellow]sudo logs[/color][/url], filtra con 'grep -n' y correlaciona los registros de S7-B.[/color]\n\n"
+			"fase_4":
+				return "[color=cyan]>>> [FORENSE]: Inspecciona el volcado capturado con [url=exiftool d3_volcado_s7b.png][color=yellow]exiftool d3_volcado_s7b.png[/color][/url].[/color]\n\n"
 			_:
 				return ""
 
@@ -463,22 +476,26 @@ PASO 1   : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 		var puerto_seguro: String = puerto_real if not puerto_real.is_empty() else "443"
 		match paso:
 			1:
-				return "\n[color=#ffaa00]>>> [RECORDATORIO DÍA 3 - PASO 1]: Ejecuta 'enum4linux s7-node.internal', verifica con nmap y aplica 'bloquear %s' Y 'cortar %s'.[/color]\n\n" % [ip_segura, puerto_seguro]
+				return "\n[color=#ffaa00]>>> [RECORDATORIO S7-B]: Ejecuta 'enum4linux s7-node.internal', verifica con nmap y aplica 'bloquear %s' o 'cortar %s'.[/color]\n\n" % [ip_segura, puerto_seguro]
 			2:
-				return "\n[color=#ffaa00]>>> [RECORDATORIO DÍA 3 - PASO 2]: Conéctate por SSH a 's7-node.internal', decodifica '%s' (base64 -> rot13) y ejecuta 'sellar <clave>'.[/color]\n\n" % TOKEN_BASE64
+				return "\n[color=#ffaa00]>>> [RECORDATORIO S7-B]: Conéctate por SSH a 's7-node.internal', decodifica '%s' (base64 -> rot13) y ejecuta 'sellar <clave>'.[/color]\n\n" % TOKEN_BASE64
 			3:
-				return "\n[color=#ffaa00]>>> [RECORDATORIO DÍA 3 - PASO 3]: Ejecuta 'sudo logs', filtra con 'grep -n 03:17 d3_auditoria_turnos.log', correlaciona ambos logs y analiza 'exiftool d3_volcado_s7b.png'.[/color]\n\n"
+				return "\n[color=#ffaa00]>>> [RECORDATORIO S7-B]: Ejecuta 'sudo logs', filtra con 'grep -n 03:17 d3_auditoria_turnos.log' y ejecuta 'correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log'.[/color]\n\n"
+			4:
+				return "\n[color=#ffaa00]>>> [RECORDATORIO S7-B]: Analiza el volcado pendiente con 'exiftool d3_volcado_s7b.png'.[/color]\n\n"
 			_:
 				return ""
 
 	static func obtener_rastro_contencion(paso_resuelto: int) -> String:
 		match paso_resuelto:
 			1:
-				return "[color=#00ff99][RASTRO S7] Contención 1/3: Vector dual perimetral neutralizado (IP y puerto sellados).[/color]\n"
+				return "[color=#00ff99][RASTRO S7] Contención perimetral: Vector externo contenido y recursos SMB auditados.[/color]\n"
 			2:
-				return "[color=#00ff99][RASTRO S7] Contención 2/3: Enlace cifrado en s7-node.internal auditado y sellado.[/color]\n"
+				return "[color=#00ff99][RASTRO S7] Contención interna: Enlace cifrado en s7-node.internal auditado y sellado.[/color]\n"
 			3:
-				return "[color=#00ff99][RASTRO S7] Contención 3/3: Correlación entre telemetría S7-B y purga de turnos confirmada.[/color]\n"
+				return "[color=#00ff99][RASTRO S7] Contención de auditoría: Correlación entre telemetría S7-B y purga de turnos confirmada.[/color]\n"
+			4:
+				return "[color=#00ff99][RASTRO S7] Contención forense: Firma de hardware del Subnivel S7-B verificada.[/color]\n"
 			_:
 				return ""
 
@@ -488,6 +505,8 @@ PASO 1   : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Tráfico externo contenido; el demonio interno reintentó enlace hacia s7-node.internal y pg-quimera.[/color]\n"
 			3:
 				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Canal S7-B bloqueado; proceso oculto intentó purgar dos registros cruzados en /var/log/quimera/.[/color]\n"
+			4:
+				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Registros cruzados sellados; el nodo pg-quimera dejó un volcado visual residual en /mnt/quimera_vault.[/color]\n"
 			_:
 				return ""
 
@@ -501,7 +520,9 @@ PASO 1   : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 			2:
 				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: En s7-node no hay archivos contables: Quimera indexa ráfagas de 'calibración sensorial' ligadas a códigos de operadores supuestamente rotados (OP_01..OP_03).[/color]\n"
 			3:
-				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: 'protocolo_retencion.sh' borra el historial operativo justo cuando un turno registra lecturas fuera de rango en el Subnivel S7-B. Lo que ocurre ahí abajo sigue sellado para el turno siguiente.[/color]\n\n"
+				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: 'protocolo_retencion.sh' borra el historial operativo justo cuando un turno registra lecturas fuera de rango en el Subnivel S7-B. Lo que ocurre ahí abajo sigue sellado para el turno siguiente.[/color]\n"
+			4:
+				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: La firma de hardware en d3_volcado_s7b.png confirma que S7-B opera en bucle autónomo bajo la infraestructura de Sector 7. El núcleo completo permanece cifrado para el siguiente turno.[/color]\n\n"
 			_:
 				return ""
 
@@ -619,9 +640,10 @@ PASO 1   : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 		return ARCHIVOS_PERSISTENTES.has(nombre)
 
 	static func esta_jornada_completa(
-		tiene_red_doble: bool,
+		tiene_red_y_enum: bool,
 		sellar_resuelto: bool,
-		logs_resuelto: bool
+		logs_resuelto: bool,
+		exif_resuelto: bool
 	) -> bool:
-		return tiene_red_doble and sellar_resuelto and logs_resuelto
+		return tiene_red_y_enum and sellar_resuelto and logs_resuelto and exif_resuelto
 

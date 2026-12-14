@@ -696,7 +696,7 @@ func refrescar_lista_archivos() -> void:
 	var es_d3_campana: bool = _es_dia3_campana()
 	if puzzle_sellar_activo and not puzzle_sellar_resuelto and not modo_auditor:
 		if es_d3_campana:
-			if dia3_ssh_verificado:
+			if dia3_paso_desbloqueado == 2 and dia3_ssh_verificado and dia3_rot13_resuelto:
 				for token_d3: String in DatosEvidencia.Dia3.TOKENS_CANDIDATOS:
 					lista_archivos.add_item("[TOKEN] %s" % token_d3)
 					var token_d3_idx: int = lista_archivos.item_count - 1
@@ -707,11 +707,19 @@ func refrescar_lista_archivos() -> void:
 				var token_idx: int = lista_archivos.item_count - 1
 				lista_archivos.set_item_custom_fg_color(token_idx, Color(0.35, 0.9, 1.0))
 	if puzzle_logs_activo and not puzzle_logs_resuelto and not modo_auditor:
-		var pistas_logs: Array[String] = ["03:17 (protocolo_retencion.sh)", "04:00 (sync_inventario.sh)"] if es_d3_campana else ["03:11 (sync_cache_s7.sh)", "04:00 (Mantenimiento)"]
-		for pista_log in pistas_logs:
-			lista_archivos.add_item("[PISTA] %s" % pista_log)
-			var pista_idx: int = lista_archivos.item_count - 1
-			lista_archivos.set_item_custom_fg_color(pista_idx, Color(1.0, 0.8, 0.3))
+		var mostrar_pistas_logs: bool = (not es_d3_campana) or (dia3_paso_desbloqueado == 3 and dia3_sudo_auditado)
+		if mostrar_pistas_logs:
+			var pistas_logs: Array[String] = []
+			if es_d3_campana:
+				pistas_logs.append("03:17 (protocolo_retencion.sh)")
+				pistas_logs.append("04:00 (sync_inventario.sh)")
+			else:
+				pistas_logs.append("03:11 (sync_cache_s7.sh)")
+				pistas_logs.append("04:00 (Mantenimiento)")
+			for pista_log: String in pistas_logs:
+				lista_archivos.add_item("[PISTA] %s" % pista_log)
+				var pista_idx: int = lista_archivos.item_count - 1
+				lista_archivos.set_item_custom_fg_color(pista_idx, Color(1.0, 0.8, 0.3))
 	if not es_d2_campana and not es_d3_campana and exif_captura_inspeccionada and not claves_usadas.has("admin_root") and not modo_auditor:
 		for clave_exif in ["admin_root", "guest_00"]:
 			lista_archivos.add_item("[EXIF] Aplicar clave: %s" % clave_exif)
@@ -1124,18 +1132,11 @@ func _tiene_contencion_red_real_dia3() -> bool:
 func _registrar_bifurcacion_red_dia3(ruta: String) -> void:
 	if not _es_dia3_campana() or not juego_iniciado or dia3_completado:
 		return
-	var archivo_rama: String = "d3_pivote_ip.log" if ruta == "ip" else "d3_enlace_interno.log"
-	if dia3_paso_desbloqueado == 1:
-		dia3_ruta_red = ruta
-		if not dia3_enum_verificado:
-			_desbloquear_archivo(archivo_rama, "[color=yellow]>>> [BIFURCACIÓN DÍA 3]: Nuevo registro capturado ([url=leer %s][color=cyan]%s[/color][/url]).[/color]\n" % [archivo_rama, archivo_rama])
-			if ruta == "ip":
-				vista_terminal.append_text(DatosEvidencia.Dia3.obtener_pista_quimera_bloqueo_ip())
-			else:
-				vista_terminal.append_text(DatosEvidencia.Dia3.obtener_pista_quimera_paso(1))
-			vista_terminal.append_text("[color=cyan]>>> [ENUMERACIÓN PENDIENTE]: Ejecuta [url=enum4linux s7-node.internal][color=yellow]enum4linux s7-node.internal[/color][/url] para completar el Paso 1/3.[/color]\n\n")
+	if dia3_paso_desbloqueado != 1:
 		return
-	_desbloquear_archivo(archivo_rama, "[color=yellow]>>> [RASTRO ADICIONAL DÍA 3]: Registro complementario capturado ([url=leer %s][color=cyan]%s[/color][/url]).[/color]\n\n" % [archivo_rama, archivo_rama])
+	dia3_ruta_red = ruta
+	if not dia3_enum_verificado:
+		vista_terminal.append_text("[color=cyan]>>> [VERIFICACIÓN PENDIENTE]: Contención de red registrada; ejecuta [url=enum4linux s7-node.internal][color=yellow]enum4linux s7-node.internal[/color][/url] para liberar el siguiente registro.[/color]\n\n")
 
 
 func _mostrar_senales_previas_intrusion_dia3() -> void:
@@ -1161,7 +1162,7 @@ func _mostrar_pista_progresion_dia3(fase: String) -> void:
 
 
 func _desbloquear_paso_dia3(paso: int) -> void:
-	if not _es_dia3_campana() or paso <= dia3_paso_desbloqueado or paso < 1 or paso > 3:
+	if not _es_dia3_campana() or paso <= dia3_paso_desbloqueado or paso < 1 or paso > 4:
 		return
 	if dia3_paso_desbloqueado >= 1:
 		var rastro_previo: String = DatosEvidencia.Dia3.obtener_rastro_contencion(dia3_paso_desbloqueado)
@@ -1178,6 +1179,9 @@ func _desbloquear_paso_dia3(paso: int) -> void:
 		if dia3_paso_desbloqueado == 2:
 			_eliminar_archivo_lista("d3_enlace_interno.log")
 			_eliminar_archivo_lista("d3_pivote_ip.log")
+		elif dia3_paso_desbloqueado == 3:
+			_eliminar_archivo_lista("d3_telemetria_s7b.log")
+			_eliminar_archivo_lista("d3_auditoria_turnos.log")
 	dia3_paso_desbloqueado = paso
 	for arch_nuevo: String in DatosEvidencia.Dia3.obtener_archivos_paso(paso, dia3_ruta_red):
 		_desbloquear_archivo(arch_nuevo, "")
@@ -1193,13 +1197,14 @@ func _avanzar_progresion_dia3() -> void:
 	var paso_objetivo: int = DatosEvidencia.Dia3.obtener_paso_actual(
 		_tiene_contencion_red_real_dia3() and dia3_enum_verificado,
 		puzzle_sellar_resuelto,
-		puzzle_logs_resuelto and dia3_exif_volcado
+		puzzle_logs_resuelto,
+		dia3_exif_volcado
 	)
-	if paso_objetivo >= 4:
+	if paso_objetivo >= 5:
 		_verificar_fin_dia3()
 		return
 	if paso_objetivo > dia3_paso_desbloqueado:
-		_desbloquear_paso_dia3(paso_objetivo)
+		_desbloquear_paso_dia3(dia3_paso_desbloqueado + 1)
 
 
 func _iniciar_operacion_dia3_desde_senales() -> void:
@@ -1220,16 +1225,17 @@ func _verificar_fin_dia3() -> void:
 	if DatosEvidencia.Dia3.esta_jornada_completa(
 		_tiene_contencion_red_real_dia3() and dia3_enum_verificado,
 		puzzle_sellar_resuelto,
-		puzzle_logs_resuelto and dia3_exif_volcado
+		puzzle_logs_resuelto,
+		dia3_exif_volcado
 	):
 		dia3_completado = true
-		var rastro_final_d3: String = DatosEvidencia.Dia3.obtener_rastro_contencion(3)
+		var rastro_final_d3: String = DatosEvidencia.Dia3.obtener_rastro_contencion(4)
 		if not rastro_final_d3.is_empty():
 			vista_terminal.append_text(rastro_final_d3)
-		var pista_final_d3: String = DatosEvidencia.Dia3.obtener_pista_quimera_paso(3)
+		var pista_final_d3: String = DatosEvidencia.Dia3.obtener_pista_quimera_paso(4)
 		if not pista_final_d3.is_empty():
 			vista_terminal.append_text(pista_final_d3)
-		vista_terminal.append_text("[color=#00ff99]>>> [BLOQUE DÍA 3 COMPLETADO]: Contención dual, auditoría SSH + doble cifrado y cruce S7-B verificados.[/color]\n\n")
+		vista_terminal.append_text("[color=#00ff99]>>> [JORNADA DÍA 3 COMPLETADA]: Contención perimetral, auditoría SSH + doble cifrado, cruce S7-B y verificación EXIF completados.[/color]\n\n")
 		_programar_menu_dia_completado(3)
 
 
@@ -2263,10 +2269,10 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 								if not puzzle_logs_activo:
 									puzzle_logs_activo = true
 									refrescar_lista_archivos()
-								if not dia3_sudo_auditado:
-									vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Anomalía filtrada. Valida firma de kernel con 'sudo logs' y luego correlaciona 'd3_telemetria_s7b.log' y 'd3_auditoria_turnos.log'.[/color]\n")
-								else:
-									vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Anomalía filtrada. Enlaza ambos registros con 'correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log' (o 'verificar 03:17').[/color]\n")
+									if not dia3_sudo_auditado:
+										vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Anomalía filtrada. Valida firma de kernel con 'sudo logs' y luego correlaciona 'd3_telemetria_s7b.log' y 'd3_auditoria_turnos.log'.[/color]\n")
+									else:
+										vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Anomalía filtrada. Enlaza ambos registros con 'correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log' (o 'verificar 03:17').[/color]\n")
 						if _es_dia_capacitacion():
 							var archivos_filtrados_dia1: Array[String] = []
 							for linea_g_dia1: String in resultados_grep:
@@ -2334,6 +2340,9 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				elif _es_dia3_campana():
 					ej_cruce = "correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log"
 				vista_terminal.append_text("[color=yellow]Uso: correlacionar <archivo_a> <archivo_b> (ej. %s).[/color]\n\n" % ej_cruce)
+			elif _es_dia3_campana() and dia3_paso_desbloqueado < 3:
+				audio_error.play()
+				vista_terminal.append_text("[color=orange]>>> [FASE PREVIA REQUERIDA]: Sella primero el acceso interno antes de correlacionar registros de S7-B.[/color]\n\n")
 			elif _es_dia3_campana() and not dia3_sudo_auditado:
 				audio_error.play()
 				vista_terminal.append_text("[color=orange]>>> [AUDITORÍA REQUERIDA]: Eleva el diagnóstico del kernel con 'sudo logs' (o 'sudo estado') antes de confirmar el cruce S7-B.[/color]\n\n")
@@ -2475,6 +2484,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						_emitir_reaccion_intruso_dia2("sudo", subcmd_sudo, ok_sudo)
 						if ok_sudo and _es_dia3_campana() and subcmd_sudo in ["logs", "estado", "status", "dmesg"]:
 							dia3_sudo_auditado = true
+							if puzzle_logs_activo:
+								refrescar_lista_archivos()
 							if dia3_paso_desbloqueado == 3 and not puzzle_logs_resuelto:
 								vista_terminal.append_text("[color=yellow]>>> [AUDITORÍA DÍA 3]: Firma de kernel validada. Filtra '03:17' en d3_auditoria_turnos.log y correlaciona ambos logs.[/color]\n\n")
 				)
@@ -3316,6 +3327,10 @@ func _resolver_puzzle_sellar(respuesta: String) -> void:
 		return
 
 	if _es_dia3_campana():
+		if dia3_paso_desbloqueado < 2:
+			audio_error.play()
+			vista_terminal.append_text("[color=orange]>>> [ORDEN REQUERIDO]: Completa primero la contención perimetral y la enumeración SMB antes de sellar el nodo.[/color]\n\n")
+			return
 		if not dia3_ssh_verificado:
 			audio_error.play()
 			vista_terminal.append_text("[color=orange]>>> [ACCESO REQUERIDO]: Conéctate primero por SSH a 's7-node.internal' (ssh operador@s7-node.internal) antes de sellar el nodo.[/color]\n\n")
@@ -3368,6 +3383,10 @@ func _resolver_puzzle_logs(respuesta: String) -> void:
 
 	var normalizada: String = respuesta.strip_edges().to_lower()
 	if _es_dia3_campana():
+		if dia3_paso_desbloqueado < 3:
+			audio_error.play()
+			vista_terminal.append_text("[color=orange]>>> [ORDEN REQUERIDO]: Sella primero el acceso en s7-node.internal antes de verificar anomalías de S7-B.[/color]\n\n")
+			return
 		if not dia3_sudo_auditado:
 			audio_error.play()
 			vista_terminal.append_text("[color=orange]>>> [AUDITORÍA REQUERIDA]: Ejecuta 'sudo logs' (o 'sudo estado') antes de confirmar la anomalía S7-B.[/color]\n\n")
@@ -3435,7 +3454,6 @@ func _mostrar_exif_imagen(nombre_archivo: String) -> void:
 		"d3_volcado_s7b.png":
 			if is_instance_valid(audio_exito):
 				audio_exito.play()
-			dia3_exif_volcado = true
 			vista_terminal.append_text("""[color=cyan]=== EXIFTOOL :: d3_volcado_s7b.png ===[/color]
 [color=#b8d8be]Date/Time Original : 2026:11:21 03:17:04
 Device / Source    : S7B-TELEMETRY-GRABBER // pg-quimera:5432
@@ -3443,10 +3461,14 @@ MIME / Resolution  : image/png | 1024x576
 Artist / Signature : svc_quimera (Subnivel S7-B)
 UserComment / Note : calibracion_sensorial :: lote OP_01..OP_03 :: purga_historial_op[/color]
 """)
-			vista_terminal.append_text("[color=yellow]>>> [EVIDENCIA EXIF DÍA 3 VERIFICADA]: Volcado S7-B registrado.[/color]\n\n")
-			_emitir_reaccion_intruso_dia2("exiftool", "d3_volcado_s7b.png", true)
-			_avanzar_progresion_dia3()
-			_verificar_fin_dia3()
+			if _es_dia3_campana() and dia3_paso_desbloqueado >= 4:
+				dia3_exif_volcado = true
+				vista_terminal.append_text("[color=yellow]>>> [EVIDENCIA EXIF DÍA 3 VERIFICADA]: Volcado S7-B registrado.[/color]\n\n")
+				_emitir_reaccion_intruso_dia2("exiftool", "d3_volcado_s7b.png", true)
+				_avanzar_progresion_dia3()
+				_verificar_fin_dia3()
+			else:
+				vista_terminal.append_text("[color=orange]>>> [ORDEN REQUERIDO]: Correlaciona primero los registros de S7-B antes de validar este volcado.[/color]\n\n")
 		"d2_captura_nodo.png":
 			if is_instance_valid(audio_exito):
 				audio_exito.play()
@@ -3505,18 +3527,31 @@ UserComment / Note : Enlace físico anómalo detectado en puerto activo [url=cor
 			vista_terminal.append_text("[color=yellow]No se encontraron metadatos EXIF en '%s'. Prueba con 'captura_s7.png' o 'camara_s7.jpg'.[/color]\n\n" % nombre_archivo)
 
 func _on_lista_archivos_item_activated(index: int) -> void:
-	if juego_terminado: return
+	if juego_terminado or esperando_tecla_fin_dia or esperando_tecla_transicion_dia or intervencion_70_activa:
+		return
+	if consola_animada != null and consola_animada.esta_ejecutando():
+		return
 	if not _es_autocompletado_activo():
 		return
 	if index >= 0 and index < lista_archivos.item_count:
-		var texto_item = lista_archivos.get_item_text(index)
+		var texto_item: String = lista_archivos.get_item_text(index)
 		if texto_item.begins_with("[TOKEN] "):
 			var token_seleccionado: String = texto_item.trim_prefix("[TOKEN] ").strip_edges()
+			if _es_dia3_campana():
+				entrada_comando.text = "sellar " + token_seleccionado
+				entrada_comando.grab_focus()
+				entrada_comando.caret_column = entrada_comando.text.length()
+				return
 			vista_terminal.append_text("> [DOBLE CLIC] sellar %s\n" % token_seleccionado)
 			_resolver_puzzle_sellar(token_seleccionado)
 			return
 		if texto_item.begins_with("[PISTA] "):
 			var pista_seleccionada: String = texto_item.trim_prefix("[PISTA] ").strip_edges().split(" ")[0]
+			if _es_dia3_campana():
+				entrada_comando.text = "verificar " + pista_seleccionada
+				entrada_comando.grab_focus()
+				entrada_comando.caret_column = entrada_comando.text.length()
+				return
 			vista_terminal.append_text("> [DOBLE CLIC] verificar %s\n" % pista_seleccionada)
 			_resolver_puzzle_logs(pista_seleccionada)
 			return
@@ -3534,13 +3569,16 @@ func _on_lista_archivos_item_activated(index: int) -> void:
 			var objetivo_nmap_sel: String = texto_item.trim_prefix("[NMAP] ").strip_edges()
 			_on_entrada_comando_text_submitted("nmap " + objetivo_nmap_sel)
 			return
-		var archivo_seleccionado = texto_item.split("] ")[1]
+		var partes_item: PackedStringArray = texto_item.split("] ", false, 1)
+		if partes_item.size() < 2:
+			return
+		var archivo_seleccionado: String = partes_item[1]
 		entrada_comando.text = "leer " + archivo_seleccionado
 		entrada_comando.grab_focus()
 		entrada_comando.caret_column = entrada_comando.text.length()
 
 func _on_vista_terminal_meta_clicked(meta: Variant) -> void:
-	if juego_terminado:
+	if juego_terminado or esperando_tecla_fin_dia or esperando_tecla_transicion_dia or intervencion_70_activa:
 		return
 	if not _es_autocompletado_activo():
 		return
