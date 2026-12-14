@@ -681,9 +681,18 @@ func cargar_partida() -> bool:
 func refrescar_lista_archivos() -> void:
 	lista_archivos.clear()
 	var indice: int = 1
+	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
+	var es_d2_campana: bool = _es_dia2_campana()
+	var es_d3_campana: bool = _es_dia3_campana()
 	for nombre in archivos_visibles:
 		if DatosEvidencia.ARCHIVOS.has(nombre) or DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre) or Dia2DatosScript.tiene_archivo(nombre) or DatosEvidencia.Dia3.tiene_archivo(nombre):
-			lista_archivos.add_item("[%d] %s" % [indice, nombre])
+			var etiqueta_item: String = "[%d] %s" % [indice, nombre]
+			if es_d3_campana:
+				if DatosEvidencia.Dia3.tiene_archivo(nombre):
+					etiqueta_item = "[%d] %s (Activo)" % [indice, nombre]
+				elif DatosEvidencia.Dia3.es_archivo_persistente(nombre):
+					etiqueta_item = "[%d] %s (Ref.)" % [indice, nombre]
+			lista_archivos.add_item(etiqueta_item)
 			var item_idx = lista_archivos.item_count - 1
 			if DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre) or Dia2DatosScript.tiene_archivo(nombre) or DatosEvidencia.Dia3.tiene_archivo(nombre) or nombre in ["log_acceso_01", "log_puerto_443", "log_ssh_nodo_s7", "log_cron_respaldo", "correo_cientifico_1", "correo_cientifico_2", "log_corrupto_02", "chat_interceptado", "expediente_borrado", "reporte_sujetos", "log_respaldo_9999", "correo_urgente_jefe", "foto_servidor.jpg", "metadatos_foto", "captura_s7.png", "camara_s7.jpg"]:
 				lista_archivos.set_item_custom_fg_color(item_idx, COLOR_DATOS)
@@ -691,31 +700,23 @@ func refrescar_lista_archivos() -> void:
 				lista_archivos.set_item_custom_fg_color(item_idx, COLOR_HISTORIA)
 			indice += 1
 
-	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
-	var es_d2_campana: bool = _es_dia2_campana()
-	var es_d3_campana: bool = _es_dia3_campana()
-	if puzzle_sellar_activo and not puzzle_sellar_resuelto and not modo_auditor:
-		if es_d3_campana:
-			if dia3_paso_desbloqueado == 2 and dia3_ssh_verificado and dia3_rot13_resuelto:
-				for token_d3: String in DatosEvidencia.Dia3.TOKENS_CANDIDATOS:
-					lista_archivos.add_item("[TOKEN] %s" % token_d3)
-					var token_d3_idx: int = lista_archivos.item_count - 1
-					lista_archivos.set_item_custom_fg_color(token_d3_idx, Color(0.35, 0.9, 1.0))
-		else:
+	if es_d3_campana:
+		if not modo_auditor and juego_iniciado and not dia3_completado:
+			var accion_d3: String = _obtener_accion_contextual_dia3()
+			if not accion_d3.is_empty():
+				lista_archivos.add_item("[ACCIÓN] %s" % accion_d3)
+				var accion_idx: int = lista_archivos.item_count - 1
+				lista_archivos.set_item_custom_fg_color(accion_idx, Color(0.35, 0.9, 1.0))
+	else:
+		if puzzle_sellar_activo and not puzzle_sellar_resuelto and not modo_auditor:
 			for token in TOKENS_CANDIDATOS_PUZZLE:
 				lista_archivos.add_item("[TOKEN] %s" % token)
 				var token_idx: int = lista_archivos.item_count - 1
 				lista_archivos.set_item_custom_fg_color(token_idx, Color(0.35, 0.9, 1.0))
-	if puzzle_logs_activo and not puzzle_logs_resuelto and not modo_auditor:
-		var mostrar_pistas_logs: bool = (not es_d3_campana) or (dia3_paso_desbloqueado == 3 and dia3_sudo_auditado)
-		if mostrar_pistas_logs:
+		if puzzle_logs_activo and not puzzle_logs_resuelto and not modo_auditor:
 			var pistas_logs: Array[String] = []
-			if es_d3_campana:
-				pistas_logs.append("03:17 (protocolo_retencion.sh)")
-				pistas_logs.append("04:00 (sync_inventario.sh)")
-			else:
-				pistas_logs.append("03:11 (sync_cache_s7.sh)")
-				pistas_logs.append("04:00 (Mantenimiento)")
+			pistas_logs.append("03:11 (sync_cache_s7.sh)")
+			pistas_logs.append("04:00 (Mantenimiento)")
 			for pista_log: String in pistas_logs:
 				lista_archivos.add_item("[PISTA] %s" % pista_log)
 				var pista_idx: int = lista_archivos.item_count - 1
@@ -859,6 +860,7 @@ func _ejecutar_comando_red_animado(comando: String, args: Array[String], es_sudo
 						dia3_enum_verificado = true
 						_avanzar_progresion_dia3()
 						_verificar_fin_dia3()
+						refrescar_lista_archivos()
 					_emitir_reaccion_intruso_dia2("enum4linux", objetivo, true)
 			)
 
@@ -1129,6 +1131,34 @@ func _tiene_contencion_red_real_dia3() -> bool:
 	return ip_ok or puerto_ok
 
 
+func _obtener_accion_contextual_dia3() -> String:
+	match dia3_paso_desbloqueado:
+		1:
+			if not dia3_enum_verificado:
+				return "enum4linux s7-node.internal"
+			if not _tiene_contencion_red_real_dia3():
+				var ip_obj: String = ip_real_actual if not ip_real_actual.is_empty() else "192.168.1.50"
+				return "nmap %s" % ip_obj
+		2:
+			if not dia3_ssh_verificado:
+				return "ssh operador@s7-node.internal"
+			if not dia3_rot13_resuelto:
+				return "base64 -d %s" % DatosEvidencia.Dia3.TOKEN_BASE64
+			if not puzzle_sellar_resuelto:
+				return "sellar %s" % DatosEvidencia.Dia3.TOKEN_CLAVE
+		3:
+			if not dia3_sudo_auditado:
+				return "sudo logs"
+			if not puzzle_logs_activo:
+				return "grep -n 03:17 d3_auditoria_turnos.log"
+			if not puzzle_logs_resuelto:
+				return "correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log"
+		4:
+			if not dia3_exif_volcado:
+				return "exiftool d3_volcado_s7b.png"
+	return ""
+
+
 func _registrar_bifurcacion_red_dia3(ruta: String) -> void:
 	if not _es_dia3_campana() or not juego_iniciado or dia3_completado:
 		return
@@ -1189,6 +1219,7 @@ func _desbloquear_paso_dia3(paso: int) -> void:
 	if not aviso_paso.is_empty():
 		vista_terminal.append_text(aviso_paso)
 	_mostrar_pista_progresion_dia3("fase_%d" % paso)
+	refrescar_lista_archivos()
 
 
 func _avanzar_progresion_dia3() -> void:
@@ -1236,6 +1267,7 @@ func _verificar_fin_dia3() -> void:
 		if not pista_final_d3.is_empty():
 			vista_terminal.append_text(pista_final_d3)
 		vista_terminal.append_text("[color=#00ff99]>>> [JORNADA DÍA 3 COMPLETADA]: Contención perimetral, auditoría SSH + doble cifrado, cruce S7-B y verificación EXIF completados.[/color]\n\n")
+		refrescar_lista_archivos()
 		_programar_menu_dia_completado(3)
 
 
@@ -2484,8 +2516,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						_emitir_reaccion_intruso_dia2("sudo", subcmd_sudo, ok_sudo)
 						if ok_sudo and _es_dia3_campana() and subcmd_sudo in ["logs", "estado", "status", "dmesg"]:
 							dia3_sudo_auditado = true
-							if puzzle_logs_activo:
-								refrescar_lista_archivos()
+							refrescar_lista_archivos()
 							if dia3_paso_desbloqueado == 3 and not puzzle_logs_resuelto:
 								vista_terminal.append_text("[color=yellow]>>> [AUDITORÍA DÍA 3]: Firma de kernel validada. Filtra '03:17' en d3_auditoria_turnos.log y correlaciona ambos logs.[/color]\n\n")
 				)
@@ -3459,7 +3490,7 @@ func _mostrar_exif_imagen(nombre_archivo: String) -> void:
 Device / Source    : S7B-TELEMETRY-GRABBER // pg-quimera:5432
 MIME / Resolution  : image/png | 1024x576
 Artist / Signature : svc_quimera (Subnivel S7-B)
-UserComment / Note : calibracion_sensorial :: lote OP_01..OP_03 :: purga_historial_op[/color]
+UserComment / Note : perfil_operador_activo :: umbral_estabilidad -> protocolo_retencion (OP_01..OP_03)[/color]
 """)
 			if _es_dia3_campana() and dia3_paso_desbloqueado >= 4:
 				dia3_exif_volcado = true
@@ -3535,6 +3566,12 @@ func _on_lista_archivos_item_activated(index: int) -> void:
 		return
 	if index >= 0 and index < lista_archivos.item_count:
 		var texto_item: String = lista_archivos.get_item_text(index)
+		if texto_item.begins_with("[ACCIÓN] "):
+			var accion_sel: String = texto_item.trim_prefix("[ACCIÓN] ").strip_edges()
+			entrada_comando.text = accion_sel
+			entrada_comando.grab_focus()
+			entrada_comando.caret_column = entrada_comando.text.length()
+			return
 		if texto_item.begins_with("[TOKEN] "):
 			var token_seleccionado: String = texto_item.trim_prefix("[TOKEN] ").strip_edges()
 			if _es_dia3_campana():
@@ -3572,7 +3609,7 @@ func _on_lista_archivos_item_activated(index: int) -> void:
 		var partes_item: PackedStringArray = texto_item.split("] ", false, 1)
 		if partes_item.size() < 2:
 			return
-		var archivo_seleccionado: String = partes_item[1]
+		var archivo_seleccionado: String = partes_item[1].replace(" (Activo)", "").replace(" (Ref.)", "").strip_edges()
 		entrada_comando.text = "leer " + archivo_seleccionado
 		entrada_comando.grab_focus()
 		entrada_comando.caret_column = entrada_comando.text.length()

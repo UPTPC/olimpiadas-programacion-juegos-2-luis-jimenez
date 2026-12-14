@@ -338,21 +338,22 @@ class Dia3:
 	const IP_SENUELO: String = "10.24.88.105"
 
 	const ARCHIVOS_DIA3: Dictionary = {
-		"d3_barrido_lateral.log": """[IDS-PERÍMETRO :: DÍA 3 - 03:14:22]
+		"d3_barrido_lateral.log": """[IDS-PERÍMETRO :: DÍA 3 - 03:14:22 | TRAZA S7B-9C41]
 ORIGEN_A : [url=nmap 10.24.88.105][color=orange]10.24.88.105[/color][/url] -> sector7-core.internal:80 (eco reflejado sospechoso)
-ORIGEN_B : [url=nmap {{IP_REAL}}][color=orange]{{IP_REAL}}[/color][/url] -> sector7-core.internal:{{PUERTO_REAL}} (ráfaga SYN+ACK persistente)
-SMB_INT  : Tráfico RPC/SMB anómalo detectado en [url=enum4linux s7-node.internal][color=cyan]s7-node.internal[/color][/url]
+ORIGEN_B : [url=nmap {{IP_REAL}}][color=orange]{{IP_REAL}}[/color][/url] -> sector7-core.internal:{{PUERTO_REAL}} (ráfaga SYN+ACK vinculada a sync_silencioso)
+SMB_INT  : Recurso SMB 'sync_silencioso' activo en [url=enum4linux s7-node.internal][color=cyan]s7-node.internal[/color][/url] (enlace S7B-9C41)
 ACCIÓN   : Enumera con 'enum4linux s7-node.internal', verifica IP real con 'nmap' y contén con 'bloquear <ip_real>' o 'cortar <puerto_real>'.""",
 
-		"d3_enlace_interno.log": """[AUTH-S7B // NODO s7-node.internal]
-ALERTA   : Pivote interno hacia pg-quimera (5432/tcp) detectado tras cortar el puerto {{PUERTO_REAL}}.
+		"d3_enlace_interno.log": """[AUTH-S7B // NODO s7-node.internal | TRAZA S7B-9C41]
+ALERTA   : Al cerrar el puerto {{PUERTO_REAL}}, el recurso SMB 'sync_silencioso' derivó su cola hacia pg-quimera:5432.
+VÍNCULO  : Cuenta 'svc_quimera' (firma 9c41a8e07f12b305) manteniendo sesión persistente en Subnivel S7-B.
 SELLO_L2 : [url=base64 -d %s][color=cyan]%s[/color][/url]  (Cifrado doble: Base64 -> ROT13)
 ACCESO   : Audita el nodo por SSH con [url=ssh operador@s7-node.internal][color=cyan]ssh operador@s7-node.internal[/color][/url] ('exit' al terminar).
 CLAVE    : Decodifica con [url=base64 -d %s][color=yellow]base64 -d %s[/color][/url] y luego 'rot13', y ejecuta 'sellar <clave>'.""" % ["RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg=="],
 
-		"d3_pivote_ip.log": """[NETFLOW-S7B :: CORTE DE IP {{IP_REAL}}]
-EVENTO   : Al bloquear {{IP_REAL}}, el túnel externo cayó y expuso un espejo local en s7-node.internal.
-ANOMALÍA : Caché local sincronizando lotes 'calibracion_sensorial' hacia pg-quimera:5432 sin tráfico externo.
+		"d3_pivote_ip.log": """[NETFLOW-S7B :: CORTE DE IP {{IP_REAL}} | TRAZA S7B-9C41]
+EVENTO   : Al bloquear {{IP_REAL}}, el recurso 'sync_silencioso' en s7-node.internal conmutó a caché espejo local.
+VÍNCULO  : Cuenta 'svc_quimera' (firma 9c41a8e07f12b305) enviando lotes 'calibracion_sensorial' hacia pg-quimera:5432.
 SELLO_L2 : [url=base64 -d %s][color=cyan]%s[/color][/url]  (Cifrado doble: Base64 -> ROT13)
 ACCESO   : Audita el nodo por SSH con [url=ssh operador@s7-node.internal][color=cyan]ssh operador@s7-node.internal[/color][/url] ('exit' al terminar).
 CLAVE    : Decodifica con [url=base64 -d %s][color=yellow]base64 -d %s[/color][/url] y luego 'rot13', y ejecuta 'sellar <clave>'.""" % ["RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg=="],
@@ -360,12 +361,12 @@ CLAVE    : Decodifica con [url=base64 -d %s][color=yellow]base64 -d %s[/color][/
 		"d3_telemetria_s7b.log": """[SUBNIVEL S7-B :: TELEMETRÍA - 03:17 AM]
 RUTA     : s7-node.internal -> pg-quimera:5432 (partición /mnt/quimera_vault)
 CUENTA   : svc_quimera | FIRMA: 9c41a8e07f12b305
-CARGA    : stream=calibracion_sensorial | lote=OP_01..OP_03 (rotación nocturna activa)""",
+CARGA    : stream=calibracion_sensorial | linea_base_cognitiva | lote=OP_01..OP_03""",
 
 		"d3_auditoria_turnos.log": """[AUDITORÍA DE TURNOS // SECTOR 7 - DÍA 3]
 # HORA      SCRIPT                  CUENTA       FIRMA              ESTADO
   04:00 AM  sync_inventario.sh      svc_cron     7a02c1f882a1004e   NOMINAL (Inventario)
-  03:17 AM  protocolo_retencion.sh  svc_quimera  9c41a8e07f12b305   ANÓMALO (Purga historial OP)
+  03:17 AM  protocolo_retencion.sh  svc_quimera  9c41a8e07f12b305   ANÓMALO (Purga historial OP :: volcado S7B)
 AUDITORÍA: Valida firma del kernel con [url=sudo logs][color=yellow]sudo logs[/color][/url] (o 'sudo estado').
 ANÁLISIS : Filtra [url=grep -n 03:17 d3_auditoria_turnos.log][color=yellow]grep -n 03:17 d3_auditoria_turnos.log[/color][/url] y cruza ambos logs con [url=correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log][color=cyan]correlacionar[/color][/url].""",
 
@@ -511,18 +512,18 @@ FORENSE  : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 				return ""
 
 	static func obtener_pista_quimera_bloqueo_ip() -> String:
-		return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: Al caer la IP externa, Quimera mantuvo una caché espejo local enviando lotes hacia 'pg-quimera' dentro del Subnivel S7-B sin depender de internet.[/color]\n"
+		return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: Al caer la IP externa, 'sync_silencioso' siguió operando sin red exterior: Quimera almacena telemetría local de los turnos nocturnos en un clúster oculto ('pg-quimera:5432').[/color]\n"
 
 	static func obtener_pista_quimera_paso(paso_resuelto: int) -> String:
 		match paso_resuelto:
 			1:
-				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: Los paquetes bloqueados apuntaban a un clúster oculto ('pg-quimera', puerto 5432) fuera del inventario oficial de TI, consumiendo 64% del enlace nocturno.[/color]\n"
+				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: La traza S7B-9C41 enlaza el barrido externo con 'sync_silencioso' y un clúster oculto ('pg-quimera:5432') que consume 64% del enlace nocturno para registrar telemetría fuera de inventario.[/color]\n"
 			2:
-				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: En s7-node no hay archivos contables: Quimera indexa ráfagas de 'calibración sensorial' ligadas a códigos de operadores supuestamente rotados (OP_01..OP_03).[/color]\n"
+				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: Quimera no audita servidores: la cuenta 'svc_quimera' (firma 9c41a8e07f12b305) indexa 'calibracion_sensorial' y 'linea_base_cognitiva' ligada a operadores supuestamente rotados (OP_01..OP_03).[/color]\n"
 			3:
-				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: 'protocolo_retencion.sh' borra el historial operativo justo cuando un turno registra lecturas fuera de rango en el Subnivel S7-B. Lo que ocurre ahí abajo sigue sellado para el turno siguiente.[/color]\n"
+				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: El cruce de las 03:17 confirma que 'protocolo_retencion.sh' ejecuta purgas automáticas de historial cada vez que un operador consulta particiones restringidas o sale de la línea base en S7-B.[/color]\n"
 			4:
-				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: La firma de hardware en d3_volcado_s7b.png confirma que S7-B opera en bucle autónomo bajo la infraestructura de Sector 7. El núcleo completo permanece cifrado para el siguiente turno.[/color]\n\n"
+				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: El volcado S7-B revela la cadena completa: Quimera vigila al propio operador en tiempo real y activa un umbral de retención si investiga demasiado. El archivo maestro de S7-B queda pendiente para el turno final.[/color]\n\n"
 			_:
 				return ""
 
