@@ -1,62 +1,54 @@
 class_name DatosIncidentes
 
-const MODO_INCIDENTES_HABILITADO: bool = false
+const MODO_INCIDENTES_HABILITADO: bool = true
 const AVISO_MODO_INCIDENTES_NO_DISPONIBLE: String = "Modo Incidentes no disponible por el momento."
 
 const CATALOGO: Dictionary = {
-	"banco_01": {
-		"id": "banco_01",
-		"titulo": "Transferencia Fantasma",
-		"sector": "Banca y Finanzas",
-		"dificultad": "Baja",
+	"incidente_01": {
+		"id": "incidente_01",
+		"titulo": "Hospital San Lucas // Bloqueo por Phishing",
+		"sector": "Salud y Hospitales",
+		"dificultad": "Inicial",
 		"vidas_iniciales": 3,
-		"velocidad_base_intrusion": 0.45,
+		"velocidad_base_intrusion": 0.0,
 		"orden_desbloqueo": 1,
-		"resumen": "Desvío nocturno de fondos desde una cuenta de servicio fuera de horario.",
+		"desbloqueable": true,
+		"escena": "res://scenes/incidente_hospital.tscn",
+		"resumen": "Estación clínica bloqueada tras un correo de phishing. Explora el sistema local, recupera el token cifrado y desbloquea el equipo.",
 		"rutas_log": [
-			"/var/log/banca/auth_swift.log",
-			"/var/log/banca/transacciones.log"
+			"/home/medico/registros/red_clinica.log",
+			"/home/medico/registros/.sesion_auditoria.log"
 		],
 		"evidencias_clave": [
-			"token_swift_expirado",
-			"ip_interna_caja_04"
+			"factura_proveedor.eml",
+			"token_respaldo.b64"
 		]
 	},
-	"hospital_01": {
-		"id": "hospital_01",
-		"titulo": "Pulso Alterado",
-		"sector": "Salud y Clínicas",
-		"dificultad": "Media",
+	"incidente_02": {
+		"id": "incidente_02",
+		"titulo": "",
+		"sector": "",
+		"dificultad": "",
 		"vidas_iniciales": 3,
 		"velocidad_base_intrusion": 0.65,
 		"orden_desbloqueo": 2,
-		"resumen": "Manipulación de telemetría en UCI mediante tarea programada no autorizada.",
-		"rutas_log": [
-			"/var/log/salud/monitores_uci.log",
-			"/var/log/cron/tareas_medicas.log"
-		],
-		"evidencias_clave": [
-			"cron_telemetria_alterado",
-			"hash_firmware_uci"
-		]
+		"desbloqueable": false,
+		"resumen": "",
+		"rutas_log": [],
+		"evidencias_clave": []
 	},
-	"logistica_01": {
-		"id": "logistica_01",
-		"titulo": "Contenedor Ciego",
-		"sector": "Logística y Puertos",
-		"dificultad": "Alta",
-		"vidas_iniciales": 2,
+	"incidente_03": {
+		"id": "incidente_03",
+		"titulo": "",
+		"sector": "",
+		"dificultad": "",
+		"vidas_iniciales": 3,
 		"velocidad_base_intrusion": 0.85,
 		"orden_desbloqueo": 3,
-		"resumen": "Borrado selectivo de manifiestos de carga en terminal portuaria automatizada.",
-		"rutas_log": [
-			"/var/log/puerto/aduana_api.log",
-			"/var/log/puerto/sensores_grua.log"
-		],
-		"evidencias_clave": [
-			"manifiesto_borrado_09",
-			"sesion_ssh_grua_03"
-		]
+		"desbloqueable": false,
+		"resumen": "",
+		"rutas_log": [],
+		"evidencias_clave": []
 	}
 }
 

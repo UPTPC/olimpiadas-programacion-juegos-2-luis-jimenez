@@ -2331,6 +2331,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				_iniciar_operacion_dia3_desde_senales()
 			else:
 				_iniciar_operacion_dia2_desde_senales()
+		_enfocar_entrada_comando()
 		return
 
 	var partes: PackedStringArray = entrada_limpia.split(" ", false)
@@ -3391,7 +3392,26 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 		vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
 
 	entrada_comando.clear()
-	if not juego_terminado: entrada_comando.call_deferred("grab_focus")
+	_enfocar_entrada_comando()
+
+
+func _puede_enfocar_entrada_comando() -> bool:
+	if juego_terminado or en_creditos or esperando_fin_juego:
+		return false
+	if esperando_tecla_fin_dia or esperando_tecla_transicion_dia or intervencion_70_activa:
+		return false
+	if is_instance_valid(panel_dia_completado) and panel_dia_completado.visible:
+		return false
+	if get_tree() != null and get_tree().paused:
+		return false
+	if not is_instance_valid(entrada_comando) or not entrada_comando.editable or not entrada_comando.is_visible_in_tree():
+		return false
+	return true
+
+
+func _enfocar_entrada_comando() -> void:
+	if _puede_enfocar_entrada_comando():
+		entrada_comando.call_deferred("grab_focus")
 
 func _agregar_archivo_lista(nombre: String) -> void:
 	if not archivos_visibles.has(nombre):

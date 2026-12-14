@@ -15,7 +15,7 @@ const VELOCIDAD_MAX: float = 12.0
 const INTRUSION_MIN: float = 0.0
 const INTRUSION_MAX: float = 100.0
 const VIDAS_POR_DEFECTO: int = 3
-const INCIDENTE_INICIAL: String = "banco_01"
+const INCIDENTE_INICIAL: String = "incidente_01"
 
 var dia_actual: int = 1
 var modo_instructor: bool = true
@@ -87,12 +87,18 @@ func obtener_catalogo_incidentes() -> Array[Dictionary]:
 func desbloquear_incidente(id_incidente: String) -> void:
 	if id_incidente.is_empty():
 		return
+	var datos: Dictionary = DatosIncidentesScript.obtener_incidente(id_incidente)
+	if datos.is_empty() or not bool(datos.get("desbloqueable", false)):
+		return
 	if not incidentes_desbloqueados.has(id_incidente):
 		incidentes_desbloqueados.append(id_incidente)
 		progreso_actualizado.emit()
 
 
 func esta_incidente_desbloqueado(id_incidente: String) -> bool:
+	var datos: Dictionary = DatosIncidentesScript.obtener_incidente(id_incidente)
+	if datos.is_empty() or not bool(datos.get("desbloqueable", false)):
+		return false
 	return incidentes_desbloqueados.has(id_incidente)
 
 
@@ -166,6 +172,8 @@ func cargar_progreso() -> Error:
 
 	var desb_raw: Variant = cfg.get_value("incidentes", "desbloqueados", [INCIDENTE_INICIAL])
 	incidentes_desbloqueados = _normalizar_lista_strings(desb_raw, [INCIDENTE_INICIAL])
+	if not INCIDENTE_INICIAL.is_empty() and not incidentes_desbloqueados.has(INCIDENTE_INICIAL):
+		incidentes_desbloqueados.append(INCIDENTE_INICIAL)
 
 	var comp_raw: Variant = cfg.get_value("incidentes", "completados", [])
 	incidentes_completados = _normalizar_lista_strings(comp_raw, [])
