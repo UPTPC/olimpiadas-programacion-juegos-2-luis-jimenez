@@ -177,6 +177,13 @@ var dia_pendiente_modal: int = 0
 var esperando_tecla_transicion_dia: bool = false
 var tecla_transicion_dia_pulsada: bool = false
 var brecha_70_disparada: bool = false
+const INTERVALO_PARPADEO_70: float = 5.5
+const INTERVALO_INTERVENCION_70: float = 11.0
+var tiempo_parpadeo_70: float = 0.0
+var tiempo_intervencion_70: float = 0.0
+var intervencion_70_indice: int = 0
+var intervencion_70_activa: bool = false
+var placeholder_previo_70: String = ""
 var panel_dia_completado: PanelContainer = null
 var etiqueta_titulo_dia_completado: Label = null
 var boton_repetir_dia: Button = null
@@ -805,6 +812,9 @@ func _ejecutar_comando_red_animado(comando: String, args: Array[String], es_sudo
 
 func _cambiar_estado_jornada(nuevo_estado: EstadoJornada) -> void:
 	_cancelar_consola_animada()
+	if nuevo_estado != EstadoJornada.OPERACION_ACTIVA:
+		_detener_intervencion_70()
+		_detener_pulso_intrusion_previa()
 	estado_jornada = nuevo_estado
 	match nuevo_estado:
 		EstadoJornada.INICIO_LECTURA, EstadoJornada.SENALES_INTRUSION:
@@ -849,7 +859,7 @@ func _reiniciar_estado_nueva_partida() -> void:
 	dia2_reacciones_emitidas.clear()
 	esperando_tecla_fin_dia = false
 	dia_pendiente_modal = 0
-	brecha_70_disparada = false
+	_reiniciar_estado_brecha_70()
 	ips_bloqueadas.clear()
 	puertos_cerrados.clear()
 	claves_usadas.clear()
@@ -1052,6 +1062,7 @@ func _process(delta: float) -> void:
 		barra_integridad.value = nivel_integridad
 		actualizar_etiqueta_estado()
 		_verificar_brecha_70()
+		_actualizar_efectos_brecha_70(delta)
 
 	# --- REDUCCIÓN DE COOLDOWNS ---
 	if cooldown_bloqueo > 0.0:
@@ -1232,12 +1243,107 @@ func _reportar_comando_no_reconocido(texto_original: String, comando_base: Strin
 		vista_terminal.append_text("\n")
 
 
+func _detener_intervencion_70() -> void:
+	if not intervencion_70_activa:
+		return
+	intervencion_70_activa = false
+	if is_instance_valid(entrada_comando):
+		entrada_comando.placeholder_text = placeholder_previo_70
+		if not juego_terminado and estado_jornada == EstadoJornada.OPERACION_ACTIVA:
+			entrada_comando.editable = true
+			entrada_comando.call_deferred("grab_focus")
+
+
+func _reiniciar_estado_brecha_70() -> void:
+	brecha_70_disparada = false
+	tiempo_parpadeo_70 = 0.0
+	tiempo_intervencion_70 = 0.0
+	intervencion_70_indice = 0
+	_detener_intervencion_70()
+	_detener_pulso_intrusion_previa()
+
+
+func _reproducir_pulso_sutil_70() -> void:
+	if is_instance_valid(pulso_intrusion_tween) and pulso_intrusion_tween.is_running():
+		return
+	if is_instance_valid(audio_error):
+		audio_error.play()
+	pulso_intrusion_tween = create_tween()
+	if is_instance_valid(vista_terminal):
+		pulso_intrusion_tween.tween_property(vista_terminal, "modulate", Color(1.0, 0.35, 0.28, 1.0), 0.07)
+		pulso_intrusion_tween.tween_property(vista_terminal, "modulate", Color.WHITE, 0.14)
+	if is_instance_valid(%CapaTransicion):
+		%CapaTransicion.visible = true
+		%CapaTransicion.scale = Vector2.ONE
+		pulso_intrusion_tween.parallel().tween_property(%CapaTransicion, "modulate:a", 0.32, 0.07)
+		pulso_intrusion_tween.tween_property(%CapaTransicion, "modulate:a", 0.0, 0.14)
+
+
+func _restaurar_control_tras_intervencion_70(duracion: float) -> void:
+	await get_tree().create_timer(duracion).timeout
+	if not intervencion_70_activa:
+		return
+	_detener_intervencion_70()
+	if is_inside_tree() and estado_jornada == EstadoJornada.OPERACION_ACTIVA and not juego_terminado:
+		vista_terminal.append_text("[color=#00ff99]>>> [CONTROL RESTAURADO]: Consola operativa nuevamente.[/color]\n\n")
+
+
+func _disparar_intervencion_consola_70() -> void:
+	if intervencion_70_activa or not juego_iniciado or juego_terminado or estado_jornada != EstadoJornada.OPERACION_ACTIVA:
+		return
+	if not is_instance_valid(entrada_comando):
+		return
+	var modo_ev: int = intervencion_70_indice % 3
+	intervencion_70_indice += 1
+	if is_instance_valid(audio_error):
+		audio_error.play()
+	match modo_ev:
+		0:
+			placeholder_previo_70 = entrada_comando.placeholder_text
+			intervencion_70_activa = true
+			entrada_comando.editable = false
+			entrada_comando.placeholder_text = "[CONSOLA INTERVENIDA POR INTRUSO...]"
+			vista_terminal.append_text("\n[color=purple][INTRUSO :: OVERRIDE]: > ./exfiltrar_nucleo --forzar[/color]\n")
+			vista_terminal.append_text("[color=red]>>> [INTERVENCIÓN DE CONSOLA]: El intruso bloqueó la entrada brevemente (1.2s)...[/color]\n")
+			_restaurar_control_tras_intervencion_70(1.2)
+		1:
+			vista_terminal.append_text("\n[color=purple][INTRUSO :: TTY-0]: > cat /etc/shadow >> /dev/tcp/ext[/color]\n")
+			vista_terminal.append_text("[color=#ffaa00]>>> [AVISO]: Intento de volcado interceptado por el filtro local.[/color]\n\n")
+		_:
+			placeholder_previo_70 = entrada_comando.placeholder_text
+			intervencion_70_activa = true
+			entrada_comando.editable = false
+			entrada_comando.placeholder_text = "[SEÑAL INTERCEPTADA - RETOMANDO CONTROL...]"
+			vista_terminal.append_text("\n[color=purple][INTRUSO :: TTY-0]: > kill -9 auditor_turno[/color]\n")
+			vista_terminal.append_text("[color=red]>>> [INTERVENCIÓN]: Señal rechazada; restaurando entrada en 0.9s...[/color]\n")
+			_restaurar_control_tras_intervencion_70(0.9)
+
+
+func _actualizar_efectos_brecha_70(delta: float) -> void:
+	if not brecha_70_disparada or amenaza_congelada or not _es_intrusion_campana_activa():
+		return
+	if nivel_amenaza < 70.0 or nivel_amenaza >= 100.0:
+		return
+	if estado_jornada != EstadoJornada.OPERACION_ACTIVA or not juego_iniciado or juego_terminado:
+		return
+	tiempo_parpadeo_70 += delta
+	if tiempo_parpadeo_70 >= INTERVALO_PARPADEO_70:
+		tiempo_parpadeo_70 = 0.0
+		_reproducir_pulso_sutil_70()
+	tiempo_intervencion_70 += delta
+	if tiempo_intervencion_70 >= INTERVALO_INTERVENCION_70:
+		tiempo_intervencion_70 = 0.0
+		_disparar_intervencion_consola_70()
+
+
 func _verificar_brecha_70() -> void:
 	if brecha_70_disparada or not juego_iniciado or juego_terminado or not _es_intrusion_campana_activa():
 		return
 	if nivel_amenaza < 70.0 or nivel_amenaza >= 100.0:
 		return
 	brecha_70_disparada = true
+	tiempo_parpadeo_70 = 0.0
+	tiempo_intervencion_70 = 0.0
 	_reproducir_pulso_intrusion_previa()
 	vista_terminal.append_text("\n[color=red][b]>>> [ALERTA CRÍTICA - BRECHA 70%]: Umbral de extracción comprometido en Sector 7. Contén las rutas activas de inmediato.[/b][/color]\n")
 	if _es_dia2_campana():
@@ -1329,7 +1435,7 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	dia2_reacciones_emitidas.clear()
 	esperando_tecla_fin_dia = false
 	dia_pendiente_modal = 0
-	brecha_70_disparada = false
+	_reiniciar_estado_brecha_70()
 	ips_bloqueadas.clear()
 	puertos_cerrados.clear()
 	claves_usadas.clear()
@@ -1447,7 +1553,7 @@ func _programar_menu_dia_completado(dia_completado: int) -> void:
 	_cambiar_estado_jornada(EstadoJornada.JORNADA_COMPLETADA)
 	esperando_tecla_fin_dia = false
 	dia_pendiente_modal = 0
-	brecha_70_disparada = false
+	_reiniciar_estado_brecha_70()
 	if is_instance_valid(entrada_comando):
 		entrada_comando.editable = false
 	var pasos_cierre: Array[Dictionary] = [
