@@ -873,57 +873,57 @@ DECISIÓN FINAL EN EL NÚCLEO:
 	static func obtener_rastro_etapa(etapa_completada: int) -> String:
 		match etapa_completada:
 			1:
-				return "[color=#00ff99][RASTRO S7] Manual verificado bajo intervención activa.[/color]\n"
+				return "[color=#00ff99][b][RASTRO S7][/b] Manual verificado bajo intervención activa.[/color]\n"
 			5:
-				return "[color=#00ff99][RASTRO S7] Inventario inicial localizado en /sector7.[/color]\n"
+				return "[color=#00ff99][b][RASTRO S7][/b] Inventario inicial localizado en /sector7.[/color]\n"
 			10:
-				return "[color=#00ff99][RASTRO S7] Origen externo bloqueado en cortafuegos.[/color]\n"
+				return "[color=#00ff99][b][RASTRO S7][/b] Origen externo bloqueado en cortafuegos.[/color]\n"
 			11:
-				return "[color=#00ff99][RASTRO S7] Puerto de extracción cerrado en perímetro.[/color]\n"
+				return "[color=#00ff99][b][RASTRO S7][/b] Puerto de extracción cerrado en perímetro.[/color]\n"
 			14:
-				return "[color=#00ff99][RASTRO S7] Diagnóstico privilegiado validado en kernel.[/color]\n"
+				return "[color=#00ff99][b][RASTRO S7][/b] Diagnóstico privilegiado validado en kernel.[/color]\n"
 			18:
-				return "[color=#00ff99][RASTRO S7] Sesión SSH remota cerrada limpiamente.[/color]\n"
+				return "[color=#00ff99][b][RASTRO S7][/b] Sesión SSH remota cerrada limpiamente.[/color]\n"
 			19:
-				return "[color=#00ff99][RASTRO S7] Nodo interno sellado; logs de purga expuestos.[/color]\n"
+				return "[color=#00ff99][b][RASTRO S7][/b] Nodo interno sellado; logs de purga expuestos.[/color]\n"
 			21:
-				return "[color=#00ff99][RASTRO S7] Correlación de purga cognitiva confirmada.[/color]\n"
+				return "[color=#00ff99][b][RASTRO S7][/b] Correlación de purga cognitiva confirmada.[/color]\n"
 			24:
-				return "[color=#00ff99][RASTRO S7] Acceso raíz desbloqueado mediante clave forense.[/color]\n"
+				return "[color=#00ff99][b][RASTRO S7][/b] Acceso raíz desbloqueado mediante clave forense.[/color]\n"
 			25:
-				return "[color=#00ff99][RASTRO S7] Token directivo aceptado; núcleo maestro accesible.[/color]\n"
+				return "[color=#00ff99][b][RASTRO S7][/b] Token directivo aceptado; núcleo maestro accesible.[/color]\n"
 			_:
 				return ""
 
 	static func obtener_microsuceso_etapa(etapa_nueva: int) -> String:
 		match etapa_nueva:
 			6:
-				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Alerta crítica interceptada en la partición de núcleo.[/color]\n"
+				return "[color=#88c0a0][b][SECTOR 7 :: TELEMETRÍA][/b] Alerta crítica interceptada en la partición de núcleo.[/color]\n"
 			13:
-				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Perímetro contenido; el tráfico residual pivota por SMB en s7-node.internal.[/color]\n"
+				return "[color=#88c0a0][b][SECTOR 7 :: TELEMETRÍA][/b] Perímetro contenido; el tráfico residual pivota por SMB en s7-node.internal.[/color]\n"
 			20:
-				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] El sello abrió acceso a /var/log/sistema/d4_purga_memoria.log.[/color]\n"
+				return "[color=#88c0a0][b][SECTOR 7 :: TELEMETRÍA][/b] El sello abrió acceso a /var/log/sistema/d4_purga_memoria.log.[/color]\n"
 			22:
-				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Cruce verificado; recuperado volcado visual d4_evidencia_s7.jpg.[/color]\n"
+				return "[color=#88c0a0][b][SECTOR 7 :: TELEMETRÍA][/b] Cruce verificado; recuperado volcado visual d4_evidencia_s7.jpg.[/color]\n"
 			26:
-				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Autorización concedida: d4_quimera_maestro.log disponible.[/color]\n"
+				return "[color=#88c0a0][b][SECTOR 7 :: TELEMETRÍA][/b] Autorización concedida: d4_quimera_maestro.log disponible.[/color]\n"
 			_:
 				return ""
 
 	static func obtener_pista_quimera_etapa(etapa_completada: int) -> String:
 		match etapa_completada:
 			6:
-				return "[color=#9ec4b0]>>> [PISTA QUIMERA]: El intruso busca historiales de operadores purgados, no archivos financieros.[/color]\n"
+				return "[color=#a6e3c2]>>> [b][PISTA QUIMERA][/b]: El intruso busca historiales de operadores purgados, no archivos financieros.[/color]\n"
 			12:
-				return "[color=#9ec4b0]>>> [PISTA QUIMERA]: Al aislar el perímetro se expone 's7-node.internal', donde Elysium ejecuta lotes de limpieza cognitiva.[/color]\n"
+				return "[color=#a6e3c2]>>> [b][PISTA QUIMERA][/b]: Al aislar el perímetro se expone 's7-node.internal', donde Elysium ejecuta lotes de limpieza cognitiva.[/color]\n"
 			19:
-				return "[color=#9ec4b0]>>> [PISTA QUIMERA]: El nodo ocultaba registros de 'poda_memoria.sh' dirigidos al operador anterior (ID_OP_00).[/color]\n"
+				return "[color=#a6e3c2]>>> [b][PISTA QUIMERA][/b]: El nodo ocultaba registros de 'poda_memoria.sh' dirigidos al operador anterior (ID_OP_00).[/color]\n"
 			21:
-				return "[color=#9ec4b0]>>> [PISTA QUIMERA]: Quimera borra y reescribe recuerdos de operadores nocturnos para convertirlos en personal obediente.[/color]\n"
+				return "[color=#a6e3c2]>>> [b][PISTA QUIMERA][/b]: Quimera borra y reescribe recuerdos de operadores nocturnos para convertirlos en personal obediente.[/color]\n"
 			23:
-				return "[color=#9ec4b0]>>> [PISTA QUIMERA]: El operador ID_OP_00 dejó la clave 'admin123' oculta antes de escapar de la limpieza.[/color]\n"
+				return "[color=#a6e3c2]>>> [b][PISTA QUIMERA][/b]: El operador ID_OP_00 dejó la clave 'admin123' oculta antes de escapar de la limpieza.[/color]\n"
 			25:
-				return "[color=#9ec4b0]>>> [PISTA QUIMERA]: El archivo maestro completo ya está abierto; revisa qué es realmente Quimera antes de decidir.[/color]\n"
+				return "[color=#a6e3c2]>>> [b][PISTA QUIMERA][/b]: El archivo maestro completo ya está abierto; revisa qué es realmente Quimera antes de decidir.[/color]\n"
 			_:
 				return ""
 
@@ -943,71 +943,71 @@ DECISIÓN FINAL EN EL NÚCLEO:
 		var obj: String = objetivo.strip_edges().to_lower()
 		match cmd:
 			"ayuda":
-				return "[color=purple][INTRUSO]: ¿Consultando manuales bajo override? Hoy no hay directiva de RRHH que te salve.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: ¿Consultando manuales bajo override? Hoy no hay directiva de RRHH que te salve.[/color]\n\n"
 			"limpiar":
-				return "[color=purple][INTRUSO]: Limpia la pantalla cuanto quieras; la verdad ya está en el disco.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Limpia la pantalla cuanto quieras; la verdad ya está en el disco.[/color]\n\n"
 			"pwd", "whoami", "ls":
-				return "[color=purple][INTRUSO]: Verifica quién eres y dónde estás... pronto entenderás por qué no recuerdas el turno previo.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Verifica quién eres y dónde estás... pronto entenderás por qué no recuerdas el turno previo.[/color]\n\n"
 			"leer":
 				match obj:
 					"d4_brecha_nucleo.log":
-						return "[color=purple][INTRUSO]: Eso es: no vine a robar dinero. Vine a sacar lo que me borraron.[/color]\n\n"
+						return "[color=#d28cff][b][INTRUSO][/b]: Eso es: no vine a robar dinero. Vine a sacar lo que me borraron.[/color]\n\n"
 					"d4_nodo_quimera.log":
-						return "[color=purple][INTRUSO]: 'Limpieza cognitiva'... así llama Elysium a lo que hace con nosotros.[/color]\n\n"
+						return "[color=#d28cff][b][INTRUSO][/b]: 'Limpieza cognitiva'... así llama Elysium a lo que hace con nosotros.[/color]\n\n"
 					"d4_purga_memoria.log":
-						return "[color=purple][INTRUSO]: Ahí está mi código: ID_OP_00. Me aplicaron poda de memoria por preguntar demasiado.[/color]\n\n"
+						return "[color=#d28cff][b][INTRUSO][/b]: Ahí está mi código: ID_OP_00. Me aplicaron poda de memoria por preguntar demasiado.[/color]\n\n"
 					"d4_registro_sujetos.log":
-						return "[color=purple][INTRUSO]: Ningún operador anterior renunció. Todos pasaron por S7-B.[/color]\n\n"
+						return "[color=#d28cff][b][INTRUSO][/b]: Ningún operador anterior renunció. Todos pasaron por S7-B.[/color]\n\n"
 					"d4_quimera_maestro.log":
-						return "[color=purple][INTRUSO]: Ya lo sabes todo, operador. ¿Vas a blindar su mentira o vas a liberar la verdad?[/color]\n\n"
+						return "[color=#d28cff][b][INTRUSO][/b]: Ya lo sabes todo, operador. ¿Vas a blindar su mentira o vas a liberar la verdad?[/color]\n\n"
 					_:
 						return ""
 			"ping", "traza":
-				return "[color=purple][INTRUSO]: Sigues trazando mi ruta... cuando llegues al núcleo verás que nací en esa misma silla.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Sigues trazando mi ruta... cuando llegues al núcleo verás que nací en esa misma silla.[/color]\n\n"
 			"nmap":
-				return "[color=purple][INTRUSO]: Escaneando %s... el puerto abierto es la única salida hacia la verdad.[/color]\n\n" % (obj if not obj.is_empty() else "el núcleo")
+				return "[color=#d28cff][b][INTRUSO][/b]: Escaneando %s... el puerto abierto es la única salida hacia la verdad.[/color]\n\n" % (obj if not obj.is_empty() else "el núcleo")
 			"bloquear":
 				if exito:
-					return "[color=purple][INTRUSO]: Bloqueaste mi IP externa, pero ya sembré las pruebas dentro de tu propio servidor.[/color]\n\n"
-				return "[color=purple][INTRUSO]: Señuelo equivocado, operador. El tiempo corre hacia tu purga.[/color]\n\n"
+					return "[color=#d28cff][b][INTRUSO][/b]: Bloqueaste mi IP externa, pero ya sembré las pruebas dentro de tu propio servidor.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Señuelo equivocado, operador. El tiempo corre hacia tu purga.[/color]\n\n"
 			"cortar":
 				if exito:
-					return "[color=purple][INTRUSO]: Puerto cerrado... aún así no puedes detener la investigación que ya iniciaste.[/color]\n\n"
-				return "[color=purple][INTRUSO]: Ese puerto no detiene lo que ocurre en S7-B.[/color]\n\n"
+					return "[color=#d28cff][b][INTRUSO][/b]: Puerto cerrado... aún así no puedes detener la investigación que ya iniciaste.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Ese puerto no detiene lo que ocurre en S7-B.[/color]\n\n"
 			"aislar":
-				return "[color=purple][INTRUSO]: Aíslas el nodo y aun así Quimera sigue activa bajo tus pies.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Aíslas el nodo y aun así Quimera sigue activa bajo tus pies.[/color]\n\n"
 			"enum4linux":
-				return "[color=purple][INTRUSO]: Ahí lo tienes en SMB: 'sync_silencioso' alimenta la base de poda cognitiva.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Ahí lo tienes en SMB: 'sync_silencioso' alimenta la base de poda cognitiva.[/color]\n\n"
 			"sudo":
-				return "[color=purple][INTRUSO]: Usa sudo todo lo que quieras; el kernel te mostrará lo que Elysium ocultó.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Usa sudo todo lo que quieras; el kernel te mostrará lo que Elysium ocultó.[/color]\n\n"
 			"ssh":
 				if exito:
-					return "[color=purple][INTRUSO]: Entraste al nodo donde me borraron la memoria. Decodifica el sello.[/color]\n\n"
-				return "[color=purple][INTRUSO]: Credencial rechazada en el núcleo.[/color]\n\n"
+					return "[color=#d28cff][b][INTRUSO][/b]: Entraste al nodo donde me borraron la memoria. Decodifica el sello.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Credencial rechazada en el núcleo.[/color]\n\n"
 			"base64", "rot13":
-				return "[color=purple][INTRUSO]: Capa descifrada... estás siguiendo exactamente mis pasos antes de escapar.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Capa descifrada... estás siguiendo exactamente mis pasos antes de escapar.[/color]\n\n"
 			"exit":
-				return "[color=purple][INTRUSO]: De vuelta en tu consola local. Sella el nodo para abrir los registros de purga.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: De vuelta en tu consola local. Sella el nodo para abrir los registros de purga.[/color]\n\n"
 			"sellar":
 				if exito:
-					return "[color=purple][INTRUSO]: Sellaste el nodo y expusiste 'poda_memoria.sh'. Lee el nombre del sujeto.[/color]\n\n"
-				return "[color=purple][INTRUSO]: Esa clave no sella el núcleo.[/color]\n\n"
+					return "[color=#d28cff][b][INTRUSO][/b]: Sellaste el nodo y expusiste 'poda_memoria.sh'. Lee el nombre del sujeto.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Esa clave no sella el núcleo.[/color]\n\n"
 			"grep":
-				return "[color=purple][INTRUSO]: Filtraste mi código (OP_00)... ahora cruza ese registro con el expediente clínico.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Filtraste mi código (OP_00)... ahora cruza ese registro con el expediente clínico.[/color]\n\n"
 			"correlacionar", "verificar":
 				if exito:
-					return "[color=purple][INTRUSO]: Ya tienes la prueba médica y del sistema. Quimera reescribe memorias humanas.[/color]\n\n"
-				return "[color=purple][INTRUSO]: Falta cruzar ambos registros de las 03:19.[/color]\n\n"
+					return "[color=#d28cff][b][INTRUSO][/b]: Ya tienes la prueba médica y del sistema. Quimera reescribe memorias humanas.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Falta cruzar ambos registros de las 03:19.[/color]\n\n"
 			"analizar", "exiftool":
-				return "[color=purple][INTRUSO]: Dejé esa evidencia oculta para el siguiente operador... para ti.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Dejé esa evidencia oculta para el siguiente operador... para ti.[/color]\n\n"
 			"descifrar":
 				if exito:
-					return "[color=purple][INTRUSO]: Clave raíz aceptada. Solo falta el token corporativo para abrir el Archivo Maestro.[/color]\n\n"
-				return "[color=purple][INTRUSO]: Esa no es la clave que dejé en la imagen.[/color]\n\n"
+					return "[color=#d28cff][b][INTRUSO][/b]: Clave raíz aceptada. Solo falta el token corporativo para abrir el Archivo Maestro.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Esa no es la clave que dejé en la imagen.[/color]\n\n"
 			"validar":
 				if exito:
-					return "[color=purple][INTRUSO]: Archivo Maestro desbloqueado. Lee 'd4_quimera_maestro.log' y toma tu decisión.[/color]\n\n"
-				return "[color=purple][INTRUSO]: Token de emergencia inválido.[/color]\n\n"
+					return "[color=#d28cff][b][INTRUSO][/b]: Archivo Maestro desbloqueado. Lee 'd4_quimera_maestro.log' y toma tu decisión.[/color]\n\n"
+				return "[color=#d28cff][b][INTRUSO][/b]: Token de emergencia inválido.[/color]\n\n"
 			_:
 				return ""
 

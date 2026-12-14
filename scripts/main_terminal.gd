@@ -213,6 +213,66 @@ var sesion_ssh_activa: bool = false
 var sesion_ssh_usuario: String = ""
 var sesion_ssh_host: String = ""
 
+func _crear_stylebox_crt(bg: Color, border: Color, borde_px: int = 1, radio: int = 6, pad_x: int = 10, pad_y: int = 8) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(borde_px)
+	sb.set_corner_radius_all(radio)
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	return sb
+
+
+func _estilizar_boton_crt(boton: Button) -> void:
+	if not is_instance_valid(boton):
+		return
+	boton.add_theme_stylebox_override("normal", _crear_stylebox_crt(Color(0.025, 0.050, 0.040, 0.95), Color(0.16, 0.62, 0.42, 0.78), 1, 6, 12, 8))
+	boton.add_theme_stylebox_override("hover", _crear_stylebox_crt(Color(0.050, 0.120, 0.088, 0.98), Color(0.24, 0.90, 0.56, 0.92), 1, 6, 12, 8))
+	boton.add_theme_stylebox_override("focus", _crear_stylebox_crt(Color(0.045, 0.105, 0.078, 0.98), Color(0.32, 0.96, 0.60, 0.95), 2, 6, 12, 8))
+	boton.add_theme_stylebox_override("disabled", _crear_stylebox_crt(Color(0.022, 0.032, 0.028, 0.65), Color(0.16, 0.30, 0.24, 0.40), 1, 6, 12, 8))
+	boton.add_theme_color_override("font_color", Color(0.84, 0.97, 0.89, 1.0))
+	boton.add_theme_color_override("font_hover_color", Color(0.95, 1.0, 0.97, 1.0))
+	boton.add_theme_color_override("font_focus_color", Color(0.95, 1.0, 0.97, 1.0))
+	boton.add_theme_color_override("font_disabled_color", Color(0.45, 0.56, 0.50, 0.75))
+
+
+func _aplicar_estilo_visual_terminal() -> void:
+	if is_instance_valid(vista_terminal):
+		vista_terminal.add_theme_stylebox_override("normal", _crear_stylebox_crt(Color(0.016, 0.028, 0.024, 0.96), Color(0.14, 0.56, 0.38, 0.72), 1, 6, 14, 12))
+		vista_terminal.add_theme_constant_override("line_separation", 4)
+		vista_terminal.add_theme_color_override("default_color", Color(0.86, 0.94, 0.88, 1.0))
+	if is_instance_valid(lista_archivos):
+		lista_archivos.add_theme_stylebox_override("panel", _crear_stylebox_crt(Color(0.018, 0.032, 0.027, 0.95), Color(0.14, 0.52, 0.36, 0.65), 1, 6, 8, 8))
+		lista_archivos.add_theme_stylebox_override("selected", _crear_stylebox_crt(Color(0.07, 0.25, 0.18, 0.92), Color(0.25, 0.85, 0.55, 0.85), 1, 4, 8, 4))
+		lista_archivos.add_theme_stylebox_override("selected_focus", _crear_stylebox_crt(Color(0.08, 0.28, 0.20, 0.95), Color(0.32, 0.95, 0.62, 0.95), 1, 4, 8, 4))
+		lista_archivos.add_theme_stylebox_override("hovered", _crear_stylebox_crt(Color(0.04, 0.14, 0.10, 0.75), Color(0.18, 0.62, 0.42, 0.55), 1, 4, 8, 4))
+		lista_archivos.add_theme_constant_override("v_separation", 6)
+	if is_instance_valid(entrada_comando):
+		entrada_comando.add_theme_stylebox_override("normal", _crear_stylebox_crt(Color(0.018, 0.032, 0.027, 0.98), Color(0.16, 0.58, 0.40, 0.68), 1, 5, 10, 7))
+		entrada_comando.add_theme_stylebox_override("focus", _crear_stylebox_crt(Color(0.022, 0.042, 0.034, 1.0), Color(0.25, 0.92, 0.56, 0.95), 2, 5, 10, 7))
+		entrada_comando.add_theme_stylebox_override("read_only", _crear_stylebox_crt(Color(0.03, 0.025, 0.03, 0.92), Color(0.55, 0.20, 0.24, 0.75), 1, 5, 10, 7))
+		entrada_comando.add_theme_color_override("font_color", Color(0.88, 0.98, 0.91, 1.0))
+		entrada_comando.add_theme_color_override("caret_color", Color(0.22, 1.0, 0.55, 1.0))
+	if is_instance_valid(prompt_terminal):
+		prompt_terminal.add_theme_color_override("font_color", Color(0.25, 0.96, 0.58, 1.0))
+	if is_instance_valid(barra_integridad):
+		barra_integridad.add_theme_stylebox_override("background", _crear_stylebox_crt(Color(0.022, 0.042, 0.034, 0.96), Color(0.14, 0.54, 0.36, 0.72), 1, 4, 0, 0))
+		barra_integridad.add_theme_stylebox_override("fill", _crear_stylebox_crt(Color(0.10, 0.78, 0.42, 0.95), Color(0.25, 0.98, 0.58, 0.90), 1, 4, 0, 0))
+	if is_instance_valid(barra_amenaza):
+		barra_amenaza.add_theme_stylebox_override("background", _crear_stylebox_crt(Color(0.048, 0.020, 0.024, 0.96), Color(0.62, 0.18, 0.22, 0.75), 1, 4, 0, 0))
+		barra_amenaza.add_theme_stylebox_override("fill", _crear_stylebox_crt(Color(0.86, 0.18, 0.24, 0.95), Color(1.0, 0.38, 0.42, 0.90), 1, 4, 0, 0))
+	if is_instance_valid(texto_prologo):
+		texto_prologo.add_theme_constant_override("line_separation", 4)
+	var filtro_crt: ColorRect = get_node_or_null("CapaCRT/FiltroCRT") as ColorRect
+	if is_instance_valid(filtro_crt) and filtro_crt.material is ShaderMaterial:
+		var mat_crt: ShaderMaterial = filtro_crt.material as ShaderMaterial
+		mat_crt.set_shader_parameter("vignette_intensity", 0.12)
+		mat_crt.set_shader_parameter("vignette_smoothness", 0.28)
+
+
 func _ready() -> void:
 	var gestor_musica: Node = get_node_or_null("/root/GestorMusica")
 	if gestor_musica != null:
@@ -247,6 +307,7 @@ func _ready() -> void:
 	entrada_comando.text_submitted.connect(_on_entrada_comando_text_submitted)
 	lista_archivos.item_activated.connect(_on_lista_archivos_item_activated)
 	vista_terminal.meta_clicked.connect(_on_vista_terminal_meta_clicked)
+	_aplicar_estilo_visual_terminal()
 
 	# Si es nueva partida, ocultar la interfaz completa antes del boot CRT para mostrar el prólogo en pantalla limpia
 	var es_nueva_partida: bool = not intentar_cargar or not FileAccess.file_exists("user://quimera.save")
@@ -1699,19 +1760,19 @@ func _disparar_intervencion_consola_70() -> void:
 			intervencion_70_activa = true
 			entrada_comando.editable = false
 			entrada_comando.placeholder_text = "[CONSOLA INTERVENIDA POR INTRUSO...]"
-			vista_terminal.append_text("\n[color=purple][INTRUSO :: OVERRIDE]: > ./exfiltrar_nucleo --forzar[/color]\n")
-			vista_terminal.append_text("[color=red]>>> [INTERVENCIÓN DE CONSOLA]: El intruso bloqueó la entrada brevemente (1.2s)...[/color]\n")
+			vista_terminal.append_text("\n[color=#d28cff][b][INTRUSO :: OVERRIDE][/b]: > ./exfiltrar_nucleo --forzar[/color]\n")
+			vista_terminal.append_text("[color=red]>>> [b][INTERVENCIÓN DE CONSOLA][/b]: El intruso bloqueó la entrada brevemente (1.2s)...[/color]\n")
 			_restaurar_control_tras_intervencion_70(1.2)
 		1:
-			vista_terminal.append_text("\n[color=purple][INTRUSO :: TTY-0]: > cat /etc/shadow >> /dev/tcp/ext[/color]\n")
-			vista_terminal.append_text("[color=#ffaa00]>>> [AVISO]: Intento de volcado interceptado por el filtro local.[/color]\n\n")
+			vista_terminal.append_text("\n[color=#d28cff][b][INTRUSO :: TTY-0][/b]: > cat /etc/shadow >> /dev/tcp/ext[/color]\n")
+			vista_terminal.append_text("[color=#ffaa00]>>> [b][AVISO][/b]: Intento de volcado interceptado por el filtro local.[/color]\n\n")
 		_:
 			placeholder_previo_70 = entrada_comando.placeholder_text
 			intervencion_70_activa = true
 			entrada_comando.editable = false
 			entrada_comando.placeholder_text = "[SEÑAL INTERCEPTADA - RETOMANDO CONTROL...]"
-			vista_terminal.append_text("\n[color=purple][INTRUSO :: TTY-0]: > kill -9 auditor_turno[/color]\n")
-			vista_terminal.append_text("[color=red]>>> [INTERVENCIÓN]: Señal rechazada; restaurando entrada en 0.9s...[/color]\n")
+			vista_terminal.append_text("\n[color=#d28cff][b][INTRUSO :: TTY-0][/b]: > kill -9 auditor_turno[/color]\n")
+			vista_terminal.append_text("[color=red]>>> [b][INTERVENCIÓN][/b]: Señal rechazada; restaurando entrada en 0.9s...[/color]\n")
 			_restaurar_control_tras_intervencion_70(0.9)
 
 
@@ -1953,18 +2014,21 @@ func _mostrar_menu_dia_completado(dia_completado: int) -> void:
 		boton_repetir_dia = Button.new()
 		boton_repetir_dia.text = "Repetir día"
 		boton_repetir_dia.custom_minimum_size = Vector2(280, 40)
+		_estilizar_boton_crt(boton_repetir_dia)
 		boton_repetir_dia.pressed.connect(_on_repetir_dia_pressed)
 		vbox_dc.add_child(boton_repetir_dia)
 
 		boton_guardar_salir_dia = Button.new()
 		boton_guardar_salir_dia.text = "Guardar y salir al menú principal"
 		boton_guardar_salir_dia.custom_minimum_size = Vector2(280, 40)
+		_estilizar_boton_crt(boton_guardar_salir_dia)
 		boton_guardar_salir_dia.pressed.connect(_on_guardar_salir_menu_pressed)
 		vbox_dc.add_child(boton_guardar_salir_dia)
 
 		boton_siguiente_dia = Button.new()
 		boton_siguiente_dia.text = "Pasar al siguiente día"
 		boton_siguiente_dia.custom_minimum_size = Vector2(280, 40)
+		_estilizar_boton_crt(boton_siguiente_dia)
 		boton_siguiente_dia.pressed.connect(_on_pasar_siguiente_dia_pressed)
 		vbox_dc.add_child(boton_siguiente_dia)
 
@@ -3594,9 +3658,9 @@ func disparar_game_over(motivo: String) -> void:
 	vista_terminal.append_text("[color=gray]Acceso revocado por el protocolo central. Operador desconectado.[/color]\n\n")
 
 func formatear_texto_con_colores(texto: String) -> String:
-	var regex = RegEx.new()
+	var regex: RegEx = RegEx.new()
 	regex.compile("\\[url(=[^\\]]+)?\\](?!\\s*\\[color)(.*?)\\[/url\\]")
-	return regex.sub(texto, "[url$1][color=orange]$2[/color][/url]", true)
+	return regex.sub(texto, "[url$1][color=#ffb84d]$2[/color][/url]", true)
 
 func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 	_cancelar_consola_animada()
@@ -3607,7 +3671,7 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 	var clave_archivo: String = nombre_archivo.strip_edges().to_lower()
 	if DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(clave_archivo):
 		var contenido_dia1: String = DatosCapacitacionDia1Script.obtener_contenido_archivo(clave_archivo)
-		vista_terminal.append_text("[color=cyan]--- " + clave_archivo + " ---[/color]\n")
+		vista_terminal.append_text("[color=#4deeea][b]┏━ [ %s ][/b][/color]\n" % clave_archivo)
 		vista_terminal.append_text(formatear_texto_con_colores(contenido_dia1) + "\n")
 		var pregunta_reto: String = DatosCapacitacionDia1Script.obtener_pregunta_reto(clave_archivo)
 		if not pregunta_reto.is_empty():
@@ -3630,7 +3694,7 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 
 	if Dia2DatosScript.tiene_archivo(clave_archivo):
 		var contenido_d2: String = Dia2DatosScript.obtener_contenido(clave_archivo, ip_real_actual, puerto_real_actual)
-		vista_terminal.append_text("[color=cyan]--- " + clave_archivo + " ---[/color]\n")
+		vista_terminal.append_text("[color=#4deeea][b]┏━ [ %s ][/b][/color]\n" % clave_archivo)
 		vista_terminal.append_text(formatear_texto_con_colores(contenido_d2) + "\n\n")
 		vista_terminal.visible_characters = -1
 		vista_terminal.scroll_following = true
@@ -3641,7 +3705,7 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 
 	if DatosEvidencia.Dia3.tiene_archivo(clave_archivo):
 		var contenido_d3: String = DatosEvidencia.Dia3.obtener_contenido(clave_archivo, ip_real_actual, puerto_real_actual)
-		vista_terminal.append_text("[color=cyan]--- " + clave_archivo + " ---[/color]\n")
+		vista_terminal.append_text("[color=#4deeea][b]┏━ [ %s ][/b][/color]\n" % clave_archivo)
 		vista_terminal.append_text(formatear_texto_con_colores(contenido_d3) + "\n\n")
 		vista_terminal.visible_characters = -1
 		vista_terminal.scroll_following = true
@@ -3652,7 +3716,7 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 
 	if DatosEvidencia.Dia4.tiene_archivo(clave_archivo):
 		var contenido_d4: String = DatosEvidencia.Dia4.obtener_contenido(clave_archivo, ip_real_actual, puerto_real_actual)
-		vista_terminal.append_text("[color=cyan]--- " + clave_archivo + " ---[/color]\n")
+		vista_terminal.append_text("[color=#4deeea][b]┏━ [ %s ][/b][/color]\n" % clave_archivo)
 		vista_terminal.append_text(formatear_texto_con_colores(contenido_d4) + "\n\n")
 		vista_terminal.visible_characters = -1
 		vista_terminal.scroll_following = true
@@ -3678,7 +3742,7 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 
 		var caracteres_previos: int = vista_terminal.get_total_character_count()
 
-		vista_terminal.append_text("[color=cyan]--- " + clave_archivo + " ---[/color]\n")
+		vista_terminal.append_text("[color=#4deeea][b]┏━ [ %s ][/b][/color]\n" % clave_archivo)
 		vista_terminal.append_text(formatear_texto_con_colores(contenido_archivo) + "\n\n")
 
 		if clave_archivo == "log_acceso_01" and not puzzle_sellar_resuelto and not puzzle_sellar_activo:

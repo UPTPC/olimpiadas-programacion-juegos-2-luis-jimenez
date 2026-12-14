@@ -94,8 +94,50 @@ func _ready() -> void:
 	if FileAccess.file_exists("user://quimera.save"):
 		boton_continuar.disabled = false
 
+	_aplicar_estilo_visual_menu()
+
 	# 5. Foco inicial en el botón principal
 	boton_nueva_partida.grab_focus()
+
+
+func _crear_stylebox_menu(bg: Color, border: Color, borde_px: int = 1, radio: int = 6, pad_x: int = 14, pad_y: int = 9) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(borde_px)
+	sb.set_corner_radius_all(radio)
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	return sb
+
+
+func _estilizar_boton_menu(boton: Button) -> void:
+	if not is_instance_valid(boton):
+		return
+	boton.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color(0.025, 0.050, 0.040, 0.95), Color(0.16, 0.62, 0.42, 0.78), 1, 6))
+	boton.add_theme_stylebox_override("hover", _crear_stylebox_menu(Color(0.050, 0.120, 0.088, 0.98), Color(0.24, 0.90, 0.56, 0.92), 1, 6))
+	boton.add_theme_stylebox_override("pressed", _crear_stylebox_menu(Color(0.075, 0.190, 0.135, 1.0), Color(0.35, 1.0, 0.65, 1.0), 2, 6))
+	boton.add_theme_stylebox_override("focus", _crear_stylebox_menu(Color(0.045, 0.105, 0.078, 0.98), Color(0.32, 0.96, 0.60, 0.95), 2, 6))
+	boton.add_theme_stylebox_override("disabled", _crear_stylebox_menu(Color(0.022, 0.032, 0.028, 0.65), Color(0.16, 0.30, 0.24, 0.40), 1, 6))
+	boton.add_theme_color_override("font_color", Color(0.84, 0.97, 0.89, 1.0))
+	boton.add_theme_color_override("font_hover_color", Color(0.95, 1.0, 0.97, 1.0))
+	boton.add_theme_color_override("font_focus_color", Color(0.95, 1.0, 0.97, 1.0))
+	boton.add_theme_color_override("font_disabled_color", Color(0.45, 0.56, 0.50, 0.75))
+
+
+func _aplicar_estilo_visual_menu() -> void:
+	for btn: Button in [boton_nueva_partida, boton_continuar, boton_incidentes, boton_opciones, boton_trofeos, boton_salir, boton_modo_operador, boton_modo_auditor, boton_volver_modo]:
+		_estilizar_boton_menu(btn)
+	var marco_modo: PanelContainer = get_node_or_null("PanelModo/CentradorModo/MarcoModo") as PanelContainer
+	if is_instance_valid(marco_modo):
+		marco_modo.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.020, 0.038, 0.032, 0.97), Color(0.18, 0.78, 0.45, 0.92), 2, 8, 22, 18))
+	var filtro_crt: ColorRect = get_node_or_null("CapaCRT/FiltroCRT") as ColorRect
+	if is_instance_valid(filtro_crt) and filtro_crt.material is ShaderMaterial:
+		var mat_crt: ShaderMaterial = filtro_crt.material as ShaderMaterial
+		mat_crt.set_shader_parameter("vignette_intensity", 0.12)
+		mat_crt.set_shader_parameter("vignette_smoothness", 0.28)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if transicion_en_curso:
