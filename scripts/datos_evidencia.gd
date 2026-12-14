@@ -568,6 +568,15 @@ PASO 1   : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 	static func obtener_archivos_iniciales() -> Array[String]:
 		return ARCHIVOS_INICIALES.duplicate()
 
+	static func obtener_aviso_lectura_inicial(multiplicador: float) -> String:
+		return """[color=#ff6633]>>> [DÍA 3 - LECTURA INICIAL :: CONSOLA INTERFERIDA][/color]
+[color=#ff5555][HUELLA HOSTIL]: Sesión remota residual activa en s7-node.internal -> pg-quimera:5432.[/color]
+[color=purple][INTRUSO]: "¿Revisando el correo de RRHH? Llegas tarde, operador: ya tengo ruta abierta dentro de Sector 7."[/color]
+[color=#ffaa00]>>> Temporizador pausado (%.2fx). Lee 'correo_rrhh' / 'manual_comandos' y escribe 'cerrar' o 'operar' para iniciar el turno.[/color]\n\n""" % multiplicador
+
+	static func obtener_encabezado_jornada_activa() -> String:
+		return "[color=#ff6633]--- JORNADA ACTIVA :: DÍA 3 [TTY-0 COMPROMETIDO] ---[/color]\n[color=#ff7755]>>> [INTERFERENCIA DETECTADA]: El intruso dejó trazas activas sobre el entorno antes del arranque.[/color]\n"
+
 	static func es_archivo_persistente(nombre: String) -> bool:
 		return ARCHIVOS_PERSISTENTES.has(nombre)
 

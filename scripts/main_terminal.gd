@@ -1680,7 +1680,7 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 		multiplicador_extraccion = DatosEvidencia.Dia3.MULTIPLICADOR_INICIAL
 		_configurar_estado_campana_dia()
 		actualizar_etiqueta_estado()
-		vista_terminal.append_text("[color=#ffaa00]>>> [DÍA 3 - LECTURA INICIAL]: Temporizador pausado. Lee 'correo_rrhh' / 'manual_comandos' y escribe 'cerrar' o 'operar' para iniciar la operación (%.2fx).[/color]\n\n" % multiplicador_extraccion)
+		vista_terminal.append_text(DatosEvidencia.Dia3.obtener_aviso_lectura_inicial(multiplicador_extraccion))
 	else:
 		vista_terminal.append_text("[color=#ffaa00]>>> [MODO PRUEBA - DÍA %d]: Ataque activo. Barra de intrusión con clamp activa (velocidad %.2fx).[/color]\n\n" % [dia, velocidad_extraccion])
 
@@ -1782,12 +1782,18 @@ func _aplicar_carga_dia_campana(dia: int) -> void:
 	_aplicar_test_dia(dia, "Iniciar Día %d" % dia)
 	if dia == 1:
 		vista_terminal.append_text("[color=#00ff99]--- ENTORNO DE CAPACITACIÓN :: DÍA 1 ---[/color]\n\n")
-	elif dia == 2 or dia == 3:
-		vista_terminal.append_text("[color=#ffaa00]--- JORNADA ACTIVA :: DÍA %d ---[/color]\n" % dia)
+	elif dia == 2:
+		vista_terminal.append_text("[color=#ffaa00]--- JORNADA ACTIVA :: DÍA 2 ---[/color]\n")
 		if DatosEvidencia.ARCHIVOS.has("correo_rrhh"):
 			vista_terminal.append_text("[color=cyan]--- correo_rrhh ---[/color]\n")
 			vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["correo_rrhh"]) + "\n\n")
 		vista_terminal.append_text("[color=yellow]>>> Escribe 'cerrar' o 'operar' para iniciar el turno activo, o abre 'correo_rrhh' / 'manual_comandos' en el panel lateral.[/color]\n\n")
+	elif dia == 3:
+		vista_terminal.append_text(DatosEvidencia.Dia3.obtener_encabezado_jornada_activa())
+		if DatosEvidencia.ARCHIVOS.has("correo_rrhh"):
+			vista_terminal.append_text("[color=cyan]--- correo_rrhh ---[/color]\n")
+			vista_terminal.append_text(formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["correo_rrhh"]) + "\n\n")
+		vista_terminal.append_text("[color=yellow]>>> Escribe 'cerrar' o 'operar' para iniciar el turno activo (%.2fx), o abre 'correo_rrhh' / 'manual_comandos' en el panel lateral.[/color]\n\n" % multiplicador_extraccion)
 	else:
 		vista_terminal.append_text("[color=#ffaa00]--- JORNADA ACTIVA :: DÍA %d ---[/color]\n" % dia)
 		vista_terminal.append_text("[color=yellow]>>> Escribe 'ayuda' o revisa los archivos en el panel lateral.[/color]\n\n")
