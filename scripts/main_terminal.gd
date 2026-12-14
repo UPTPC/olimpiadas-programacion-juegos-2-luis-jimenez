@@ -187,6 +187,9 @@ var dia3_ruta_red: String = "puerto"
 var dia4_completado: bool = false
 var dia4_etapa: int = 0
 var dia4_reacciones_emitidas: Array[String] = []
+var dia4_fallos_token: int = 0
+var dia4_tiempo_espera_token: float = 0.0
+var dia4_pista_token_mostrada: bool = false
 var transicion_dia_en_curso: bool = false
 var esperando_tecla_fin_dia: bool = false
 var dia_pendiente_modal: int = 0
@@ -614,6 +617,9 @@ func guardar_partida() -> void:
 		"dia3_ruta_red": dia3_ruta_red,
 		"dia4_completado": dia4_completado,
 		"dia4_etapa": dia4_etapa,
+		"dia4_fallos_token": dia4_fallos_token,
+		"dia4_tiempo_espera_token": dia4_tiempo_espera_token,
+		"dia4_pista_token_mostrada": dia4_pista_token_mostrada,
 		"brecha_70_disparada": brecha_70_disparada,
 		"tiempo_juego": tiempo_juego,
 		"archivos_visibles": archivos_visibles,
@@ -673,6 +679,9 @@ func cargar_partida() -> bool:
 		dia3_ruta_red = str(datos.get("dia3_ruta_red", "puerto"))
 		dia4_completado = bool(datos.get("dia4_completado", false))
 		dia4_etapa = int(datos.get("dia4_etapa", 0))
+		dia4_fallos_token = int(datos.get("dia4_fallos_token", 0))
+		dia4_tiempo_espera_token = float(datos.get("dia4_tiempo_espera_token", 0.0))
+		dia4_pista_token_mostrada = bool(datos.get("dia4_pista_token_mostrada", false))
 		brecha_70_disparada = bool(datos.get("brecha_70_disparada", nivel_amenaza >= 70.0))
 		tiempo_juego = float(datos.get("tiempo_juego", tiempo_juego))
 
@@ -981,6 +990,9 @@ func _reiniciar_estado_nueva_partida() -> void:
 	dia4_completado = false
 	dia4_etapa = 0
 	dia4_reacciones_emitidas.clear()
+	dia4_fallos_token = 0
+	dia4_tiempo_espera_token = 0.0
+	dia4_pista_token_mostrada = false
 	esperando_tecla_fin_dia = false
 	dia_pendiente_modal = 0
 	_reiniciar_estado_brecha_70()
@@ -1380,8 +1392,12 @@ func _avanzar_etapa_dia4(etapa_esperada: int, accion: String, objetivo: String =
 			_desbloquear_archivo("d4_evidencia_s7.jpg", "")
 		24:
 			_eliminar_archivo_lista("d4_evidencia_s7.jpg")
+			dia4_fallos_token = 0
+			dia4_tiempo_espera_token = 0.0
+			dia4_pista_token_mostrada = false
 		25:
 			_desbloquear_archivo("d4_quimera_maestro.log", "")
+			dia4_tiempo_espera_token = 0.0
 		26:
 			decisiones_disponibles = true
 			amenaza_congelada = true
@@ -1453,6 +1469,11 @@ func _process(delta: float) -> void:
 						vista_terminal.append_text(recordatorio_d3)
 		elif _es_dia4_campana():
 			if not amenaza_congelada:
+				if dia4_etapa == 25 and not dia4_pista_token_mostrada:
+					dia4_tiempo_espera_token += delta
+					if dia4_tiempo_espera_token >= DatosEvidencia.Dia4.TIEMPO_PISTA_TOKEN:
+						dia4_pista_token_mostrada = true
+						vista_terminal.append_text(DatosEvidencia.Dia4.obtener_pista_token_correo(true))
 				tiempo_inactividad += delta
 				if tiempo_inactividad >= TIEMPO_RESCATE:
 					tiempo_inactividad = 0.0
@@ -1828,6 +1849,9 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	dia4_completado = false
 	dia4_etapa = 0
 	dia4_reacciones_emitidas.clear()
+	dia4_fallos_token = 0
+	dia4_tiempo_espera_token = 0.0
+	dia4_pista_token_mostrada = false
 	esperando_tecla_fin_dia = false
 	dia_pendiente_modal = 0
 	_reiniciar_estado_brecha_70()
@@ -2934,7 +2958,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				var clave: String = partes[1].strip_edges().to_lower()
 				if _es_dia4_campana():
 					if clave == DatosEvidencia.Dia4.TOKEN_VALIDACION:
-						vista_terminal.append_text("[color=yellow]>>> AVISO: 'elysium' es un token de validación directa. Usa 'validar elysium'.[/color]\n\n")
+						vista_terminal.append_text("[color=yellow]>>> AVISO: Este valor es un token de validación directa. Escribe 'validar <token>' manualmente en consola.[/color]\n\n")
 					elif dia4_etapa < 24:
 						audio_error.play()
 						vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Extrae primero los metadatos EXIF de 'd4_evidencia_s7.jpg' antes de aplicar la clave.[/color]\n\n")
@@ -2989,17 +3013,24 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				vista_terminal.append_text("[color=gray]Sistema en reposo. Token no requerido.[/color]\n\n")
 			elif cooldown_token > 0.0:
 				vista_terminal.append_text("[color=red]TOKEN EN ENFRIAMIENTO. Espera unos segundos.[/color]\n\n")
-			elif partes.size() < 2 or partes[1].strip_edges().to_lower() != "elysium":
-				audio_error.play()
-				vista_terminal.append_text("[color=red]Error: Token inválido o no especificado.[/color]\n\n")
-				if _es_dia4_campana() and partes.size() >= 2:
-					_emitir_reaccion_intruso_dia4("validar", partes[1].strip_edges().to_lower(), false)
 			elif _es_dia4_campana():
 				if dia4_etapa < 25:
 					audio_error.play()
 					vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Descifra primero el contenedor con 'descifrar admin123' antes de validar el token.[/color]\n\n")
 				elif archivos_visibles.has("d4_quimera_maestro.log") or dia4_etapa > 25:
 					vista_terminal.append_text("[color=yellow]>>> PROTOCOLO YA CONCEDIDO: El archivo 'd4_quimera_maestro.log' ya se encuentra disponible.[/color]\n\n")
+				elif partes.size() < 2:
+					audio_error.play()
+					vista_terminal.append_text("[color=yellow]Uso manual: validar <token>[/color]\n\n")
+				elif partes[1].strip_edges().to_lower() != DatosEvidencia.Dia4.TOKEN_VALIDACION:
+					var intento_token: String = partes[1].strip_edges().to_lower()
+					dia4_fallos_token += 1
+					audio_error.play()
+					vista_terminal.append_text("[color=red]Error: Token inválido ('%s'). Ingresa manualmente el token corporativo.[/color]\n\n" % intento_token)
+					_emitir_reaccion_intruso_dia4("validar", intento_token, false)
+					if dia4_fallos_token == DatosEvidencia.Dia4.MAX_FALLOS_TOKEN_PISTA or (dia4_fallos_token > DatosEvidencia.Dia4.MAX_FALLOS_TOKEN_PISTA and not dia4_pista_token_mostrada):
+						dia4_pista_token_mostrada = true
+						vista_terminal.append_text(DatosEvidencia.Dia4.obtener_pista_token_correo(false))
 				else:
 					cooldown_token = 10.0
 					audio_exito.play()
@@ -3007,6 +3038,9 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					_modificar_velocidad_extraccion(false)
 					vista_terminal.append_text("[color=green]>>> AUTENTICACIÓN DIRECTIVA ACEPTADA: Acceso concedido a 'd4_quimera_maestro.log'.[/color]\n\n")
 					_avanzar_etapa_dia4(25, "validar", "elysium")
+			elif partes.size() < 2 or partes[1].strip_edges().to_lower() != "elysium":
+				audio_error.play()
+				vista_terminal.append_text("[color=red]Error: Token inválido o no especificado.[/color]\n\n")
 			elif archivos_visibles.has("quimera_maestro"):
 				vista_terminal.append_text("[color=yellow]>>> PROTOCOLO YA CONCEDIDO: El archivo 'quimera_maestro' ya se encuentra en el directorio.[/color]\n\n")
 			else:
@@ -3207,7 +3241,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					elif _es_dia4_campana() and DatosEvidencia.Dia4.tiene_archivo(archivo_objetivo) and not archivos_visibles.has(archivo_objetivo) and not archivos_descubiertos.has(archivo_objetivo):
 						vista_terminal.append_text("> " + texto + "\n")
 						if archivo_objetivo == "d4_quimera_maestro.log":
-							vista_terminal.append_text("[color=red]ACCESO DENEGADO: El archivo 'd4_quimera_maestro.log' requiere validar el token de emergencia (validar elysium).[/color]\n\n")
+							vista_terminal.append_text("[color=red]ACCESO DENEGADO: El archivo 'd4_quimera_maestro.log' requiere validar el token de emergencia (validar <token>).[/color]\n\n")
 						else:
 							vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Completa primero la etapa anterior para desbloquear '%s'.[/color]\n\n" % archivo_objetivo)
 					else:
@@ -4036,6 +4070,10 @@ func _on_lista_archivos_item_activated(index: int) -> void:
 		var texto_item: String = lista_archivos.get_item_text(index)
 		if texto_item.begins_with("[TOKEN] "):
 			var token_seleccionado: String = texto_item.trim_prefix("[TOKEN] ").strip_edges()
+			if _es_dia4_campana():
+				vista_terminal.append_text("[color=orange]>>> [VALIDACIÓN MANUAL REQUERIDA]: En el Día 4 no está permitido validar tokens por doble clic; ingrésalo manualmente por consola.[/color]\n\n")
+				entrada_comando.grab_focus()
+				return
 			if _es_dia3_campana():
 				entrada_comando.text = "sellar " + token_seleccionado
 				entrada_comando.grab_focus()
@@ -4084,6 +4122,13 @@ func _on_vista_terminal_meta_clicked(meta: Variant) -> void:
 	var text_original: String = str(meta).strip_edges()
 	var text_lower: String = text_original.to_lower()
 	var primera_palabra: String = text_lower.split(" ", false)[0] if not text_lower.is_empty() else ""
+
+	if _es_dia4_campana() and (primera_palabra == "validar" or text_lower in ["descifrar elysium", "parchear elysium", "elysium"]):
+		if is_instance_valid(audio_error):
+			audio_error.play()
+		vista_terminal.append_text("[color=orange]>>> [VALIDACIÓN MANUAL REQUERIDA]: En el Día 4 el token no se valida ni autocompleta con clic; escribe 'validar <token>' manualmente en consola.[/color]\n\n")
+		entrada_comando.grab_focus()
+		return
 
 	var comandos_directos: Array[String] = [
 		"ayuda", "help", "man", "ls", "archivos", "dir", "leer", "cat", "analizar", "file",

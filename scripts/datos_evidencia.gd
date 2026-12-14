@@ -658,6 +658,8 @@ class Dia4:
 	const TOKEN_CLAVE: String = "NUCLEO-Q4"
 	const CLAVE_DESCIFRADO: String = "admin123"
 	const TOKEN_VALIDACION: String = "elysium"
+	const MAX_FALLOS_TOKEN_PISTA: int = 3
+	const TIEMPO_PISTA_TOKEN: float = 35.0
 
 	const ARCHIVOS_DIA4: Dictionary = {
 		"d4_brecha_nucleo.log": """[KERNEL-CRÍTICO :: SECTOR 7 // DÍA 4]
@@ -854,8 +856,7 @@ DECISIÓN FINAL EN EL NÚCLEO:
 				cmd = "descifrar %s" % CLAVE_DESCIFRADO
 				texto_desc = "Aplica la clave de emergencia extraída de los metadatos:"
 			25:
-				cmd = "validar %s" % TOKEN_VALIDACION
-				texto_desc = "Autentica el token corporativo para desbloquear el archivo maestro:"
+				return "[color=yellow]>>> [DIRECTIVA S7-B]: Autentica el token corporativo de emergencia escribiendo manualmente 'validar <token>' en consola (sin autocompletado ni doble clic).[/color]\n\n"
 			26:
 				cmd = "leer d4_quimera_maestro.log"
 				texto_desc = "Abre el archivo maestro clasificado de Quimera:"
@@ -931,6 +932,11 @@ DECISIÓN FINAL EN EL NÚCLEO:
 		if directiva.is_empty():
 			return ""
 		return "\n[color=#ffaa00]>>> [RECORDATORIO NÚCLEO][/color]\n" + directiva
+
+	static func obtener_pista_token_correo(por_tiempo: bool = false) -> String:
+		if por_tiempo:
+			return "[color=#ffaa00]>>> [PISTA DE AUTENTICACIÓN]: Si aún no recuerdas el token corporativo de emergencia, revisa la directiva en 'correo_rrhh' (panel lateral) y escríbelo manualmente con 'validar <token>'.[/color]\n\n"
+		return "[color=#ffaa00]>>> [PISTA DE AUTENTICACIÓN]: 3 intentos fallidos detectados. Revisa 'correo_rrhh' en el panel lateral para recordar el token de emergencia y escríbelo manualmente con 'validar <token>'.[/color]\n\n"
 
 	static func obtener_reaccion_intruso(accion: String, objetivo: String = "", exito: bool = true, etapa_actual: int = 1) -> String:
 		var cmd: String = accion.strip_edges().to_lower()

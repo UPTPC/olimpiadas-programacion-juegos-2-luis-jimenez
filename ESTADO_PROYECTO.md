@@ -5,8 +5,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Implementada la jornada final del **Día 4** (`scripts/gestor_progreso.gd`, `DatosEvidencia.Dia4` en `scripts/datos_evidencia.gd`, `scripts/comandos_avanzados.gd` y `scripts/main_terminal.gd`): apertura y transición `ROOT-OVERRIDE` más agresivas que en el Día 3, cascada estricta paso a paso usando todos los comandos de `manual_comandos` sin mostrar opciones simultáneas, pistas progresivas hasta la revelación explícita en `d4_quimera_maestro.log`, validación con `validar elysium` y decisión final (`sellar`/`blindar` vs. `liberar`).
-* Conservados aislamiento del Día 2 (`scripts/dia_2_datos.gd` intacto) y Día 3 (`DatosEvidencia.Dia3` intacto), sin contadores `PASO X/Y`, sin bajar el flujo tras aciertos, `correo_rrhh` y `manual_comandos` persistentes, `[RASTRO S7]`, microsucesos, reacciones por comando, parpadeo/intervención tras 70% y licencia GNU GPL v3.0.
+* Ajustada la validación de token del **Día 4** en `scripts/datos_evidencia.gd` y `scripts/main_terminal.gd`: ahora es estrictamente manual en consola (bloqueando doble clic y clics de autocompletado sobre el token) y muestra una pista orientada a revisar `correo_rrhh` tras 3 intentos fallidos o 35s de espera sin revelar el token.
+* Conservados aislamiento por día, cascada estricta del Día 4, revelación progresiva hasta `d4_quimera_maestro.log`, decisión final (`sellar`/`blindar` vs. `liberar`), flujo sin reducción tras aciertos y licencia GNU GPL v3.0.
 
 ## Siguiente Paso
-* Revisar el diff local en `avance`, probar la cascada completa del Día 4 en juego real y decidir si procede el commit.
+* Probar manualmente en Godot el flujo de `validar <token>` en Día 4 (3 fallos / 35s de espera -> pista a `correo_rrhh` -> ingreso manual) y decidir si procede commit en `avance`.
