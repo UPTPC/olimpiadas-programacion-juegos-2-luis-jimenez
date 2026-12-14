@@ -180,6 +180,7 @@ var dia3_rot13_resuelto: bool = false
 var dia3_sudo_auditado: bool = false
 var dia3_enum_verificado: bool = false
 var dia3_exif_volcado: bool = false
+var dia3_ruta_red: String = "puerto"
 var transicion_dia_en_curso: bool = false
 var esperando_tecla_fin_dia: bool = false
 var dia_pendiente_modal: int = 0
@@ -590,6 +591,7 @@ func guardar_partida() -> void:
 		"dia3_sudo_auditado": dia3_sudo_auditado,
 		"dia3_enum_verificado": dia3_enum_verificado,
 		"dia3_exif_volcado": dia3_exif_volcado,
+		"dia3_ruta_red": dia3_ruta_red,
 		"brecha_70_disparada": brecha_70_disparada,
 		"tiempo_juego": tiempo_juego,
 		"archivos_visibles": archivos_visibles,
@@ -641,6 +643,7 @@ func cargar_partida() -> bool:
 		dia3_sudo_auditado = bool(datos.get("dia3_sudo_auditado", false))
 		dia3_enum_verificado = bool(datos.get("dia3_enum_verificado", false))
 		dia3_exif_volcado = bool(datos.get("dia3_exif_volcado", false))
+		dia3_ruta_red = str(datos.get("dia3_ruta_red", "puerto"))
 		brecha_70_disparada = bool(datos.get("brecha_70_disparada", nivel_amenaza >= 70.0))
 		tiempo_juego = float(datos.get("tiempo_juego", tiempo_juego))
 
@@ -908,6 +911,7 @@ func _reiniciar_estado_nueva_partida() -> void:
 	dia3_sudo_auditado = false
 	dia3_enum_verificado = false
 	dia3_exif_volcado = false
+	dia3_ruta_red = "puerto"
 	esperando_tecla_fin_dia = false
 	dia_pendiente_modal = 0
 	_reiniciar_estado_brecha_70()
@@ -1114,7 +1118,24 @@ func _es_dia3_campana() -> bool:
 func _tiene_contencion_red_real_dia3() -> bool:
 	var ip_ok: bool = not ip_real_actual.is_empty() and ips_bloqueadas.has(ip_real_actual)
 	var puerto_ok: bool = not puerto_real_actual.is_empty() and puertos_cerrados.has(puerto_real_actual)
-	return ip_ok and puerto_ok
+	return ip_ok or puerto_ok
+
+
+func _registrar_bifurcacion_red_dia3(ruta: String) -> void:
+	if not _es_dia3_campana() or not juego_iniciado or dia3_completado:
+		return
+	var archivo_rama: String = "d3_pivote_ip.log" if ruta == "ip" else "d3_enlace_interno.log"
+	if dia3_paso_desbloqueado == 1:
+		dia3_ruta_red = ruta
+		if not dia3_enum_verificado:
+			_desbloquear_archivo(archivo_rama, "[color=yellow]>>> [BIFURCACIÓN DÍA 3]: Nuevo registro capturado ([url=leer %s][color=cyan]%s[/color][/url]).[/color]\n" % [archivo_rama, archivo_rama])
+			if ruta == "ip":
+				vista_terminal.append_text(DatosEvidencia.Dia3.obtener_pista_quimera_bloqueo_ip())
+			else:
+				vista_terminal.append_text(DatosEvidencia.Dia3.obtener_pista_quimera_paso(1))
+			vista_terminal.append_text("[color=cyan]>>> [ENUMERACIÓN PENDIENTE]: Ejecuta [url=enum4linux s7-node.internal][color=yellow]enum4linux s7-node.internal[/color][/url] para completar el Paso 1/3.[/color]\n\n")
+		return
+	_desbloquear_archivo(archivo_rama, "[color=yellow]>>> [RASTRO ADICIONAL DÍA 3]: Registro complementario capturado ([url=leer %s][color=cyan]%s[/color][/url]).[/color]\n\n" % [archivo_rama, archivo_rama])
 
 
 func _mostrar_senales_previas_intrusion_dia3() -> void:
@@ -1146,18 +1167,21 @@ func _desbloquear_paso_dia3(paso: int) -> void:
 		var rastro_previo: String = DatosEvidencia.Dia3.obtener_rastro_contencion(dia3_paso_desbloqueado)
 		if not rastro_previo.is_empty():
 			vista_terminal.append_text(rastro_previo)
-		var pista_quimera: String = DatosEvidencia.Dia3.obtener_pista_quimera_paso(dia3_paso_desbloqueado)
+		var pista_quimera: String = DatosEvidencia.Dia3.obtener_pista_quimera_bloqueo_ip() if (dia3_paso_desbloqueado == 1 and dia3_ruta_red == "ip") else DatosEvidencia.Dia3.obtener_pista_quimera_paso(dia3_paso_desbloqueado)
 		if not pista_quimera.is_empty():
 			vista_terminal.append_text(pista_quimera)
 		var microsuceso: String = DatosEvidencia.Dia3.obtener_microsuceso_paso(paso)
 		if not microsuceso.is_empty():
 			vista_terminal.append_text(microsuceso)
-		for arch_previo: String in DatosEvidencia.Dia3.obtener_archivos_paso(dia3_paso_desbloqueado):
+		for arch_previo: String in DatosEvidencia.Dia3.obtener_archivos_paso(dia3_paso_desbloqueado, dia3_ruta_red):
 			_eliminar_archivo_lista(arch_previo)
+		if dia3_paso_desbloqueado == 2:
+			_eliminar_archivo_lista("d3_enlace_interno.log")
+			_eliminar_archivo_lista("d3_pivote_ip.log")
 	dia3_paso_desbloqueado = paso
-	for arch_nuevo: String in DatosEvidencia.Dia3.obtener_archivos_paso(paso):
+	for arch_nuevo: String in DatosEvidencia.Dia3.obtener_archivos_paso(paso, dia3_ruta_red):
 		_desbloquear_archivo(arch_nuevo, "")
-	var aviso_paso: String = DatosEvidencia.Dia3.obtener_aviso_paso(paso)
+	var aviso_paso: String = DatosEvidencia.Dia3.obtener_aviso_paso(paso, dia3_ruta_red)
 	if not aviso_paso.is_empty():
 		vista_terminal.append_text(aviso_paso)
 	_mostrar_pista_progresion_dia3("fase_%d" % paso)
@@ -1626,6 +1650,7 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	dia3_sudo_auditado = false
 	dia3_enum_verificado = false
 	dia3_exif_volcado = false
+	dia3_ruta_red = "puerto"
 	esperando_tecla_fin_dia = false
 	dia_pendiente_modal = 0
 	_reiniciar_estado_brecha_70()
@@ -2521,6 +2546,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 							vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
 						_avanzar_progresion_dia2()
 						_verificar_fin_dia2()
+						_registrar_bifurcacion_red_dia3("ip")
 						_avanzar_progresion_dia3()
 						_verificar_fin_dia3()
 					else:
@@ -2548,6 +2574,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 							vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
 						_avanzar_progresion_dia2()
 						_verificar_fin_dia2()
+						_registrar_bifurcacion_red_dia3("puerto")
 						_avanzar_progresion_dia3()
 						_verificar_fin_dia3()
 					else:

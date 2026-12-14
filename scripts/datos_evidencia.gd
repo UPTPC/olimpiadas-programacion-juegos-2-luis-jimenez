@@ -342,10 +342,17 @@ class Dia3:
 ORIGEN_A : [url=nmap 10.24.88.105][color=orange]10.24.88.105[/color][/url] -> sector7-core.internal:80 (eco reflejado sospechoso)
 ORIGEN_B : [url=nmap {{IP_REAL}}][color=orange]{{IP_REAL}}[/color][/url] -> sector7-core.internal:{{PUERTO_REAL}} (ráfaga SYN+ACK persistente)
 SMB_INT  : Tráfico RPC/SMB anómalo detectado en [url=enum4linux s7-node.internal][color=cyan]s7-node.internal[/color][/url]
-PASO 1   : Enumera recursos internos con 'enum4linux s7-node.internal', verifica IP real con 'nmap' y ejecuta AMBAS contenciones: 'bloquear <ip_real>' Y 'cortar <puerto_real>'.""",
+PASO 1   : Enumera con 'enum4linux s7-node.internal', verifica IP real con 'nmap' y contén con 'bloquear <ip_real>' o 'cortar <puerto_real>'.""",
 
 		"d3_enlace_interno.log": """[AUTH-S7B // NODO s7-node.internal]
-ALERTA   : Pivote interno hacia pg-quimera (5432/tcp) detectado tras el cierre perimetral.
+ALERTA   : Pivote interno hacia pg-quimera (5432/tcp) detectado tras cortar el puerto {{PUERTO_REAL}}.
+SELLO_L2 : %s  (Cifrado doble: Base64 -> ROT13)
+PASO 1   : Audita el nodo por SSH con [url=ssh operador@s7-node.internal][color=cyan]ssh operador@s7-node.internal[/color][/url] ('exit' al terminar).
+PASO 2   : Decodifica con 'base64 -d' y luego 'rot13', y ejecuta 'sellar <clave>'.""" % "RjdPLUFIUFlSQg==",
+
+		"d3_pivote_ip.log": """[NETFLOW-S7B :: CORTE DE IP {{IP_REAL}}]
+EVENTO   : Al bloquear {{IP_REAL}}, el túnel externo cayó y expuso un espejo local en s7-node.internal.
+ANOMALÍA : Caché local sincronizando lotes 'calibracion_sensorial' hacia pg-quimera:5432 sin tráfico externo.
 SELLO_L2 : %s  (Cifrado doble: Base64 -> ROT13)
 PASO 1   : Audita el nodo por SSH con [url=ssh operador@s7-node.internal][color=cyan]ssh operador@s7-node.internal[/color][/url] ('exit' al terminar).
 PASO 2   : Decodifica con 'base64 -d' y luego 'rot13', y ejecuta 'sellar <clave>'.""" % "RjdPLUFIUFlSQg==",
@@ -416,23 +423,25 @@ PASO 1   : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 			return 3
 		return 4
 
-	static func obtener_archivos_paso(paso: int) -> Array[String]:
+	static func obtener_archivos_paso(paso: int, ruta_red: String = "puerto") -> Array[String]:
 		match paso:
 			1:
 				return ["d3_barrido_lateral.log"]
 			2:
-				return ["d3_enlace_interno.log"]
+				return ["d3_pivote_ip.log"] if ruta_red == "ip" else ["d3_enlace_interno.log"]
 			3:
 				return ["d3_telemetria_s7b.log", "d3_auditoria_turnos.log", "d3_volcado_s7b.png"]
 			_:
 				return []
 
-	static func obtener_aviso_paso(paso: int) -> String:
+	static func obtener_aviso_paso(paso: int, ruta_red: String = "puerto") -> String:
 		match paso:
 			1:
-				return "[color=yellow]>>> [DÍA 3 - PASO 1/3]: Barrido lateral y SMB detectados en [url=leer d3_barrido_lateral.log][color=cyan]d3_barrido_lateral.log[/color][/url]. Enumera con enum4linux, valida IP con nmap y cierra IP + puerto.[/color]\n"
+				return "[color=yellow]>>> [DÍA 3 - PASO 1/3]: Barrido lateral y SMB detectados en [url=leer d3_barrido_lateral.log][color=cyan]d3_barrido_lateral.log[/color][/url]. Enumera con enum4linux, valida IP con nmap y contén IP o puerto.[/color]\n"
 			2:
-				return "[color=yellow]>>> [DÍA 3 - PASO 2/3]: Perímetro contenido. Pivote interno activo en [url=leer d3_enlace_interno.log][color=cyan]d3_enlace_interno.log[/color][/url] (SSH + Base64 + ROT13).[/color]\n"
+				if ruta_red == "ip":
+					return "[color=yellow]>>> [DÍA 3 - PASO 2/3]: IP bloqueada. Espejo local expuesto en [url=leer d3_pivote_ip.log][color=cyan]d3_pivote_ip.log[/color][/url] (SSH + Base64 + ROT13).[/color]\n"
+				return "[color=yellow]>>> [DÍA 3 - PASO 2/3]: Puerto cerrado. Pivote interno activo en [url=leer d3_enlace_interno.log][color=cyan]d3_enlace_interno.log[/color][/url] (SSH + Base64 + ROT13).[/color]\n"
 			3:
 				return "[color=yellow]>>> [DÍA 3 - PASO 3/3]: Enlace sellado. Interceptados registros y volcado del Subnivel S7-B ([url=leer d3_telemetria_s7b.log][color=cyan]d3_telemetria_s7b.log[/color][/url], [url=leer d3_auditoria_turnos.log][color=cyan]d3_auditoria_turnos.log[/color][/url], [url=leer d3_volcado_s7b.png][color=cyan]d3_volcado_s7b.png[/color][/url]).[/color]\n"
 			_:
@@ -482,6 +491,9 @@ PASO 1   : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 			_:
 				return ""
 
+	static func obtener_pista_quimera_bloqueo_ip() -> String:
+		return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: Al caer la IP externa, Quimera mantuvo una caché espejo local enviando lotes hacia 'pg-quimera' dentro del Subnivel S7-B sin depender de internet.[/color]\n"
+
 	static func obtener_pista_quimera_paso(paso_resuelto: int) -> String:
 		match paso_resuelto:
 			1:
@@ -503,6 +515,8 @@ PASO 1   : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 						return "[color=purple][INTRUSO]: Dos orígenes en pantalla y ya dudas cuál es el real. Hoy no basta con cerrar una sola puerta.[/color]\n\n"
 					"d3_enlace_interno.log":
 						return "[color=purple][INTRUSO]: ¿Asomándote al enlace hacia pg-quimera? Ese clúster ni siquiera figura en tus manuales.[/color]\n\n"
+					"d3_pivote_ip.log":
+						return "[color=purple][INTRUSO]: Cortaste mi IP externa y aun así viste el espejo local... esa caché no debería figurar en tu consola.[/color]\n\n"
 					"d3_telemetria_s7b.log":
 						return "[color=purple][INTRUSO]: No toques esa telemetría del Subnivel S7-B... si lees esos lotes entenderás por qué rotan tanto personal.[/color]\n\n"
 					"d3_auditoria_turnos.log":
@@ -534,7 +548,7 @@ PASO 1   : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 				return "[color=purple][INTRUSO]: La Directiva Sector 7 te corta las alas cada vez que pides acceso real.[/color]\n\n"
 			"bloquear":
 				if exito:
-					return "[color=purple][INTRUSO]: Bloqueaste mi IP pivote, pero aún te falta cortar el puerto activo.[/color]\n\n"
+					return "[color=purple][INTRUSO]: Bloqueaste mi IP externa, pero el espejo local en s7-node.internal sigue sincronizando.[/color]\n\n"
 				return "[color=purple][INTRUSO]: Caíste en el señuelo %s. Pierdes integridad mientras mi flujo sigue abierto.[/color]\n\n" % obj
 			"cortar":
 				if exito:

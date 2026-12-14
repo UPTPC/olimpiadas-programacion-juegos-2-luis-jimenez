@@ -5,8 +5,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Rediseñada la alerta de apertura del Día 3 (`DatosEvidencia.Dia3.obtener_pasos_alerta_temprana` en `scripts/datos_evidencia.gd` y `_mostrar_senales_previas_intrusion_dia3` en `scripts/main_terminal.gd`) con secuencia escalonada en consola (`consola_animada`), estado por nodo/canal (`s7-node.internal`, `pg-quimera:5432`, `perímetro-ext`), traza `/dev/pts/0` del intruso y pausa `0.0` con flujo `0.75x`.
-* Conservados aislamiento del Día 2 (`scripts/dia_2_datos.gd` intacto), variedad de comandos del Día 3, flujo sin reducción tras aciertos y transición diferenciada en Días 3 y 4.
+* Implementada bifurcación funcional en Día 3 (`DatosEvidencia.Dia3` en `scripts/datos_evidencia.gd` y `_registrar_bifurcacion_red_dia3` en `scripts/main_terminal.gd`): `cortar <puerto_real>` desbloquea `d3_enlace_interno.log` y `bloquear <ip_real>` desbloquea `d3_pivote_ip.log` (espejo local + pista intermedia de Quimera), permitiendo avanzar la cadena limpiamente por cualquiera de las dos vías.
+* Conservados aislamiento del Día 2 (`scripts/dia_2_datos.gd` intacto), ritmo `0.75x`, flujo sin reducción tras aciertos, alerta escalonada y transición diferenciada en Días 3 y 4.
 
 ## Siguiente Paso
-* Ejecutar pruebas headless/manuales de la alerta de apertura y cascada del Día 3 antes de ordenar el commit.
+* Validar en pruebas locales ambas ramas (`bloquear` y `cortar`) del Día 3 y continuar con el Día 4.
