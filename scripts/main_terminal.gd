@@ -176,9 +176,12 @@ var dia3_paso_desbloqueado: int = 0
 var dia3_fases_comandos_mostradas: Array[String] = []
 var dia3_reacciones_emitidas: Array[String] = []
 var dia3_ssh_verificado: bool = false
+var dia3_b64_resuelto: bool = false
 var dia3_rot13_resuelto: bool = false
 var dia3_sudo_auditado: bool = false
+var dia3_grep_resuelto: bool = false
 var dia3_enum_verificado: bool = false
+var dia3_nmap_verificado: bool = false
 var dia3_exif_volcado: bool = false
 var dia3_ruta_red: String = "puerto"
 var transicion_dia_en_curso: bool = false
@@ -587,9 +590,12 @@ func guardar_partida() -> void:
 		"dia3_completado": dia3_completado,
 		"dia3_paso_desbloqueado": dia3_paso_desbloqueado,
 		"dia3_ssh_verificado": dia3_ssh_verificado,
+		"dia3_b64_resuelto": dia3_b64_resuelto,
 		"dia3_rot13_resuelto": dia3_rot13_resuelto,
 		"dia3_sudo_auditado": dia3_sudo_auditado,
+		"dia3_grep_resuelto": dia3_grep_resuelto,
 		"dia3_enum_verificado": dia3_enum_verificado,
+		"dia3_nmap_verificado": dia3_nmap_verificado,
 		"dia3_exif_volcado": dia3_exif_volcado,
 		"dia3_ruta_red": dia3_ruta_red,
 		"brecha_70_disparada": brecha_70_disparada,
@@ -639,9 +645,12 @@ func cargar_partida() -> bool:
 		dia3_completado = bool(datos.get("dia3_completado", false))
 		dia3_paso_desbloqueado = int(datos.get("dia3_paso_desbloqueado", 0))
 		dia3_ssh_verificado = bool(datos.get("dia3_ssh_verificado", false))
+		dia3_b64_resuelto = bool(datos.get("dia3_b64_resuelto", false))
 		dia3_rot13_resuelto = bool(datos.get("dia3_rot13_resuelto", false))
 		dia3_sudo_auditado = bool(datos.get("dia3_sudo_auditado", false))
+		dia3_grep_resuelto = bool(datos.get("dia3_grep_resuelto", false))
 		dia3_enum_verificado = bool(datos.get("dia3_enum_verificado", false))
+		dia3_nmap_verificado = bool(datos.get("dia3_nmap_verificado", false))
 		dia3_exif_volcado = bool(datos.get("dia3_exif_volcado", false))
 		dia3_ruta_red = str(datos.get("dia3_ruta_red", "puerto"))
 		brecha_70_disparada = bool(datos.get("brecha_70_disparada", nivel_amenaza >= 70.0))
@@ -700,14 +709,7 @@ func refrescar_lista_archivos() -> void:
 				lista_archivos.set_item_custom_fg_color(item_idx, COLOR_HISTORIA)
 			indice += 1
 
-	if es_d3_campana:
-		if not modo_auditor and juego_iniciado and not dia3_completado:
-			var accion_d3: String = _obtener_accion_contextual_dia3()
-			if not accion_d3.is_empty():
-				lista_archivos.add_item("[ACCIÓN] %s" % accion_d3)
-				var accion_idx: int = lista_archivos.item_count - 1
-				lista_archivos.set_item_custom_fg_color(accion_idx, Color(0.35, 0.9, 1.0))
-	else:
+	if not es_d3_campana:
 		if puzzle_sellar_activo and not puzzle_sellar_resuelto and not modo_auditor:
 			for token in TOKENS_CANDIDATOS_PUZZLE:
 				lista_archivos.add_item("[TOKEN] %s" % token)
@@ -847,6 +849,9 @@ func _ejecutar_comando_red_animado(comando: String, args: Array[String], es_sudo
 			var ok_n: bool = bool(res_n.get("ok", false))
 			consola_animada.reproducir_secuencia(pasos_n, func() -> void:
 				if ok_n:
+					if _es_dia3_campana() and not ip_real_actual.is_empty() and objetivo.strip_edges().to_lower() == ip_real_actual.to_lower():
+						dia3_nmap_verificado = true
+						refrescar_lista_archivos()
 					_emitir_reaccion_intruso_dia2("nmap", objetivo, true)
 			)
 
@@ -917,9 +922,12 @@ func _reiniciar_estado_nueva_partida() -> void:
 	dia3_fases_comandos_mostradas.clear()
 	dia3_reacciones_emitidas.clear()
 	dia3_ssh_verificado = false
+	dia3_b64_resuelto = false
 	dia3_rot13_resuelto = false
 	dia3_sudo_auditado = false
+	dia3_grep_resuelto = false
 	dia3_enum_verificado = false
+	dia3_nmap_verificado = false
 	dia3_exif_volcado = false
 	dia3_ruta_red = "puerto"
 	esperando_tecla_fin_dia = false
@@ -1129,34 +1137,6 @@ func _tiene_contencion_red_real_dia3() -> bool:
 	var ip_ok: bool = not ip_real_actual.is_empty() and ips_bloqueadas.has(ip_real_actual)
 	var puerto_ok: bool = not puerto_real_actual.is_empty() and puertos_cerrados.has(puerto_real_actual)
 	return ip_ok or puerto_ok
-
-
-func _obtener_accion_contextual_dia3() -> String:
-	match dia3_paso_desbloqueado:
-		1:
-			if not dia3_enum_verificado:
-				return "enum4linux s7-node.internal"
-			if not _tiene_contencion_red_real_dia3():
-				var ip_obj: String = ip_real_actual if not ip_real_actual.is_empty() else "192.168.1.50"
-				return "nmap %s" % ip_obj
-		2:
-			if not dia3_ssh_verificado:
-				return "ssh operador@s7-node.internal"
-			if not dia3_rot13_resuelto:
-				return "base64 -d %s" % DatosEvidencia.Dia3.TOKEN_BASE64
-			if not puzzle_sellar_resuelto:
-				return "sellar %s" % DatosEvidencia.Dia3.TOKEN_CLAVE
-		3:
-			if not dia3_sudo_auditado:
-				return "sudo logs"
-			if not puzzle_logs_activo:
-				return "grep -n 03:17 d3_auditoria_turnos.log"
-			if not puzzle_logs_resuelto:
-				return "correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log"
-		4:
-			if not dia3_exif_volcado:
-				return "exiftool d3_volcado_s7b.png"
-	return ""
 
 
 func _registrar_bifurcacion_red_dia3(ruta: String) -> void:
@@ -1684,9 +1664,12 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	dia3_fases_comandos_mostradas.clear()
 	dia3_reacciones_emitidas.clear()
 	dia3_ssh_verificado = false
+	dia3_b64_resuelto = false
 	dia3_rot13_resuelto = false
 	dia3_sudo_auditado = false
+	dia3_grep_resuelto = false
 	dia3_enum_verificado = false
+	dia3_nmap_verificado = false
 	dia3_exif_volcado = false
 	dia3_ruta_red = "puerto"
 	esperando_tecla_fin_dia = false
@@ -2147,6 +2130,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						refrescar_lista_archivos()
 						vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 2]: Clave obtenida. Sella el canal con [url=sellar %s][color=cyan]sellar %s[/color][/url].[/color]\n" % [TOKEN_PUZZLE_CLAVE, TOKEN_PUZZLE_CLAVE])
 					elif _es_dia3_campana() and decodificado == DatosEvidencia.Dia3.TOKEN_ROT13 and not puzzle_sellar_resuelto:
+						dia3_b64_resuelto = true
+						refrescar_lista_archivos()
 						var pista_rot_d3: String = "[url=rot13 %s][color=cyan]rot13 %s[/color][/url]" % [decodificado, decodificado] if _es_autocompletado_activo() else "rot13 %s" % decodificado
 						vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Primera capa abierta; el texto sigue en ROT13. Aplica %s.[/color]\n" % pista_rot_d3)
 						_emitir_reaccion_intruso_dia2("base64", entrada_b64, true)
@@ -2194,6 +2179,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						audio_exito.play()
 						vista_terminal.append_text("[color=cyan][BASE64 DECODIFICADO]: %s[/color]\n" % res_b64)
 						if _es_dia3_campana() and res_b64 == DatosEvidencia.Dia3.TOKEN_ROT13 and not puzzle_sellar_resuelto:
+							dia3_b64_resuelto = true
+							refrescar_lista_archivos()
 							vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Sigue en ROT13. Aplica 'rot13 %s'.[/color]\n" % res_b64)
 							_emitir_reaccion_intruso_dia2("base64", carga_dec, true)
 						vista_terminal.append_text("\n")
@@ -2298,13 +2285,24 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 									refrescar_lista_archivos()
 								vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 2]: Anomalía filtrada. Ahora enlaza ambos registros con [url=correlacionar d2_respaldo_red.log d2_cron_s7.log][color=cyan]correlacionar d2_respaldo_red.log d2_cron_s7.log[/color][/url] (o 'verificar 03:11').[/color]\n")
 							elif _es_dia3_campana() and dia3_paso_desbloqueado == 3 and not puzzle_logs_resuelto:
-								if not puzzle_logs_activo:
+								var patron_lower_d3: String = patron_grep.to_lower()
+								var es_filtro_s7b: bool = patron_lower_d3 in ["03:17", "protocolo_retencion", "protocolo_retencion.sh", "svc_quimera", "9c41a8e07f12b305", "anomalo", "anómalo", "purga", "calibracion_sensorial", "linea_base_cognitiva"]
+								var toco_auditoria_d3: bool = archivo_grep in ["", "d3_auditoria_turnos.log", "d3_telemetria_s7b.log"]
+								if es_filtro_s7b and toco_auditoria_d3:
+									var era_nuevo_grep: bool = not dia3_grep_resuelto
+									dia3_grep_resuelto = true
 									puzzle_logs_activo = true
-									refrescar_lista_archivos()
+									var desbloqueo_tel: bool = _desbloquear_archivo("d3_telemetria_s7b.log", "[color=yellow]>>> [TELEMETRÍA S7-B CAPTURADA]: El filtro aisló la firma 9c41a8e07f12b305 y destapó [url=leer d3_telemetria_s7b.log][color=cyan]d3_telemetria_s7b.log[/color][/url].[/color]\n")
+									if era_nuevo_grep or desbloqueo_tel:
+										refrescar_lista_archivos()
 									if not dia3_sudo_auditado:
-										vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Anomalía filtrada. Valida firma de kernel con 'sudo logs' y luego correlaciona 'd3_telemetria_s7b.log' y 'd3_auditoria_turnos.log'.[/color]\n")
+										var cmd_sudo_d3: String = "[url=sudo logs][color=cyan]sudo logs[/color][/url]" if _es_autocompletado_activo() else "'sudo logs'"
+										vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Anomalía de las 03:17 aislada. Valida la firma del kernel con %s para autorizar la correlación.[/color]\n" % cmd_sudo_d3)
 									else:
-										vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Anomalía filtrada. Enlaza ambos registros con 'correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log' (o 'verificar 03:17').[/color]\n")
+										var cmd_corr_d3: String = "[url=correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log][color=cyan]correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log[/color][/url]" if _es_autocompletado_activo() else "'correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log'"
+										vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Filtro y firma de kernel listos. Enlaza ambos registros con %s (o 'verificar 03:17').[/color]\n" % cmd_corr_d3)
+								else:
+									vista_terminal.append_text("[color=gray]>>> [CONSEJO S7-B]: Filtra por la marca anómala '03:17' o '9c41a8e07f12b305' sobre 'd3_auditoria_turnos.log'.[/color]\n")
 						if _es_dia_capacitacion():
 							var archivos_filtrados_dia1: Array[String] = []
 							for linea_g_dia1: String in resultados_grep:
@@ -2375,6 +2373,9 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			elif _es_dia3_campana() and dia3_paso_desbloqueado < 3:
 				audio_error.play()
 				vista_terminal.append_text("[color=orange]>>> [FASE PREVIA REQUERIDA]: Sella primero el acceso interno antes de correlacionar registros de S7-B.[/color]\n\n")
+			elif _es_dia3_campana() and not dia3_grep_resuelto:
+				audio_error.play()
+				vista_terminal.append_text("[color=orange]>>> [FILTRO REQUERIDO]: Aísla primero la marca '03:17' en 'd3_auditoria_turnos.log' con 'grep -n 03:17 d3_auditoria_turnos.log'.[/color]\n\n")
 			elif _es_dia3_campana() and not dia3_sudo_auditado:
 				audio_error.play()
 				vista_terminal.append_text("[color=orange]>>> [AUDITORÍA REQUERIDA]: Eleva el diagnóstico del kernel con 'sudo logs' (o 'sudo estado') antes de confirmar el cruce S7-B.[/color]\n\n")
@@ -2516,9 +2517,16 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						_emitir_reaccion_intruso_dia2("sudo", subcmd_sudo, ok_sudo)
 						if ok_sudo and _es_dia3_campana() and subcmd_sudo in ["logs", "estado", "status", "dmesg"]:
 							dia3_sudo_auditado = true
-							refrescar_lista_archivos()
 							if dia3_paso_desbloqueado == 3 and not puzzle_logs_resuelto:
-								vista_terminal.append_text("[color=yellow]>>> [AUDITORÍA DÍA 3]: Firma de kernel validada. Filtra '03:17' en d3_auditoria_turnos.log y correlaciona ambos logs.[/color]\n\n")
+								var desbloqueo_sudo: bool = _desbloquear_archivo("d3_telemetria_s7b.log", "[color=yellow]>>> [AUDITORÍA DÍA 3]: Firma de kernel validada. Telemetría vinculada capturada ([url=leer d3_telemetria_s7b.log][color=cyan]d3_telemetria_s7b.log[/color][/url]).[/color]\n")
+								if dia3_grep_resuelto:
+									var cmd_corr_sudo: String = "[url=correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log][color=cyan]correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log[/color][/url]" if _es_autocompletado_activo() else "'correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log'"
+									vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Todo listo para enlazar ambos registros con %s (o 'verificar 03:17').[/color]\n\n" % cmd_corr_sudo)
+								elif not desbloqueo_sudo:
+									vista_terminal.append_text("[color=yellow]>>> [AUDITORÍA DÍA 3]: Firma de kernel validada. Filtra '03:17' en d3_auditoria_turnos.log con 'grep -n 03:17 d3_auditoria_turnos.log'.[/color]\n\n")
+								else:
+									vista_terminal.append_text("[color=yellow]>>> [AUDITORÍA DÍA 3]: Filtra ahora la marca anómala con [url=grep -n 03:17 d3_auditoria_turnos.log][color=cyan]grep -n 03:17 d3_auditoria_turnos.log[/color][/url].[/color]\n\n")
+							refrescar_lista_archivos()
 				)
 
 		"aislar":
@@ -3418,6 +3426,10 @@ func _resolver_puzzle_logs(respuesta: String) -> void:
 			audio_error.play()
 			vista_terminal.append_text("[color=orange]>>> [ORDEN REQUERIDO]: Sella primero el acceso en s7-node.internal antes de verificar anomalías de S7-B.[/color]\n\n")
 			return
+		if not dia3_grep_resuelto:
+			audio_error.play()
+			vista_terminal.append_text("[color=orange]>>> [FILTRO REQUERIDO]: Aísla primero la marca '03:17' en 'd3_auditoria_turnos.log' con 'grep -n 03:17 d3_auditoria_turnos.log'.[/color]\n\n")
+			return
 		if not dia3_sudo_auditado:
 			audio_error.play()
 			vista_terminal.append_text("[color=orange]>>> [AUDITORÍA REQUERIDA]: Ejecuta 'sudo logs' (o 'sudo estado') antes de confirmar la anomalía S7-B.[/color]\n\n")
@@ -3566,12 +3578,6 @@ func _on_lista_archivos_item_activated(index: int) -> void:
 		return
 	if index >= 0 and index < lista_archivos.item_count:
 		var texto_item: String = lista_archivos.get_item_text(index)
-		if texto_item.begins_with("[ACCIÓN] "):
-			var accion_sel: String = texto_item.trim_prefix("[ACCIÓN] ").strip_edges()
-			entrada_comando.text = accion_sel
-			entrada_comando.grab_focus()
-			entrada_comando.caret_column = entrada_comando.text.length()
-			return
 		if texto_item.begins_with("[TOKEN] "):
 			var token_seleccionado: String = texto_item.trim_prefix("[TOKEN] ").strip_edges()
 			if _es_dia3_campana():

@@ -367,8 +367,8 @@ CARGA    : stream=calibracion_sensorial | linea_base_cognitiva | lote=OP_01..OP_
 # HORA      SCRIPT                  CUENTA       FIRMA              ESTADO
   04:00 AM  sync_inventario.sh      svc_cron     7a02c1f882a1004e   NOMINAL (Inventario)
   03:17 AM  protocolo_retencion.sh  svc_quimera  9c41a8e07f12b305   ANÓMALO (Purga historial OP :: volcado S7B)
-AUDITORÍA: Valida firma del kernel con [url=sudo logs][color=yellow]sudo logs[/color][/url] (o 'sudo estado').
-ANÁLISIS : Filtra [url=grep -n 03:17 d3_auditoria_turnos.log][color=yellow]grep -n 03:17 d3_auditoria_turnos.log[/color][/url] y cruza ambos logs con [url=correlacionar d3_telemetria_s7b.log d3_auditoria_turnos.log][color=cyan]correlacionar[/color][/url].""",
+AUDITORÍA: Filtra la línea anómala con [url=grep -n 03:17 d3_auditoria_turnos.log][color=yellow]grep -n 03:17 d3_auditoria_turnos.log[/color][/url] para rastrear la firma 9c41a8e07f12b305.
+VALIDACIÓN: Tras aislar la firma, ejecuta [url=sudo logs][color=yellow]sudo logs[/color][/url] y correlaciona los registros capturados.""",
 
 		"d3_volcado_s7b.png": """+----------------------------------------+
 |  VOLCADO DE SUBNIVEL :: S7-B / QUIMERA |
@@ -438,7 +438,6 @@ FORENSE  : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 				else:
 					archivos.append("d3_enlace_interno.log")
 			3:
-				archivos.append("d3_telemetria_s7b.log")
 				archivos.append("d3_auditoria_turnos.log")
 			4:
 				archivos.append("d3_volcado_s7b.png")
@@ -453,7 +452,7 @@ FORENSE  : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 					return "[color=yellow]>>> [ALERTA S7-B]: IP bloqueada. Espejo local expuesto en [url=leer d3_pivote_ip.log][color=cyan]d3_pivote_ip.log[/color][/url] (SSH + Base64 + ROT13).[/color]\n"
 				return "[color=yellow]>>> [ALERTA S7-B]: Puerto cerrado. Pivote interno activo en [url=leer d3_enlace_interno.log][color=cyan]d3_enlace_interno.log[/color][/url] (SSH + Base64 + ROT13).[/color]\n"
 			3:
-				return "[color=yellow]>>> [ALERTA S7-B]: Enlace sellado. Interceptados dos registros del Subnivel S7-B ([url=leer d3_telemetria_s7b.log][color=cyan]d3_telemetria_s7b.log[/color][/url] y [url=leer d3_auditoria_turnos.log][color=cyan]d3_auditoria_turnos.log[/color][/url]).[/color]\n"
+				return "[color=yellow]>>> [ALERTA S7-B]: Enlace sellado. Registro de auditoría interceptado ([url=leer d3_auditoria_turnos.log][color=cyan]d3_auditoria_turnos.log[/color][/url]). Filtra la anomalía de las 03:17 con 'grep -n' o audita el kernel con 'sudo logs'.[/color]\n"
 			4:
 				return "[color=yellow]>>> [ALERTA S7-B]: Correlación confirmada. Se aisló un volcado gráfico ([url=leer d3_volcado_s7b.png][color=cyan]d3_volcado_s7b.png[/color][/url]) pendiente de análisis EXIF.[/color]\n"
 			_:
