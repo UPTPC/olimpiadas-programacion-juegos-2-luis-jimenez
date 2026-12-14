@@ -5,8 +5,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Ajustada la validación de token del **Día 4** en `scripts/datos_evidencia.gd` y `scripts/main_terminal.gd`: ahora es estrictamente manual en consola (bloqueando doble clic y clics de autocompletado sobre el token) y muestra una pista orientada a revisar `correo_rrhh` tras 3 intentos fallidos o 35s de espera sin revelar el token.
-* Conservados aislamiento por día, cascada estricta del Día 4, revelación progresiva hasta `d4_quimera_maestro.log`, decisión final (`sellar`/`blindar` vs. `liberar`), flujo sin reducción tras aciertos y licencia GNU GPL v3.0.
+* Bloqueado de forma limpia y reversible el acceso al **Modo Incidentes** mediante `MODO_INCIDENTES_HABILITADO = false` en `scripts/datos_incidentes.gd`, con aviso de no disponible en `scripts/menu_principal.gd` y guarda en `scripts/selector_incidentes.gd`.
+* Conservados intactos la historia completa (Días 1–4), el inicio/prólogo, `scripts/main_terminal.gd`, `scenes/*.tscn` y la licencia GNU GPL v3.0.
 
 ## Siguiente Paso
-* Probar manualmente en Godot el flujo de `validar <token>` en Día 4 (3 fallos / 35s de espera -> pista a `correo_rrhh` -> ingreso manual) y decidir si procede commit en `avance`.
+* Integrar `avance` en `main` para cierre de entrega y reactivar `MODO_INCIDENTES_HABILITADO` al retomar el desarrollo en `avance`.

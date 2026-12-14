@@ -36,6 +36,13 @@ func _construir_lista_incidentes() -> void:
 	for hijo: Node in lista_incidentes.get_children():
 		hijo.queue_free()
 
+	if not DatosIncidentesScript.MODO_INCIDENTES_HABILITADO:
+		if is_instance_valid(etiqueta_resumen):
+			etiqueta_resumen.text = DatosIncidentesScript.AVISO_MODO_INCIDENTES_NO_DISPONIBLE
+		if is_instance_valid(boton_volver):
+			boton_volver.grab_focus()
+		return
+
 	var gestor: Node = _obtener_gestor_progreso()
 	var catalogo: Array[Dictionary] = (
 		gestor.obtener_catalogo_incidentes()
@@ -135,7 +142,9 @@ func _crear_tarjeta_incidente(item: Dictionary, desbloqueado: bool, completado: 
 
 
 func _on_iniciar_incidente_pressed(id_incidente: String) -> void:
-	if _transicion_en_curso:
+	if _transicion_en_curso or not DatosIncidentesScript.MODO_INCIDENTES_HABILITADO:
+		if not DatosIncidentesScript.MODO_INCIDENTES_HABILITADO and is_instance_valid(etiqueta_resumen):
+			etiqueta_resumen.text = DatosIncidentesScript.AVISO_MODO_INCIDENTES_NO_DISPONIBLE
 		return
 	var gestor: Node = _obtener_gestor_progreso()
 	if gestor != null and gestor.has_method("iniciar_incidente"):
