@@ -147,6 +147,32 @@ static func obtener_recordatorio_paso(paso: int, ip_real: String, puerto_real: S
 			return ""
 
 
+static func obtener_rastro_contencion(paso_resuelto: int) -> String:
+	match paso_resuelto:
+		1:
+			return "[color=#00ff99][RASTRO S7] Contención 1/4: Perímetro externo bloqueado.[/color]\n"
+		2:
+			return "[color=#00ff99][RASTRO S7] Contención 2/4: Canal administrativo S7 sellado.[/color]\n"
+		3:
+			return "[color=#00ff99][RASTRO S7] Contención 3/4: Anomalía de respaldo 03:11 aislada.[/color]\n"
+		4:
+			return "[color=#00ff99][RASTRO S7] Contención 4/4: Evidencia forense del nodo verificada.[/color]\n"
+		_:
+			return ""
+
+
+static func obtener_microsuceso_paso(paso_nuevo: int) -> String:
+	match paso_nuevo:
+		2:
+			return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Latencia estabilizada (14ms); detectado eco residual en demonio SSH (puerto 22).[/color]\n"
+		3:
+			return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Sellado S7 registrado. Barrido lateral detecta ráfaga saliente hacia subred de respaldo.[/color]\n"
+		4:
+			return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Subred de respaldo cerrada; volcado temporal de consola capturado en /mnt/sec7.[/color]\n"
+		_:
+			return ""
+
+
 static func obtener_pista_quimera_paso(paso_resuelto: int) -> String:
 	match paso_resuelto:
 		1:
@@ -161,7 +187,7 @@ static func obtener_pista_quimera_paso(paso_resuelto: int) -> String:
 			return ""
 
 
-static func obtener_reaccion_intruso(accion: String, objetivo: String = "", exito: bool = true) -> String:
+static func obtener_reaccion_intruso(accion: String, objetivo: String = "", exito: bool = true, paso_actual: int = 1) -> String:
 	var cmd: String = accion.strip_edges().to_lower()
 	var obj: String = objetivo.strip_edges().to_lower()
 	match cmd:
@@ -172,36 +198,52 @@ static func obtener_reaccion_intruso(accion: String, objetivo: String = "", exit
 				"d2_canal_s7.log":
 					return "[color=purple][INTRUSO]: Ese handshake en el puerto 22 no era para ti... ni se te ocurra sellar el canal.[/color]\n\n"
 				"d2_respaldo_red.log":
-					return "[color=purple][INTRUSO]: ¿Rastreando la salida hacia elysium-backup? El flujo cifrado ya va en camino.[/color]\n\n"
+					return "[color=purple][INTRUSO]: ¿Rastreando la salida hacia elysium-backup? Mantén la vista en tu turno, operador.[/color]\n\n"
 				"d2_cron_s7.log":
-					return "[color=purple][INTRUSO]: ¿Revisando el crontab? A las 03:11 AM nadie vigila este turno.[/color]\n\n"
+					return "[color=purple][INTRUSO]: ¿Revisando el crontab? A las 03:11 AM nadie vigila este turno... hasta ahora.[/color]\n\n"
 				"d2_captura_nodo.png":
-					return "[color=purple][INTRUSO]: ¡Oye! ¿De dónde sacaste esa captura de s7-node? No toques los metadatos.[/color]\n\n"
+					return "[color=purple][INTRUSO]: ¡Aléjate de esa captura de s7-node! No deberías estar revisando metadatos.[/color]\n\n"
 				"correo_rrhh":
-					return "[color=purple][INTRUSO]: ¿Releyendo la directiva de silencio de RRHH? Qué obediente.[/color]\n\n"
+					return "[color=purple][INTRUSO]: ¿Releyendo la directiva de silencio de RRHH? Con tan poco personal, hasta un novato les sirve.[/color]\n\n"
 				_:
 					return ""
 		"whoami":
-			return "[color=purple][INTRUSO]: ¿Comprobando quién eres? Para Elysium solo eres otro operador desechable de turno.[/color]\n\n"
+			if paso_actual >= 3:
+				return "[color=purple][INTRUSO]: Sigues comprobando credenciales... sabes bien que estás sobrepasando tu nivel.[/color]\n\n"
+			return "[color=purple][INTRUSO]: ¿Comprobando quién eres? Con el recorte de presupuesto de Elysium, solo eres otro operador de turno.[/color]\n\n"
 		"nmap":
 			var blanco_n: String = obj if not obj.is_empty() else "la subred"
+			if paso_actual >= 3:
+				return "[color=purple][INTRUSO]: Deja de barrer %s. Si sigues mapeando nodos vas a encontrar lo que no debes.[/color]\n\n" % blanco_n
 			return "[color=purple][INTRUSO]: Sigue escaneando %s... solo vas a ver los puertos que quise dejar expuestos.[/color]\n\n" % blanco_n
 		"ssh":
 			if exito:
 				var blanco_s: String = obj if not obj.is_empty() else "sector7"
+				if paso_actual >= 3:
+					return "[color=purple][INTRUSO]: ¿Otra sesión SSH hacia %s? Estás cerrando mis rutas más rápido de lo previsto.[/color]\n\n" % blanco_s
 				return "[color=purple][INTRUSO]: ¿Asomándote por SSH a %s? Cuidado con lo que encuentras en ese nodo.[/color]\n\n" % blanco_s
 			return "[color=purple][INTRUSO]: Ni lo intentes por ahí; ese túnel no responde a tus credenciales.[/color]\n\n"
 		"sudo":
 			if exito:
+				if paso_actual >= 3:
+					return "[color=purple][INTRUSO]: ¿Auditando privilegios ahora? Aunque eleves consultas, Elysium no te va a explicar qué financia Quimera.[/color]\n\n"
 				return "[color=purple][INTRUSO]: ¿Auditando privilegios con sudo? Tus permisos siguen atados por la directiva corporativa.[/color]\n\n"
 			return "[color=purple][INTRUSO]: Jaja, ni siquiera tienes root en tu propia consola.[/color]\n\n"
 		"enum4linux":
+			if paso_actual >= 3:
+				return "[color=purple][INTRUSO]: Deja de enumerar cuentas internas; no quiero ruido en esos recursos.[/color]\n\n"
 			return "[color=purple][INTRUSO]: ¿Enumerando cuentas y recursos SMB? Eso no va a cerrar mi puerta trasera.[/color]\n\n"
 		"ping":
+			if paso_actual >= 3:
+				return "[color=purple][INTRUSO]: ¿Aún midiendo latencia? Estás demasiado atento a cada paquete.[/color]\n\n"
 			return "[color=purple][INTRUSO]: Mandando ecos ICMP... ¿crees que un ping va a frenar la extracción?[/color]\n\n"
 		"traza":
+			if paso_actual >= 3:
+				return "[color=purple][INTRUSO]: Corta esa traza ya. No necesito que sigas el salto hacia el respaldo.[/color]\n\n"
 			return "[color=purple][INTRUSO]: Trazando saltos por la subred... ya reboté mi ruta tres veces.[/color]\n\n"
 		"aislar":
+			if paso_actual >= 3:
+				return "[color=purple][INTRUSO]: Cada nodo que aíslas me deja menos margen... empieza a ser molesto.[/color]\n\n"
 			return "[color=purple][INTRUSO]: Aíslas un nodo y yo salto al siguiente enlace interno.[/color]\n\n"
 		"bloquear":
 			if exito:
@@ -223,9 +265,11 @@ static func obtener_reaccion_intruso(accion: String, objetivo: String = "", exit
 			return "[color=purple][INTRUSO]: Esa hora es mantenimiento normal. Sigue buscando a ciegas.[/color]\n\n"
 		"exiftool":
 			var blanco_e: String = obj if not obj.is_empty() else "esa captura"
-			return "[color=purple][INTRUSO]: ¡Aléjate de los metadatos de %s! Ahí quedó rastro del operador anterior.[/color]\n\n" % blanco_e
+			return "[color=purple][INTRUSO]: ¡Basta! Aléjate de los metadatos de %s; si sigues tirando de ese hilo verás lo que oculta Quimera.[/color]\n\n" % blanco_e
 		"grep":
-			return "[color=purple][INTRUSO]: Filtrando líneas con grep... te acercas demasiado a las marcas de tiempo reales.[/color]\n\n"
+			if paso_actual >= 3:
+				return "[color=purple][INTRUSO]: Filtrando con grep otra vez... estás demasiado cerca de las marcas de tiempo reales.[/color]\n\n"
+			return "[color=purple][INTRUSO]: Filtrando líneas con grep... veamos si entiendes lo que buscas.[/color]\n\n"
 		_:
 			return ""
 

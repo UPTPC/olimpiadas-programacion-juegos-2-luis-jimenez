@@ -959,7 +959,7 @@ func _emitir_reaccion_intruso_dia2(accion: String, objetivo: String = "", exito:
 	var clave_reaccion: String = "%s|%s|%s" % [accion.strip_edges().to_lower(), objetivo.strip_edges().to_lower(), str(exito)]
 	if dia2_reacciones_emitidas.has(clave_reaccion):
 		return
-	var reaccion: String = Dia2DatosScript.obtener_reaccion_intruso(accion, objetivo, exito)
+	var reaccion: String = Dia2DatosScript.obtener_reaccion_intruso(accion, objetivo, exito, maxi(1, dia2_paso_desbloqueado))
 	if reaccion.is_empty():
 		return
 	dia2_reacciones_emitidas.append(clave_reaccion)
@@ -970,9 +970,15 @@ func _desbloquear_paso_dia2(paso: int) -> void:
 	if not _es_dia2_campana() or paso <= dia2_paso_desbloqueado or paso < 1 or paso > 4:
 		return
 	if dia2_paso_desbloqueado >= 1:
+		var rastro_previo: String = Dia2DatosScript.obtener_rastro_contencion(dia2_paso_desbloqueado)
+		if not rastro_previo.is_empty():
+			vista_terminal.append_text(rastro_previo)
 		var pista_quimera: String = Dia2DatosScript.obtener_pista_quimera_paso(dia2_paso_desbloqueado)
 		if not pista_quimera.is_empty():
 			vista_terminal.append_text(pista_quimera)
+		var microsuceso: String = Dia2DatosScript.obtener_microsuceso_paso(paso)
+		if not microsuceso.is_empty():
+			vista_terminal.append_text(microsuceso)
 		for arch_previo: String in Dia2DatosScript.obtener_archivos_paso(dia2_paso_desbloqueado):
 			_eliminar_archivo_lista(arch_previo)
 	dia2_paso_desbloqueado = paso
@@ -1236,6 +1242,9 @@ func _verificar_fin_dia2() -> void:
 		exif_camara_inspeccionada
 	):
 		dia2_completado = true
+		var rastro_final_d2: String = Dia2DatosScript.obtener_rastro_contencion(4)
+		if not rastro_final_d2.is_empty():
+			vista_terminal.append_text(rastro_final_d2)
 		var pista_final_d2: String = Dia2DatosScript.obtener_pista_quimera_paso(4)
 		if not pista_final_d2.is_empty():
 			vista_terminal.append_text(pista_final_d2)

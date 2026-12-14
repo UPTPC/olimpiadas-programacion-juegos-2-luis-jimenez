@@ -5,8 +5,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Corregidos ternarios de `Array[String]` en `scripts/main_terminal.gd` (`_verificar_fin_dia2`, `grep`), agregadas pistas breves de Quimera por paso del Día 2 (`scripts/dia_2_datos.gd`) y transiciones suaves de cierre y cambio de jornada.
-* Implementada cascada estricta paso a paso y reacciones del intruso ligadas a acciones reales en Día 2.
+* Agregados micro-sucesos de telemetría Sector 7, rastro visible `[RASTRO S7] Contención X/4` y progresión de tono del intruso por paso en Día 2 (`scripts/dia_2_datos.gd` y `scripts/main_terminal.gd`).
+* Corregidos ternarios de `Array[String]`, agregadas pistas breves de Quimera y transiciones suaves entre jornadas.
 
 ## Siguiente Paso
 * Validar manualmente el flujo de Día 1 y Día 2 antes de construir los Días 3 y 4 con topes `clamp`.
