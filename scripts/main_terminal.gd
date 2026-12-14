@@ -2133,7 +2133,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					puzzle_sellar_activo = true
 					refrescar_lista_archivos()
 					if dia3_ssh_verificado:
-						vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Clave final obtenida. Sella el nodo con 'sellar %s'.[/color]\n" % DatosEvidencia.Dia3.TOKEN_CLAVE)
+						var cmd_sellar_d3: String = "[url=sellar %s][color=cyan]sellar %s[/color][/url]" % [DatosEvidencia.Dia3.TOKEN_CLAVE, DatosEvidencia.Dia3.TOKEN_CLAVE] if _es_autocompletado_activo() else "sellar %s" % DatosEvidencia.Dia3.TOKEN_CLAVE
+						vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Clave final obtenida. Sella el nodo con %s.[/color]\n" % cmd_sellar_d3)
 					else:
 						vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Clave obtenida. Conéctate por SSH a 's7-node.internal' antes de ejecutar 'sellar %s'.[/color]\n" % DatosEvidencia.Dia3.TOKEN_CLAVE)
 					_emitir_reaccion_intruso_dia2("rot13", salida_rot, true)
@@ -2436,7 +2437,8 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 							dia3_ssh_verificado = true
 							refrescar_lista_archivos()
 							if dia3_paso_desbloqueado == 2 and not puzzle_sellar_resuelto:
-								vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Sesión SSH auditada en %s. Decodifica [b]%s[/b] en dos pasos ('base64 -d' -> 'rot13') y sella el nodo.[/color]\n\n" % [h_ssh, DatosEvidencia.Dia3.TOKEN_BASE64])
+								var cmd_b64_d3: String = "[url=base64 -d %s][color=cyan]base64 -d %s[/color][/url]" % [DatosEvidencia.Dia3.TOKEN_BASE64, DatosEvidencia.Dia3.TOKEN_BASE64] if _es_autocompletado_activo() else "base64 -d %s" % DatosEvidencia.Dia3.TOKEN_BASE64
+								vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Sesión SSH auditada en %s. Decodifica con %s -> 'rot13' y sella el nodo.[/color]\n\n" % [h_ssh, cmd_b64_d3])
 					)
 
 		"exit", "logout":

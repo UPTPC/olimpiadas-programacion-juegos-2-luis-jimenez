@@ -346,16 +346,16 @@ PASO 1   : Enumera con 'enum4linux s7-node.internal', verifica IP real con 'nmap
 
 		"d3_enlace_interno.log": """[AUTH-S7B // NODO s7-node.internal]
 ALERTA   : Pivote interno hacia pg-quimera (5432/tcp) detectado tras cortar el puerto {{PUERTO_REAL}}.
-SELLO_L2 : %s  (Cifrado doble: Base64 -> ROT13)
+SELLO_L2 : [url=base64 -d %s][color=cyan]%s[/color][/url]  (Cifrado doble: Base64 -> ROT13)
 PASO 1   : Audita el nodo por SSH con [url=ssh operador@s7-node.internal][color=cyan]ssh operador@s7-node.internal[/color][/url] ('exit' al terminar).
-PASO 2   : Decodifica con 'base64 -d' y luego 'rot13', y ejecuta 'sellar <clave>'.""" % "RjdPLUFIUFlSQg==",
+PASO 2   : Decodifica con [url=base64 -d %s][color=yellow]base64 -d %s[/color][/url] y luego 'rot13', y ejecuta 'sellar <clave>'.""" % ["RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg=="],
 
 		"d3_pivote_ip.log": """[NETFLOW-S7B :: CORTE DE IP {{IP_REAL}}]
 EVENTO   : Al bloquear {{IP_REAL}}, el túnel externo cayó y expuso un espejo local en s7-node.internal.
 ANOMALÍA : Caché local sincronizando lotes 'calibracion_sensorial' hacia pg-quimera:5432 sin tráfico externo.
-SELLO_L2 : %s  (Cifrado doble: Base64 -> ROT13)
+SELLO_L2 : [url=base64 -d %s][color=cyan]%s[/color][/url]  (Cifrado doble: Base64 -> ROT13)
 PASO 1   : Audita el nodo por SSH con [url=ssh operador@s7-node.internal][color=cyan]ssh operador@s7-node.internal[/color][/url] ('exit' al terminar).
-PASO 2   : Decodifica con 'base64 -d' y luego 'rot13', y ejecuta 'sellar <clave>'.""" % "RjdPLUFIUFlSQg==",
+PASO 2   : Decodifica con [url=base64 -d %s][color=yellow]base64 -d %s[/color][/url] y luego 'rot13', y ejecuta 'sellar <clave>'.""" % ["RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg==", "RjdPLUFIUFlSQg=="],
 
 		"d3_telemetria_s7b.log": """[SUBNIVEL S7-B :: TELEMETRÍA - 03:17 AM]
 RUTA     : s7-node.internal -> pg-quimera:5432 (partición /mnt/quimera_vault)
