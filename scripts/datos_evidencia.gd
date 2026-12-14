@@ -341,8 +341,8 @@ class Dia3:
 		"d3_barrido_lateral.log": """[IDS-PERÍMETRO :: DÍA 3 - 03:14:22]
 ORIGEN_A : [url=nmap 10.24.88.105][color=orange]10.24.88.105[/color][/url] -> sector7-core.internal:80 (eco reflejado sospechoso)
 ORIGEN_B : [url=nmap {{IP_REAL}}][color=orange]{{IP_REAL}}[/color][/url] -> sector7-core.internal:{{PUERTO_REAL}} (ráfaga SYN+ACK persistente)
-PROTOCOLO: Verifica ambos orígenes con [url=nmap {{IP_REAL}}][color=yellow]nmap <ip>[/color][/url] para descartar el señuelo.
-PASO 1   : Ejecuta AMBAS contenciones sobre el vector real: 'bloquear <ip_real>' Y 'cortar <puerto_real>'.""",
+SMB_INT  : Tráfico RPC/SMB anómalo detectado en [url=enum4linux s7-node.internal][color=cyan]s7-node.internal[/color][/url]
+PASO 1   : Enumera recursos internos con 'enum4linux s7-node.internal', verifica IP real con 'nmap' y ejecuta AMBAS contenciones: 'bloquear <ip_real>' Y 'cortar <puerto_real>'.""",
 
 		"d3_enlace_interno.log": """[AUTH-S7B // NODO s7-node.internal]
 ALERTA   : Pivote interno hacia pg-quimera (5432/tcp) detectado tras el cierre perimetral.
@@ -360,7 +360,17 @@ CARGA    : stream=calibracion_sensorial | lote=OP_01..OP_03 (rotación nocturna 
   04:00 AM  sync_inventario.sh      svc_cron     7a02c1f882a1004e   NOMINAL (Inventario)
   03:17 AM  protocolo_retencion.sh  svc_quimera  9c41a8e07f12b305   ANÓMALO (Purga historial OP)
 PASO 1   : Valida firma del kernel con [url=sudo logs][color=yellow]sudo logs[/color][/url] (o 'sudo estado').
-PASO 2   : Filtra [url=grep 03:17 d3_auditoria_turnos.log][color=yellow]grep 03:17 d3_auditoria_turnos.log[/color][/url] y cruza ambos logs con 'correlacionar'."""
+PASO 2   : Filtra [url=grep -n 03:17 d3_auditoria_turnos.log][color=yellow]grep -n 03:17 d3_auditoria_turnos.log[/color][/url], cruza ambos logs con 'correlacionar' e inspecciona [url=exiftool d3_volcado_s7b.png][color=cyan]d3_volcado_s7b.png[/color][/url].""",
+
+		"d3_volcado_s7b.png": """+----------------------------------------+
+|  VOLCADO DE SUBNIVEL :: S7-B / QUIMERA |
+|  .----------------------------------.  |
+|  | pg-quimera:5432 :: lote_OP_01..03|  |
+|  | [SYNC] calibracion_sensorial     |  |
+|  | [!] purga_historial_op armada    |  |
+|  '----------------------------------'  |
++----------------------------------------+
+PASO 1   : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][color=cyan]exiftool d3_volcado_s7b.png[/color][/url]."""
 	}
 
 	const METADATOS_DIA3: Dictionary = {
@@ -413,29 +423,29 @@ PASO 2   : Filtra [url=grep 03:17 d3_auditoria_turnos.log][color=yellow]grep 03:
 			2:
 				return ["d3_enlace_interno.log"]
 			3:
-				return ["d3_telemetria_s7b.log", "d3_auditoria_turnos.log"]
+				return ["d3_telemetria_s7b.log", "d3_auditoria_turnos.log", "d3_volcado_s7b.png"]
 			_:
 				return []
 
 	static func obtener_aviso_paso(paso: int) -> String:
 		match paso:
 			1:
-				return "[color=yellow]>>> [DÍA 3 - PASO 1/3]: Barrido dual detectado en [url=leer d3_barrido_lateral.log][color=cyan]d3_barrido_lateral.log[/color][/url]. Descarta el señuelo y bloquea IP real + puerto real.[/color]\n"
+				return "[color=yellow]>>> [DÍA 3 - PASO 1/3]: Barrido lateral y SMB detectados en [url=leer d3_barrido_lateral.log][color=cyan]d3_barrido_lateral.log[/color][/url]. Enumera con enum4linux, valida IP con nmap y cierra IP + puerto.[/color]\n"
 			2:
 				return "[color=yellow]>>> [DÍA 3 - PASO 2/3]: Perímetro contenido. Pivote interno activo en [url=leer d3_enlace_interno.log][color=cyan]d3_enlace_interno.log[/color][/url] (SSH + Base64 + ROT13).[/color]\n"
 			3:
-				return "[color=yellow]>>> [DÍA 3 - PASO 3/3]: Enlace sellado. Interceptados dos registros del Subnivel S7-B ([url=leer d3_telemetria_s7b.log][color=cyan]d3_telemetria_s7b.log[/color][/url] y [url=leer d3_auditoria_turnos.log][color=cyan]d3_auditoria_turnos.log[/color][/url]).[/color]\n"
+				return "[color=yellow]>>> [DÍA 3 - PASO 3/3]: Enlace sellado. Interceptados registros y volcado del Subnivel S7-B ([url=leer d3_telemetria_s7b.log][color=cyan]d3_telemetria_s7b.log[/color][/url], [url=leer d3_auditoria_turnos.log][color=cyan]d3_auditoria_turnos.log[/color][/url], [url=leer d3_volcado_s7b.png][color=cyan]d3_volcado_s7b.png[/color][/url]).[/color]\n"
 			_:
 				return ""
 
 	static func obtener_pista_progresion(fase: String) -> String:
 		match fase:
 			"fase_1":
-				return "[color=cyan]>>> [DIAGNÓSTICO]: Sondea las IPs con [url=nmap][color=yellow]nmap <ip>[/color][/url] para confirmar cuál mantiene el puerto hostil antes de bloquear.[/color]\n\n"
+				return "[color=cyan]>>> [ENUMERACIÓN]: Ejecuta [url=enum4linux s7-node.internal][color=yellow]enum4linux s7-node.internal[/color][/url] y verifica con 'nmap' qué IP mantiene el puerto hostil.[/color]\n\n"
 			"fase_2":
 				return "[color=cyan]>>> [AUDITORÍA SSH]: Conéctate primero con [url=ssh operador@s7-node.internal][color=yellow]ssh operador@s7-node.internal[/color][/url] para habilitar el sellado de doble capa.[/color]\n\n"
 			"fase_3":
-				return "[color=cyan]>>> [KERNEL]: Ejecuta [url=sudo logs][color=yellow]sudo logs[/color][/url] para autorizar el cruce forense antes de filtrar con grep y correlacionar.[/color]\n\n"
+				return "[color=cyan]>>> [KERNEL + FORENSE]: Ejecuta [url=sudo logs][color=yellow]sudo logs[/color][/url], filtra con 'grep -n', correlaciona los logs e inspecciona 'exiftool d3_volcado_s7b.png'.[/color]\n\n"
 			_:
 				return ""
 
@@ -444,11 +454,11 @@ PASO 2   : Filtra [url=grep 03:17 d3_auditoria_turnos.log][color=yellow]grep 03:
 		var puerto_seguro: String = puerto_real if not puerto_real.is_empty() else "443"
 		match paso:
 			1:
-				return "\n[color=#ffaa00]>>> [RECORDATORIO DÍA 3 - PASO 1]: Revisa 'd3_barrido_lateral.log', verifica con nmap y ejecuta 'bloquear %s' Y 'cortar %s'.[/color]\n\n" % [ip_segura, puerto_seguro]
+				return "\n[color=#ffaa00]>>> [RECORDATORIO DÍA 3 - PASO 1]: Ejecuta 'enum4linux s7-node.internal', verifica con nmap y aplica 'bloquear %s' Y 'cortar %s'.[/color]\n\n" % [ip_segura, puerto_seguro]
 			2:
 				return "\n[color=#ffaa00]>>> [RECORDATORIO DÍA 3 - PASO 2]: Conéctate por SSH a 's7-node.internal', decodifica '%s' (base64 -> rot13) y ejecuta 'sellar <clave>'.[/color]\n\n" % TOKEN_BASE64
 			3:
-				return "\n[color=#ffaa00]>>> [RECORDATORIO DÍA 3 - PASO 3]: Ejecuta 'sudo logs', filtra con 'grep 03:17 d3_auditoria_turnos.log' y correlaciona ambos logs.[/color]\n\n"
+				return "\n[color=#ffaa00]>>> [RECORDATORIO DÍA 3 - PASO 3]: Ejecuta 'sudo logs', filtra con 'grep -n 03:17 d3_auditoria_turnos.log', correlaciona ambos logs y analiza 'exiftool d3_volcado_s7b.png'.[/color]\n\n"
 			_:
 				return ""
 
@@ -497,6 +507,8 @@ PASO 2   : Filtra [url=grep 03:17 d3_auditoria_turnos.log][color=yellow]grep 03:
 						return "[color=purple][INTRUSO]: No toques esa telemetría del Subnivel S7-B... si lees esos lotes entenderás por qué rotan tanto personal.[/color]\n\n"
 					"d3_auditoria_turnos.log":
 						return "[color=purple][INTRUSO]: ¿Comparando horarios de purga? Esa rutina a las 03:17 no limpia discos: limpia historiales enteros.[/color]\n\n"
+					"d3_volcado_s7b.png":
+						return "[color=purple][INTRUSO]: Ese volcado gráfico viene directo del nodo de calibración... no deberías tener acceso a S7-B.[/color]\n\n"
 					"correo_rrhh":
 						return "[color=purple][INTRUSO]: La misma directiva de silencio de ayer... ¿no te llama la atención que nunca veas al operador del turno anterior?[/color]\n\n"
 					_:
@@ -548,6 +560,8 @@ PASO 2   : Filtra [url=grep 03:17 d3_auditoria_turnos.log][color=yellow]grep 03:
 				return "[color=purple][INTRUSO]: Operador de turno... al menos mientras sigas apareciendo en el registro.[/color]\n\n"
 			"enum4linux":
 				return "[color=purple][INTRUSO]: Enumerando recursos internos... fíjate en los nombres de los recursos compartidos.[/color]\n\n"
+			"exiftool":
+				return "[color=purple][INTRUSO]: Extrayendo metadatos de %s... estás atando demasiados cabos sobre el Subnivel S7-B.[/color]\n\n" % (obj if not obj.is_empty() else "ese volcado")
 			_:
 				return ""
 

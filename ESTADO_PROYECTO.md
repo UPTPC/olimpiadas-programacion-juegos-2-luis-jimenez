@@ -5,8 +5,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Diferenciada la pantalla de transición de inicio de jornada en `scripts/main_terminal.gd` (`_obtener_banner_transicion_dia`) para Día 3 (señal interferida en `s7-node.internal`) y Día 4 (`[ROOT-OVERRIDE]` crítico), manteniendo intactos los Días 1–2 y la espera por tecla/clic.
-* Conservados aislamiento estricto de Día 2 (`scripts/dia_2_datos.gd` intacto), ritmo `0.75x` en Día 3 (`DatosEvidencia.Dia3`), pistas intermedias de Quimera, persistencia y brecha del 70%.
+* Diversificados los desafíos/logs del Día 3 en `DatosEvidencia.Dia3` (`scripts/datos_evidencia.gd`) combinando `enum4linux`, `nmap` (descarte de señuelo), contención dual, `ssh` + `base64`/`rot13`, `sudo`, `grep -n`, `correlacionar` y `exiftool d3_volcado_s7b.png` con pistas intermedias de Quimera.
+* Ajustado `_modificar_velocidad_extraccion` en `scripts/main_terminal.gd` para no reducir ni alterar el flujo del Día 3 tras un acierto defensivo, manteniendo intacto el Día 2 y todas las mecánicas previas.
 
 ## Siguiente Paso
-* Ejecutar pruebas headless/manuales de transiciones y flujo de Día 1, Día 2 y Día 3 antes de confirmar commit.
+* Ejecutar pruebas headless/manuales de Día 1, Día 2 y Día 3 antes de confirmar commit en rama `avance`.

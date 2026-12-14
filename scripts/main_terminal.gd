@@ -178,6 +178,8 @@ var dia3_reacciones_emitidas: Array[String] = []
 var dia3_ssh_verificado: bool = false
 var dia3_rot13_resuelto: bool = false
 var dia3_sudo_auditado: bool = false
+var dia3_enum_verificado: bool = false
+var dia3_exif_volcado: bool = false
 var transicion_dia_en_curso: bool = false
 var esperando_tecla_fin_dia: bool = false
 var dia_pendiente_modal: int = 0
@@ -586,6 +588,8 @@ func guardar_partida() -> void:
 		"dia3_ssh_verificado": dia3_ssh_verificado,
 		"dia3_rot13_resuelto": dia3_rot13_resuelto,
 		"dia3_sudo_auditado": dia3_sudo_auditado,
+		"dia3_enum_verificado": dia3_enum_verificado,
+		"dia3_exif_volcado": dia3_exif_volcado,
 		"brecha_70_disparada": brecha_70_disparada,
 		"tiempo_juego": tiempo_juego,
 		"archivos_visibles": archivos_visibles,
@@ -635,6 +639,8 @@ func cargar_partida() -> bool:
 		dia3_ssh_verificado = bool(datos.get("dia3_ssh_verificado", false))
 		dia3_rot13_resuelto = bool(datos.get("dia3_rot13_resuelto", false))
 		dia3_sudo_auditado = bool(datos.get("dia3_sudo_auditado", false))
+		dia3_enum_verificado = bool(datos.get("dia3_enum_verificado", false))
+		dia3_exif_volcado = bool(datos.get("dia3_exif_volcado", false))
 		brecha_70_disparada = bool(datos.get("brecha_70_disparada", nivel_amenaza >= 70.0))
 		tiempo_juego = float(datos.get("tiempo_juego", tiempo_juego))
 
@@ -838,6 +844,10 @@ func _ejecutar_comando_red_animado(comando: String, args: Array[String], es_sudo
 			var ok_e: bool = bool(res_e.get("ok", false))
 			consola_animada.reproducir_secuencia(pasos_e, func() -> void:
 				if ok_e:
+					if _es_dia3_campana() and objetivo.strip_edges().to_lower() in ["s7-node", "s7-node.internal", "sector7-core.internal", "10.7.4.19", "elysium-backup.local"]:
+						dia3_enum_verificado = true
+						_avanzar_progresion_dia3()
+						_verificar_fin_dia3()
 					_emitir_reaccion_intruso_dia2("enum4linux", objetivo, true)
 			)
 
@@ -896,6 +906,8 @@ func _reiniciar_estado_nueva_partida() -> void:
 	dia3_ssh_verificado = false
 	dia3_rot13_resuelto = false
 	dia3_sudo_auditado = false
+	dia3_enum_verificado = false
+	dia3_exif_volcado = false
 	esperando_tecla_fin_dia = false
 	dia_pendiente_modal = 0
 	_reiniciar_estado_brecha_70()
@@ -1156,9 +1168,9 @@ func _avanzar_progresion_dia3() -> void:
 	if not _es_dia3_campana() or not juego_iniciado or dia3_completado:
 		return
 	var paso_objetivo: int = DatosEvidencia.Dia3.obtener_paso_actual(
-		_tiene_contencion_red_real_dia3(),
+		_tiene_contencion_red_real_dia3() and dia3_enum_verificado,
 		puzzle_sellar_resuelto,
-		puzzle_logs_resuelto
+		puzzle_logs_resuelto and dia3_exif_volcado
 	)
 	if paso_objetivo >= 4:
 		_verificar_fin_dia3()
@@ -1183,9 +1195,9 @@ func _verificar_fin_dia3() -> void:
 	if gestor_progreso == null or int(gestor_progreso.get("dia_actual")) != 3:
 		return
 	if DatosEvidencia.Dia3.esta_jornada_completa(
-		_tiene_contencion_red_real_dia3(),
+		_tiene_contencion_red_real_dia3() and dia3_enum_verificado,
 		puzzle_sellar_resuelto,
-		puzzle_logs_resuelto
+		puzzle_logs_resuelto and dia3_exif_volcado
 	):
 		dia3_completado = true
 		var rastro_final_d3: String = DatosEvidencia.Dia3.obtener_rastro_contencion(3)
@@ -1613,6 +1625,8 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	dia3_ssh_verificado = false
 	dia3_rot13_resuelto = false
 	dia3_sudo_auditado = false
+	dia3_enum_verificado = false
+	dia3_exif_volcado = false
 	esperando_tecla_fin_dia = false
 	dia_pendiente_modal = 0
 	_reiniciar_estado_brecha_70()
@@ -1935,6 +1949,10 @@ func _on_pasar_siguiente_dia_pressed() -> void:
 
 func _modificar_velocidad_extraccion(es_fallo: bool) -> void:
 	if not juego_iniciado or juego_terminado or not _es_intrusion_campana_activa():
+		return
+
+	if not es_fallo and _es_dia3_campana():
+		vista_terminal.append_text("[color=green][DEFENSA] Contramedida aplicada; el flujo de extracción se mantiene en %.2fx.[/color]\n" % multiplicador_extraccion)
 		return
 
 	var anterior: float = multiplicador_extraccion
@@ -3380,6 +3398,21 @@ func _mostrar_exif_imagen(nombre_archivo: String) -> void:
 				if not cmd_meta.is_empty():
 					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Autocompleta con [url=%s][color=yellow]%s[/color][/url].[/color]\n" % [cmd_meta, cmd_meta])
 			vista_terminal.append_text("\n")
+		"d3_volcado_s7b.png":
+			if is_instance_valid(audio_exito):
+				audio_exito.play()
+			dia3_exif_volcado = true
+			vista_terminal.append_text("""[color=cyan]=== EXIFTOOL :: d3_volcado_s7b.png ===[/color]
+[color=#b8d8be]Date/Time Original : 2026:11:21 03:17:04
+Device / Source    : S7B-TELEMETRY-GRABBER // pg-quimera:5432
+MIME / Resolution  : image/png | 1024x576
+Artist / Signature : svc_quimera (Subnivel S7-B)
+UserComment / Note : calibracion_sensorial :: lote OP_01..OP_03 :: purga_historial_op[/color]
+""")
+			vista_terminal.append_text("[color=yellow]>>> [EVIDENCIA EXIF DÍA 3 VERIFICADA]: Volcado S7-B registrado.[/color]\n\n")
+			_emitir_reaccion_intruso_dia2("exiftool", "d3_volcado_s7b.png", true)
+			_avanzar_progresion_dia3()
+			_verificar_fin_dia3()
 		"d2_captura_nodo.png":
 			if is_instance_valid(audio_exito):
 				audio_exito.play()
