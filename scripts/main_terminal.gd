@@ -172,6 +172,11 @@ var dia2_paso_desbloqueado: int = 0
 var dia2_fases_comandos_mostradas: Array[String] = []
 var dia2_reacciones_emitidas: Array[String] = []
 var transicion_dia_en_curso: bool = false
+var esperando_tecla_fin_dia: bool = false
+var dia_pendiente_modal: int = 0
+var esperando_tecla_transicion_dia: bool = false
+var tecla_transicion_dia_pulsada: bool = false
+var brecha_70_disparada: bool = false
 var panel_dia_completado: PanelContainer = null
 var etiqueta_titulo_dia_completado: Label = null
 var boton_repetir_dia: Button = null
@@ -558,6 +563,7 @@ func guardar_partida() -> void:
 		"exif_captura_inspeccionada": exif_captura_inspeccionada,
 		"exif_camara_inspeccionada": exif_camara_inspeccionada,
 		"dia2_paso_desbloqueado": dia2_paso_desbloqueado,
+		"brecha_70_disparada": brecha_70_disparada,
 		"tiempo_juego": tiempo_juego,
 		"archivos_visibles": archivos_visibles,
 		"archivos_descubiertos": archivos_descubiertos,
@@ -599,6 +605,7 @@ func cargar_partida() -> bool:
 		exif_captura_inspeccionada = bool(datos.get("exif_captura_inspeccionada", false))
 		exif_camara_inspeccionada = bool(datos.get("exif_camara_inspeccionada", false))
 		dia2_paso_desbloqueado = int(datos.get("dia2_paso_desbloqueado", 0))
+		brecha_70_disparada = bool(datos.get("brecha_70_disparada", nivel_amenaza >= 70.0))
 		tiempo_juego = float(datos.get("tiempo_juego", tiempo_juego))
 
 		var arrays_estado: Dictionary = {
@@ -840,6 +847,9 @@ func _reiniciar_estado_nueva_partida() -> void:
 	dia2_paso_desbloqueado = 0
 	dia2_fases_comandos_mostradas.clear()
 	dia2_reacciones_emitidas.clear()
+	esperando_tecla_fin_dia = false
+	dia_pendiente_modal = 0
+	brecha_70_disparada = false
 	ips_bloqueadas.clear()
 	puertos_cerrados.clear()
 	claves_usadas.clear()
@@ -1041,6 +1051,7 @@ func _process(delta: float) -> void:
 		barra_amenaza.value = nivel_amenaza
 		barra_integridad.value = nivel_integridad
 		actualizar_etiqueta_estado()
+		_verificar_brecha_70()
 
 	# --- REDUCCIÓN DE COOLDOWNS ---
 	if cooldown_bloqueo > 0.0:
@@ -1221,6 +1232,20 @@ func _reportar_comando_no_reconocido(texto_original: String, comando_base: Strin
 		vista_terminal.append_text("\n")
 
 
+func _verificar_brecha_70() -> void:
+	if brecha_70_disparada or not juego_iniciado or juego_terminado or not _es_intrusion_campana_activa():
+		return
+	if nivel_amenaza < 70.0 or nivel_amenaza >= 100.0:
+		return
+	brecha_70_disparada = true
+	_reproducir_pulso_intrusion_previa()
+	vista_terminal.append_text("\n[color=red][b]>>> [ALERTA CRÍTICA - BRECHA 70%]: Umbral de extracción comprometido en Sector 7. Contén las rutas activas de inmediato.[/b][/color]\n")
+	if _es_dia2_campana():
+		vista_terminal.append_text("[color=purple][INTRUSO]: 70% dentro de tu turno... un poco más y ni todo Sector 7 podrá ocultar lo que extraje.[/color]\n\n")
+	else:
+		vista_terminal.append_text("[color=purple][INTRUSO]: 70% superado. Tu perímetro ya está cediendo, operador.[/color]\n\n")
+
+
 func _verificar_fin_dia2() -> void:
 	if _es_dia_capacitacion() or modo_incidente_activo or dia2_completado or not juego_iniciado:
 		return
@@ -1302,7 +1327,9 @@ func _aplicar_test_dia(dia: int, texto_original: String) -> void:
 	dia2_paso_desbloqueado = 0
 	dia2_fases_comandos_mostradas.clear()
 	dia2_reacciones_emitidas.clear()
-	dia2_reacciones_emitidas.clear()
+	esperando_tecla_fin_dia = false
+	dia_pendiente_modal = 0
+	brecha_70_disparada = false
 	ips_bloqueadas.clear()
 	puertos_cerrados.clear()
 	claves_usadas.clear()
@@ -1418,18 +1445,23 @@ func _mostrar_menu_dia_completado(dia_completado: int) -> void:
 
 func _programar_menu_dia_completado(dia_completado: int) -> void:
 	_cambiar_estado_jornada(EstadoJornada.JORNADA_COMPLETADA)
+	esperando_tecla_fin_dia = false
+	dia_pendiente_modal = 0
+	brecha_70_disparada = false
 	if is_instance_valid(entrada_comando):
 		entrada_comando.editable = false
 	var pasos_cierre: Array[Dictionary] = [
 		{"texto": "[color=#7da88d]>>> Consolidando registros del Día %d y cerrando canal...[/color]\n" % dia_completado, "retardo": 0.45, "audio": "tecleo"},
-		{"texto": "[color=#00ff99]>>> Turno cerrado. Desplegando resumen de jornada...[/color]\n\n", "retardo": 0.50, "audio": "exito"}
+		{"texto": "[color=yellow]>>> Turno cerrado. Presiona cualquier tecla (o haz clic) para abrir el resumen de jornada...[/color]\n\n", "retardo": 0.50, "audio": "exito"}
 	]
 	if consola_animada != null:
 		consola_animada.reproducir_secuencia(pasos_cierre, func() -> void:
-			_mostrar_menu_dia_completado(dia_completado)
+			dia_pendiente_modal = dia_completado
+			esperando_tecla_fin_dia = true
 		)
 	else:
-		_mostrar_menu_dia_completado(dia_completado)
+		dia_pendiente_modal = dia_completado
+		esperando_tecla_fin_dia = true
 
 
 func _ocultar_menu_dia_completado() -> void:
@@ -1479,7 +1511,8 @@ func _cargar_dia_campana(dia: int) -> void:
 		texto_prologo.clear()
 		texto_prologo.visible_characters = -1
 		if is_instance_valid(pista_prologo):
-			pista_prologo.text = ""
+			pista_prologo.text = "[ PRESIONA CUALQUIER TECLA O HAZ CLIC PARA CONTINUAR ]"
+			pista_prologo.modulate = Color(0.75, 0.95, 0.80, 0.95)
 		var color_marco: String = "#ffaa00" if dia >= 2 else "#00ff99"
 		var subtitulo_dia: String = "Sincronizando credenciales de Sector 7..." if dia >= 2 else "Preparando entorno de capacitación..."
 		var detalle_dia: String = "Cargando directiva de turno y registros iniciales..." if dia >= 2 else "Restaurando estación de prácticas..."
@@ -1499,7 +1532,14 @@ func _cargar_dia_campana(dia: int) -> void:
 		tween_banner_in.tween_property(%CapaTransicion, "modulate:a", 0.0, 0.25).set_trans(Tween.TRANS_SINE)
 		await tween_banner_in.finished
 
-	await get_tree().create_timer(1.35).timeout
+	tecla_transicion_dia_pulsada = false
+	esperando_tecla_transicion_dia = true
+	while esperando_tecla_transicion_dia and not tecla_transicion_dia_pulsada and is_inside_tree():
+		await get_tree().process_frame
+	esperando_tecla_transicion_dia = false
+	tecla_transicion_dia_pulsada = false
+	if is_instance_valid(pista_prologo):
+		pista_prologo.text = ""
 
 	if is_instance_valid(%CapaTransicion):
 		var tween_banner_out: Tween = create_tween()
@@ -3158,6 +3198,34 @@ Estado: Encriptación P2P Estable[/color][/font_size][/center]
 	en_creditos = true
 
 # --- SISTEMA DE PAUSA ---
+
+func _input(event: InputEvent) -> void:
+	if get_tree().paused:
+		return
+	if esperando_tecla_fin_dia:
+		var avanza_fin: bool = false
+		if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode != KEY_ESCAPE:
+			avanza_fin = true
+		elif event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			avanza_fin = true
+		if avanza_fin:
+			get_viewport().set_input_as_handled()
+			esperando_tecla_fin_dia = false
+			var dia_m: int = dia_pendiente_modal
+			dia_pendiente_modal = 0
+			_mostrar_menu_dia_completado(dia_m)
+		return
+	if esperando_tecla_transicion_dia:
+		var avanza_trans: bool = false
+		if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode != KEY_ESCAPE:
+			avanza_trans = true
+		elif event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			avanza_trans = true
+		if avanza_trans:
+			get_viewport().set_input_as_handled()
+			tecla_transicion_dia_pulsada = true
+		return
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if (prologo_activo or arranque_activo) and not get_tree().paused:
