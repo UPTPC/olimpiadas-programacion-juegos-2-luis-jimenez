@@ -22,6 +22,7 @@ static func construir_secuencia_nmap(objetivo_raw: String, contexto: Dictionary)
 
 	var objetivo: String = limpio.to_lower()
 	var es_dia1: bool = bool(contexto.get("es_dia1", false))
+	var dia_actual: int = int(contexto.get("dia_actual", 1))
 	var ip_real: String = str(contexto.get("ip_real", "")).to_lower()
 	var puerto_real: String = str(contexto.get("puerto_real", "443"))
 	var autocompletado: bool = bool(contexto.get("autocompletado", true))
@@ -48,6 +49,11 @@ static func construir_secuencia_nmap(objetivo_raw: String, contexto: Dictionary)
 445/tcp  open     smb-oficina
 9100/tcp open     jetdirect[/color]
 [color=#88aa99]Nmap finalizado: 1 host activo (sin puertos no autorizados).[/color]\n\n"""
+	elif not es_dia1 and dia_actual >= 3 and objetivo in HOSTS_EXTERNOS and (ip_real.is_empty() or objetivo != ip_real):
+		tabla_resultado = """[color=#b8d8be]PORT     STATE    SERVICE
+22/tcp   filtered ssh
+80/tcp   closed   http[/color]
+[color=#7da88d]Nmap finalizado: 1 host externo (tráfico reflejado / señuelo sin puerto de extracción activo).[/color]\n\n"""
 	elif not es_dia1 and ((not ip_real.is_empty() and objetivo == ip_real) or objetivo in HOSTS_EXTERNOS):
 		var servicio_anomalo: String = _nombre_servicio_puerto(puerto_real)
 		tabla_resultado = """[color=#b8d8be]PORT     STATE    SERVICE

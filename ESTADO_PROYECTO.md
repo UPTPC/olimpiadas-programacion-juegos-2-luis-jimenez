@@ -5,8 +5,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Ampliado el estado tras brecha del 70% en `scripts/main_terminal.gd` con parpadeo visual periódico (`_reproducir_pulso_sutil_70`) e intervenciones puntuales de consola (`_disparar_intervencion_consola_70`) con restauración automática de control.
-* Agregadas pausas de lectura por tecla en cierre de turno y cambio de jornada.
+* Diferenciada la pantalla de transición de inicio de jornada en `scripts/main_terminal.gd` (`_obtener_banner_transicion_dia`) para Día 3 (señal interferida en `s7-node.internal`) y Día 4 (`[ROOT-OVERRIDE]` crítico), manteniendo intactos los Días 1–2 y la espera por tecla/clic.
+* Conservados aislamiento estricto de Día 2 (`scripts/dia_2_datos.gd` intacto), ritmo `0.75x` en Día 3 (`DatosEvidencia.Dia3`), pistas intermedias de Quimera, persistencia y brecha del 70%.
 
 ## Siguiente Paso
-* Validar manualmente el flujo de Día 1 y Día 2 antes de construir los Días 3 y 4 con topes `clamp`.
+* Ejecutar pruebas headless/manuales de transiciones y flujo de Día 1, Día 2 y Día 3 antes de confirmar commit.

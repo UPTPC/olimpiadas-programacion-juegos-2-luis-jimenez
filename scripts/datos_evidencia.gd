@@ -325,3 +325,242 @@ static func validar_cruce(id_a: String, id_b: String, tabla_personalizada: Dicti
 		"resumen": resumen
 	}
 
+
+class Dia3:
+	const VELOCIDAD_BASE: float = 0.75
+	const MULTIPLICADOR_INICIAL: float = 0.75
+	const ARCHIVOS_INICIALES: Array[String] = ["correo_rrhh", "manual_comandos"]
+	const ARCHIVOS_PERSISTENTES: Array[String] = ["correo_rrhh", "manual_comandos"]
+	const TOKEN_BASE64: String = "RjdPLUFIUFlSQg=="
+	const TOKEN_ROT13: String = "F7O-AHPYRB"
+	const TOKEN_CLAVE: String = "S7B-NUCLEO"
+	const TOKENS_CANDIDATOS: Array[String] = ["S7B-ACCESO", "S7B-NUCLEO", "QUIMERA-00"]
+	const IP_SENUELO: String = "10.24.88.105"
+
+	const ARCHIVOS_DIA3: Dictionary = {
+		"d3_barrido_lateral.log": """[IDS-PERÍMETRO :: DÍA 3 - 03:14:22]
+ORIGEN_A : [url=nmap 10.24.88.105][color=orange]10.24.88.105[/color][/url] -> sector7-core.internal:80 (eco reflejado sospechoso)
+ORIGEN_B : [url=nmap {{IP_REAL}}][color=orange]{{IP_REAL}}[/color][/url] -> sector7-core.internal:{{PUERTO_REAL}} (ráfaga SYN+ACK persistente)
+PROTOCOLO: Verifica ambos orígenes con [url=nmap {{IP_REAL}}][color=yellow]nmap <ip>[/color][/url] para descartar el señuelo.
+PASO 1   : Ejecuta AMBAS contenciones sobre el vector real: 'bloquear <ip_real>' Y 'cortar <puerto_real>'.""",
+
+		"d3_enlace_interno.log": """[AUTH-S7B // NODO s7-node.internal]
+ALERTA   : Pivote interno hacia pg-quimera (5432/tcp) detectado tras el cierre perimetral.
+SELLO_L2 : %s  (Cifrado doble: Base64 -> ROT13)
+PASO 1   : Audita el nodo por SSH con [url=ssh operador@s7-node.internal][color=cyan]ssh operador@s7-node.internal[/color][/url] ('exit' al terminar).
+PASO 2   : Decodifica con 'base64 -d' y luego 'rot13', y ejecuta 'sellar <clave>'.""" % "RjdPLUFIUFlSQg==",
+
+		"d3_telemetria_s7b.log": """[SUBNIVEL S7-B :: TELEMETRÍA - 03:17 AM]
+RUTA     : s7-node.internal -> pg-quimera:5432 (partición /mnt/quimera_vault)
+CUENTA   : svc_quimera | FIRMA: 9c41a8e07f12b305
+CARGA    : stream=calibracion_sensorial | lote=OP_01..OP_03 (rotación nocturna activa)""",
+
+		"d3_auditoria_turnos.log": """[AUDITORÍA DE TURNOS // SECTOR 7 - DÍA 3]
+# HORA      SCRIPT                  CUENTA       FIRMA              ESTADO
+  04:00 AM  sync_inventario.sh      svc_cron     7a02c1f882a1004e   NOMINAL (Inventario)
+  03:17 AM  protocolo_retencion.sh  svc_quimera  9c41a8e07f12b305   ANÓMALO (Purga historial OP)
+PASO 1   : Valida firma del kernel con [url=sudo logs][color=yellow]sudo logs[/color][/url] (o 'sudo estado').
+PASO 2   : Filtra [url=grep 03:17 d3_auditoria_turnos.log][color=yellow]grep 03:17 d3_auditoria_turnos.log[/color][/url] y cruza ambos logs con 'correlacionar'."""
+	}
+
+	const METADATOS_DIA3: Dictionary = {
+		"d3_telemetria_s7b.log": {
+			"origen_ruta": "/var/log/quimera/d3_telemetria_s7b.log",
+			"timestamp": "03:17",
+			"usuario_actor": "svc_quimera",
+			"hash_firma": "9c41a8e07f12b305",
+			"fuente_log": "telemetria",
+			"relevancia": "critica"
+		},
+		"d3_auditoria_turnos.log": {
+			"origen_ruta": "/var/log/audit/d3_auditoria_turnos.log",
+			"timestamp": "03:17",
+			"usuario_actor": "svc_quimera",
+			"hash_firma": "9c41a8e07f12b305",
+			"fuente_log": "auditoria",
+			"relevancia": "critica"
+		}
+	}
+
+	static func tiene_archivo(clave: String) -> bool:
+		return ARCHIVOS_DIA3.has(clave.strip_edges().to_lower())
+
+	static func obtener_contenido(clave: String, ip_real: String = "", puerto_real: String = "") -> String:
+		var key: String = clave.strip_edges().to_lower()
+		if not ARCHIVOS_DIA3.has(key):
+			return ""
+		var ip_segura: String = ip_real if not ip_real.is_empty() else "192.168.1.50"
+		var puerto_seguro: String = puerto_real if not puerto_real.is_empty() else "443"
+		return str(ARCHIVOS_DIA3[key]).replace("{{IP_REAL}}", ip_segura).replace("{{PUERTO_REAL}}", puerto_seguro)
+
+	static func obtener_paso_actual(
+		tiene_red_doble: bool,
+		sellar_resuelto: bool,
+		logs_resuelto: bool
+	) -> int:
+		if not tiene_red_doble:
+			return 1
+		if not sellar_resuelto:
+			return 2
+		if not logs_resuelto:
+			return 3
+		return 4
+
+	static func obtener_archivos_paso(paso: int) -> Array[String]:
+		match paso:
+			1:
+				return ["d3_barrido_lateral.log"]
+			2:
+				return ["d3_enlace_interno.log"]
+			3:
+				return ["d3_telemetria_s7b.log", "d3_auditoria_turnos.log"]
+			_:
+				return []
+
+	static func obtener_aviso_paso(paso: int) -> String:
+		match paso:
+			1:
+				return "[color=yellow]>>> [DÍA 3 - PASO 1/3]: Barrido dual detectado en [url=leer d3_barrido_lateral.log][color=cyan]d3_barrido_lateral.log[/color][/url]. Descarta el señuelo y bloquea IP real + puerto real.[/color]\n"
+			2:
+				return "[color=yellow]>>> [DÍA 3 - PASO 2/3]: Perímetro contenido. Pivote interno activo en [url=leer d3_enlace_interno.log][color=cyan]d3_enlace_interno.log[/color][/url] (SSH + Base64 + ROT13).[/color]\n"
+			3:
+				return "[color=yellow]>>> [DÍA 3 - PASO 3/3]: Enlace sellado. Interceptados dos registros del Subnivel S7-B ([url=leer d3_telemetria_s7b.log][color=cyan]d3_telemetria_s7b.log[/color][/url] y [url=leer d3_auditoria_turnos.log][color=cyan]d3_auditoria_turnos.log[/color][/url]).[/color]\n"
+			_:
+				return ""
+
+	static func obtener_pista_progresion(fase: String) -> String:
+		match fase:
+			"fase_1":
+				return "[color=cyan]>>> [DIAGNÓSTICO]: Sondea las IPs con [url=nmap][color=yellow]nmap <ip>[/color][/url] para confirmar cuál mantiene el puerto hostil antes de bloquear.[/color]\n\n"
+			"fase_2":
+				return "[color=cyan]>>> [AUDITORÍA SSH]: Conéctate primero con [url=ssh operador@s7-node.internal][color=yellow]ssh operador@s7-node.internal[/color][/url] para habilitar el sellado de doble capa.[/color]\n\n"
+			"fase_3":
+				return "[color=cyan]>>> [KERNEL]: Ejecuta [url=sudo logs][color=yellow]sudo logs[/color][/url] para autorizar el cruce forense antes de filtrar con grep y correlacionar.[/color]\n\n"
+			_:
+				return ""
+
+	static func obtener_recordatorio_paso(paso: int, ip_real: String, puerto_real: String) -> String:
+		var ip_segura: String = ip_real if not ip_real.is_empty() else "192.168.1.50"
+		var puerto_seguro: String = puerto_real if not puerto_real.is_empty() else "443"
+		match paso:
+			1:
+				return "\n[color=#ffaa00]>>> [RECORDATORIO DÍA 3 - PASO 1]: Revisa 'd3_barrido_lateral.log', verifica con nmap y ejecuta 'bloquear %s' Y 'cortar %s'.[/color]\n\n" % [ip_segura, puerto_seguro]
+			2:
+				return "\n[color=#ffaa00]>>> [RECORDATORIO DÍA 3 - PASO 2]: Conéctate por SSH a 's7-node.internal', decodifica '%s' (base64 -> rot13) y ejecuta 'sellar <clave>'.[/color]\n\n" % TOKEN_BASE64
+			3:
+				return "\n[color=#ffaa00]>>> [RECORDATORIO DÍA 3 - PASO 3]: Ejecuta 'sudo logs', filtra con 'grep 03:17 d3_auditoria_turnos.log' y correlaciona ambos logs.[/color]\n\n"
+			_:
+				return ""
+
+	static func obtener_rastro_contencion(paso_resuelto: int) -> String:
+		match paso_resuelto:
+			1:
+				return "[color=#00ff99][RASTRO S7] Contención 1/3: Vector dual perimetral neutralizado (IP y puerto sellados).[/color]\n"
+			2:
+				return "[color=#00ff99][RASTRO S7] Contención 2/3: Enlace cifrado en s7-node.internal auditado y sellado.[/color]\n"
+			3:
+				return "[color=#00ff99][RASTRO S7] Contención 3/3: Correlación entre telemetría S7-B y purga de turnos confirmada.[/color]\n"
+			_:
+				return ""
+
+	static func obtener_microsuceso_paso(paso_nuevo: int) -> String:
+		match paso_nuevo:
+			2:
+				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Tráfico externo contenido; el demonio interno reintentó enlace hacia s7-node.internal y pg-quimera.[/color]\n"
+			3:
+				return "[color=#7da88d][SECTOR 7 :: TELEMETRÍA] Canal S7-B bloqueado; proceso oculto intentó purgar dos registros cruzados en /var/log/quimera/.[/color]\n"
+			_:
+				return ""
+
+	static func obtener_pista_quimera_paso(paso_resuelto: int) -> String:
+		match paso_resuelto:
+			1:
+				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: Los paquetes bloqueados apuntaban a un clúster oculto ('pg-quimera', puerto 5432) fuera del inventario oficial de TI, consumiendo 64% del enlace nocturno.[/color]\n"
+			2:
+				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: En s7-node no hay archivos contables: Quimera indexa ráfagas de 'calibración sensorial' ligadas a códigos de operadores supuestamente rotados (OP_01..OP_03).[/color]\n"
+			3:
+				return "[color=#9ec4b0]>>> [ANOMALÍA QUIMERA :: NIVEL INTERMEDIO]: 'protocolo_retencion.sh' borra el historial operativo justo cuando un turno registra lecturas fuera de rango en el Subnivel S7-B. Lo que ocurre ahí abajo sigue sellado para el turno siguiente.[/color]\n\n"
+			_:
+				return ""
+
+	static func obtener_reaccion_intruso(accion: String, objetivo: String = "", exito: bool = true, paso_actual: int = 1) -> String:
+		var cmd: String = accion.strip_edges().to_lower()
+		var obj: String = objetivo.strip_edges().to_lower()
+		match cmd:
+			"leer":
+				match obj:
+					"d3_barrido_lateral.log":
+						return "[color=purple][INTRUSO]: Dos orígenes en pantalla y ya dudas cuál es el real. Hoy no basta con cerrar una sola puerta.[/color]\n\n"
+					"d3_enlace_interno.log":
+						return "[color=purple][INTRUSO]: ¿Asomándote al enlace hacia pg-quimera? Ese clúster ni siquiera figura en tus manuales.[/color]\n\n"
+					"d3_telemetria_s7b.log":
+						return "[color=purple][INTRUSO]: No toques esa telemetría del Subnivel S7-B... si lees esos lotes entenderás por qué rotan tanto personal.[/color]\n\n"
+					"d3_auditoria_turnos.log":
+						return "[color=purple][INTRUSO]: ¿Comparando horarios de purga? Esa rutina a las 03:17 no limpia discos: limpia historiales enteros.[/color]\n\n"
+					"correo_rrhh":
+						return "[color=purple][INTRUSO]: La misma directiva de silencio de ayer... ¿no te llama la atención que nunca veas al operador del turno anterior?[/color]\n\n"
+					_:
+						return ""
+			"nmap":
+				if obj == IP_SENUELO:
+					return "[color=purple][INTRUSO]: Bien, detectaste el espejo en %s... pero el tiempo sigue corriendo sobre tu turno.[/color]\n\n" % IP_SENUELO
+				var blanco_n: String = obj if not obj.is_empty() else "la subred"
+				return "[color=purple][INTRUSO]: Escaneando %s otra vez. Cuidado con los servicios filtrados en 5432, operador.[/color]\n\n" % blanco_n
+			"ssh":
+				if exito:
+					return "[color=purple][INTRUSO]: Entraste por SSH a %s. Mira bien qué procesos corren ahí antes de sellar el nodo.[/color]\n\n" % (obj if not obj.is_empty() else "s7-node")
+				return "[color=purple][INTRUSO]: Ese túnel está restringido incluso para tu credencial nocturna.[/color]\n\n"
+			"base64":
+				return "[color=purple][INTRUSO]: Una capa menos... pero hoy la clave no viene en texto plano.[/color]\n\n"
+			"rot13":
+				if exito:
+					return "[color=purple][INTRUSO]: Descifraste la segunda capa. Te estás volviendo demasiado rápido con esa consola.[/color]\n\n"
+				return ""
+			"sudo":
+				if exito:
+					return "[color=purple][INTRUSO]: Elevando privilegios con sudo... lástima que ni el kernel local tenga permiso para abrir el Subnivel S7-B.[/color]\n\n"
+				return "[color=purple][INTRUSO]: La Directiva Sector 7 te corta las alas cada vez que pides acceso real.[/color]\n\n"
+			"bloquear":
+				if exito:
+					return "[color=purple][INTRUSO]: Bloqueaste mi IP pivote, pero aún te falta cortar el puerto activo.[/color]\n\n"
+				return "[color=purple][INTRUSO]: Caíste en el señuelo %s. Pierdes integridad mientras mi flujo sigue abierto.[/color]\n\n" % obj
+			"cortar":
+				if exito:
+					return "[color=purple][INTRUSO]: Puerto %s cerrado... estás conteniendo el barrido dual más rápido de lo que calculé.[/color]\n\n" % obj
+				return "[color=purple][INTRUSO]: Puerto equivocado. La telemetría sigue saliendo por otro socket.[/color]\n\n"
+			"sellar":
+				if exito:
+					return "[color=purple][INTRUSO]: Sellaste s7-node.internal... pero las trazas de protocolo_retencion ya quedaron expuestas.[/color]\n\n"
+				return "[color=purple][INTRUSO]: Sello inválido. Verifica la doble capa y tu sesión SSH.[/color]\n\n"
+			"grep":
+				if paso_actual >= 3:
+					return "[color=purple][INTRUSO]: Filtraste las 03:17... ahora mira quién ejecuta esa purga de turnos.[/color]\n\n"
+				return "[color=purple][INTRUSO]: Buscando patrones con grep... hay demasiadas coincidencias bajo la superficie.[/color]\n\n"
+			"correlacionar", "verificar":
+				if exito:
+					return "[color=purple][INTRUSO]: Enlazaste la telemetría S7-B con la purga de turnos. Ya sabes que Quimera no es mantenimiento... mañana verás qué hay debajo.[/color]\n\n"
+				return "[color=purple][INTRUSO]: Eso no coincide con la anomalía de las 03:17.[/color]\n\n"
+			"aislar":
+				return "[color=purple][INTRUSO]: Aíslas un nodo y la carga se replica en el subnivel inferior.[/color]\n\n"
+			"ping", "traza":
+				return "[color=purple][INTRUSO]: Midiendo saltos en la subred... el verdadero tráfico baja hacia S7-B.[/color]\n\n"
+			"whoami":
+				return "[color=purple][INTRUSO]: Operador de turno... al menos mientras sigas apareciendo en el registro.[/color]\n\n"
+			"enum4linux":
+				return "[color=purple][INTRUSO]: Enumerando recursos internos... fíjate en los nombres de los recursos compartidos.[/color]\n\n"
+			_:
+				return ""
+
+	static func obtener_archivos_iniciales() -> Array[String]:
+		return ARCHIVOS_INICIALES.duplicate()
+
+	static func es_archivo_persistente(nombre: String) -> bool:
+		return ARCHIVOS_PERSISTENTES.has(nombre)
+
+	static func esta_jornada_completa(
+		tiene_red_doble: bool,
+		sellar_resuelto: bool,
+		logs_resuelto: bool
+	) -> bool:
+		return tiene_red_doble and sellar_resuelto and logs_resuelto
+
