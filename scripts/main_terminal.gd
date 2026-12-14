@@ -1120,13 +1120,12 @@ func _tiene_contencion_red_real_dia3() -> bool:
 func _mostrar_senales_previas_intrusion_dia3() -> void:
 	_cambiar_estado_jornada(EstadoJornada.SENALES_INTRUSION)
 	vista_terminal.clear()
-	vista_terminal.append_text("[color=#ffaa00][b]>>> [ALERTA TEMPRANA DÍA 3 - BARRIDO MULTIVECTOR][/b][/color]\n")
-	vista_terminal.append_text("[color=#ff5555]+------------------------------------------------------------+\n")
-	vista_terminal.append_text("| [RED-S7B] Tráfico lateral + espejos señuelo detectados    |\n")
-	vista_terminal.append_text("| DESTINO : pg-quimera (5432/tcp) // SUBNIVEL S7-B           |\n")
-	vista_terminal.append_text("+------------------------------------------------------------+[/color]\n\n")
-	vista_terminal.append_text("[color=#cccccc]La intrusión de hoy mezcla direcciones señuelo y pivotes internos. El temporizador sigue pausado (0.0) mientras revisas esta alerta.[/color]\n")
-	vista_terminal.append_text("[color=yellow]>>> Escribe [url=continuar][color=cyan]continuar[/color][/url] (o presiona Enter) para iniciar el turno operativo (flujo %.2fx).[/color]\n\n" % multiplicador_extraccion)
+	var pasos_alerta: Array[Dictionary] = DatosEvidencia.Dia3.obtener_pasos_alerta_temprana(multiplicador_extraccion)
+	if consola_animada != null:
+		consola_animada.reproducir_secuencia(pasos_alerta)
+	else:
+		for paso: Dictionary in pasos_alerta:
+			vista_terminal.append_text(str(paso.get("texto", "")))
 	_reproducir_pulso_intrusion_previa()
 
 

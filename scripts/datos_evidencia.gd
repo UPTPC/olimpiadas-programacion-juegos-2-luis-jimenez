@@ -577,6 +577,30 @@ PASO 1   : Extrae la firma de hardware con [url=exiftool d3_volcado_s7b.png][col
 	static func obtener_encabezado_jornada_activa() -> String:
 		return "[color=#ff6633]--- JORNADA ACTIVA :: DÍA 3 [TTY-0 COMPROMETIDO] ---[/color]\n[color=#ff7755]>>> [INTERFERENCIA DETECTADA]: El intruso dejó trazas activas sobre el entorno antes del arranque.[/color]\n"
 
+	static func obtener_pasos_alerta_temprana(multiplicador: float) -> Array[Dictionary]:
+		return [
+			{
+				"texto": "[font_size=17][b][color=#ff4444][!] ALERTA DÍA 3 :: CONSOLA INTERVENIDA (TTY-0)[/color][/b][/font_size]\n[color=#884466]▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒[/color]\n",
+				"retardo": 0.0,
+				"audio": "error"
+			},
+			{
+				"texto": "[color=#ffaa00]  [NODO] s7-node.internal  [/color][color=#ff5555]:: SESIÓN REMOTA ACTIVA (SMB/SSH)[/color]\n[color=#ffaa00]  [RUTA] pg-quimera:5432   [/color][color=#ff8844]:: DESVÍO EN CURSO [███████░░░] 72%%[/color]\n[color=#ffaa00]  [RED ] perímetro-ext     [/color][color=orange]:: BARRIDO DUAL + SEÑUELOS[/color]\n\n",
+				"retardo": 0.14,
+				"audio": "tecleo"
+			},
+			{
+				"texto": "[color=purple][b][INTRUSO :: /dev/pts/0][/b] > ./quimera_probe --espejo --persistir[/color]\n[color=#d288ff][i]\"Ya no estoy tocando la puerta, operador. Hoy comparto consola contigo.\"[/i][/color]\n\n",
+				"retardo": 0.14,
+				"audio": "tecleo"
+			},
+			{
+				"texto": "[color=#b8d8be]Temporizador de extracción: [b]PAUSADO (0.0)[/b] durante esta inspección.[/color]\n[color=yellow]>>> Escribe [url=continuar][color=cyan]continuar[/color][/url] (o presiona Enter) para iniciar el turno operativo (flujo %.2fx).[/color]\n\n" % multiplicador,
+				"retardo": 0.12,
+				"audio": ""
+			}
+		]
+
 	static func es_archivo_persistente(nombre: String) -> bool:
 		return ARCHIVOS_PERSISTENTES.has(nombre)
 

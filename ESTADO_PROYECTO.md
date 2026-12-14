@@ -5,8 +5,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Ajustada la lectura inicial del Día 3 (`DatosEvidencia.Dia3.obtener_aviso_lectura_inicial` y `obtener_encabezado_jornada_activa` en `scripts/datos_evidencia.gd`, integrados en `scripts/main_terminal.gd`) para mostrar interferencia y huellas visibles del intruso desde el arranque, manteniendo temporizador pausado, ritmo `0.75x`, `correo_rrhh`/`manual_comandos` persistentes y aviso `cerrar`/`operar`.
-* Conservados aislamiento estricto del Día 2 (`scripts/dia_2_datos.gd` intacto), variedad de comandos del Día 3, flujo sin reducción tras aciertos y transición diferenciada en Días 3 y 4.
+* Rediseñada la alerta de apertura del Día 3 (`DatosEvidencia.Dia3.obtener_pasos_alerta_temprana` en `scripts/datos_evidencia.gd` y `_mostrar_senales_previas_intrusion_dia3` en `scripts/main_terminal.gd`) con secuencia escalonada en consola (`consola_animada`), estado por nodo/canal (`s7-node.internal`, `pg-quimera:5432`, `perímetro-ext`), traza `/dev/pts/0` del intruso y pausa `0.0` con flujo `0.75x`.
+* Conservados aislamiento del Día 2 (`scripts/dia_2_datos.gd` intacto), variedad de comandos del Día 3, flujo sin reducción tras aciertos y transición diferenciada en Días 3 y 4.
 
 ## Siguiente Paso
-* Ejecutar pruebas headless/manuales del arranque y cascada completa del Día 3 antes de ordenar el commit en rama `avance`.
+* Ejecutar pruebas headless/manuales de la alerta de apertura y cascada del Día 3 antes de ordenar el commit.
