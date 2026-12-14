@@ -27,7 +27,30 @@ func _ready() -> void:
 	boton_guardar.pressed.connect(_on_boton_guardar_pressed)
 	boton_salir.pressed.connect(_on_boton_salir_pressed)
 
+	_aplicar_estilo_botones()
 	boton_reanudar.grab_focus()
+
+
+func _aplicar_estilo_botones() -> void:
+	var sb_norm: StyleBoxFlat = StyleBoxFlat.new()
+	sb_norm.bg_color = Color(0.025, 0.050, 0.040, 0.95)
+	sb_norm.border_color = Color(0.16, 0.62, 0.42, 0.78)
+	sb_norm.set_border_width_all(1)
+	sb_norm.set_corner_radius_all(6)
+	sb_norm.content_margin_left = 14
+	sb_norm.content_margin_right = 14
+	sb_norm.content_margin_top = 8
+	sb_norm.content_margin_bottom = 8
+	var sb_focus: StyleBoxFlat = sb_norm.duplicate() as StyleBoxFlat
+	sb_focus.bg_color = Color(0.045, 0.110, 0.082, 0.98)
+	sb_focus.border_color = Color(0.30, 0.95, 0.58, 0.95)
+	sb_focus.set_border_width_all(2)
+	for btn: Button in [boton_reanudar, boton_guardar, boton_salir]:
+		if is_instance_valid(btn):
+			btn.add_theme_stylebox_override("normal", sb_norm)
+			btn.add_theme_stylebox_override("hover", sb_focus)
+			btn.add_theme_stylebox_override("focus", sb_focus)
+			btn.add_theme_color_override("font_color", Color(0.84, 0.97, 0.89, 1.0))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if cerrando:

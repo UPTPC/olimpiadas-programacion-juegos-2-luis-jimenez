@@ -25,6 +25,21 @@ func _ready() -> void:
 	slider_music.value_changed.connect(_on_slider_music_value_changed)
 	boton_volver.pressed.connect(_on_boton_volver_pressed)
 
+	if is_instance_valid(boton_volver):
+		var sb_norm: StyleBoxFlat = StyleBoxFlat.new()
+		sb_norm.bg_color = Color(0.025, 0.050, 0.040, 0.95)
+		sb_norm.border_color = Color(0.16, 0.62, 0.42, 0.78)
+		sb_norm.set_border_width_all(1)
+		sb_norm.set_corner_radius_all(6)
+		var sb_focus: StyleBoxFlat = sb_norm.duplicate() as StyleBoxFlat
+		sb_focus.bg_color = Color(0.045, 0.110, 0.082, 0.98)
+		sb_focus.border_color = Color(0.30, 0.95, 0.58, 0.95)
+		sb_focus.set_border_width_all(2)
+		boton_volver.add_theme_stylebox_override("normal", sb_norm)
+		boton_volver.add_theme_stylebox_override("hover", sb_focus)
+		boton_volver.add_theme_stylebox_override("focus", sb_focus)
+		boton_volver.add_theme_color_override("font_color", Color(0.84, 0.97, 0.89, 1.0))
+
 	slider_sfx.grab_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
