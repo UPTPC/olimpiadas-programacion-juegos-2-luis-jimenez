@@ -12,6 +12,9 @@ var _transicion_en_curso: bool = false
 
 
 func _ready() -> void:
+	var gestor: Node = _obtener_gestor_progreso()
+	if gestor != null and gestor.has_method("cargar_progreso_incidentes"):
+		gestor.cargar_progreso_incidentes()
 	if is_instance_valid(boton_volver):
 		boton_volver.pressed.connect(_on_boton_volver_pressed)
 		_estilizar_boton(boton_volver)
@@ -154,7 +157,8 @@ func _crear_tarjeta_incidente(item: Dictionary, indice_slot: int, desbloqueado: 
 		var dificultad: String = str(item.get("dificultad", "Media"))
 		lbl_meta.text = "Sector: %s | Dificultad: %s" % [sector, dificultad]
 	else:
-		lbl_meta.text = "Acceso restringido — Pendiente de habilitación"
+		var es_desbloqueable: bool = bool(item.get("desbloqueable", false))
+		lbl_meta.text = "Completa el incidente anterior para desbloquear." if es_desbloqueable else "Acceso restringido — Pendiente de habilitación"
 		lbl_meta.self_modulate = Color(0.55, 0.62, 0.58)
 	info.add_child(lbl_meta)
 

@@ -35,7 +35,61 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.039215688, 0.05490196, 0.078431375, 1)
+color = Color(0.0313726, 0.054902, 0.0627451, 1)
+
+[node name="BarraSuperior" type="PanelContainer" parent="Fondo" unique_id=1981001001]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 14.0
+offset_top = 8.0
+offset_right = -14.0
+offset_bottom = 48.0
+grow_horizontal = 2
+
+[node name="HBoxBarraSup" type="HBoxContainer" parent="Fondo/BarraSuperior" unique_id=1981001002]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="MarcaDiamante" type="Label" parent="Fondo/BarraSuperior/HBoxBarraSup" unique_id=1981001003]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 1, 0.6, 1)
+theme_override_font_sizes/font_size = 15
+text = "◆"
+
+[node name="TituloSistema" type="Label" parent="Fondo/BarraSuperior/HBoxBarraSup" unique_id=1981001004]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 12
+text = "PROYECTO QUIMERA // RED FORENSE SECTOR 7"
+
+[node name="BadgeMonitoreo" type="PanelContainer" parent="Fondo/BarraSuperior/HBoxBarraSup" unique_id=1981001005]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 6
+size_flags_vertical = 4
+
+[node name="LabelBadgeMonitoreo" type="Label" parent="Fondo/BarraSuperior/HBoxBarraSup/BadgeMonitoreo" unique_id=1981001006]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.9, 0.96, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ MONITOREO DE INTRUSIONES EN TIEMPO REAL ]"
+horizontal_alignment = 1
+
+[node name="EtiquetaCabeceraDia" type="RichTextLabel" parent="Fondo/BarraSuperior/HBoxBarraSup" unique_id=1981001007]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_font_sizes/normal_font_size = 11
+theme_override_font_sizes/bold_font_size = 11
+bbcode_enabled = true
+text = "[right]DÍA 01 // [color=#33ff99]NOMINAL[/color] • ESTADO: [color=#00e5ff][ ONLINE ][/color][/right]"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
 
 [node name="MargenPrincipal" type="MarginContainer" parent="Fondo" unique_id=2115308421]
 layout_mode = 1
@@ -44,94 +98,339 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 56
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 34
 
 [node name="HBoxContainer" type="HBoxContainer" parent="Fondo/MargenPrincipal" unique_id=479519791]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
 [node name="PanelIzquierdo" type="VBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer" unique_id=89193235]
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(262, 0)
 layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="EriquetaIntegridad" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo" unique_id=1808271515]
-layout_mode = 2
-text = "INTEGRIGAD DEL SISTEMA"
-
-[node name="BarraIntegridad" type="ProgressBar" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo" unique_id=1995549722]
+[node name="BloqueIntegridad" type="PanelContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo" unique_id=1981004005]
 unique_name_in_owner = true
+layout_mode = 2
+
+[node name="VBoxInt" type="VBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo/BloqueIntegridad" unique_id=1981004006]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="EriquetaIntegridad" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo/BloqueIntegridad/VBoxInt" unique_id=1808271515]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.94, 0.98, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ INTEGRIDAD DEL SISTEMA ]"
+
+[node name="FilaSegmentada" type="HBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo/BloqueIntegridad/VBoxInt" unique_id=1981004007]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ContenedorBarraSegmentada" type="Control" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo/BloqueIntegridad/VBoxInt/FilaSegmentada" unique_id=1981004008]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="EtiquetaPorcentajeIntegridad" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo/BloqueIntegridad/VBoxInt/FilaSegmentada" unique_id=1981004009]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 1, 0.6, 1)
+theme_override_font_sizes/font_size = 13
+text = "100%"
+horizontal_alignment = 2
+
+[node name="BarraIntegridad" type="ProgressBar" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo/BloqueIntegridad/VBoxInt" unique_id=1995549722]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 value = 100.0
 
-[node name="EtiquetaArchivos" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo" unique_id=1401374472]
-layout_mode = 2
-text = "ARCHIVOS"
-
-[node name="ListaArchivos" type="ItemList" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo" unique_id=1136827531]
+[node name="MarcoIzquierdo" type="PanelContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo" unique_id=1981002001]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
+
+[node name="VBoxIzq" type="VBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo/MarcoIzquierdo" unique_id=1981002002]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CabeceraIzq" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo/MarcoIzquierdo/VBoxIzq" unique_id=1981002003]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.94, 0.98, 1)
+theme_override_font_sizes/font_size = 12
+text = "[ ESTRUCTURA DE NODOS & ARCHIVOS ]"
+horizontal_alignment = 1
+
+[node name="SeparadorIzq" type="HSeparator" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo/MarcoIzquierdo/VBoxIzq" unique_id=1981002004]
+layout_mode = 2
+
+[node name="SubBannerIzq" type="PanelContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo/MarcoIzquierdo/VBoxIzq" unique_id=1981002005]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="EtiquetaArchivos" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo/MarcoIzquierdo/VBoxIzq/SubBannerIzq" unique_id=1401374472]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.88, 0.82, 1)
+theme_override_font_sizes/font_size = 10
+text = "MONITOREO DE SISTEMA DE ARCHIVOS - LOCAL"
+horizontal_alignment = 1
+
+[node name="ListaArchivos" type="ItemList" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo/MarcoIzquierdo/VBoxIzq" unique_id=1136827531]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 12
+
+[node name="PieNodosPanel" type="PanelContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo/MarcoIzquierdo/VBoxIzq" unique_id=1981002006]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="EtiquetaPieNodos" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo/MarcoIzquierdo/VBoxIzq/PieNodosPanel" unique_id=1981002007]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.85, 0.78, 1)
+theme_override_font_sizes/font_size = 10
+text = "NODOS EN LÍNEA: 14/14 • ENCRIPTADO: AES-256"
+horizontal_alignment = 1
 
 [node name="PanelCentral" type="VBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer" unique_id=231964436]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 clip_contents = true
 
-[node name="VistaTerminal" type="RichTextLabel" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral" unique_id=1810347071]
+[node name="MarcoConsola" type="PanelContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral" unique_id=1981003001]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="VBoxConsola" type="VBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MarcoConsola" unique_id=1981003002]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TituloConsola" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MarcoConsola/VBoxConsola" unique_id=1981003003]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.94, 0.98, 1)
+theme_override_font_sizes/font_size = 12
+text = "[ CONSOLA PRINCIPAL - OPERADOR@SECTOR7 ]"
+
+[node name="SeparadorConsola" type="HSeparator" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MarcoConsola/VBoxConsola" unique_id=1981003004]
+layout_mode = 2
+
+[node name="VistaTerminal" type="RichTextLabel" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MarcoConsola/VBoxConsola" unique_id=1810347071]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 focus_mode = 0
+theme_override_font_sizes/normal_font_size = 13
+theme_override_font_sizes/bold_font_size = 13
 bbcode_enabled = true
 
 [node name="MargenPrompt" type="MarginContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral" unique_id=322230946]
 layout_mode = 2
-theme_override_constants/margin_left = 4
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 2
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
 
 [node name="ContenedorPrompt" type="HBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MargenPrompt" unique_id=322230947]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
-[node name="PromptTerminal" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MargenPrompt/ContenedorPrompt" unique_id=322230949]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 1, 0.45, 1)
-text = "operador@sector7:~$ "
-
-[node name="EntradaComando" type="LineEdit" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MargenPrompt/ContenedorPrompt" unique_id=322230948]
+[node name="MarcoPrompt" type="PanelContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MargenPrompt/ContenedorPrompt" unique_id=1981003005]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-placeholder_text = "ingresa comando..."
+
+[node name="HBoxPrompt" type="HBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MargenPrompt/ContenedorPrompt/MarcoPrompt" unique_id=1981003006]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PromptTerminal" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MargenPrompt/ContenedorPrompt/MarcoPrompt/HBoxPrompt" unique_id=322230949]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 1, 0.45, 1)
+theme_override_font_sizes/font_size = 13
+text = "operador@sector7:~$ "
+
+[node name="EntradaComando" type="LineEdit" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MargenPrompt/ContenedorPrompt/MarcoPrompt/HBoxPrompt" unique_id=322230948]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+placeholder_text = "[ Escribe comando (ej. ls, leer, grep, ayuda) ]"
 keep_editing_on_text_submit = true
 caret_blink = true
 
+[node name="BotonEjecutar" type="Button" parent="Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MargenPrompt/ContenedorPrompt" unique_id=1981003007]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(106, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "[ EJECUTAR ]"
+
 [node name="PanelDerecho" type="VBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer" unique_id=450449648]
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(288, 0)
 layout_mode = 2
 
-[node name="EtiquetaAmenaza" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho" unique_id=1270728359]
+[node name="MarcoDerecho" type="PanelContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho" unique_id=1981004001]
+unique_name_in_owner = true
 layout_mode = 2
-text = "EXTRACCIÓN"
+size_flags_vertical = 3
 
-[node name="BarraAmenaza" type="ProgressBar" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho" unique_id=45960753]
+[node name="VBoxDer" type="VBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho" unique_id=1981004002]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CabeceraDer" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer" unique_id=1981004003]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.94, 0.98, 1)
+theme_override_font_sizes/font_size = 12
+text = "[ TELEMETRÍA & SEGUIMIENTO S7 ]"
+horizontal_alignment = 1
+
+[node name="SeparadorDer" type="HSeparator" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer" unique_id=1981004004]
+layout_mode = 2
+
+[node name="BloqueAmenaza" type="PanelContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer" unique_id=1981004020]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="EtiquetaEstado" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho" unique_id=920926746]
+[node name="VBoxAmenaza" type="VBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueAmenaza" unique_id=1981004021]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="EtiquetaAmenaza" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueAmenaza/VBoxAmenaza" unique_id=1270728359]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.94, 0.98, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ EXTRACCIÓN / AMENAZA ]"
+
+[node name="FilaSegmentadaAmenaza" type="HBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueAmenaza/VBoxAmenaza" unique_id=1981004022]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ContenedorBarraAmenaza" type="Control" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueAmenaza/VBoxAmenaza/FilaSegmentadaAmenaza" unique_id=1981004023]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="EtiquetaPorcentajeAmenaza" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueAmenaza/VBoxAmenaza/FilaSegmentadaAmenaza" unique_id=1981004024]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.15, 0.9, 0.72, 1)
+theme_override_font_sizes/font_size = 13
+text = "0%"
+horizontal_alignment = 2
+
+[node name="BarraAmenaza" type="ProgressBar" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueAmenaza/VBoxAmenaza" unique_id=45960753]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+
+[node name="EtiquetaAmenazaNivel" type="RichTextLabel" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueAmenaza/VBoxAmenaza" unique_id=1981004010]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/normal_font_size = 11
+theme_override_font_sizes/bold_font_size = 11
+bbcode_enabled = true
+text = "NIVEL DE AMENAZA: [color=#33ff99]NOMINAL[/color]"
+fit_content = true
+scroll_active = false
+
+[node name="EtiquetaEstado" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueAmenaza/VBoxAmenaza" unique_id=920926746]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(50, 0)
 layout_mode = 2
+theme_override_font_sizes/font_size = 10
 text = "SISTEMA: ESTABLE"
-horizontal_alignment = 1
 autowrap_mode = 2
+
+[node name="BloqueEstadisticas" type="PanelContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer" unique_id=1981004011]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="VBoxEst" type="VBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueEstadisticas" unique_id=1981004012]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TituloEstadisticas" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueEstadisticas/VBoxEst" unique_id=1981004013]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.94, 0.98, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ ESTADÍSTICAS DEL DÍA ]"
+
+[node name="TextoEstadisticas" type="RichTextLabel" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueEstadisticas/VBoxEst" unique_id=1981004014]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/normal_font_size = 11
+theme_override_font_sizes/bold_font_size = 11
+bbcode_enabled = true
+text = "• DÍA ACTUAL: DÍA 01"
+fit_content = true
+scroll_active = false
+
+[node name="BloqueGuiaComandos" type="PanelContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer" unique_id=1981004015]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="VBoxGuia" type="VBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueGuiaComandos" unique_id=1981004016]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TituloGuia" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueGuiaComandos/VBoxGuia" unique_id=1981004017]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.94, 0.98, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ GUÍA DE COMANDOS RÁPIDOS ]"
+
+[node name="TextoGuia" type="RichTextLabel" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueGuiaComandos/VBoxGuia" unique_id=1981004018]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 0
+theme_override_font_sizes/normal_font_size = 11
+theme_override_font_sizes/bold_font_size = 11
+bbcode_enabled = true
+text = "[color=#33ff99]ls[/color]     - Listar archivos"
+scroll_active = false
+
+[node name="BarraInferior" type="PanelContainer" parent="Fondo" unique_id=1981005001]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -26.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="EtiquetaFooterRetro" type="RichTextLabel" parent="Fondo/BarraInferior" unique_id=1981005002]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_font_sizes/normal_font_size = 11
+theme_override_font_sizes/bold_font_size = 11
+bbcode_enabled = true
+text = "[center]SISTEMA DE ANÁLISIS FORENSE // SECTOR 7[/center]"
+fit_content = true
+scroll_active = false
 
 [node name="PrologoOverlay" type="MarginContainer" parent="Fondo" unique_id=160919094]
 unique_name_in_owner = true

@@ -161,6 +161,23 @@ func guardar_progreso() -> Error:
 	return cfg.save(RUTA_GUARDADO)
 
 
+func _cargar_seccion_incidentes(cfg: ConfigFile) -> void:
+	var desb_raw: Variant = cfg.get_value("incidentes", "desbloqueados", [INCIDENTE_INICIAL])
+	incidentes_desbloqueados = _normalizar_lista_strings(desb_raw, [INCIDENTE_INICIAL])
+	if not INCIDENTE_INICIAL.is_empty() and not incidentes_desbloqueados.has(INCIDENTE_INICIAL):
+		incidentes_desbloqueados.append(INCIDENTE_INICIAL)
+
+	var comp_raw: Variant = cfg.get_value("incidentes", "completados", [])
+	incidentes_completados = _normalizar_lista_strings(comp_raw, [])
+	for id_comp: String in incidentes_completados:
+		var sig: String = DatosIncidentesScript.obtener_siguiente_id(id_comp)
+		if not sig.is_empty():
+			desbloquear_incidente(sig)
+
+	vidas_maximas = maxi(int(cfg.get_value("incidentes", "vidas_maximas", VIDAS_POR_DEFECTO)), 1)
+	vidas_actuales = clampi(int(cfg.get_value("incidentes", "vidas_actuales", vidas_maximas)), 0, vidas_maximas)
+
+
 func cargar_progreso() -> Error:
 	var cfg: ConfigFile = ConfigFile.new()
 	var err: Error = cfg.load(RUTA_GUARDADO)
@@ -169,18 +186,18 @@ func cargar_progreso() -> Error:
 
 	dia_actual = clampi(int(cfg.get_value("campana", "dia_actual", 1)), DIA_MINIMO, DIA_MAXIMO)
 	modo_instructor = bool(cfg.get_value("campana", "modo_instructor", true))
-
-	var desb_raw: Variant = cfg.get_value("incidentes", "desbloqueados", [INCIDENTE_INICIAL])
-	incidentes_desbloqueados = _normalizar_lista_strings(desb_raw, [INCIDENTE_INICIAL])
-	if not INCIDENTE_INICIAL.is_empty() and not incidentes_desbloqueados.has(INCIDENTE_INICIAL):
-		incidentes_desbloqueados.append(INCIDENTE_INICIAL)
-
-	var comp_raw: Variant = cfg.get_value("incidentes", "completados", [])
-	incidentes_completados = _normalizar_lista_strings(comp_raw, [])
-
-	vidas_maximas = maxi(int(cfg.get_value("incidentes", "vidas_maximas", VIDAS_POR_DEFECTO)), 1)
-	vidas_actuales = clampi(int(cfg.get_value("incidentes", "vidas_actuales", vidas_maximas)), 0, vidas_maximas)
+	_cargar_seccion_incidentes(cfg)
 	reiniciar_intrusion()
+	progreso_actualizado.emit()
+	return OK
+
+
+func cargar_progreso_incidentes() -> Error:
+	var cfg: ConfigFile = ConfigFile.new()
+	var err: Error = cfg.load(RUTA_GUARDADO)
+	if err != OK:
+		return err
+	_cargar_seccion_incidentes(cfg)
 	progreso_actualizado.emit()
 	return OK
 

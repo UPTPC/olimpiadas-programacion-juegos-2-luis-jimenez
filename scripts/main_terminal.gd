@@ -213,6 +213,126 @@ var sesion_ssh_activa: bool = false
 var sesion_ssh_usuario: String = ""
 var sesion_ssh_host: String = ""
 
+class FondoRejillaRetro extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w <= 10.0 or h <= 10.0:
+			return
+		var paso: float = 28.0
+		var c_grid: Color = Color(0.11, 0.34, 0.32, 0.13)
+		var x: float = 0.0
+		while x <= w:
+			draw_line(Vector2(x, 0.0), Vector2(x, h), c_grid, 1.0)
+			x += paso
+		var y: float = 0.0
+		while y <= h:
+			draw_line(Vector2(0.0, y), Vector2(w, y), c_grid, 1.0)
+			y += paso
+
+
+class MarcoEsquinerosRetro extends Control:
+	var color_esquina: Color = Color(0.24, 0.88, 0.96, 0.88)
+	var largo: float = 10.0
+
+	func _init(p_color: Color = Color(0.24, 0.88, 0.96, 0.88), p_largo: float = 10.0) -> void:
+		color_esquina = p_color
+		largo = p_largo
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 24.0 or h < 20.0:
+			return
+		var g: float = 2.0
+		draw_polyline(PackedVector2Array([Vector2(0.0, largo), Vector2.ZERO, Vector2(largo, 0.0)]), color_esquina, g)
+		draw_polyline(PackedVector2Array([Vector2(w - largo, 0.0), Vector2(w, 0.0), Vector2(w, largo)]), color_esquina, g)
+		draw_polyline(PackedVector2Array([Vector2(0.0, h - largo), Vector2(0.0, h), Vector2(largo, h)]), color_esquina, g)
+		draw_polyline(PackedVector2Array([Vector2(w - largo, h), Vector2(w, h), Vector2(w, h - largo)]), color_esquina, g)
+
+
+class BarraSegmentadaRetro extends Control:
+	var _porcentaje: float = 100.0
+	var _segmentos: int = 20
+	var _modo_amenaza: bool = false
+
+	func _init(p_modo_amenaza: bool = false) -> void:
+		_modo_amenaza = p_modo_amenaza
+		_porcentaje = 0.0 if p_modo_amenaza else 100.0
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func establecer_porcentaje(valor: float) -> void:
+		var nuevo: float = clampf(valor, 0.0, 100.0)
+		if is_equal_approx(nuevo, _porcentaje):
+			return
+		_porcentaje = nuevo
+		queue_redraw()
+
+	static func calcular_color_amenaza(valor: float) -> Color:
+		var v: float = clampf(valor, 0.0, 100.0)
+		var c_bajo: Color = Color(0.15, 0.90, 0.72, 0.96)
+		var c_medio: Color = Color(0.98, 0.82, 0.20, 0.96)
+		var c_alto: Color = Color(1.0, 0.48, 0.14, 0.96)
+		var c_critico: Color = Color(1.0, 0.20, 0.24, 0.98)
+		if v <= 35.0:
+			return c_bajo.lerp(c_medio, v / 35.0)
+		if v <= 70.0:
+			return c_medio.lerp(c_alto, (v - 35.0) / 35.0)
+		return c_alto.lerp(c_critico, (v - 70.0) / 30.0)
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w <= 20.0 or h <= 8.0:
+			return
+		var color_activo: Color = Color(0.20, 0.96, 0.58, 0.95)
+		var color_borde: Color = Color(0.16, 0.56, 0.52, 0.78)
+		if _modo_amenaza:
+			color_activo = calcular_color_amenaza(_porcentaje)
+			color_borde = color_borde.lerp(color_activo, clampf(_porcentaje / 100.0, 0.0, 0.85))
+		elif _porcentaje <= 30.0:
+			color_activo = Color(0.98, 0.28, 0.28, 0.95)
+		elif _porcentaje <= 70.0:
+			color_activo = Color(0.98, 0.65, 0.16, 0.95)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.015, 0.032, 0.038, 0.98), true)
+		draw_rect(Rect2(Vector2.ZERO, size), color_borde, false, 1.0)
+		var pad: float = 3.0
+		var gap: float = 2.0
+		var ancho_util: float = maxf(10.0, w - pad * 2.0 - gap * float(_segmentos - 1))
+		var ancho_seg: float = ancho_util / float(_segmentos)
+		var alto_seg: float = maxf(4.0, h - pad * 2.0)
+		var activos: int = int(roundf((_porcentaje / 100.0) * float(_segmentos)))
+		var color_inactivo: Color = Color(0.06, 0.14, 0.16, 0.85)
+		for i: int in range(_segmentos):
+			var sx: float = pad + float(i) * (ancho_seg + gap)
+			var col: Color = color_activo if i < activos else color_inactivo
+			draw_rect(Rect2(sx, pad, ancho_seg, alto_seg), col, true)
+
+
+var _barra_superior_retro: Control = null
+var _barra_inferior_retro: Control = null
+var _etiqueta_cabecera_dia: RichTextLabel = null
+var _etiqueta_pie_nodos: Label = null
+var _titulo_consola_retro: Label = null
+var _boton_ejecutar: Button = null
+var _marco_prompt_retro: Control = null
+var _barra_segmentada_retro: BarraSegmentadaRetro = null
+var _etiqueta_porcentaje_integridad: Label = null
+var _fila_segmentada_amenaza: Control = null
+var _barra_amenaza_segmentada: BarraSegmentadaRetro = null
+var _etiqueta_porcentaje_amenaza: Label = null
+var _etiqueta_amenaza_nivel: RichTextLabel = null
+var _texto_estadisticas_retro: RichTextLabel = null
+var _etiqueta_footer_retro: RichTextLabel = null
+
+
 func _crear_stylebox_crt(bg: Color, border: Color, borde_px: int = 1, radio: int = 6, pad_x: int = 10, pad_y: int = 8) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = bg
@@ -240,30 +360,117 @@ func _estilizar_boton_crt(boton: Button) -> void:
 
 
 func _aplicar_estilo_visual_terminal() -> void:
+	var fondo: ColorRect = get_node_or_null("Fondo") as ColorRect
+	if is_instance_valid(fondo):
+		fondo.color = Color(0.031, 0.055, 0.062, 1.0)
+		var rejilla: FondoRejillaRetro = FondoRejillaRetro.new()
+		fondo.add_child(rejilla)
+		fondo.move_child(rejilla, 0)
+
+	_barra_superior_retro = get_node_or_null("%BarraSuperior") as Control
+	_barra_inferior_retro = get_node_or_null("%BarraInferior") as Control
+	_etiqueta_cabecera_dia = get_node_or_null("%EtiquetaCabeceraDia") as RichTextLabel
+	_etiqueta_pie_nodos = get_node_or_null("%EtiquetaPieNodos") as Label
+	_titulo_consola_retro = get_node_or_null("%TituloConsola") as Label
+	_boton_ejecutar = get_node_or_null("%BotonEjecutar") as Button
+	_marco_prompt_retro = get_node_or_null("%MarcoPrompt") as Control
+	_etiqueta_porcentaje_integridad = get_node_or_null("%EtiquetaPorcentajeIntegridad") as Label
+	_fila_segmentada_amenaza = get_node_or_null("%FilaSegmentadaAmenaza") as Control
+	_etiqueta_porcentaje_amenaza = get_node_or_null("%EtiquetaPorcentajeAmenaza") as Label
+	_etiqueta_amenaza_nivel = get_node_or_null("%EtiquetaAmenazaNivel") as RichTextLabel
+	_texto_estadisticas_retro = get_node_or_null("%TextoEstadisticas") as RichTextLabel
+	_etiqueta_footer_retro = get_node_or_null("%EtiquetaFooterRetro") as RichTextLabel
+
+	var borde_teal: Color = Color(0.14, 0.56, 0.54, 0.80)
+	var borde_cian: Color = Color(0.24, 0.86, 0.94, 0.88)
+	var bg_panel: Color = Color(0.020, 0.040, 0.048, 0.96)
+	var bg_bloque: Color = Color(0.015, 0.031, 0.038, 0.97)
+
+	if is_instance_valid(_barra_superior_retro):
+		_barra_superior_retro.add_theme_stylebox_override("panel", _crear_stylebox_crt(bg_panel, borde_teal, 1, 3, 12, 6))
+		_barra_superior_retro.add_child(MarcoEsquinerosRetro.new(borde_cian, 8.0))
+	var badge_monitoreo: Control = get_node_or_null("%BadgeMonitoreo") as Control
+	if is_instance_valid(badge_monitoreo):
+		badge_monitoreo.add_theme_stylebox_override("panel", _crear_stylebox_crt(Color(0.025, 0.068, 0.075, 0.95), Color(0.18, 0.62, 0.66, 0.72), 1, 2, 10, 3))
+	if is_instance_valid(_barra_inferior_retro):
+		var sb_foot: StyleBoxFlat = _crear_stylebox_crt(Color(0.016, 0.038, 0.044, 0.98), borde_teal, 0, 0, 12, 4)
+		sb_foot.border_width_top = 1
+		_barra_inferior_retro.add_theme_stylebox_override("panel", sb_foot)
+
+	for nombre_marco: String in ["%MarcoIzquierdo", "%MarcoConsola", "%MarcoDerecho", "%BloqueIntegridad"]:
+		var marco: Control = get_node_or_null(nombre_marco) as Control
+		if is_instance_valid(marco):
+			marco.add_theme_stylebox_override("panel", _crear_stylebox_crt(bg_panel, borde_teal, 1, 3, 10, 8))
+			marco.add_child(MarcoEsquinerosRetro.new(borde_cian, 10.0))
+
+	for nombre_sub: String in ["%SubBannerIzq", "%PieNodosPanel", "%BloqueAmenaza", "%BloqueEstadisticas", "%BloqueGuiaComandos"]:
+		var sub: Control = get_node_or_null(nombre_sub) as Control
+		if is_instance_valid(sub):
+			sub.add_theme_stylebox_override("panel", _crear_stylebox_crt(bg_bloque, Color(0.12, 0.44, 0.44, 0.68), 1, 2, 8, 6))
+
 	if is_instance_valid(vista_terminal):
-		vista_terminal.add_theme_stylebox_override("normal", _crear_stylebox_crt(Color(0.016, 0.028, 0.024, 0.96), Color(0.14, 0.56, 0.38, 0.72), 1, 6, 14, 12))
+		vista_terminal.add_theme_stylebox_override("normal", _crear_stylebox_crt(Color(0.012, 0.024, 0.030, 0.98), Color(0.10, 0.36, 0.38, 0.65), 1, 2, 12, 10))
 		vista_terminal.add_theme_constant_override("line_separation", 4)
-		vista_terminal.add_theme_color_override("default_color", Color(0.86, 0.94, 0.88, 1.0))
+		vista_terminal.add_theme_color_override("default_color", Color(0.84, 0.96, 0.88, 1.0))
 	if is_instance_valid(lista_archivos):
-		lista_archivos.add_theme_stylebox_override("panel", _crear_stylebox_crt(Color(0.018, 0.032, 0.027, 0.95), Color(0.14, 0.52, 0.36, 0.65), 1, 6, 8, 8))
-		lista_archivos.add_theme_stylebox_override("selected", _crear_stylebox_crt(Color(0.07, 0.25, 0.18, 0.92), Color(0.25, 0.85, 0.55, 0.85), 1, 4, 8, 4))
-		lista_archivos.add_theme_stylebox_override("selected_focus", _crear_stylebox_crt(Color(0.08, 0.28, 0.20, 0.95), Color(0.32, 0.95, 0.62, 0.95), 1, 4, 8, 4))
-		lista_archivos.add_theme_stylebox_override("hovered", _crear_stylebox_crt(Color(0.04, 0.14, 0.10, 0.75), Color(0.18, 0.62, 0.42, 0.55), 1, 4, 8, 4))
-		lista_archivos.add_theme_constant_override("v_separation", 6)
+		lista_archivos.add_theme_stylebox_override("panel", _crear_stylebox_crt(Color(0.012, 0.024, 0.030, 0.98), Color(0.10, 0.38, 0.40, 0.65), 1, 2, 6, 6))
+		lista_archivos.add_theme_stylebox_override("selected", _crear_stylebox_crt(Color(0.06, 0.24, 0.22, 0.94), Color(0.24, 0.90, 0.72, 0.90), 1, 2, 6, 3))
+		lista_archivos.add_theme_stylebox_override("selected_focus", _crear_stylebox_crt(Color(0.08, 0.28, 0.26, 0.96), Color(0.32, 0.98, 0.82, 0.95), 1, 2, 6, 3))
+		lista_archivos.add_theme_stylebox_override("hovered", _crear_stylebox_crt(Color(0.04, 0.14, 0.14, 0.80), Color(0.18, 0.62, 0.60, 0.58), 1, 2, 6, 3))
+		lista_archivos.add_theme_constant_override("v_separation", 4)
+	if is_instance_valid(_marco_prompt_retro):
+		_marco_prompt_retro.add_theme_stylebox_override("panel", _crear_stylebox_crt(Color(0.016, 0.032, 0.036, 0.98), Color(0.86, 0.62, 0.18, 0.82), 1, 3, 10, 4))
 	if is_instance_valid(entrada_comando):
-		entrada_comando.add_theme_stylebox_override("normal", _crear_stylebox_crt(Color(0.018, 0.032, 0.027, 0.98), Color(0.16, 0.58, 0.40, 0.68), 1, 5, 10, 7))
-		entrada_comando.add_theme_stylebox_override("focus", _crear_stylebox_crt(Color(0.022, 0.042, 0.034, 1.0), Color(0.25, 0.92, 0.56, 0.95), 2, 5, 10, 7))
-		entrada_comando.add_theme_stylebox_override("read_only", _crear_stylebox_crt(Color(0.03, 0.025, 0.03, 0.92), Color(0.55, 0.20, 0.24, 0.75), 1, 5, 10, 7))
+		var vacio_sb: StyleBoxFlat = _crear_stylebox_crt(Color(0.0, 0.0, 0.0, 0.0), Color(0.0, 0.0, 0.0, 0.0), 0, 0, 2, 2)
+		entrada_comando.add_theme_stylebox_override("normal", vacio_sb)
+		entrada_comando.add_theme_stylebox_override("focus", vacio_sb)
+		entrada_comando.add_theme_stylebox_override("read_only", _crear_stylebox_crt(Color(0.12, 0.03, 0.04, 0.70), Color(0.75, 0.24, 0.26, 0.75), 1, 2, 6, 2))
 		entrada_comando.add_theme_color_override("font_color", Color(0.88, 0.98, 0.91, 1.0))
+		entrada_comando.add_theme_color_override("font_placeholder_color", Color(0.45, 0.66, 0.60, 0.85))
 		entrada_comando.add_theme_color_override("caret_color", Color(0.22, 1.0, 0.55, 1.0))
 	if is_instance_valid(prompt_terminal):
-		prompt_terminal.add_theme_color_override("font_color", Color(0.25, 0.96, 0.58, 1.0))
+		prompt_terminal.add_theme_color_override("font_color", Color(0.20, 0.98, 0.58, 1.0))
+	if is_instance_valid(_boton_ejecutar):
+		_estilizar_boton_crt(_boton_ejecutar)
+		if not _boton_ejecutar.pressed.is_connected(_on_boton_ejecutar_pressed):
+			_boton_ejecutar.pressed.connect(_on_boton_ejecutar_pressed)
+
+	var cont_seg: Control = get_node_or_null("%ContenedorBarraSegmentada") as Control
+	if is_instance_valid(cont_seg):
+		_barra_segmentada_retro = BarraSegmentadaRetro.new(false)
+		cont_seg.add_child(_barra_segmentada_retro)
+
+	var cont_amz: Control = get_node_or_null("%ContenedorBarraAmenaza") as Control
+	if is_instance_valid(cont_amz):
+		_barra_amenaza_segmentada = BarraSegmentadaRetro.new(true)
+		cont_amz.add_child(_barra_amenaza_segmentada)
+
 	if is_instance_valid(barra_integridad):
-		barra_integridad.add_theme_stylebox_override("background", _crear_stylebox_crt(Color(0.022, 0.042, 0.034, 0.96), Color(0.14, 0.54, 0.36, 0.72), 1, 4, 0, 0))
-		barra_integridad.add_theme_stylebox_override("fill", _crear_stylebox_crt(Color(0.10, 0.78, 0.42, 0.95), Color(0.25, 0.98, 0.58, 0.90), 1, 4, 0, 0))
+		barra_integridad.add_theme_stylebox_override("background", _crear_stylebox_crt(Color(0.022, 0.042, 0.034, 0.96), Color(0.14, 0.54, 0.36, 0.72), 1, 3, 0, 0))
+		barra_integridad.add_theme_stylebox_override("fill", _crear_stylebox_crt(Color(0.10, 0.78, 0.42, 0.95), Color(0.25, 0.98, 0.58, 0.90), 1, 3, 0, 0))
 	if is_instance_valid(barra_amenaza):
-		barra_amenaza.add_theme_stylebox_override("background", _crear_stylebox_crt(Color(0.048, 0.020, 0.024, 0.96), Color(0.62, 0.18, 0.22, 0.75), 1, 4, 0, 0))
-		barra_amenaza.add_theme_stylebox_override("fill", _crear_stylebox_crt(Color(0.86, 0.18, 0.24, 0.95), Color(1.0, 0.38, 0.42, 0.90), 1, 4, 0, 0))
+		barra_amenaza.add_theme_stylebox_override("background", _crear_stylebox_crt(Color(0.048, 0.020, 0.024, 0.96), Color(0.62, 0.18, 0.22, 0.75), 1, 2, 0, 0))
+		barra_amenaza.add_theme_stylebox_override("fill", _crear_stylebox_crt(Color(0.86, 0.18, 0.24, 0.95), Color(1.0, 0.38, 0.42, 0.90), 1, 2, 0, 0))
+
+	var texto_guia: RichTextLabel = get_node_or_null("%TextoGuia") as RichTextLabel
+	if is_instance_valid(texto_guia):
+		texto_guia.clear()
+		texto_guia.append_text("[color=#33ff99]ls[/color]      [color=#9ec4b8]- Listar nodos/archivos[/color]\n")
+		texto_guia.append_text("[color=#33ff99]leer[/color]    [color=#9ec4b8]- Ver contenido (o cat)[/color]\n")
+		texto_guia.append_text("[color=#33ff99]grep[/color]    [color=#9ec4b8]- Filtrar registros[/color]\n")
+		texto_guia.append_text("[color=#33ff99]nmap[/color]    [color=#9ec4b8]- Escanear puertos/IP[/color]\n")
+		texto_guia.append_text("[color=#33ff99]traza[/color]   [color=#9ec4b8]- Rastrear intruso[/color]\n")
+		texto_guia.append_text("[color=#33ff99]ayuda[/color]   [color=#9ec4b8]- Manual del sistema[/color]")
+
+	if is_instance_valid(margen_principal):
+		margen_principal.visibility_changed.connect(func() -> void:
+			var vis: bool = margen_principal.visible
+			if is_instance_valid(_barra_superior_retro):
+				_barra_superior_retro.visible = vis
+			if is_instance_valid(_barra_inferior_retro):
+				_barra_inferior_retro.visible = vis
+		)
+
 	if is_instance_valid(texto_prologo):
 		texto_prologo.add_theme_constant_override("line_separation", 4)
 	var filtro_crt: ColorRect = get_node_or_null("CapaCRT/FiltroCRT") as ColorRect
@@ -271,6 +478,143 @@ func _aplicar_estilo_visual_terminal() -> void:
 		var mat_crt: ShaderMaterial = filtro_crt.material as ShaderMaterial
 		mat_crt.set_shader_parameter("vignette_intensity", 0.12)
 		mat_crt.set_shader_parameter("vignette_smoothness", 0.28)
+	_actualizar_telemetria_retro()
+
+
+func _on_boton_ejecutar_pressed() -> void:
+	if juego_terminado or esperando_tecla_fin_dia or esperando_tecla_transicion_dia or intervencion_70_activa:
+		return
+	if not is_instance_valid(entrada_comando) or not entrada_comando.editable:
+		return
+	_on_entrada_comando_text_submitted(entrada_comando.text)
+
+
+func _ocultar_marcos_retro_pantalla_completa() -> void:
+	if is_instance_valid(_barra_superior_retro):
+		_barra_superior_retro.visible = false
+	if is_instance_valid(_barra_inferior_retro):
+		_barra_inferior_retro.visible = false
+	if is_instance_valid(_titulo_consola_retro):
+		_titulo_consola_retro.visible = false
+	var sep_consola: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelCentral/MarcoConsola/VBoxConsola/SeparadorConsola") as Control
+	if is_instance_valid(sep_consola):
+		sep_consola.visible = false
+	if is_instance_valid(_marco_prompt_retro):
+		_marco_prompt_retro.visible = false
+	if is_instance_valid(_boton_ejecutar):
+		_boton_ejecutar.visible = false
+
+
+func _actualizar_telemetria_retro() -> void:
+	var gestor_progreso: Node = _obtener_gestor_progreso()
+	var dia_num: int = int(gestor_progreso.get("dia_actual")) if gestor_progreso != null else 1
+	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
+
+	if is_instance_valid(_titulo_consola_retro):
+		var rol_str: String = "AUDITOR@SECTOR7" if modo_auditor else "OPERADOR@SECTOR7"
+		_titulo_consola_retro.text = "[ CONSOLA PRINCIPAL - %s ]" % rol_str
+
+	if is_instance_valid(_barra_segmentada_retro):
+		_barra_segmentada_retro.establecer_porcentaje(nivel_integridad)
+	if is_instance_valid(_etiqueta_porcentaje_integridad):
+		var int_pct: int = clampi(int(roundf(nivel_integridad)), 0, 100)
+		_etiqueta_porcentaje_integridad.text = "%d%%" % int_pct
+		if int_pct <= 30:
+			_etiqueta_porcentaje_integridad.add_theme_color_override("font_color", Color(1.0, 0.30, 0.30, 1.0))
+		elif int_pct <= 70:
+			_etiqueta_porcentaje_integridad.add_theme_color_override("font_color", Color(1.0, 0.68, 0.18, 1.0))
+		else:
+			_etiqueta_porcentaje_integridad.add_theme_color_override("font_color", Color(0.20, 1.0, 0.60, 1.0))
+
+	var intrusion_activa_ui: bool = _es_intrusion_campana_activa()
+	if is_instance_valid(barra_amenaza):
+		barra_amenaza.visible = false
+	if is_instance_valid(_fila_segmentada_amenaza):
+		_fila_segmentada_amenaza.visible = intrusion_activa_ui
+	if is_instance_valid(_barra_amenaza_segmentada):
+		_barra_amenaza_segmentada.establecer_porcentaje(nivel_amenaza)
+	if is_instance_valid(_etiqueta_porcentaje_amenaza):
+		var amz_pct: int = clampi(int(roundf(nivel_amenaza)), 0, 100)
+		_etiqueta_porcentaje_amenaza.text = "%d%%" % amz_pct
+		_etiqueta_porcentaje_amenaza.add_theme_color_override("font_color", BarraSegmentadaRetro.calcular_color_amenaza(nivel_amenaza))
+
+	var amenaza_txt: String = "NOMINAL"
+	var amenaza_col: String = "#33ff99"
+	if nivel_amenaza >= 100.0 or nivel_integridad <= 0.0:
+		amenaza_txt = "CRÍTICA [BRECHA]"
+		amenaza_col = "#ff4444"
+	elif nivel_amenaza >= 70.0 or nivel_integridad <= 30.0:
+		amenaza_txt = "ALTA-CRÍTICA [▲]"
+		amenaza_col = "#ff6633"
+	elif nivel_amenaza >= 25.0 or nivel_integridad <= 75.0:
+		amenaza_txt = "MODERADA-ALTA [▲]"
+		amenaza_col = "#ffaa22"
+	elif not _es_dia_capacitacion() and _es_intrusion_campana_activa():
+		amenaza_txt = "VIGILANCIA ACTIVA"
+		amenaza_col = "#00e5ff"
+
+	if is_instance_valid(_etiqueta_amenaza_nivel):
+		_etiqueta_amenaza_nivel.text = "NIVEL DE AMENAZA: [color=%s]%s[/color]" % [amenaza_col, amenaza_txt]
+
+	if is_instance_valid(_etiqueta_cabecera_dia):
+		var hora: String = Time.get_time_string_from_system()
+		var est_online: String = "[color=#00e5ff][ ONLINE ][/color]" if not juego_terminado else "[color=#ff4444][ OFFLINE ][/color]"
+		var etiqueta_dia: String = "INCIDENTE" if modo_incidente_activo else ("DÍA %02d" % dia_num)
+		_etiqueta_cabecera_dia.text = "[right]%s // AMENAZA: [color=%s]%s[/color] • %s • %s[/right]" % [etiqueta_dia, amenaza_col, amenaza_txt, hora, est_online]
+
+	if is_instance_valid(_texto_estadisticas_retro):
+		var desc_dia: String = "Inducción"
+		match dia_num:
+			2:
+				desc_dia = "Alerta Perimetral"
+			3:
+				desc_dia = "Contramedidas S7"
+			4:
+				desc_dia = "Núcleo S7"
+		var estado_txt: String = "Lectura inicial"
+		match estado_jornada:
+			EstadoJornada.SENALES_INTRUSION:
+				estado_txt = "Señales detectadas"
+			EstadoJornada.OPERACION_ACTIVA:
+				estado_txt = "Operación activa"
+			EstadoJornada.INTERVENCION_CRITICA:
+				estado_txt = "Intervención >70%"
+			EstadoJornada.JORNADA_COMPLETADA:
+				estado_txt = "Jornada completada"
+
+		var flujo_str: String = "0.00x (PASIVO)" if _es_dia_capacitacion() else ("%.2fx" % multiplicador_extraccion)
+		var rastro_str: String = "[color=#88aa99]SIN RASTRO[/color]" if _es_dia_capacitacion() else "[color=#ffaa22][RASTRO S7][/color]"
+		var bloques_total: int = 5
+		var bloques_llenos: int = clampi(int(ceilf((nivel_integridad / 100.0) * float(bloques_total))), 0, bloques_total)
+		if modo_incidente_activo and gestor_progreso != null:
+			bloques_total = maxi(int(gestor_progreso.get("vidas_maximas")), 1)
+			bloques_llenos = clampi(int(gestor_progreso.get("vidas_actuales")), 0, bloques_total)
+		var arr_b: Array[String] = []
+		for b: int in range(bloques_total):
+			arr_b.append("■" if b < bloques_llenos else "□")
+		var bloques_str: String = "[color=#33ff99][%s][/color]" % " ".join(arr_b)
+		var etiqueta_bloques: String = "INTENTOS DISPONIBLES" if modo_incidente_activo else "BLOQUES DE DEFENSA"
+
+		_texto_estadisticas_retro.text = "• DÍA ACTUAL: [color=#00e5ff]DÍA %02d (%s)[/color]\n• ESTADO: [color=#d8f0e4]%s[/color]\n• FLUJO DE RED: [color=#33ff99]%s[/color]\n• RASTRO INTRUSO: %s\n• %s: %s" % [
+			dia_num,
+			desc_dia,
+			estado_txt,
+			flujo_str,
+			rastro_str,
+			etiqueta_bloques,
+			bloques_str,
+		]
+
+	if is_instance_valid(_etiqueta_footer_retro):
+		var flujo_f: String = "PASIVO" if _es_dia_capacitacion() else ("%.2fx" % multiplicador_extraccion)
+		var int_f: int = clampi(int(roundf(nivel_integridad)), 0, 100)
+		var estado_f: String = "[color=#33ff99]TERMINAL EN LÍNEA[/color]" if not juego_terminado else "[color=#ff5555]SESIÓN CERRADA[/color]"
+		_etiqueta_footer_retro.text = "[center][color=#729892]SISTEMA DE ANÁLISIS FORENSE // SECTOR 7  •  DÍA %02d  •  FLUJO: %s  •  INTEGRIDAD: %d%%  •  [/color]%s[/center]" % [
+			dia_num,
+			flujo_f,
+			int_f,
+			estado_f,
+		]
 
 
 func _ready() -> void:
@@ -302,6 +646,10 @@ func _ready() -> void:
 		entrada_comando.visibility_changed.connect(func() -> void:
 			if is_instance_valid(prompt_terminal) and is_instance_valid(entrada_comando):
 				prompt_terminal.visible = entrada_comando.visible
+			if is_instance_valid(_boton_ejecutar) and is_instance_valid(entrada_comando):
+				_boton_ejecutar.visible = entrada_comando.visible
+			if is_instance_valid(_marco_prompt_retro) and is_instance_valid(entrada_comando):
+				_marco_prompt_retro.visible = entrada_comando.visible
 		)
 
 	entrada_comando.text_submitted.connect(_on_entrada_comando_text_submitted)
@@ -779,33 +1127,61 @@ func cargar_partida() -> bool:
 
 	return false
 
+func _etiqueta_tipo_archivo_retro(nombre: String) -> String:
+	if nombre.ends_with(".jpg") or nombre.ends_with(".png") or nombre.begins_with("metadatos_"):
+		return "BIN"
+	if nombre.contains("token") or nombre.contains("clave") or nombre.contains("maestro"):
+		return "KEY"
+	if nombre.contains("log") or nombre.begins_with("d2_") or nombre.begins_with("d3_") or nombre.begins_with("d4_") or nombre.contains("traza"):
+		return "LOG"
+	return "TXT"
+
+
+func _agregar_nodo_arbol_no_seleccionable(etiqueta: String, color_texto: Color) -> void:
+	lista_archivos.add_item(etiqueta)
+	var idx: int = lista_archivos.item_count - 1
+	lista_archivos.set_item_selectable(idx, false)
+	lista_archivos.set_item_disabled(idx, true)
+	lista_archivos.set_item_custom_fg_color(idx, color_texto)
+
+
 func refrescar_lista_archivos() -> void:
 	lista_archivos.clear()
-	var indice: int = 1
 	var modo_auditor: bool = bool(get_tree().get_meta("modo_auditor", false))
 	var es_d2_campana: bool = _es_dia2_campana()
 	var es_d3_campana: bool = _es_dia3_campana()
 	var es_d4_campana: bool = _es_dia4_campana()
+
+	var visibles_validos: Array[String] = []
 	for nombre in archivos_visibles:
 		if DatosEvidencia.ARCHIVOS.has(nombre) or DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre) or Dia2DatosScript.tiene_archivo(nombre) or DatosEvidencia.Dia3.tiene_archivo(nombre) or DatosEvidencia.Dia4.tiene_archivo(nombre):
-			var etiqueta_item: String = "[%d] %s" % [indice, nombre]
-			if es_d3_campana:
-				if DatosEvidencia.Dia3.tiene_archivo(nombre):
-					etiqueta_item = "[%d] %s (Activo)" % [indice, nombre]
-				elif DatosEvidencia.Dia3.es_archivo_persistente(nombre):
-					etiqueta_item = "[%d] %s (Ref.)" % [indice, nombre]
-			elif es_d4_campana:
-				if DatosEvidencia.Dia4.tiene_archivo(nombre):
-					etiqueta_item = "[%d] %s (Activo)" % [indice, nombre]
-				elif DatosEvidencia.Dia4.es_archivo_persistente(nombre):
-					etiqueta_item = "[%d] %s (Ref.)" % [indice, nombre]
-			lista_archivos.add_item(etiqueta_item)
-			var item_idx = lista_archivos.item_count - 1
-			if DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre) or Dia2DatosScript.tiene_archivo(nombre) or DatosEvidencia.Dia3.tiene_archivo(nombre) or DatosEvidencia.Dia4.tiene_archivo(nombre) or nombre in ["log_acceso_01", "log_puerto_443", "log_ssh_nodo_s7", "log_cron_respaldo", "correo_cientifico_1", "correo_cientifico_2", "log_corrupto_02", "chat_interceptado", "expediente_borrado", "reporte_sujetos", "log_respaldo_9999", "correo_urgente_jefe", "foto_servidor.jpg", "metadatos_foto", "captura_s7.png", "camara_s7.jpg"]:
-				lista_archivos.set_item_custom_fg_color(item_idx, COLOR_DATOS)
-			else:
-				lista_archivos.set_item_custom_fg_color(item_idx, COLOR_HISTORIA)
-			indice += 1
+			visibles_validos.append(nombre)
+
+	_agregar_nodo_arbol_no_seleccionable("[DIR] ~/sistema/", Color(0.45, 0.90, 0.96, 1.0))
+
+	var total_vis: int = visibles_validos.size()
+	for idx_v: int in range(total_vis):
+		var nombre: String = visibles_validos[idx_v]
+		var rama: String = " └── " if idx_v == total_vis - 1 else " ├── "
+		var tipo_tag: String = _etiqueta_tipo_archivo_retro(nombre)
+		var sufijo: String = ""
+		if es_d3_campana:
+			if DatosEvidencia.Dia3.tiene_archivo(nombre):
+				sufijo = " (Activo)"
+			elif DatosEvidencia.Dia3.es_archivo_persistente(nombre):
+				sufijo = " (Ref.)"
+		elif es_d4_campana:
+			if DatosEvidencia.Dia4.tiene_archivo(nombre):
+				sufijo = " (Activo)"
+			elif DatosEvidencia.Dia4.es_archivo_persistente(nombre):
+				sufijo = " (Ref.)"
+		var etiqueta_item: String = "%s[%s] %s%s" % [rama, tipo_tag, nombre, sufijo]
+		lista_archivos.add_item(etiqueta_item)
+		var item_idx: int = lista_archivos.item_count - 1
+		if DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(nombre) or Dia2DatosScript.tiene_archivo(nombre) or DatosEvidencia.Dia3.tiene_archivo(nombre) or DatosEvidencia.Dia4.tiene_archivo(nombre) or nombre in ["log_acceso_01", "log_puerto_443", "log_ssh_nodo_s7", "log_cron_respaldo", "correo_cientifico_1", "correo_cientifico_2", "log_corrupto_02", "chat_interceptado", "expediente_borrado", "reporte_sujetos", "log_respaldo_9999", "correo_urgente_jefe", "foto_servidor.jpg", "metadatos_foto", "captura_s7.png", "camara_s7.jpg"]:
+			lista_archivos.set_item_custom_fg_color(item_idx, COLOR_DATOS)
+		else:
+			lista_archivos.set_item_custom_fg_color(item_idx, COLOR_HISTORIA)
 
 	if not es_d3_campana and not es_d4_campana:
 		if puzzle_sellar_activo and not puzzle_sellar_resuelto and not modo_auditor:
@@ -835,6 +1211,11 @@ func refrescar_lista_archivos() -> void:
 		lista_archivos.add_item("[NMAP] 192.168.10.55")
 		var nmap_d1_idx: int = lista_archivos.item_count - 1
 		lista_archivos.set_item_custom_fg_color(nmap_d1_idx, Color(0.35, 0.9, 1.0))
+
+	_agregar_nodo_arbol_no_seleccionable("├── [DIR] ~/respaldos/", Color(0.42, 0.72, 0.78, 0.88))
+	_agregar_nodo_arbol_no_seleccionable("└── [BIN] papelera_reciclaje/", Color(0.48, 0.68, 0.66, 0.85))
+	if is_instance_valid(_etiqueta_pie_nodos):
+		_etiqueta_pie_nodos.text = "NODOS EN LÍNEA: 14/14 • ENCRIPTADO: AES-256"
 
 func imprimir_ruido(texto: String) -> void:
 	if _es_dia_capacitacion():
@@ -1006,6 +1387,7 @@ func _cambiar_estado_jornada(nuevo_estado: EstadoJornada) -> void:
 			amenaza_congelada = true
 		EstadoJornada.JORNADA_COMPLETADA:
 			amenaza_congelada = true
+	_actualizar_telemetria_retro()
 
 
 func _reiniciar_estado_nueva_partida() -> void:
@@ -1605,6 +1987,7 @@ func actualizar_etiqueta_estado() -> void:
 	else:
 		etiqueta_estado.text = "ESTADO: SISTEMA ESTABLE" + sufijo_flujo
 		etiqueta_estado.self_modulate = Color(0.2, 1.0, 0.3)
+	_actualizar_telemetria_retro()
 
 
 func _obtener_gestor_progreso() -> Node:
@@ -1855,7 +2238,7 @@ func _completar_incidente_si_aplica() -> void:
 func _configurar_estado_campana_dia() -> void:
 	var intrusion_activa: bool = _es_intrusion_campana_activa()
 	if is_instance_valid(barra_amenaza):
-		barra_amenaza.visible = intrusion_activa
+		barra_amenaza.visible = false
 	if not intrusion_activa:
 		nivel_amenaza = 0.0
 		velocidad_extraccion = 0.0
@@ -1865,6 +2248,7 @@ func _configurar_estado_campana_dia() -> void:
 		var gestor_progreso: Node = _obtener_gestor_progreso()
 		if gestor_progreso != null:
 			velocidad_extraccion = gestor_progreso.calcular_velocidad_intrusion(velocidad_base * multiplicador_extraccion, 0.0)
+	_actualizar_telemetria_retro()
 
 
 func _aplicar_test_dia(dia: int, texto_original: String) -> void:
@@ -3526,6 +3910,7 @@ func disparar_final_corporativo() -> void:
 		await tween_apagon.finished
 
 	# 2. Limpiar terminal y ocultar paneles laterales para pantalla ejecutiva centrada
+	_ocultar_marcos_retro_pantalla_completa()
 	var panel_izq: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo")
 	var panel_der: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelDerecho")
 	if is_instance_valid(panel_izq):
@@ -3608,6 +3993,7 @@ func disparar_final_hacker() -> void:
 			%AudioExito.play()
 
 	# 3. Limpiar terminal y ocultar paneles laterales para vista minimalista centrada
+	_ocultar_marcos_retro_pantalla_completa()
 	var panel_izq: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo")
 	var panel_der: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelDerecho")
 	if is_instance_valid(panel_izq):
@@ -4264,6 +4650,7 @@ func mostrar_creditos(tipo_final: String) -> void:
 	esperando_fin_juego = true
 
 func mostrar_creditos_corporativos() -> void:
+	_ocultar_marcos_retro_pantalla_completa()
 	# 1. Estética de fondo y márgenes amplios para evitar recortes en los bordes CRT
 	var fondo: ColorRect = get_node_or_null("Fondo")
 	if is_instance_valid(fondo):
@@ -4341,6 +4728,7 @@ Estado: Purgando Servidores[/color][/font_size][/center]
 	en_creditos = true
 
 func mostrar_creditos_hacker() -> void:
+	_ocultar_marcos_retro_pantalla_completa()
 	# 1. Estética de fondo y márgenes amplios para evitar recortes en los bordes CRT
 	var fondo: ColorRect = get_node_or_null("Fondo")
 	if is_instance_valid(fondo):

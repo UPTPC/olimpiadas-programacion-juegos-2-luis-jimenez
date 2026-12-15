@@ -26,16 +26,23 @@ const CATALOGO: Dictionary = {
 	},
 	"incidente_02": {
 		"id": "incidente_02",
-		"titulo": "",
-		"sector": "",
-		"dificultad": "",
+		"titulo": "Grupo Andina S.A. // Fuga y Alteración Contable",
+		"sector": "Corporativo y Finanzas",
+		"dificultad": "Media",
 		"vidas_iniciales": 3,
-		"velocidad_base_intrusion": 0.65,
+		"velocidad_base_intrusion": 0.0,
 		"orden_desbloqueo": 2,
-		"desbloqueable": false,
-		"resumen": "",
-		"rutas_log": [],
-		"evidencias_clave": []
+		"desbloqueable": true,
+		"escena": "res://scenes/incidente_empresa.tscn",
+		"resumen": "Un archivo financiero clave fue alterado y preparado para fuga externa. Investiga las carpetas corporativas, restaura la versión íntegra y elimina el paquete exfiltrado.",
+		"rutas_log": [
+			"/home/analista/administracion/registro_accesos.log",
+			"/home/analista/correo_interno/alerta_integridad.eml"
+		],
+		"evidencias_clave": [
+			"balance_q4_oficial.csv",
+			"paquete_exfiltracion.tar.enc"
+		]
 	},
 	"incidente_03": {
 		"id": "incidente_03",
