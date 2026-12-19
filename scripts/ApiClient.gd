@@ -13,6 +13,8 @@ signal error_api(operacion: String, codigo_http: int, mensaje: String)
 
 const DEFAULT_API_BASE_URL: String = "https://proyecto-quimera.vercel.app"
 const NOMBRE_COOKIE_SESION: String = "pq_session"
+const RUTA_CACHE_SESION: String = "user://session_cache.json"
+const TTL_CACHE_SESION_SEG: int = 86400
 
 const CODIGOS_INCIDENTE_VALIDOS: Array[String] = [
 	"hospital",
@@ -49,6 +51,7 @@ var _cookie_sesion_memoria: String = ""
 var _autenticado: bool = false
 var user_role: String = ""
 var _usuario_actual: Dictionary = {}
+var _cache_sesion_visual: Dictionary = {}
 var _ultimo_snapshot: Dictionary = {}
 var _revision_historia: int = 1
 var _revisiones_incidentes: Dictionary = {
@@ -68,6 +71,8 @@ func _ready() -> void:
 
 	if OS.has_feature("web") and DisplayServer.get_name() != "headless":
 		rehidratar_sesion()
+	elif not OS.has_feature("web"):
+		_cache_sesion_visual = _cargar_cache_sesion_visual()
 
 
 func _resolver_url_base() -> String:
@@ -115,7 +120,11 @@ func esta_ocupado() -> bool:
 
 
 func tiene_posible_sesion() -> bool:
-	return OS.has_feature("web") or not _cookie_sesion_memoria.is_empty()
+	return OS.has_feature("web") or not _cookie_sesion_memoria.is_empty() or not _cache_sesion_visual.is_empty()
+
+
+func obtener_cache_sesion_visual() -> Dictionary:
+	return _cache_sesion_visual.duplicate(true)
 
 
 func obtener_url_panel_admin() -> String:
@@ -325,12 +334,12 @@ func _procesar_respuesta_http(
 		if json_val is Dictionary:
 			parsed = json_val as Dictionary
 
-	if response_code == 401:
+	if response_code == 401 or (operacion == "me" and response_code == 403):
 		_limpiar_estado_sesion()
-		var msg_401: String = str(parsed.get("error", "Sesión no válida o expirada."))
-		autenticacion_requerida.emit(msg_401)
+		var msg_auth: String = str(parsed.get("error", "Sesión no válida o expirada."))
+		autenticacion_requerida.emit(msg_auth)
 		if operacion == "login":
-			error_api.emit("login", 401, msg_401)
+			error_api.emit("login", response_code, msg_auth)
 		return
 
 	if operacion == "logout" and response_code >= 200 and response_code < 300:
@@ -341,6 +350,8 @@ func _procesar_respuesta_http(
 	if operacion in ["register", "login", "me"] and response_code >= 200 and response_code < 300:
 		_aplicar_snapshot_interno(parsed)
 		_autenticado = not _usuario_actual.is_empty()
+		if _autenticado:
+			_guardar_cache_sesion_visual()
 		sesion_actualizada.emit(obtener_ultimo_snapshot())
 		return
 
@@ -425,6 +436,57 @@ func _aplicar_snapshot_interno(data: Dictionary) -> void:
 		_ultimo_snapshot["user"] = _usuario_actual.duplicate(true)
 
 
+func _guardar_cache_sesion_visual() -> void:
+	# Snapshot no sensible solo para UX en nativo/APK; nunca guarda tokens, cookies ni claves.
+	if OS.has_feature("web") or _usuario_actual.is_empty():
+		return
+	var datos: Dictionary = {
+		"username": str(_usuario_actual.get("username", "")),
+		"role": user_role if user_role in ["user", "superadmin"] else "user",
+		"cached_at": int(Time.get_unix_time_from_system()),
+	}
+	if str(datos["username"]).is_empty():
+		return
+	_cache_sesion_visual = datos.duplicate(true)
+	var archivo: FileAccess = FileAccess.open(RUTA_CACHE_SESION, FileAccess.WRITE)
+	if archivo != null:
+		archivo.store_string(JSON.stringify(datos))
+		archivo.close()
+
+
+func _cargar_cache_sesion_visual() -> Dictionary:
+	if OS.has_feature("web") or not FileAccess.file_exists(RUTA_CACHE_SESION):
+		return {}
+	var archivo: FileAccess = FileAccess.open(RUTA_CACHE_SESION, FileAccess.READ)
+	if archivo == null:
+		return {}
+	var texto: String = archivo.get_as_text()
+	archivo.close()
+	var parsed: Variant = JSON.parse_string(texto)
+	if not (parsed is Dictionary):
+		_limpiar_cache_sesion_visual()
+		return {}
+	var d: Dictionary = parsed as Dictionary
+	var nombre: String = str(d.get("username", "")).strip_edges()
+	var rol: String = str(d.get("role", "user")).strip_edges().to_lower()
+	var cached_at: int = int(d.get("cached_at", 0))
+	var ahora: int = int(Time.get_unix_time_from_system())
+	if nombre.is_empty() or not (rol in ["user", "superadmin"]) or cached_at <= 0 or (ahora - cached_at) > TTL_CACHE_SESION_SEG:
+		_limpiar_cache_sesion_visual()
+		return {}
+	return {
+		"username": nombre,
+		"role": rol,
+		"cached_at": cached_at,
+	}
+
+
+func _limpiar_cache_sesion_visual() -> void:
+	_cache_sesion_visual = {}
+	if not OS.has_feature("web") and FileAccess.file_exists(RUTA_CACHE_SESION):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RUTA_CACHE_SESION))
+
+
 func _limpiar_estado_sesion() -> void:
 	_cookie_sesion_memoria = ""
 	_autenticado = false
@@ -438,3 +500,4 @@ func _limpiar_estado_sesion() -> void:
 		"electrica": 1,
 		"aeroespacial": 1,
 	}
+	_limpiar_cache_sesion_visual()

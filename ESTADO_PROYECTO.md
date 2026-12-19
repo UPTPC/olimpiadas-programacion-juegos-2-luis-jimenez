@@ -5,9 +5,9 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Corregido el botón **Salir** en Web (`scripts/menu_principal.gd`): evita `get_tree().quit()` (pantalla negra), revoca la sesión vía `ApiClient.logout()` (`POST /api/auth/logout` limpia `pq_session` y marca `revoked_at`), restaura `capa_transicion.modulate.a = 0.0` y regresa al formulario de **Iniciar sesión** listo.
-* Conservado el comportamiento nativo (`get_tree().quit()`) en escritorio/APK (`not OS.has_feature("web")`).
-* Verificado con `godot --headless --quit` y `verify_api_client.gd` en la rama `produccion` (`git commit` pendiente).
+* Añadida caché no sensible de UX (`user://session_cache.json`: `username`, `role`, `cached_at`, TTL 24h, sin tokens/claves) solo en nativo/APK dentro de `scripts/ApiClient.gd`; en Web confía en `pq_session` `HttpOnly` y valida siempre con `GET /api/session/me` (limpia caché ante `401`/`403` o `logout`).
+* Agregado botón **`[ CERRAR SESIÓN ]`** en `scenes/opciones.tscn` / `scripts/opciones.gd` con estado de carga, limpieza total y retorno limpio al login (sin pantalla negra en Web).
+* Verificado con `godot --headless --quit` y `verify_api_client.gd`, re-exportado Web y desplegado en `produccion`.
 
 ## Promoción a `superadmin` en Turso
 ```sh

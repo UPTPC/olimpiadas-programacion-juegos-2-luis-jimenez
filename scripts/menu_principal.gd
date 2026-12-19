@@ -304,8 +304,13 @@ func _iniciar_estado_puerta() -> void:
 
 	if DisplayServer.get_name() != "headless" and api != null:
 		_verificando_sesion_inicial = true
+		var cache_ux: Dictionary = api.call("obtener_cache_sesion_visual") as Dictionary if api.has_method("obtener_cache_sesion_visual") else {}
+		var nombre_cache: String = str(cache_ux.get("username", ""))
 		print("[Auth] Verificando sesión activa...")
-		_mostrar_feedback_auth("Verificando sesión activa...", false)
+		_mostrar_feedback_auth(
+			"Verificando sesión (%s)..." % nombre_cache if not nombre_cache.is_empty() else "Verificando sesión activa...",
+			false
+		)
 		if api.has_method("esta_ocupado") and not bool(api.call("esta_ocupado")):
 			api.call("rehidratar_sesion")
 
