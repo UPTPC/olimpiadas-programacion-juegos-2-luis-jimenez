@@ -45,6 +45,7 @@ var etiqueta_aviso_incidentes: Label = null
 var _auth_en_curso: bool = false
 var _verificando_sesion_inicial: bool = false
 var _en_menu_juego: bool = false
+var _saliendo_a_login: bool = false
 var _regex_usuario: RegEx = RegEx.new()
 
 const ARTE_LOGO_ASCII: String = """[center][color=#00ff66]
@@ -524,6 +525,11 @@ func _on_api_sesion_actualizada(_snapshot: Dictionary) -> void:
 
 func _on_api_sesion_cerrada() -> void:
 	_verificando_sesion_inicial = false
+	_saliendo_a_login = false
+	transicion_en_curso = false
+	if is_instance_valid(capa_transicion):
+		capa_transicion.modulate.a = 0.0
+	_desbloquear_botones()
 	get_tree().set_meta(META_ENTRADA_CONFIRMADA, false)
 	_establecer_carga_auth(false)
 	_limpiar_campos_contrasena()
@@ -534,6 +540,11 @@ func _on_api_sesion_cerrada() -> void:
 func _on_api_autenticacion_requerida(_motivo: String) -> void:
 	var fue_verificacion: bool = _verificando_sesion_inicial
 	_verificando_sesion_inicial = false
+	_saliendo_a_login = false
+	transicion_en_curso = false
+	if is_instance_valid(capa_transicion):
+		capa_transicion.modulate.a = 0.0
+	_desbloquear_botones()
 	get_tree().set_meta(META_ENTRADA_CONFIRMADA, false)
 	_establecer_carga_auth(false)
 	_actualizar_barra_cuenta()
@@ -551,7 +562,17 @@ func _on_api_error(operacion: String, codigo_http: int, mensaje: String) -> void
 		if operacion in ["login", "me"]:
 			_mostrar_puerta_login(_traducir_error_auth(codigo_http, mensaje), true)
 		else:
-			_actualizar_barra_cuenta()
+			if _saliendo_a_login:
+				_saliendo_a_login = false
+				transicion_en_curso = false
+				if is_instance_valid(capa_transicion):
+					capa_transicion.modulate.a = 0.0
+				_desbloquear_botones()
+				get_tree().set_meta(META_ENTRADA_CONFIRMADA, false)
+				_actualizar_barra_cuenta()
+				_mostrar_puerta_login("Inicia sesión para continuar.", false)
+			else:
+				_actualizar_barra_cuenta()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if transicion_en_curso:
@@ -609,6 +630,16 @@ func _bloquear_botones() -> void:
 	boton_salir.disabled = true
 	if is_instance_valid(boton_incidentes):
 		boton_incidentes.disabled = true
+
+
+func _desbloquear_botones() -> void:
+	boton_nueva_partida.disabled = false
+	boton_continuar.disabled = not FileAccess.file_exists("user://quimera.save")
+	boton_opciones.disabled = false
+	boton_trofeos.disabled = false
+	boton_salir.disabled = false
+	if is_instance_valid(boton_incidentes):
+		boton_incidentes.disabled = false
 
 func _reproducir_audio_ui() -> void:
 	if is_instance_valid(audio_ui) and audio_ui.stream != null:
@@ -753,6 +784,27 @@ func _on_boton_salir_pressed() -> void:
 
 	_bloquear_botones()
 	_reproducir_audio_ui()
+
+	if OS.has_feature("web"):
+		_saliendo_a_login = true
+		if is_instance_valid(capa_transicion):
+			var tween_web: Tween = create_tween()
+			tween_web.tween_property(capa_transicion, "modulate:a", 1.0, 0.25).set_trans(Tween.TRANS_SINE)
+			await tween_web.finished
+		get_tree().set_meta(META_ENTRADA_CONFIRMADA, false)
+		var api: Node = get_node_or_null("/root/ApiClient")
+		if api != null and api.has_method("esta_autenticado") and bool(api.call("esta_autenticado")):
+			_establecer_carga_auth(true, "Cerrando sesión...")
+			api.call("logout")
+			return
+		_saliendo_a_login = false
+		transicion_en_curso = false
+		if is_instance_valid(capa_transicion):
+			capa_transicion.modulate.a = 0.0
+		_desbloquear_botones()
+		_actualizar_barra_cuenta()
+		_mostrar_puerta_login("Inicia sesión para continuar.", false)
+		return
 
 	if is_instance_valid(capa_transicion):
 		var tween: Tween = create_tween()

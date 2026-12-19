@@ -5,9 +5,9 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Optimizado el rendimiento WebGL2 de Godot 4.7.2: cambiado `screen_texture` en `assets/shaders/effect_crt.gdshader` de `filter_linear_mipmap` a `filter_linear` (evita regenerar mipmaps cada frame) y condicionadas aberración cromática/parpadeo/ruido.
-* Desactivados en `Web` (`menu_principal.gd` y `main_terminal.gd`) los efectos por píxel `chromatic_aberration`, `flicker_intensity` y `noise_intensity`, y limitado `actualizar_etiqueta_estado()` en `_process()` a `0.12s` (~8 Hz) manteniendo intacta toda la lógica.
-* Confirmados `gl_compatibility` (escritorio/móvil) en `project.godot` y `variant/thread_support=false` en `export_presets.cfg` (solo lectura; rama `produccion`, sin `git commit`).
+* Corregido el botón **Salir** en Web (`scripts/menu_principal.gd`): evita `get_tree().quit()` (pantalla negra), revoca la sesión vía `ApiClient.logout()` (`POST /api/auth/logout` limpia `pq_session` y marca `revoked_at`), restaura `capa_transicion.modulate.a = 0.0` y regresa al formulario de **Iniciar sesión** listo.
+* Conservado el comportamiento nativo (`get_tree().quit()`) en escritorio/APK (`not OS.has_feature("web")`).
+* Verificado con `godot --headless --quit` y `verify_api_client.gd` en la rama `produccion` (`git commit` pendiente).
 
 ## Promoción a `superadmin` en Turso
 ```sh
