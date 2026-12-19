@@ -1028,7 +1028,7 @@ func _construir_ventana_integridad() -> void:
 	cont.add_child(_boton_verificar)
 
 	var nota: Label = Label.new()
-	nota.text = "Sin tokens · Sin pérdida de vidas"
+	nota.text = "Auditoría directa de integridad corporativa"
 	nota.add_theme_font_size_override("font_size", 10)
 	nota.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	cont.add_child(nota)
@@ -1100,17 +1100,6 @@ func _construir_overlay_intro() -> void:
 	cuerpo.add_theme_font_size_override("font_size", 12)
 	cuerpo.add_theme_color_override("font_color", COLOR_TEXTO)
 	vbox.add_child(cuerpo)
-
-	var nota_box: PanelContainer = PanelContainer.new()
-	nota_box.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.07, 0.14, 0.13, 0.92), COLOR_VERDE, 1, 6, 12, 6))
-	vbox.add_child(nota_box)
-
-	var nota: Label = Label.new()
-	nota.text = "Auditoría directa: este incidente NO usa tokens y NO descuenta vidas."
-	nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nota.add_theme_font_size_override("font_size", 12)
-	nota.add_theme_color_override("font_color", COLOR_VERDE)
-	nota_box.add_child(nota)
 
 	var fila_botones: HBoxContainer = HBoxContainer.new()
 	fila_botones.alignment = BoxContainer.ALIGNMENT_CENTER

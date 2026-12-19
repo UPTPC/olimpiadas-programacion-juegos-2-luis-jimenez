@@ -1164,7 +1164,7 @@ func _construir_ventana_auditoria() -> void:
 	cont.add_child(pie_h)
 
 	_lbl_feedback_aud = Label.new()
-	_lbl_feedback_aud.text = "Sin tokens · Sin pérdida de vidas"
+	_lbl_feedback_aud.text = "Auditoría de despacho nacional · Verificación directa"
 	_lbl_feedback_aud.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_feedback_aud.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_lbl_feedback_aud.add_theme_font_size_override("font_size", 10)
@@ -1242,17 +1242,6 @@ func _construir_overlay_intro() -> void:
 	desc.add_theme_font_size_override("font_size", 12)
 	desc.add_theme_color_override("font_color", COLOR_TEXTO)
 	v.add_child(desc)
-
-	var nota: PanelContainer = PanelContainer.new()
-	nota.add_theme_stylebox_override("panel", _crear_sb(Color(0.08, 0.16, 0.13, 0.94), COLOR_VERDE, 1, 4, 12, 6))
-	v.add_child(nota)
-
-	var lbl_n: Label = Label.new()
-	lbl_n.text = "Sin tokens y sin pérdida de vidas: un respaldo erróneo registra alerta de desequilibrio para corregirlo."
-	lbl_n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_n.add_theme_font_size_override("font_size", 11)
-	lbl_n.add_theme_color_override("font_color", COLOR_VERDE)
-	nota.add_child(lbl_n)
 
 	var fila_b: HBoxContainer = HBoxContainer.new()
 	fila_b.alignment = BoxContainer.ALIGNMENT_CENTER

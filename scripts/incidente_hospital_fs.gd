@@ -196,7 +196,7 @@ func _cmd_help() -> Dictionary:
   Búsqueda:    grep [-i] [-r] <texto> [ruta] | find [ruta] [-name <patrón>]
   Papelera:    papelera | restaurar <archivo> | mv <orig> <dest> | cp <orig> <dest> | rm <archivo>
   Cifrado:     base64 -d <texto_o_archivo> | decodificar <texto_o_archivo> | rot13 <texto_o_archivo>
-  Desbloqueo:  validar <token>   (los fallos no descuentan vidas)
+  Desbloqueo:  validar <token>
   Utilidad:    mkdir <carpeta> | touch <archivo> | clear | help[/color]
 [color=#8fb3c9]Tip: También puedes abrir [b]lista_comandos.txt[/b] desde el escritorio.[/color]
 """
@@ -657,7 +657,7 @@ func _cmd_validar(args: Array[String]) -> Dictionary:
 	if intento == TOKEN_BASE64:
 		return _res(
 			false,
-			"[color=#ffd166]Ese valor sigue codificado en Base64 (no se restan vidas).[/color] Decodifícalo primero con [color=#7ee7ff]base64 -d %s[/color].\n" % _esc(intento),
+			"[color=#ffd166]Ese valor sigue codificado en Base64.[/color] Decodifícalo primero con [color=#7ee7ff]base64 -d %s[/color].\n" % _esc(intento),
 			"error"
 		)
 	if intento.to_upper() == TOKEN_ESPERADO:
@@ -672,7 +672,7 @@ func _cmd_validar(args: Array[String]) -> Dictionary:
 		)
 	return _res(
 		false,
-		"[color=#ff7b72]Token incorrecto ('%s'). Sin penalización de vidas.[/color] Revisa correo, registros y papelera.\n" % _esc(intento),
+		"[color=#ff7b72]Token incorrecto ('%s').[/color] Revisa correo, registros y papelera.\n" % _esc(intento),
 		"error"
 	)
 
@@ -826,8 +826,6 @@ func _contenido_lista_comandos() -> String:
    decodificar <texto_o_archivo> Alias de decodificación (--b64 / --rot13)
    rot13 <texto_o_archivo>       Decodifica texto con desplazamiento ROT13
    validar <token>               Valida el token para desbloquear el equipo
-
-NOTA: Los intentos fallidos al validar el token NO descuentan vidas.
 """
 
 

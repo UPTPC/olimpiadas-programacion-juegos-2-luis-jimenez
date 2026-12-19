@@ -99,6 +99,8 @@ func esta_incidente_desbloqueado(id_incidente: String) -> bool:
 	var datos: Dictionary = DatosIncidentesScript.obtener_incidente(id_incidente)
 	if datos.is_empty() or not bool(datos.get("desbloqueable", false)):
 		return false
+	if DatosIncidentesScript.DESBLOQUEAR_TODOS_PARA_PRUEBAS:
+		return true
 	return incidentes_desbloqueados.has(id_incidente)
 
 

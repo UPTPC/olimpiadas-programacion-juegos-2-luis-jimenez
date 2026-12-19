@@ -1,6 +1,7 @@
 class_name DatosIncidentes
 
 const MODO_INCIDENTES_HABILITADO: bool = true
+const DESBLOQUEAR_TODOS_PARA_PRUEBAS: bool = true
 const AVISO_MODO_INCIDENTES_NO_DISPONIBLE: String = "Modo Incidentes no disponible por el momento."
 
 const CATALOGO: Dictionary = {
@@ -9,7 +10,6 @@ const CATALOGO: Dictionary = {
 		"titulo": "Hospital San Lucas // Bloqueo por Phishing",
 		"sector": "Salud y Hospitales",
 		"dificultad": "Inicial",
-		"vidas_iniciales": 3,
 		"velocidad_base_intrusion": 0.0,
 		"orden_desbloqueo": 1,
 		"desbloqueable": true,
@@ -29,7 +29,6 @@ const CATALOGO: Dictionary = {
 		"titulo": "Grupo Andina S.A. // Fuga y Alteración Contable",
 		"sector": "Corporativo y Finanzas",
 		"dificultad": "Media",
-		"vidas_iniciales": 3,
 		"velocidad_base_intrusion": 0.0,
 		"orden_desbloqueo": 2,
 		"desbloqueable": true,
@@ -49,7 +48,6 @@ const CATALOGO: Dictionary = {
 		"titulo": "Red Eléctrica Nacional // Despacho y Subestaciones",
 		"sector": "Infraestructura Crítica y Energía",
 		"dificultad": "Avanzada",
-		"vidas_iniciales": 3,
 		"velocidad_base_intrusion": 0.0,
 		"orden_desbloqueo": 3,
 		"desbloqueable": true,
@@ -64,6 +62,27 @@ const CATALOGO: Dictionary = {
 			"perfil_balanceo_pico.cfg.bak",
 			"regla_desvio_nocturno.cfg",
 			"occidente.cfg"
+		]
+	},
+	"incidente_04": {
+		"id": "incidente_04",
+		"titulo": "Centro Aeroespacial // Telemetría Orbital y Resincronización",
+		"sector": "Aeroespacial y Comunicaciones",
+		"dificultad": "Experta",
+		"velocidad_base_intrusion": 0.0,
+		"orden_desbloqueo": 4,
+		"desbloqueable": true,
+		"escena": "res://scenes/incidente_aeroespacial.tscn",
+		"resumen": "Pérdida de enlace satelital en la estación terrena T-09 tras suplantación de portadora y alteración de efemérides. Aísla el script intruso, restaura el bloque firmado y resincroniza el enlace RF.",
+		"rutas_log": [
+			"/home/vuelo/telemetria_rf/deriva_orbital.log",
+			"/home/vuelo/telemetria_rf/ecos_portadora.log",
+			"/home/vuelo/telemetria_rf/ventana_enlace.log"
+		],
+		"evidencias_clave": [
+			"spoof_portadora.sh",
+			"bloque_orbital_firmado_2026.eph.bak",
+			"firmas_orbitales.sha256"
 		]
 	}
 }

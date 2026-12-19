@@ -268,7 +268,7 @@ func _cmd_help() -> Dictionary:
   Auditoría:   grep [-i] [-r] <texto> [ruta] | find [ruta] [-name <patrón>] | sha256sum <ruta> | diff <a1> <a2>
   Archivos:    papelera | restaurar <archivo> | cp <orig> <dest> | mv <orig> <dest>
   Contención:  rm [-f] <archivo> | purgar <archivo> | aislar <archivo> | mkdir <dir> | touch <arch>
-  Objetivo:    verificar_integridad   (sin tokens ni pérdida de vidas)[/color]
+  Objetivo:    verificar_integridad[/color]
 """
 	return _res(true, texto, "tecleo")
 
@@ -797,7 +797,7 @@ func _cmd_verificar_integridad() -> Dictionary:
 		msg += "[color=#38d694][b]INTEGRIDAD CORPORATIVA RESTAURADA:[/b] Fuga contenida y balance Q4 oficial restablecido.[/color]\n"
 		return _res(true, msg, "exito", false, "", true, false)
 
-	return _res(false, msg + "[color=#8c98b5]Completa ambos puntos y vuelve a ejecutar 'verificar_integridad' (sin penalización de vidas).[/color]\n", "error")
+	return _res(false, msg + "[color=#8c98b5]Completa ambos puntos y vuelve a ejecutar 'verificar_integridad'.[/color]\n", "error")
 
 
 func _normalizar_ruta(ruta: String) -> String:
@@ -889,8 +889,6 @@ func _contenido_guia_comandos() -> String:
    rm -f / purgar <archivo>    Elimina definitivamente un archivo sospechoso
    aislar <archivo>            Mueve el archivo sospechoso a ~/cuarentena/
    verificar_integridad        Comprueba si el incidente quedó resuelto
-
-NOTA: Este incidente NO usa tokens ni descuenta vidas.
 """
 
 
@@ -898,7 +896,7 @@ func _contenido_protocolo_respuesta() -> String:
 	return """[SOP-SEG-02 :: PROTOCOLO DE RESPUESTA CORPORATIVA]
 Empresa: Grupo Andina S.A. — Estación FIN-12
 
-Objetivos obligatorios (sin tokens, sin penalización de vidas):
+Objetivos obligatorios:
 1. Identifica cuál archivo de ~/finanzas/ fue manipulado revisando correos,
    bitácoras (incluyendo archivos ocultos en ~/administracion/) y hashes.
 2. Verifica con 'sha256sum' y 'diff' qué respaldo es el auténtico y restáuralo

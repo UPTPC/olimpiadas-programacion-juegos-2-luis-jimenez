@@ -425,7 +425,7 @@ func _cmd_help() -> Dictionary:
 		"  [color=#38bdf8]restaurar <archivo>[/color]      Restaurar archivo desde papelera\n" +
 		"  [color=#38bdf8]aislar <regla|desvio>[/color]    Mover regla a cuarentena o cortar desvío\n" +
 		"  [color=#38bdf8]estado[/color]                   Ver resumen MW / Hz / subestaciones\n" +
-		"  [color=#34d399]verificar_despacho[/color]       Validar cierre del incidente (sin vidas/tokens)"
+		"  [color=#34d399]verificar_despacho[/color]       Validar cierre del incidente"
 	)
 	return _res(true, txt, "tecleo")
 
@@ -868,7 +868,7 @@ func _cmd_verificar_despacho() -> Dictionary:
 			true
 		)
 
-	var pendientes: Array[String] = ["[color=#f5a623][!] Verificación incompleta (sin pérdida de vidas):[/color]"]
+	var pendientes: Array[String] = ["[color=#f5a623][!] Verificación incompleta:[/color]"]
 	if not ok_desvio:
 		if not bool(est["regla_desvio_eliminada"]):
 			pendientes.append("  - Elimina o aísla ~/despacho/%s." % NOMBRE_REGLA_DESVIO)
@@ -898,7 +898,7 @@ func _procesar_efectos_archivo(orig: String, dest: String) -> void:
 	if dest == RUTA_PERFIL_ACTIVO:
 		if perfil_ahora == "baja":
 			_log_alertas.append(
-				"[ALERTA DESEQUILIBRIO] Perfil temporada baja cargado en hora pico 19:30 -> déficit de generación (cap. 860 MW). Sin pérdida de vidas; restaura perfil_balanceo_pico.cfg.bak."
+				"[ALERTA DESEQUILIBRIO] Perfil temporada baja cargado en hora pico 19:30 -> déficit de generación (cap. 860 MW). Restaura perfil_balanceo_pico.cfg.bak."
 			)
 		elif perfil_ahora == "pico":
 			_log_alertas.append("[INTEGRIDAD OK] Perfil oficial de hora pico (1150 MW) restaurado en ~/despacho/perfil_balanceo.cfg.")
@@ -1071,7 +1071,7 @@ Procedimiento sugerido:
   4. Elimina o aísla ~/despacho/regla_desvio_nocturno.cfg (rm / aislar).
   5. Aísla el ramal físico DESVÍO-AUX desde el Simulador o con: aislar desvio.
   6. Restaura el respaldo íntegro de hora pico en ~/despacho/perfil_balanceo.cfg.
-     (Cargar perfil_temporada_baja.cfg NO resta vidas, pero genera déficit en hora pico.)
+     (Cargar perfil_temporada_baja.cfg genera déficit de frecuencia en hora pico.)
   7. Reconecta Subestación Sur en el Simulador y ejecuta: verificar_despacho.
 """
 

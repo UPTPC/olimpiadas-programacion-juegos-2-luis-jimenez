@@ -1343,7 +1343,7 @@ func _construir_ventana_bloqueo() -> void:
 	_caja_feedback_token.add_child(_lbl_feedback_token)
 
 	var nota: Label = Label.new()
-	nota.text = "Intentos ilimitados · Sin pérdida de vidas"
+	nota.text = "Validación local de token de recuperación"
 	nota.add_theme_font_size_override("font_size", 10)
 	nota.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	cont.add_child(nota)
@@ -1422,17 +1422,6 @@ func _construir_overlay_intro() -> void:
 	cuerpo.add_theme_font_size_override("font_size", 12)
 	cuerpo.add_theme_color_override("font_color", COLOR_TEXTO)
 	vbox.add_child(cuerpo)
-
-	var nota_box: PanelContainer = PanelContainer.new()
-	nota_box.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.06, 0.16, 0.14, 0.92), COLOR_VERDE, 1, 6, 12, 6))
-	vbox.add_child(nota_box)
-
-	var nota: Label = Label.new()
-	nota.text = "Recuperación clínica: los intentos fallidos de token NO descuentan vidas."
-	nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nota.add_theme_font_size_override("font_size", 12)
-	nota.add_theme_color_override("font_color", COLOR_VERDE)
-	nota_box.add_child(nota)
 
 	var fila_botones: HBoxContainer = HBoxContainer.new()
 	fila_botones.alignment = BoxContainer.ALIGNMENT_CENTER
