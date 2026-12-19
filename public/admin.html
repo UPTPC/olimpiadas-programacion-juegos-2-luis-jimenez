@@ -495,13 +495,24 @@
       kpiRlTotal.textContent = String(rl.total_buckets ?? 0);
       kpiRlBlocked.textContent = "Bloqueados: " + String(rl.blocked_buckets ?? 0);
 
+      const INCIDENT_LABELS = {
+        hospital: "hospital (MED-OS 4.2 · incidente_01)",
+        empresa: "empresa (ANDINA-OS 7.4 · incidente_02)",
+        electrica: "electrica (SCADA-RED 9.1 · incidente_03)",
+        aeroespacial: "aeroespacial (ORBIT-CTRL 6.0 · incidente_04)"
+      };
+
       clearNode(storyBody);
       const days = (overview.progress && Array.isArray(overview.progress.story_by_day))
         ? overview.progress.story_by_day
         : [];
       for (const row of days) {
+        const dayNum = Number(row.current_day ?? 0);
+        const dayLabel = dayNum === 1
+          ? "Día 1 (DSI-OS · Capacitación)"
+          : "Día " + String(dayNum || "-") + " (DSI-OS · Intrusión)";
         const tr = document.createElement("tr");
-        tr.appendChild(makeCell("Día " + String(row.current_day ?? "-")));
+        tr.appendChild(makeCell(dayLabel));
         tr.appendChild(makeCell(row.users_count ?? 0));
         tr.appendChild(makeCell(String(row.avg_integrity ?? 0) + "%"));
         tr.appendChild(makeCell(String(row.avg_flow_rate ?? 0)));
@@ -513,8 +524,9 @@
         ? overview.progress.incidents_by_code
         : [];
       for (const row of incidents) {
+        const code = String(row.incident_code || "-");
         const tr = document.createElement("tr");
-        tr.appendChild(makeCell(row.incident_code || "-"));
+        tr.appendChild(makeCell(INCIDENT_LABELS[code] || code));
         tr.appendChild(makeCell(row.completed ?? 0));
         tr.appendChild(makeCell(row.in_progress ?? 0));
         tr.appendChild(makeCell(row.pending ?? 0));

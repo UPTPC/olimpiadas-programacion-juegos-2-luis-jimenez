@@ -496,8 +496,9 @@
           <article class="mode-card">
             <div class="mode-title">[ 1. MODO HISTORIA ]</div>
             <div class="mode-desc">
-              Campaña forense de Días 1–4 en terminal retro. Incluye <code>correo_rrhh</code>,
-              <code>manual_comandos</code> y seguimiento de <code>[RASTRO S7]</code>.
+              Campaña forense Días 1–4 en terminal <code>DSI-OS-K-7.1</code>. Incluye
+              <code>correo_rrhh</code>, <code>manual_comandos</code>, <code>base64</code>/<code>sellar</code>
+              y seguimiento de <code>[RASTRO S7]</code>.
             </div>
             <div id="menu-story-meta" class="mode-meta">Día 1 · Integridad 100% · Flujo 0</div>
             <button type="button" id="btn-open-story">[ ENTRAR A HISTORIA ]</button>
@@ -506,8 +507,9 @@
           <article class="mode-card">
             <div class="mode-title">[ 2. MODO INCIDENTES ]</div>
             <div class="mode-desc">
-              Casos independientes de respuesta a incidentes: Hospital San Lucas, Grupo Andino S.A.,
-              Red Eléctrica Nacional y Centro Aeroespacial.
+              Casos independientes sincronizados con <code>DatosIncidentes</code>:
+              Hospital San Lucas (<code>MED-OS 4.2</code>), Grupo Andina S.A. (<code>ANDINA-OS 7.4</code>),
+              Red Eléctrica Nacional (<code>SCADA-RED 9.1</code>) y Centro Aeroespacial (<code>ORBIT-CTRL 6.0</code>).
             </div>
             <div id="menu-incidents-meta" class="mode-meta">0/4 completados</div>
             <button type="button" id="btn-open-incidents">[ ENTRAR A INCIDENTES ]</button>
@@ -537,7 +539,7 @@
             <div id="story-stats" class="mode-meta" style="margin-bottom: 4px;">Día 1 · Integridad 100% · Flujo 0</div>
             <div class="meter"><div id="story-integrity-bar" class="meter-fill"></div></div>
             <div id="story-rev" class="note" style="margin: 0 0 10px;">Revisión remota: 1 · [RASTRO S7]</div>
-            <h3>~/sistema</h3>
+            <h3>DSI-OS-K-7.1 // Archivos</h3>
             <div id="story-tree"></div>
             <div class="row">
               <button type="button" id="btn-story-advance" class="alt">[ AVANZAR DÍA ]</button>
@@ -547,11 +549,11 @@
           </aside>
 
           <div class="panel">
-            <h3 id="story-console-title">Consola Principal // Día 01</h3>
+            <h3 id="story-console-title">DSI-OS-K-7.1 // Consola Principal — Día 01</h3>
             <div id="story-output" class="terminal-out"></div>
             <form id="story-cmd-form" class="cmd-row" autocomplete="off">
               <span class="prompt-tag">operador@sector7:~$</span>
-              <input id="story-cmd-input" type="text" placeholder="help, ls, cat correo_rrhh.txt, track, avanzar, sync">
+              <input id="story-cmd-input" type="text" placeholder="help, ls, cat correo_rrhh, base64 -d, sellar, avanzar, sync">
               <button type="submit">[ EJECUTAR ]</button>
             </form>
           </div>
@@ -656,68 +658,165 @@
 
     const USER_PATTERN = /^[A-Za-z0-9_.-]{3,24}$/;
 
-    const STORY_FILES = {
-      "correo_rrhh.txt":
-        "DE: rrhh@elysium.local\nASUNTO: Protocolo de auditoría\nRevisa manual_comandos.txt y el log del día. Conserva evidencia [RASTRO S7].",
-      "manual_comandos.txt":
-        "Comandos rápidos: help | ls | cat <archivo> | grep <texto> <archivo> | track | status | avanzar | sync | clear",
-      "d1_inicio.log":
-        "[DIA 1] Sesión guiada activa. Sin intrusión forzada. Marca detectada: [RASTRO S7].",
-      "d2_alerta_perimetro.log":
-        "[DIA 2] Anomalía perimetral detectada en puerto 443. Origen: [RASTRO S7]. Flujo en ascenso.",
-      "d3_brecha.log":
-        "[DIA 3] Escalamiento en nodo auxiliar. Se requiere correlación de marcas [RASTRO S7].",
-      "d4_cierre.log":
-        "[DIA 4] Contención final preparada. Ejecuta 'sync' para consolidar el registro forense."
+    const TOKEN_PUZZLE_BASE64 = "U0VDVE9SNy1TU0g=";
+    const TOKEN_PUZZLE_CLAVE = "SECTOR7-SSH";
+
+    const STORY_FILES_BY_DAY = {
+      1: {
+        "correo_rrhh":
+          "DE: rrhh@elysium.local (Corporación ELYSIUM GROUP)\nASUNTO: Directiva de capacitación DSI-OS-K-7.1\nFamiliarízate con la terminal, lee manual_comandos, manual_elysium y log_borrado. Sin barra de intrusión en Día 1.",
+        "manual_elysium":
+          "MANUAL ELYSIUM // Sector 7\nRegla operativa: verifica registros antes de aislar canales. Ningún evento hostil se activa hasta el Día 2.",
+        "log_borrado":
+          "[CAPACITACIÓN DÍA 1] Registro recuperado de prueba. Estado: SIN RASTRO activo.",
+        "manual_comandos":
+          "COMANDOS DSI-OS-K-7.1: help | ayuda | ls | dir | archivos | cat <arch> | leer <arch> | grep <txt> <arch> | pwd | whoami | traza | base64 -d <b64> | decodificar <b64> | sellar <clave> | verificar | avanzar | sync | clear | limpiar"
+      },
+      2: {
+        "log_acceso_01":
+          "[DÍA 2] Conexión anómala registrada en Sector 7. Marca de origen: [RASTRO S7].",
+        "log_puerto_443":
+          "[DÍA 2] Tráfico cifrado detectado en puerto 443. Clave de canal (Base64): " + TOKEN_PUZZLE_BASE64 + " (decodifica con 'base64 -d " + TOKEN_PUZZLE_BASE64 + "' y ejecuta 'sellar <CLAVE>').",
+        "foto_servidor.jpg":
+          "[BINARIO SIMULADO] Captura del rack B-07. Usa 'cat metadatos_foto' para revisar EXIF.",
+        "metadatos_foto":
+          "EXIF: Cámara=SEC7-CAM04 | Etiqueta=[RASTRO S7] | Canal=puerto_443"
+      },
+      3: {
+        "correo_cientifico_1":
+          "DE: lab@elysium.local\nASUNTO: Inconsistencia en respaldo 9999\nVerifica log_respaldo_9999 y contrasta marcas [RASTRO S7].",
+        "log_respaldo_9999":
+          "[DÍA 3] Acceso fuera de turno sobre partición de respaldo. Origen: [RASTRO S7].",
+        "correo_cientifico_2":
+          "DE: lab@elysium.local\nASUNTO: Confirmación de correlación\nEl nodo auxiliar mantiene actividad sospechosa ligada a [RASTRO S7]."
+      },
+      4: {
+        "correo_urgente_jefe":
+          "DE: direccion@elysium.local\nASUNTO: Cierre de auditoría Sector 7\nConsolida los registros restantes antes de cerrar la sesión.",
+        "log_corrupto_02":
+          "[DÍA 4] Registro parcialmente sobrescrito. Marca persistente: [RASTRO S7].",
+        "chat_interceptado":
+          "[INTERCEPTADO] Túnel externo apuntando a [PROYECTO QUIMERA].",
+        "expediente_borrado":
+          "[RECUPERADO] Referencia cruzada de auditoría interna.",
+        "reporte_sujetos":
+          "[INFORME] Evidencia consolidada en Sector 7.",
+        "quimera_maestro":
+          "[CIERRE] Auditoría de los 4 días completada. Ejecuta 'sync' para guardar en Turso."
+      }
     };
 
     const INCIDENT_DEFS = [
       {
         code: "hospital",
-        title: "Hospital San Lucas",
-        env: "MED-OS",
+        incidentId: "incidente_01",
+        title: "Hospital San Lucas // Bloqueo por Phishing",
+        sector: "Salud y Hospitales",
+        difficulty: "Inicial",
+        env: "MED-OS 4.2",
+        home: "/home/medico",
         prompt: "medico@sanlucas:~$",
-        desc: "Phishing en estación de emergencias. Inspecciona correo y registros para restaurar operación.",
+        verifyCmd: "validar",
+        desc: "Estación clínica bloqueada tras correo de phishing. Explora archivos, decodifica el token Base64 de la papelera y valida con 'validar <token>'.",
+        payloadTemplate: { env: "MED-OS 4.2", incident_id: "incidente_01", token_validado: false, last_cmd: "diagnostico" },
         files: {
-          "lista_comandos.txt": "Comandos: help | ls | cat <archivo> | sha256sum | verificar | completar | clear",
-          "correo_aviso.eml": "Asunto: Factura urgente (phishing detectado). Origen bloqueado en cuarentena.",
-          "nota_ti.txt": "El equipo puede restablecerse tras verificar el registro de cuarentena."
+          "escritorio/lista_comandos.txt":
+            "MED-OS 4.2 :: Comandos: help | ls | pwd | cat <arch> | papelera | base64 -d <b64> | decodificar <b64> | validar <token> | clear",
+          "correo/factura_proveedor.eml":
+            "Asunto: Factura urgente (PHISHING EJECUTADO). Origen aislado en estación clínica #04.",
+          "registros/red_clinica.log":
+            "[ALERTA] Cifrado tras apertura de factura_proveedor.eml. Respaldo detectado en papelera.",
+          "registros/.sesion_auditoria.log":
+            "[AUDIT] Token respaldado en ~/papelera/token_respaldo.b64",
+          "papelera/token_respaldo.b64":
+            "U0wtVUNJLTQ4MjktT0s="
         }
       },
       {
         code: "empresa",
-        title: "Grupo Andino S.A.",
-        env: "ANDINA-OS",
+        incidentId: "incidente_02",
+        title: "Grupo Andina S.A. // Fuga y Alteración Contable",
+        sector: "Corporativo y Finanzas",
+        difficulty: "Media",
+        env: "ANDINA-OS 7.4",
+        home: "/home/analista",
         prompt: "analista@andino:~$",
-        desc: "Auditoría de integridad de archivos financieros, respaldos y contención de paquete alterado.",
+        verifyCmd: "verificar_integridad",
+        desc: "Archivo financiero alterado y paquete preparado para fuga externa. Restaura balance_q4_oficial.csv.bak, aísla/elimina paquete_exfiltracion.tar.enc y ejecuta 'verificar_integridad'.",
+        payloadTemplate: { env: "ANDINA-OS 7.4", incident_id: "incidente_02", integridad_restaurada: false, paquete_fuga_contenido: false, last_cmd: "diagnostico" },
         files: {
-          "guia_comandos.txt": "Comandos: help | ls | cat <archivo> | sha256sum | verificar | completar | clear",
-          "reporte_anual.csv": "estado=alterado sha256=7f8a9b2c... (requiere restauración desde respaldos)",
-          "respaldo_limpio.bak": "estado=integro sha256=c41d09e1... (copia verificada)"
+          "escritorio/guia_comandos.txt":
+            "ANDINA-OS 7.4 :: Comandos: help | ls | pwd | cat <arch> | sha256sum <arch> | diff | papelera | restaurar balance_q4_oficial.csv.bak | aislar paquete_exfiltracion.tar.enc | rm paquete_exfiltracion.tar.enc | verificar_integridad | clear",
+          "escritorio/protocolo_respuesta.txt":
+            "1) Restaurar ~/papelera/balance_q4_oficial.csv.bak  2) Aislar o eliminar ~/finanzas/paquete_exfiltracion.tar.enc  3) verificar_integridad",
+          "finanzas/balance_q4_oficial.csv":
+            "estado=ALTERADO — no coincide con ~/respaldos/hashes_oficiales.sha256",
+          "finanzas/paquete_exfiltracion.tar.enc":
+            "[SOSPECHOSO] Paquete cifrado preparado para exfiltración externa.",
+          "respaldos/hashes_oficiales.sha256":
+            "Referencia íntegra: ~/papelera/balance_q4_oficial.csv.bak",
+          "papelera/balance_q4_oficial.csv.bak":
+            "estado=INTEGRO — copia oficial verificada del cierre Q4.",
+          "correo_interno/alerta_dlp_1845.eml":
+            "[DLP] Detección de paquete_exfiltracion.tar.enc en ~/finanzas/",
+          "administracion/registro_accesos.log":
+            "[LOG] Exportación anómala registrada en estación FIN-12."
         }
       },
       {
         code: "electrica",
-        title: "Red Eléctrica Nacional",
-        env: "DESPACHO",
+        incidentId: "incidente_03",
+        title: "Red Eléctrica Nacional // Despacho y Subestaciones",
+        sector: "Infraestructura Crítica y Energía",
+        difficulty: "Avanzada",
+        env: "SCADA-RED 9.1",
+        home: "/home/despachador",
         prompt: "despacho@rednac:~$",
-        desc: "Desvío en telemetría de subestaciones y estabilización de carga (MW) y frecuencia (Hz).",
+        verifyCmd: "verificar_despacho",
+        desc: "Anomalía de despacho y desvío de carga (240 MW). Aísla regla_desvio_nocturno.cfg, restaura perfil_balanceo_pico.cfg.bak, estabiliza a 60.0 Hz y ejecuta 'verificar_despacho'.",
+        payloadTemplate: { env: "SCADA-RED 9.1", incident_id: "incidente_03", regla_aislada: false, perfil_pico_restaurado: false, frecuencia_hz: 60.0, last_cmd: "diagnostico" },
         files: {
-          "guia_despacho.txt": "Comandos: help | ls | cat <archivo> | sha256sum | verificar | completar | clear",
-          "frecuencia_hz.log": "norte=60.0Hz centro=60.0Hz occidente=59.2Hz(DESVIO) sur=60.0Hz",
-          "perfil_pico.cfg": "balance=estandar objetivo_hz=60.0"
+          "despacho/manual_despacho.txt":
+            "SCADA-RED 9.1 :: Comandos: help | ls | pwd | cat <arch> | sha256sum | aislar regla_desvio_nocturno.cfg | restaurar perfil_balanceo_pico.cfg.bak | estado | verificar_despacho | clear",
+          "despacho/perfil_balanceo.cfg":
+            "perfil=ALTERADO temporada=baja (causa desequilibrio en hora pico)",
+          "despacho/regla_desvio_nocturno.cfg":
+            "desvio_mw=240 destino=NO_AUTORIZADO (aislar a cuarentena)",
+          "subestaciones/norte.cfg": "nodo=norte estado=OK hz=60.0",
+          "subestaciones/centro.cfg": "nodo=centro estado=OK hz=60.0",
+          "subestaciones/occidente.cfg": "nodo=occidente estado=DESVIO hz=59.65",
+          "subestaciones/sur.cfg": "nodo=sur estado=OK hz=60.0",
+          "telemetria/mw_actual.log": "desvio_activo=240MW",
+          "telemetria/frecuencia_hz.log": "nominal=60.0Hz banda_estable=59.85..60.15Hz",
+          "telemetria/alerta_desvio.log": "[ALERTA] Revisar regla_desvio_nocturno.cfg y perfil_balanceo_pico.cfg.bak",
+          "respaldos/perfil_balanceo_pico.cfg.bak": "perfil=OFICIAL_PICO objetivo_hz=60.0",
+          "respaldos/hashes_despacho.sha256": "Hash oficial verificado para perfil_balanceo_pico.cfg.bak"
         }
       },
       {
         code: "aeroespacial",
-        title: "Centro Aeroespacial",
-        env: "ORBITA-RF",
-        prompt: "control@orbita:~$",
-        desc: "Revisión de efemérides firmadas, deriva orbital y resincronización de enlace RF.",
+        incidentId: "incidente_04",
+        title: "Centro Aeroespacial // Telemetría Orbital y Resincronización",
+        sector: "Aeroespacial y Comunicaciones",
+        difficulty: "Experta",
+        env: "ORBIT-CTRL 6.0",
+        home: "/home/vuelo",
+        prompt: "vuelo@estacion-t09:~$",
+        verifyCmd: "verificar_enlace",
+        desc: "Pérdida de enlace SAT-ANDES 4 en estación T-09. Aísla spoof_portadora.sh, restaura bloque_orbital_firmado_2026.eph.bak, orienta azimut a 142.5°, resincroniza y ejecuta 'verificar_enlace'.",
+        payloadTemplate: { env: "ORBIT-CTRL 6.0", incident_id: "incidente_04", spoof_aislado: false, bloque_firmado_restaurado: false, azimut_deg: 214.0, enlace_resincronizado: false, last_cmd: "diagnostico" },
         files: {
-          "manual_rf.txt": "Comandos: help | ls | cat <archivo> | sha256sum | verificar | completar | clear",
-          "efemerides_signed.dat": "firma=valida ventana_enlace=ACTIVA",
-          "deriva_rf.log": "eco_anomalo aislado; enlace listo para verificar y completar."
+          "orbita/manual_control_orbital.txt":
+            "ORBIT-CTRL 6.0 :: Comandos: help | ls | pwd | cat <arch> | sha256sum | aislar spoof_portadora.sh | restaurar bloque_orbital_firmado_2026.eph.bak | azimut 142.5 | resincronizar | estado | verificar_enlace | clear",
+          "orbita/spoof_portadora.sh": "# Script no autorizado de suplantación RF (aislar/eliminar)",
+          "orbita/control_antena.cfg": "estacion=T-09 sat=SAT-ANDES4 azimut_obj=142.5 tol=1.5",
+          "efemerides/bloque_orbital_activo.eph": "estado=MODIFICADO firma=INVALIDA",
+          "efemerides/firmas_orbitales.sha256": "Firma válida: bloque_orbital_firmado_2026.eph.bak",
+          "telemetria_rf/deriva_orbital.log": "azimut_inicial=214.0 objetivo=142.5 deriva=71.5°",
+          "telemetria_rf/ecos_portadora.log": "ECO_RF freq=8421.5MHz script=spoof_portadora.sh",
+          "telemetria_rf/ventana_enlace.log": "VENTANA_ACTUAL=SAT-ANDES4 BANDA=X AZ_OBJ=142.5°",
+          "respaldos/bloque_orbita_2025_desfasado.eph": "EXPIRADO 2025-Q2 (no restaurar)",
+          "papelera/bloque_orbital_firmado_2026.eph.bak": "OFICIAL 2026-Q4 firma=VALIDA"
         }
       }
     ];
@@ -797,6 +896,19 @@
     let localStory = null;
     let activeIncidentCode = "";
     let storyInitialized = false;
+    const incStateByCode = {};
+
+    function getOrInitIncState(code) {
+      if (!incStateByCode[code]) {
+        const def = INCIDENT_DEFS.find((d) => d.code === code);
+        incStateByCode[code] = Object.assign({}, def ? def.payloadTemplate : {});
+      }
+      return incStateByCode[code];
+    }
+
+    function getStoryFilesForDay(day) {
+      return STORY_FILES_BY_DAY[Math.max(1, Math.min(4, Number(day) || 1))] || STORY_FILES_BY_DAY[1];
+    }
 
     function clearNode(node) {
       while (node.firstChild) {
@@ -893,7 +1005,7 @@
         renderStoryPanel();
         if (!storyInitialized) {
           clearNode(storyOutput);
-          appendLine(storyOutput, "QUIMERA-OS // TERMINAL FORENSE SECTOR 7");
+          appendLine(storyOutput, "DSI-OS-K-7.1 // TERMINAL FORENSE SECTOR 7");
           appendLine(storyOutput, "Operador conectado. Escribe 'help' para ver comandos.");
           storyInitialized = true;
         }
@@ -945,7 +1057,16 @@
         integrity: Number(st.integrity ?? 100),
         flow_rate: Number(st.flow_rate ?? 0),
         trace_marker: String(st.trace_marker ?? "[RASTRO S7]"),
-        flags: Object.assign({ correo_rrhh: true, manual_comandos: true }, st.flags || {}),
+        flags: Object.assign(
+          {
+            correo_rrhh: true,
+            manual_comandos: true,
+            puzzle_sellar_resuelto: false,
+            puzzle_logs_resuelto: false,
+            modo_auditor: false
+          },
+          st.flags || {}
+        ),
         revision: Number(st.revision ?? 1)
       };
 
@@ -988,23 +1109,26 @@
       if (!localStory) {
         return;
       }
-      storyConsoleTitle.textContent = "Consola Principal // Día 0" + localStory.current_day;
+      const isDay1 = localStory.current_day === 1;
+      storyConsoleTitle.textContent = "DSI-OS-K-7.1 // Consola Principal — Día 0" + localStory.current_day;
       storyStats.textContent =
         "Día " + localStory.current_day +
         " · Integridad " + localStory.integrity + "%" +
         " · Flujo " + localStory.flow_rate;
       storyIntegrityBar.style.width = Math.max(0, Math.min(100, localStory.integrity)) + "%";
-      storyRev.textContent = "Revisión remota: " + localStory.revision + " · " + localStory.trace_marker;
+      storyRev.textContent =
+        "Revisión remota: " + localStory.revision + " · " + (isDay1 ? "SIN RASTRO (Día 1)" : localStory.trace_marker);
 
+      const files = getStoryFilesForDay(localStory.current_day);
       clearNode(storyTree);
-      for (const name of Object.keys(STORY_FILES)) {
+      for (const name of Object.keys(files)) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "tree-btn";
         btn.textContent = "├─ " + name;
         btn.addEventListener("click", () => {
           appendLine(storyOutput, "operador@sector7:~$ cat " + name);
-          appendLine(storyOutput, STORY_FILES[name]);
+          appendLine(storyOutput, files[name]);
           storyCmdInput.focus();
         });
         storyTree.appendChild(btn);
@@ -1025,7 +1149,7 @@
 
         const env = document.createElement("div");
         env.className = "mode-meta";
-        env.textContent = def.env + " · " + st + " · rev " + String(rec.revision ?? 1);
+        env.textContent = def.env + " · " + def.difficulty + " · " + st + " · rev " + String(rec.revision ?? 1);
 
         const desc = document.createElement("div");
         desc.className = "mode-desc";
@@ -1055,10 +1179,16 @@
       }
       activeIncidentCode = code;
       const rec = getIncidentRecord(code);
-      incTitle.textContent = def.title + " (" + def.env + ")";
+      if (rec.state && typeof rec.state === "object" && Object.keys(rec.state).length > 0) {
+        incStateByCode[code] = Object.assign({}, def.payloadTemplate, rec.state);
+      } else {
+        getOrInitIncState(code);
+      }
+      incTitle.textContent = def.title;
       incMeta.textContent =
-        "incident_code: " + code + " · estado: " + String(rec.status || "pending") + " · rev " + String(rec.revision ?? 1);
+        def.env + " · " + def.sector + " · incident_code: " + code + " · estado: " + String(rec.status || "pending") + " · rev " + String(rec.revision ?? 1);
       incPrompt.textContent = def.prompt;
+      incCmdInput.placeholder = "help, ls, cat <archivo>, " + def.verifyCmd;
 
       clearNode(incFiles);
       for (const fname of Object.keys(def.files)) {
@@ -1076,8 +1206,8 @@
 
       if (resetLog) {
         clearNode(incOutput);
-        appendLine(incOutput, def.env + " // " + def.title);
-        appendLine(incOutput, "Sin bloqueo ni penalizaciones. Escribe 'help' para comandos.");
+        appendLine(incOutput, def.env + " // " + def.title + " (" + def.home + ")");
+        appendLine(incOutput, "Escribe 'help' para ver los comandos reales del sistema.");
         setSyncStatus(incSyncStatus, "", "");
         incCmdInput.focus();
       }
@@ -1297,36 +1427,60 @@
         return;
       }
       appendLine(storyOutput, "operador@sector7:~$ " + raw);
+      const files = getStoryFilesForDay(localStory.current_day);
       const parts = raw.split(/\s+/);
       const cmd = parts[0].toLowerCase();
       const arg1 = parts[1] || "";
 
-      if (cmd === "help") {
-        appendLine(storyOutput, "Comandos: help | ls | cat <archivo> | grep <texto> <archivo> | track | status | avanzar | sync | clear");
-      } else if (cmd === "ls") {
-        appendLine(storyOutput, Object.keys(STORY_FILES).join("  "));
-      } else if (cmd === "cat") {
-        if (!arg1 || !STORY_FILES[arg1]) {
-          appendLine(storyOutput, "Uso: cat <archivo>. Disponibles: " + Object.keys(STORY_FILES).join(", "));
+      if (cmd === "help" || cmd === "ayuda") {
+        appendLine(storyOutput, "DSI-OS-K-7.1: help | ayuda | ls | dir | archivos | cat <arch> | leer <arch> | grep <txt> <arch> | pwd | whoami | traza | base64 -d <b64> | decodificar <b64> | sellar <clave> | verificar | avanzar | sync | clear | limpiar");
+      } else if (cmd === "ls" || cmd === "dir" || cmd === "archivos") {
+        appendLine(storyOutput, Object.keys(files).join("  "));
+      } else if (cmd === "pwd") {
+        appendLine(storyOutput, "/sector7/dia" + localStory.current_day);
+      } else if (cmd === "whoami") {
+        appendLine(storyOutput, currentSnapshot && currentSnapshot.user ? String(currentSnapshot.user.username) : "operador");
+      } else if (cmd === "cat" || cmd === "leer") {
+        if (!arg1 || !files[arg1]) {
+          appendLine(storyOutput, "Uso: " + cmd + " <archivo>. Disponibles: " + Object.keys(files).join(", "));
         } else {
-          appendLine(storyOutput, STORY_FILES[arg1]);
+          appendLine(storyOutput, files[arg1]);
         }
       } else if (cmd === "grep") {
         const needle = arg1.toLowerCase();
         const file = parts[2] || "";
-        if (!needle || !STORY_FILES[file]) {
+        if (!needle || !files[file]) {
           appendLine(storyOutput, "Uso: grep <texto> <archivo>");
         } else {
-          const hits = STORY_FILES[file].split("\n").filter((l) => l.toLowerCase().includes(needle));
+          const hits = files[file].split("\n").filter((l) => l.toLowerCase().includes(needle));
           appendLine(storyOutput, hits.length ? hits.join("\n") : "(sin coincidencias)");
         }
-      } else if (cmd === "track") {
-        appendLine(storyOutput, "Rastro activo: " + localStory.trace_marker + " · flujo=" + localStory.flow_rate);
-      } else if (cmd === "status") {
+      } else if (cmd === "base64" || cmd === "decodificar") {
+        const b64 = cmd === "base64" && arg1 === "-d" ? (parts[2] || "") : arg1;
+        if (!b64) {
+          appendLine(storyOutput, "Uso: base64 -d <cadena> | decodificar <cadena>");
+        } else {
+          try {
+            appendLine(storyOutput, "Decodificado: " + atob(b64));
+          } catch (_e) {
+            appendLine(storyOutput, "Cadena Base64 inválida.");
+          }
+        }
+      } else if (cmd === "sellar") {
+        if (arg1.toUpperCase() === TOKEN_PUZZLE_CLAVE) {
+          localStory.flags.puzzle_sellar_resuelto = true;
+          appendLine(storyOutput, "[OK] Canal SSH sellado con " + TOKEN_PUZZLE_CLAVE + ". Sincronizando...");
+          syncStory();
+        } else {
+          appendLine(storyOutput, "Clave incorrecta. Revisa el token Base64 en log_puerto_443 (Día 2).");
+        }
+      } else if (cmd === "traza" || cmd === "track") {
+        appendLine(storyOutput, localStory.current_day === 1 ? "Día 1 (capacitación): SIN RASTRO activo." : "Rastro activo: " + localStory.trace_marker + " · flujo=" + localStory.flow_rate);
+      } else if (cmd === "verificar" || cmd === "status") {
         appendLine(
           storyOutput,
           "Día " + localStory.current_day + " | Integridad " + localStory.integrity +
-          "% | Flujo " + localStory.flow_rate + " | rev " + localStory.revision
+          "% | Flujo " + localStory.flow_rate + " | sellar=" + Boolean(localStory.flags.puzzle_sellar_resuelto) + " | rev " + localStory.revision
         );
       } else if (cmd === "avanzar") {
         if (localStory.current_day >= 4) {
@@ -1340,12 +1494,23 @@
         }
       } else if (cmd === "sync") {
         syncStory();
-      } else if (cmd === "clear") {
+      } else if (cmd === "clear" || cmd === "limpiar") {
         clearNode(storyOutput);
       } else {
         appendLine(storyOutput, "Comando no reconocido: " + cmd + " (usa 'help').");
       }
       storyCmdInput.focus();
+    }
+
+    function findIncidentFile(def, query) {
+      if (!query) {
+        return null;
+      }
+      if (def.files[query]) {
+        return { key: query, content: def.files[query] };
+      }
+      const matchKey = Object.keys(def.files).find((k) => k === query || k.endsWith("/" + query));
+      return matchKey ? { key: matchKey, content: def.files[matchKey] } : null;
     }
 
     function handleIncidentCommand(ev) {
@@ -1354,6 +1519,7 @@
       if (!def) {
         return;
       }
+      const state = getOrInitIncState(def.code);
       const raw = incCmdInput.value.trim();
       incCmdInput.value = "";
       if (!raw) {
@@ -1364,25 +1530,115 @@
       const parts = raw.split(/\s+/);
       const cmd = parts[0].toLowerCase();
       const arg1 = parts[1] || "";
+      state.last_cmd = cmd;
 
       if (cmd === "help") {
-        appendLine(incOutput, "Comandos: help | ls | cat <archivo> | sha256sum | verificar | completar | clear");
+        appendLine(incOutput, "Comandos (" + def.env + "): ls | pwd | cat <arch> | papelera | sha256sum <arch> | base64 -d <b64> | aislar <arch> | restaurar <arch> | azimut <deg> | resincronizar | estado | " + def.verifyCmd + " | clear");
+      } else if (cmd === "pwd") {
+        appendLine(incOutput, def.home);
       } else if (cmd === "ls") {
-        appendLine(incOutput, Object.keys(def.files).join("  "));
+        appendLine(incOutput, Object.keys(def.files).join("\n"));
+      } else if (cmd === "papelera") {
+        const trash = Object.keys(def.files).filter((k) => k.startsWith("papelera/"));
+        appendLine(incOutput, trash.length ? trash.join("\n") : "(papelera vacía)");
       } else if (cmd === "cat") {
-        if (!arg1 || !def.files[arg1]) {
-          appendLine(incOutput, "Uso: cat <archivo>. Disponibles: " + Object.keys(def.files).join(", "));
+        const hit = findIncidentFile(def, arg1);
+        if (!hit) {
+          appendLine(incOutput, "Archivo no encontrado. Usa 'ls'.");
         } else {
-          appendLine(incOutput, def.files[arg1]);
+          appendLine(incOutput, hit.content);
         }
       } else if (cmd === "sha256sum") {
-        appendLine(incOutput, "Verificación rápida lista para " + def.code + ": integridad comprobada.");
-      } else if (cmd === "verificar") {
-        appendLine(incOutput, "Marcando caso como in_progress en el nodo...");
-        syncIncident(def.code, "in_progress", { last_action: "verificar", env: def.env });
-      } else if (cmd === "completar") {
-        appendLine(incOutput, "Completando incidente " + def.code + "...");
-        syncIncident(def.code, "completed", { last_action: "completar", env: def.env });
+        appendLine(incOutput, arg1 ? "SHA-256 verificado para " + arg1 + " (referencia cargada en el sistema)." : "Uso: sha256sum <archivo>");
+      } else if (cmd === "base64" || cmd === "decodificar") {
+        const tokenArg = cmd === "base64" && arg1 === "-d" ? (parts[2] || "") : arg1;
+        const hit = findIncidentFile(def, tokenArg);
+        const rawB64 = hit ? hit.content.trim() : tokenArg;
+        try {
+          appendLine(incOutput, "Decodificado: " + atob(rawB64));
+        } catch (_e) {
+          appendLine(incOutput, "Entrada Base64 inválida.");
+        }
+      } else if (cmd === "aislar" || cmd === "rm") {
+        if (def.code === "empresa" && arg1.includes("paquete_exfiltracion")) {
+          state.paquete_fuga_contenido = true;
+          appendLine(incOutput, "[OK] paquete_exfiltracion.tar.enc contenido/eliminado.");
+          syncIncident(def.code, "in_progress", state);
+        } else if (def.code === "electrica" && arg1.includes("regla_desvio_nocturno")) {
+          state.regla_aislada = true;
+          appendLine(incOutput, "[OK] regla_desvio_nocturno.cfg aislada en cuarentena.");
+          syncIncident(def.code, "in_progress", state);
+        } else if (def.code === "aeroespacial" && arg1.includes("spoof_portadora")) {
+          state.spoof_aislado = true;
+          appendLine(incOutput, "[OK] spoof_portadora.sh aislado en cuarentena.");
+          syncIncident(def.code, "in_progress", state);
+        } else {
+          appendLine(incOutput, "Indica el archivo sospechoso correspondiente al caso.");
+        }
+      } else if (cmd === "restaurar") {
+        if (def.code === "empresa" && arg1.includes("balance_q4_oficial")) {
+          state.integridad_restaurada = true;
+          appendLine(incOutput, "[OK] balance_q4_oficial.csv.bak restaurado con integridad.");
+          syncIncident(def.code, "in_progress", state);
+        } else if (def.code === "electrica" && arg1.includes("perfil_balanceo_pico")) {
+          state.perfil_pico_restaurado = true;
+          state.frecuencia_hz = 60.0;
+          appendLine(incOutput, "[OK] perfil_balanceo_pico.cfg.bak restaurado (60.0 Hz nominal).");
+          syncIncident(def.code, "in_progress", state);
+        } else if (def.code === "aeroespacial" && arg1.includes("bloque_orbital_firmado_2026")) {
+          state.bloque_firmado_restaurado = true;
+          appendLine(incOutput, "[OK] bloque_orbital_firmado_2026.eph.bak restaurado.");
+          syncIncident(def.code, "in_progress", state);
+        } else {
+          appendLine(incOutput, "Archivo de respaldo no válido o no requerido para este caso.");
+        }
+      } else if (cmd === "azimut" && def.code === "aeroespacial") {
+        const val = Number(arg1);
+        if (!Number.isFinite(val)) {
+          appendLine(incOutput, "Uso: azimut <grados> (objetivo SAT-ANDES 4: 142.5° ±1.5°)");
+        } else {
+          state.azimut_deg = val;
+          appendLine(incOutput, "Antena T-09 orientada a " + val + "°.");
+        }
+      } else if (cmd === "resincronizar" && def.code === "aeroespacial") {
+        if (Math.abs(Number(state.azimut_deg || 214) - 142.5) <= 1.5) {
+          state.enlace_resincronizado = true;
+          appendLine(incOutput, "[OK] Enlace RF Band-X resincronizado con SAT-ANDES 4.");
+          syncIncident(def.code, "in_progress", state);
+        } else {
+          appendLine(incOutput, "Deriva fuera de tolerancia. Orienta primero con 'azimut 142.5'.");
+        }
+      } else if (cmd === "estado") {
+        appendLine(incOutput, JSON.stringify(state));
+      } else if (cmd === "validar" && def.code === "hospital") {
+        if (arg1 === "SL-UCI-4829-OK") {
+          state.token_validado = true;
+          appendLine(incOutput, "[OK] Token válido. Estación clínica desbloqueada.");
+          syncIncident(def.code, "completed", state);
+        } else {
+          appendLine(incOutput, "Token incorrecto. Decodifica ~/papelera/token_respaldo.b64.");
+        }
+      } else if (cmd === "verificar_integridad" && def.code === "empresa") {
+        if (state.integridad_restaurada && state.paquete_fuga_contenido) {
+          appendLine(incOutput, "[OK] Integridad confirmada y paquete contenido.");
+          syncIncident(def.code, "completed", state);
+        } else {
+          appendLine(incOutput, "Pendiente: restaurar balance_q4_oficial.csv.bak y aislar/rm paquete_exfiltracion.tar.enc.");
+        }
+      } else if (cmd === "verificar_despacho" && def.code === "electrica") {
+        if (state.regla_aislada && state.perfil_pico_restaurado) {
+          appendLine(incOutput, "[OK] Despacho estabilizado (60.0 Hz).");
+          syncIncident(def.code, "completed", state);
+        } else {
+          appendLine(incOutput, "Pendiente: aislar regla_desvio_nocturno.cfg y restaurar perfil_balanceo_pico.cfg.bak.");
+        }
+      } else if (cmd === "verificar_enlace" && def.code === "aeroespacial") {
+        if (state.spoof_aislado && state.bloque_firmado_restaurado && state.enlace_resincronizado) {
+          appendLine(incOutput, "[OK] Enlace SAT-ANDES 4 asegurado y resincronizado.");
+          syncIncident(def.code, "completed", state);
+        } else {
+          appendLine(incOutput, "Pendiente: aislar spoof_portadora.sh, restaurar bloque_orbital_firmado_2026.eph.bak, azimut 142.5 y resincronizar.");
+        }
       } else if (cmd === "clear") {
         clearNode(incOutput);
       } else {
@@ -1463,12 +1719,16 @@
     });
     btnIncStart.addEventListener("click", () => {
       if (activeIncidentCode) {
-        syncIncident(activeIncidentCode, "in_progress", { last_action: "boton_en_curso" });
+        const st = getOrInitIncState(activeIncidentCode);
+        st.last_cmd = "boton_en_curso";
+        syncIncident(activeIncidentCode, "in_progress", st);
       }
     });
     btnIncComplete.addEventListener("click", () => {
       if (activeIncidentCode) {
-        syncIncident(activeIncidentCode, "completed", { last_action: "boton_completar" });
+        const st = getOrInitIncState(activeIncidentCode);
+        st.last_cmd = "boton_completar";
+        syncIncident(activeIncidentCode, "completed", st);
       }
     });
     incCmdForm.addEventListener("submit", handleIncidentCommand);
@@ -1484,7 +1744,11 @@
     btnRefreshConflict.addEventListener("click", () => checkMe(true, false));
     selCode.addEventListener("change", () => {
       const rec = getIncidentRecord(selCode.value);
+      const def = INCIDENT_DEFS.find((d) => d.code === selCode.value);
       inputRev.value = String(rec.revision || 1);
+      if (def) {
+        inputPayload.value = JSON.stringify(def.payloadTemplate);
+      }
     });
 
     checkMe(false, true);

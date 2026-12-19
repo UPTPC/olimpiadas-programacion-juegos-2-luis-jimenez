@@ -5,9 +5,9 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Implementado shell/menú jugable ligero en `public/index.html` (no existe export Web de Godot): tras `register` (`201`), `login` (`200`) o `/api/session/me` (`200`) entra de inmediato al menú del juego con **Modo Historia** (Días 1–4, terminal retro), **Modo Incidentes** (`hospital`, `empresa`, `electrica`, `aeroespacial`, sin "vidas") y **Ciberarena** (bloqueada/próximamente), conectado a `PUT /api/progress/sync` con `expected_revision` y banner de conflicto `409`.
-* Mantenidos `/admin` y `[ DIAGNÓSTICO / API ]` ocultos para usuarios `user` y visibles solo cuando `role === "superadmin"`.
-* Alineado `scripts/menu_principal.gd` para entrar directamente al menú del juego tras autenticación/rehidratación con `ApiClient.user_role` expuesto (rama `produccion`, sin `git commit`).
+* Alineados `public/index.html` y `public/admin.html` con las constantes, sistemas operativos, prompts, archivos y comandos reales de Godot (`DSI-OS-K-7.1`, `MED-OS 4.2`, `ANDINA-OS 7.4`, `SCADA-RED 9.1`, `ORBIT-CTRL 6.0`, `TOKEN_PUZZLE_CLAVE = SECTOR7-SSH`, `SL-UCI-4829-OK`, `verificar_integridad`, `verificar_despacho`, `verificar_enlace`).
+* Mantenidos `payload` estructurados por incidente (`incident_code` + `payload` + `expected_revision`), `flags` de Historia (`correo_rrhh`, `manual_comandos`, `puzzle_sellar_resuelto`, `puzzle_logs_resuelto`, `modo_auditor`), Ciberarena bloqueada y `[ DIAGNÓSTICO / API ]` + `/admin` exclusivos para `superadmin`.
+* Auditados `ApiClient.gd`, `menu_principal.gd`, `main_terminal.gd`, `selector_incidentes.gd`, `gestor_progreso.gd`, `datos_incidentes.gd` y los 4 incidentes (`export_presets.cfg` intacto, rama `produccion`, sin `git commit`).
 
 ## Promoción a `superadmin` en Turso
 ```sh
