@@ -1,0 +1,705 @@
+<!doctype html>
+<!--
+  Proyecto Quimera - Sistema de Analisis Forense
+  Copyright (C) 2026 Luis Jimenez
+  Licencia: GNU GPL v3.0 (ver LICENSE)
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Proyecto Quimera // Consola Interna Superadmin</title>
+  <style>
+    :root {
+      --bg: #070d0b;
+      --panel: #0d1714;
+      --panel-alt: #09110e;
+      --border: #1d4a3a;
+      --green: #33ff99;
+      --cyan: #38bdf8;
+      --amber: #f5a623;
+      --red: #f87171;
+      --text: #e2f5eb;
+      --muted: #84a897;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #0e241c 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      line-height: 1.45;
+    }
+    [hidden] { display: none !important; }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+    }
+    header {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: 6px;
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .brand {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--green);
+      letter-spacing: 0.04em;
+    }
+    .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--cyan);
+    }
+    .badge.ok { color: var(--green); border-color: #217a54; }
+    .badge.warn { color: var(--amber); border-color: #7c5616; }
+    .badge.err { color: var(--red); border-color: #7f2b2b; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: auto;
+      cursor: pointer;
+    }
+    button, a.btn {
+      display: inline-block;
+      padding: 7px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--green);
+      background: #102a20;
+      color: var(--green);
+      font-family: inherit;
+      font-size: 12px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button:hover, a.btn:hover { background: #163b2d; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.alt, a.btn.alt {
+      border-color: var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+    }
+    button.danger {
+      border-color: #a33a3a;
+      background: #2b1212;
+      color: var(--red);
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+    button.danger:hover { background: #3f1818; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: 6px;
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--green);
+      margin-top: 4px;
+    }
+    .kpi-meta {
+      font-size: 11px;
+      color: var(--cyan);
+      margin-top: 4px;
+    }
+    section {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: 6px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid #16362b;
+      white-space: nowrap;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+    .tag {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+    }
+    .tag.super { color: var(--amber); border-color: #7c5616; }
+    .tag.user { color: var(--cyan); border-color: #1f4f66; }
+    .tag.current { color: var(--green); border-color: #217a54; margin-left: 6px; }
+    .tag.blocked { color: var(--red); border-color: #7f2b2b; }
+    .denied-box {
+      max-width: 560px;
+      margin: 60px auto;
+      border: 1px solid #7f2b2b;
+      background: #140b0b;
+      border-radius: 6px;
+      padding: 24px;
+      text-align: center;
+    }
+    .denied-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--red);
+      margin-bottom: 10px;
+    }
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 8px 0 0;
+    }
+    .status-line {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    footer {
+      margin-top: 18px;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="brand">◆ PROYECTO QUIMERA // CONSOLA INTERNA SUPERADMIN</div>
+        <div class="sub">Telemetría operativa aislada · Solo lectura de agregados y gestión de sesiones</div>
+      </div>
+      <div id="status-badge" class="badge">VERIFICANDO ACCESO...</div>
+    </header>
+
+    <section id="access-denied" class="denied-box" hidden>
+      <div id="denied-title" class="denied-title">HTTP 403 // ACCESO DENEGADO</div>
+      <p id="denied-message" class="note">
+        Se requiere una sesión activa con privilegios superadmin para acceder a esta consola interna.
+      </p>
+      <div style="margin-top: 16px;">
+        <a class="btn alt" href="/">[ VOLVER AL NODO PRINCIPAL ]</a>
+      </div>
+    </section>
+
+    <main id="admin-dashboard" hidden>
+      <div class="toolbar">
+        <button type="button" id="btn-refresh">[ REFRESCAR TELEMETRÍA ]</button>
+        <a class="btn alt" href="/">[ NODO PRINCIPAL ]</a>
+        <button type="button" id="btn-logout" class="alt">[ CERRAR SESIÓN ]</button>
+        <label class="toggle-label">
+          <input type="checkbox" id="chk-autorefresh">
+          Auto-refresco (15s)
+        </label>
+      </div>
+
+      <div id="status-line" class="status-line">Cargando métricas del nodo...</div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">Usuarios Totales</div>
+          <div id="kpi-users-total" class="kpi-value">-</div>
+          <div id="kpi-users-meta" class="kpi-meta">-</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Sesiones Activas</div>
+          <div id="kpi-sessions-active" class="kpi-value">-</div>
+          <div id="kpi-sessions-meta" class="kpi-meta">-</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Latencia Servidor / BD</div>
+          <div id="kpi-latency-rtt" class="kpi-value">-</div>
+          <div id="kpi-latency-db" class="kpi-meta">-</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Ventanas Rate Limit</div>
+          <div id="kpi-rl-total" class="kpi-value">-</div>
+          <div id="kpi-rl-blocked" class="kpi-meta">-</div>
+        </div>
+      </div>
+
+      <section>
+        <h2>Sesiones activas (ordenadas por última actividad)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Usuario</th>
+                <th>Rol</th>
+                <th>Sesión</th>
+                <th>Última actividad</th>
+                <th>Creada</th>
+                <th>Expira</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="sessions-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="grid">
+        <section>
+          <h2>Progreso Historia (Días 1–4)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Día</th>
+                  <th>Usuarios</th>
+                  <th>Integridad Prom.</th>
+                  <th>Flujo Prom.</th>
+                </tr>
+              </thead>
+              <tbody id="story-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <h2>Progreso Modo Incidentes</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Incidente</th>
+                  <th>Completados</th>
+                  <th>En curso</th>
+                  <th>Pendientes</th>
+                </tr>
+              </thead>
+              <tbody id="incidents-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section>
+        <h2>Ventanas de Rate Limit (agregadas por categoría)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ámbito</th>
+                <th>Buckets</th>
+                <th>Peticiones</th>
+                <th>Bloqueados</th>
+                <th>Última actividad</th>
+              </tr>
+            </thead>
+            <tbody id="ratelimit-body"></tbody>
+          </table>
+        </div>
+        <p class="note">
+          Por seguridad, esta consola nunca muestra hashes de contraseña, tokens de sesión ni direcciones IP.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      Proyecto Quimera · Consola Interna Superadmin · Licencia GNU GPL v3.0
+    </footer>
+  </div>
+
+  <script>
+    "use strict";
+
+    const badge = document.getElementById("status-badge");
+    const deniedPanel = document.getElementById("access-denied");
+    const deniedTitle = document.getElementById("denied-title");
+    const deniedMsg = document.getElementById("denied-message");
+    const dashboard = document.getElementById("admin-dashboard");
+    const statusLine = document.getElementById("status-line");
+    const btnRefresh = document.getElementById("btn-refresh");
+    const btnLogout = document.getElementById("btn-logout");
+    const chkAuto = document.getElementById("chk-autorefresh");
+
+    const kpiUsersTotal = document.getElementById("kpi-users-total");
+    const kpiUsersMeta = document.getElementById("kpi-users-meta");
+    const kpiSessionsActive = document.getElementById("kpi-sessions-active");
+    const kpiSessionsMeta = document.getElementById("kpi-sessions-meta");
+    const kpiLatencyRtt = document.getElementById("kpi-latency-rtt");
+    const kpiLatencyDb = document.getElementById("kpi-latency-db");
+    const kpiRlTotal = document.getElementById("kpi-rl-total");
+    const kpiRlBlocked = document.getElementById("kpi-rl-blocked");
+
+    const sessionsBody = document.getElementById("sessions-body");
+    const storyBody = document.getElementById("story-body");
+    const incidentsBody = document.getElementById("incidents-body");
+    const rateLimitBody = document.getElementById("ratelimit-body");
+
+    let autoTimer = null;
+    let loading = false;
+
+    function setBadge(text, kind) {
+      badge.textContent = text;
+      badge.className = kind ? "badge " + kind : "badge";
+    }
+
+    function clearNode(node) {
+      while (node.firstChild) {
+        node.removeChild(node.firstChild);
+      }
+    }
+
+    function makeCell(text) {
+      const td = document.createElement("td");
+      td.textContent = String(text);
+      return td;
+    }
+
+    function formatUnix(sec) {
+      if (!sec || typeof sec !== "number") {
+        return "-";
+      }
+      const d = new Date(sec * 1000);
+      return d.toLocaleString("es-VE", { hour12: false });
+    }
+
+    function formatRelative(sec, serverNow) {
+      if (!sec || typeof sec !== "number") {
+        return "-";
+      }
+      const diff = Math.max(0, Math.floor((serverNow || Math.floor(Date.now() / 1000)) - sec));
+      if (diff < 60) {
+        return "hace " + diff + "s";
+      }
+      if (diff < 3600) {
+        return "hace " + Math.floor(diff / 60) + "m";
+      }
+      return "hace " + Math.floor(diff / 3600) + "h";
+    }
+
+    function showDenied(statusCode, message) {
+      dashboard.hidden = true;
+      deniedPanel.hidden = false;
+      clearNode(sessionsBody);
+      clearNode(storyBody);
+      clearNode(incidentsBody);
+      clearNode(rateLimitBody);
+      setBadge("HTTP " + statusCode + " // RESTRINGIDO", "err");
+      deniedTitle.textContent = "HTTP 403 // ACCESO DENEGADO";
+      deniedMsg.textContent = message || "Se requiere una sesión superadmin activa para visualizar la telemetría.";
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        chkAuto.checked = false;
+      }
+    }
+
+    async function apiFetch(path, method, bodyObj) {
+      const t0 = performance.now();
+      const opts = {
+        method,
+        credentials: "include",
+        cache: "no-store",
+        headers: {}
+      };
+      if (bodyObj !== undefined) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(bodyObj);
+      }
+      const res = await fetch(path, opts);
+      const rttMs = Math.round(performance.now() - t0);
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (_err) {
+        data = {};
+      }
+      return { ok: res.ok, status: res.status, rttMs, data };
+    }
+
+    function renderOverview(overview, rttMs) {
+      const actor = overview.actor || {};
+      setBadge("SUPERADMIN // " + String(actor.username || "operador"), "ok");
+
+      const u = overview.users || {};
+      kpiUsersTotal.textContent = String(u.total ?? 0);
+      kpiUsersMeta.textContent =
+        "Superadmins: " + String(u.superadmins ?? 0) + " · Activos 15m: " + String(u.active_15m ?? 0);
+
+      const s = overview.sessions || {};
+      kpiSessionsActive.textContent = String(s.active ?? 0);
+      kpiSessionsMeta.textContent =
+        "Online 5m: " + String(s.online_5m ?? 0) + " · Revocadas: " + String(s.revoked ?? 0);
+
+      kpiLatencyRtt.textContent = rttMs + " ms";
+      kpiLatencyDb.textContent = "BD Turso: " + String(overview.db_latency_ms ?? 0) + " ms";
+
+      const rl = overview.rate_limits || {};
+      kpiRlTotal.textContent = String(rl.total_buckets ?? 0);
+      kpiRlBlocked.textContent = "Bloqueados: " + String(rl.blocked_buckets ?? 0);
+
+      clearNode(storyBody);
+      const days = (overview.progress && Array.isArray(overview.progress.story_by_day))
+        ? overview.progress.story_by_day
+        : [];
+      for (const row of days) {
+        const tr = document.createElement("tr");
+        tr.appendChild(makeCell("Día " + String(row.current_day ?? "-")));
+        tr.appendChild(makeCell(row.users_count ?? 0));
+        tr.appendChild(makeCell(String(row.avg_integrity ?? 0) + "%"));
+        tr.appendChild(makeCell(String(row.avg_flow_rate ?? 0)));
+        storyBody.appendChild(tr);
+      }
+
+      clearNode(incidentsBody);
+      const incidents = (overview.progress && Array.isArray(overview.progress.incidents_by_code))
+        ? overview.progress.incidents_by_code
+        : [];
+      for (const row of incidents) {
+        const tr = document.createElement("tr");
+        tr.appendChild(makeCell(row.incident_code || "-"));
+        tr.appendChild(makeCell(row.completed ?? 0));
+        tr.appendChild(makeCell(row.in_progress ?? 0));
+        tr.appendChild(makeCell(row.pending ?? 0));
+        incidentsBody.appendChild(tr);
+      }
+
+      clearNode(rateLimitBody);
+      const windows = Array.isArray(rl.windows) ? rl.windows : [];
+      if (windows.length === 0) {
+        const tr = document.createElement("tr");
+        const td = makeCell("Sin actividad de rate limit en la última hora.");
+        td.colSpan = 5;
+        tr.appendChild(td);
+        rateLimitBody.appendChild(tr);
+      } else {
+        for (const w of windows) {
+          const tr = document.createElement("tr");
+          tr.appendChild(makeCell(w.scope || "other"));
+          tr.appendChild(makeCell(w.active_buckets ?? 0));
+          tr.appendChild(makeCell(w.total_hits ?? 0));
+          const blockedTd = document.createElement("td");
+          const span = document.createElement("span");
+          span.className = Number(w.blocked_buckets ?? 0) > 0 ? "tag blocked" : "tag";
+          span.textContent = String(w.blocked_buckets ?? 0);
+          blockedTd.appendChild(span);
+          tr.appendChild(blockedTd);
+          tr.appendChild(makeCell(formatUnix(w.latest_activity)));
+          rateLimitBody.appendChild(tr);
+        }
+      }
+    }
+
+    function renderSessions(payload) {
+      clearNode(sessionsBody);
+      const list = Array.isArray(payload.sessions) ? payload.sessions : [];
+      const serverNow = Number(payload.server_time || 0);
+      if (list.length === 0) {
+        const tr = document.createElement("tr");
+        const td = makeCell("No hay sesiones activas.");
+        td.colSpan = 7;
+        tr.appendChild(td);
+        sessionsBody.appendChild(tr);
+        return;
+      }
+
+      for (const s of list) {
+        const tr = document.createElement("tr");
+        const userTd = document.createElement("td");
+        userTd.textContent = String(s.username || "-");
+        if (s.is_current) {
+          const tag = document.createElement("span");
+          tag.className = "tag current";
+          tag.textContent = "ACTUAL";
+          userTd.appendChild(tag);
+        }
+        tr.appendChild(userTd);
+
+        const roleTd = document.createElement("td");
+        const roleTag = document.createElement("span");
+        roleTag.className = s.role === "superadmin" ? "tag super" : "tag user";
+        roleTag.textContent = String(s.role || "user");
+        roleTd.appendChild(roleTag);
+        tr.appendChild(roleTd);
+
+        const shortId = String(s.id || "").slice(0, 8) + "...";
+        tr.appendChild(makeCell(shortId));
+        tr.appendChild(makeCell(formatRelative(s.last_seen_at, serverNow) + " (" + formatUnix(s.last_seen_at) + ")"));
+        tr.appendChild(makeCell(formatUnix(s.created_at)));
+        tr.appendChild(makeCell(formatUnix(s.expires_at)));
+
+        const actionTd = document.createElement("td");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "danger";
+        btn.textContent = s.is_current ? "[ REVOCAR MÍA ]" : "[ REVOCAR ]";
+        btn.addEventListener("click", () => handleRevoke(String(s.id || ""), Boolean(s.is_current), btn));
+        actionTd.appendChild(btn);
+        tr.appendChild(actionTd);
+
+        sessionsBody.appendChild(tr);
+      }
+    }
+
+    async function loadDashboard() {
+      if (loading) {
+        return;
+      }
+      loading = true;
+      btnRefresh.disabled = true;
+      try {
+        const ov = await apiFetch("/api/admin/overview", "GET");
+        if (ov.status === 401 || ov.status === 403) {
+          showDenied(
+            ov.status,
+            ov.status === 401
+              ? "No hay sesión activa. Inicia sesión con una cuenta superadmin en /."
+              : (ov.data.error || "Acceso restringido a superadmin.")
+          );
+          return;
+        }
+        if (!ov.ok) {
+          statusLine.textContent = "Error HTTP " + ov.status + ": " + (ov.data.error || "No se pudo cargar telemetría.");
+          setBadge("ERROR " + ov.status, "err");
+          return;
+        }
+
+        const ss = await apiFetch("/api/admin/sessions", "GET");
+        if (ss.status === 401 || ss.status === 403) {
+          showDenied(ss.status, ss.data.error || "Acceso restringido a superadmin.");
+          return;
+        }
+
+        deniedPanel.hidden = true;
+        dashboard.hidden = false;
+        renderOverview(ov.data, ov.rttMs);
+        if (ss.ok) {
+          renderSessions(ss.data);
+          statusLine.textContent =
+            "Actualizado: " + formatUnix(ov.data.server_time) +
+            " · RTT overview: " + ov.rttMs + "ms · RTT sessions: " + ss.rttMs + "ms";
+        } else {
+          statusLine.textContent = "Overview cargado, pero falló /api/admin/sessions (" + ss.status + ").";
+        }
+      } catch (_err) {
+        statusLine.textContent = "Error de red al consultar la API administrativa.";
+        setBadge("SIN CONEXIÓN", "err");
+      } finally {
+        loading = false;
+        btnRefresh.disabled = false;
+      }
+    }
+
+    async function handleRevoke(sessionId, isCurrent, buttonEl) {
+      const promptMsg = isCurrent
+        ? "¿Revocar tu propia sesión activa? Tendrás que iniciar sesión de nuevo."
+        : "¿Revocar la sesión " + sessionId.slice(0, 8) + "...?";
+      if (!window.confirm(promptMsg)) {
+        return;
+      }
+      buttonEl.disabled = true;
+      try {
+        const res = await apiFetch("/api/admin/sessions/revoke", "POST", { session_id: sessionId });
+        if (res.status === 401 || res.status === 403) {
+          showDenied(res.status, res.data.error || "Acceso restringido a superadmin.");
+          return;
+        }
+        if (!res.ok) {
+          statusLine.textContent = "Error al revocar (" + res.status + "): " + (res.data.error || "fallo");
+          buttonEl.disabled = false;
+          return;
+        }
+        if (isCurrent) {
+          showDenied(401, "Tu sesión superadmin fue revocada. Inicia sesión nuevamente en /.");
+          return;
+        }
+        statusLine.textContent = "Sesión " + sessionId.slice(0, 8) + "... revocada correctamente.";
+        await loadDashboard();
+      } catch (_err) {
+        statusLine.textContent = "Error de red al revocar la sesión.";
+        buttonEl.disabled = false;
+      }
+    }
+
+    async function handleLogout() {
+      btnLogout.disabled = true;
+      try {
+        await apiFetch("/api/auth/logout", "POST");
+      } finally {
+        showDenied(401, "Sesión cerrada. Inicia sesión nuevamente en / si necesitas regresar.");
+        btnLogout.disabled = false;
+      }
+    }
+
+    btnRefresh.addEventListener("click", loadDashboard);
+    btnLogout.addEventListener("click", handleLogout);
+    chkAuto.addEventListener("change", () => {
+      if (chkAuto.checked) {
+        autoTimer = setInterval(loadDashboard, 15000);
+      } else if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>

@@ -62,6 +62,46 @@ layout_mode = 2
 text = "SISTEMA OPERATIVO DE DEFENSA COGNITIVA // SECTOR 7"
 horizontal_alignment = 1
 
+[node name="BarraCuenta" type="PanelContainer" parent="MargenPrincipal/VBoxPrincipal" unique_id=1900001001]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HBoxCuenta" type="HBoxContainer" parent="MargenPrincipal/VBoxPrincipal/BarraCuenta" unique_id=1900001002]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="EtiquetaEstadoCuenta" type="Label" parent="MargenPrincipal/VBoxPrincipal/BarraCuenta/HBoxCuenta" unique_id=1900001003]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.72, 0.88, 0.8, 1)
+text = "CUENTA: SIN SESIÓN (MODO LOCAL)"
+clip_text = true
+
+[node name="BotonAbrirLogin" type="Button" parent="MargenPrincipal/VBoxPrincipal/BarraCuenta/HBoxCuenta" unique_id=1900001004]
+unique_name_in_owner = true
+layout_mode = 2
+text = "[ INICIAR SESIÓN ]"
+
+[node name="BotonAbrirRegistro" type="Button" parent="MargenPrincipal/VBoxPrincipal/BarraCuenta/HBoxCuenta" unique_id=1900001005]
+unique_name_in_owner = true
+layout_mode = 2
+text = "[ REGISTRARSE ]"
+
+[node name="BotonConsolaAdmin" type="Button" parent="MargenPrincipal/VBoxPrincipal/BarraCuenta/HBoxCuenta" unique_id=1900001006]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+disabled = true
+text = "[ CONSOLA ADMIN ]"
+
+[node name="BotonCerrarSesion" type="Button" parent="MargenPrincipal/VBoxPrincipal/BarraCuenta/HBoxCuenta" unique_id=1900001007]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "[ CERRAR SESIÓN ]"
+
 [node name="Espaciador" type="Control" parent="MargenPrincipal/VBoxPrincipal" unique_id=1184575557]
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
@@ -203,6 +243,137 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "[ ESC. VOLVER ]"
 flat = true
+
+[node name="PanelAuth" type="Control" parent="." unique_id=1900001010]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FondoAuth" type="ColorRect" parent="PanelAuth" unique_id=1900001011]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.045, 0.065, 0.94)
+
+[node name="CentradorAuth" type="CenterContainer" parent="PanelAuth" unique_id=1900001012]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarcoAuth" type="PanelContainer" parent="PanelAuth/CentradorAuth" unique_id=1900001013]
+custom_minimum_size = Vector2(540, 0)
+layout_mode = 2
+
+[node name="MargenAuth" type="MarginContainer" parent="PanelAuth/CentradorAuth/MarcoAuth" unique_id=1900001014]
+layout_mode = 2
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 20
+
+[node name="VBoxAuth" type="VBoxContainer" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth" unique_id=1900001015]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TituloAuth" type="Label" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth" unique_id=1900001016]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 1, 0.4, 1)
+text = "ACCESO AL NODO // INICIAR SESIÓN"
+horizontal_alignment = 1
+
+[node name="TabsAuth" type="HBoxContainer" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth" unique_id=1900001017]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BotonTabLogin" type="Button" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth/TabsAuth" unique_id=1900001018]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "INICIAR SESIÓN"
+
+[node name="BotonTabRegistro" type="Button" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth/TabsAuth" unique_id=1900001019]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "REGISTRARSE"
+
+[node name="LabelUsuario" type="Label" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth" unique_id=1900001020]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.85, 0.8, 1)
+text = "Usuario (3–24 caracteres: letras, números, _ . -)"
+
+[node name="InputUsuario" type="LineEdit" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth" unique_id=1900001021]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "operador_s7"
+max_length = 24
+
+[node name="LabelContrasena" type="Label" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth" unique_id=1900001022]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.85, 0.8, 1)
+text = "Contraseña (10–128 caracteres)"
+
+[node name="InputContrasena" type="LineEdit" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth" unique_id=1900001023]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "••••••••••"
+max_length = 128
+secret = true
+
+[node name="ContenedorConfirmar" type="VBoxContainer" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth" unique_id=1900001024]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LabelConfirmar" type="Label" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth/ContenedorConfirmar" unique_id=1900001025]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.85, 0.8, 1)
+text = "Confirmar contraseña"
+
+[node name="InputConfirmar" type="LineEdit" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth/ContenedorConfirmar" unique_id=1900001026]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Repite tu contraseña"
+max_length = 128
+secret = true
+
+[node name="EtiquetaFeedbackAuth" type="Label" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth" unique_id=1900001027]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.88, 0.84, 1)
+autowrap_mode = 2
+
+[node name="AccionesAuth" type="HBoxContainer" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth" unique_id=1900001028]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BotonEnviarAuth" type="Button" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth/AccionesAuth" unique_id=1900001029]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "[ ENTRAR ]"
+
+[node name="BotonCerrarAuth" type="Button" parent="PanelAuth/CentradorAuth/MarcoAuth/MargenAuth/VBoxAuth/AccionesAuth" unique_id=1900001030]
+unique_name_in_owner = true
+layout_mode = 2
+text = "[ ESC. CERRAR ]"
 
 [node name="CapaTransicion" type="ColorRect" parent="." unique_id=431883319]
 unique_name_in_owner = true

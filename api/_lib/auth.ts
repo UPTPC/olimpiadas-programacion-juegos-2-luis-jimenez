@@ -23,6 +23,7 @@ import {
   type SqlStatement,
   type StoryProgressDTO,
   type UserPublic,
+  type UserRole,
 } from "./types.js";
 
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 días
@@ -103,7 +104,7 @@ export async function authenticateSession(
 
   const res = await db.execute({
     sql:
-      "SELECT s.id AS session_id, u.id AS user_id, u.username, u.created_at, u.last_seen_at " +
+      "SELECT s.id AS session_id, u.id AS user_id, u.username, u.role, u.created_at, u.last_seen_at " +
       "FROM sessions s JOIN users u ON u.id = s.user_id " +
       "WHERE s.token_hash = ?1 AND s.revoked_at IS NULL AND s.expires_at > ?2 LIMIT 1",
     args: [tokenHash, now],
@@ -130,11 +131,14 @@ export async function authenticateSession(
     },
   ]);
 
+  const role: UserRole = row["role"] === "superadmin" ? "superadmin" : "user";
+
   return {
     sessionId,
     user: {
       id: userId,
       username: String(row["username"] ?? ""),
+      role,
       created_at: Number(row["created_at"] ?? now),
       last_seen_at: now,
     },

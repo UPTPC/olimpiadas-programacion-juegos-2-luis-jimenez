@@ -47,6 +47,7 @@ var _peticion_en_curso: Dictionary = {}
 # Solo en memoria RAM para clientes nativos; nunca se persiste en disco ni user://
 var _cookie_sesion_memoria: String = ""
 var _autenticado: bool = false
+var user_role: String = ""
 var _usuario_actual: Dictionary = {}
 var _ultimo_snapshot: Dictionary = {}
 var _revision_historia: int = 1
@@ -99,6 +100,26 @@ func obtener_url_base() -> String:
 
 func esta_autenticado() -> bool:
 	return _autenticado
+
+
+func obtener_rol_usuario() -> String:
+	return user_role
+
+
+func es_superadmin() -> bool:
+	return _autenticado and user_role == "superadmin"
+
+
+func esta_ocupado() -> bool:
+	return not _peticion_en_curso.is_empty() or not _cola_peticiones.is_empty()
+
+
+func tiene_posible_sesion() -> bool:
+	return OS.has_feature("web") or not _cookie_sesion_memoria.is_empty()
+
+
+func obtener_url_panel_admin() -> String:
+	return _url_base + "/admin"
 
 
 func obtener_usuario() -> Dictionary:
@@ -308,6 +329,8 @@ func _procesar_respuesta_http(
 		_limpiar_estado_sesion()
 		var msg_401: String = str(parsed.get("error", "Sesión no válida o expirada."))
 		autenticacion_requerida.emit(msg_401)
+		if operacion == "login":
+			error_api.emit("login", 401, msg_401)
 		return
 
 	if operacion == "logout" and response_code >= 200 and response_code < 300:
@@ -333,7 +356,23 @@ func _procesar_respuesta_http(
 			return
 
 	var msg_err: String = str(parsed.get("error", "Error HTTP %d" % response_code))
+	if response_code == 429:
+		var retry_after: String = _obtener_header(headers, "retry-after")
+		if not retry_after.is_empty():
+			msg_err = "%s (Reintenta en %ss)" % [msg_err, retry_after]
 	error_api.emit(operacion, response_code, msg_err)
+
+
+func _obtener_header(headers: PackedStringArray, nombre_buscado: String) -> String:
+	var objetivo: String = nombre_buscado.to_lower()
+	for h: String in headers:
+		var sep: int = h.find(":")
+		if sep <= 0:
+			continue
+		var nombre: String = h.substr(0, sep).strip_edges().to_lower()
+		if nombre == objetivo:
+			return h.substr(sep + 1).strip_edges()
+	return ""
 
 
 func _actualizar_cookie_desde_headers(headers: PackedStringArray) -> void:
@@ -364,6 +403,8 @@ func _aplicar_snapshot_interno(data: Dictionary) -> void:
 	var user_raw: Variant = data.get("user", null)
 	if user_raw is Dictionary:
 		_usuario_actual = (user_raw as Dictionary).duplicate(true)
+		var rol_raw: String = str(_usuario_actual.get("role", "user")).strip_edges().to_lower()
+		user_role = "superadmin" if rol_raw == "superadmin" else "user"
 
 	var story_raw: Variant = data.get("story", null)
 	if story_raw is Dictionary:
@@ -387,6 +428,7 @@ func _aplicar_snapshot_interno(data: Dictionary) -> void:
 func _limpiar_estado_sesion() -> void:
 	_cookie_sesion_memoria = ""
 	_autenticado = false
+	user_role = ""
 	_usuario_actual = {}
 	_ultimo_snapshot = {}
 	_revision_historia = 1

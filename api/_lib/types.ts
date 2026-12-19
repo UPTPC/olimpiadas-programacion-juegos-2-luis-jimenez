@@ -2,6 +2,10 @@
 // Copyright (C) 2026 Luis Jimenez
 // Licencia: GNU GPL v3.0 (ver LICENSE)
 
+export type UserRole = "user" | "superadmin";
+
+export const USER_ROLES: readonly UserRole[] = ["user", "superadmin"] as const;
+
 export type IncidentId = "hospital" | "empresa" | "electrica" | "aeroespacial";
 export type IncidentStatus = "pending" | "in_progress" | "completed";
 
@@ -56,6 +60,7 @@ export interface ApiResponse {
 export interface UserPublic {
   id: string;
   username: string;
+  role: UserRole;
   created_at: number;
   last_seen_at: number;
 }

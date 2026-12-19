@@ -14,7 +14,7 @@ import {
   verifyPassword,
 } from "../_lib/security.js";
 import { getDbClient } from "../_lib/turso.js";
-import type { ApiRequest, ApiResponse } from "../_lib/types.js";
+import type { ApiRequest, ApiResponse, UserRole } from "../_lib/types.js";
 
 const GENERIC_AUTH_ERROR = "Credenciales inválidas.";
 
@@ -54,7 +54,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
 
     const userRes = await db.execute({
-      sql: "SELECT id, username, password_hash, password_salt, created_at, last_seen_at FROM users WHERE username = ?1 LIMIT 1",
+      sql: "SELECT id, username, role, password_hash, password_salt, created_at, last_seen_at FROM users WHERE username = ?1 LIMIT 1",
       args: [creds.username],
     });
     const row = userRes.rows[0];
@@ -73,10 +73,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
 
     const userId = String(row["id"] ?? "");
+    const role: UserRole = row["role"] === "superadmin" ? "superadmin" : "user";
     const sessionInfo = await createSession(db, userId, req);
     const snapshot = await loadProgressSnapshot(db, {
       id: userId,
       username: String(row["username"] ?? creds.username),
+      role,
       created_at: Number(row["created_at"] ?? 0),
       last_seen_at: Math.floor(Date.now() / 1000),
     });

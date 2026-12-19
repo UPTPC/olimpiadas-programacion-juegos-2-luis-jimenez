@@ -45,6 +45,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       return;
     }
 
+    if (Object.prototype.hasOwnProperty.call(parsed.data, "role")) {
+      sendJson(res, 400, { error: "No se permite especificar el rol en el registro público." });
+      return;
+    }
+
     const creds = validateCredentialsInput(parsed.data);
     if (!creds.ok) {
       sendJson(res, 400, { error: creds.error });
@@ -67,7 +72,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
     const stmts: SqlStatement[] = [
       {
-        sql: "INSERT INTO users (id, username, password_hash, password_salt, created_at, updated_at, last_seen_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?5)",
+        sql: "INSERT INTO users (id, username, role, password_hash, password_salt, created_at, updated_at, last_seen_at) VALUES (?1, ?2, 'user', ?3, ?4, ?5, ?5, ?5)",
         args: [userId, creds.username, hashHex, saltHex, now],
       },
       {
@@ -89,6 +94,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const snapshot = await loadProgressSnapshot(db, {
       id: userId,
       username: creds.username,
+      role: "user",
       created_at: now,
       last_seen_at: now,
     });
