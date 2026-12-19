@@ -1,0 +1,15 @@
+.godot/
+.env
+.env.*
+.vercel/
+prueba/
+*.zip
+*.pck
+*.exe
+*.x86_64
+*.ico
+assets/
+data/
+scenes/
+scripts/
+cookies.txt
