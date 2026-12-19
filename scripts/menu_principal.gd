@@ -2,6 +2,9 @@ extends Control
 
 # Referencias a nodos mediante Nombres Únicos (%)
 @onready var logo_ascii: RichTextLabel = %LogoASCII
+@onready var margen_principal: MarginContainer = $MargenPrincipal
+@onready var vbox_principal: VBoxContainer = %VBoxPrincipal
+@onready var subtitulo: Label = %Subtitulo
 @onready var boton_nueva_partida: Button = %BotonNuevaPartida
 @onready var boton_continuar: Button = %BotonContinuar
 @onready var boton_opciones: Button = %BotonOpciones
@@ -120,11 +123,46 @@ func _ready() -> void:
 		boton_continuar.disabled = false
 
 	_aplicar_estilo_visual_menu()
+	_ajustar_layout_responsivo()
+	if not get_viewport().size_changed.is_connected(_ajustar_layout_responsivo):
+		get_viewport().size_changed.connect(_ajustar_layout_responsivo)
 	_iniciar_estado_puerta()
 
 
 func _exit_tree() -> void:
 	_desconectar_api_cliente()
+	if get_viewport() != null and get_viewport().size_changed.is_connected(_ajustar_layout_responsivo):
+		get_viewport().size_changed.disconnect(_ajustar_layout_responsivo)
+
+
+func _ajustar_layout_responsivo() -> void:
+	var tam: Vector2 = get_viewport_rect().size
+	if tam.x <= 0.0 or tam.y <= 0.0:
+		return
+
+	var h: float = tam.y
+	var pad_x: int = clampi(int(tam.x * 0.025), 10, 36)
+	var pad_y: int = clampi(int(h * 0.015), 4, 14)
+	if is_instance_valid(margen_principal):
+		margen_principal.add_theme_constant_override("margin_left", pad_x)
+		margen_principal.add_theme_constant_override("margin_right", pad_x)
+		margen_principal.add_theme_constant_override("margin_top", pad_y)
+		margen_principal.add_theme_constant_override("margin_bottom", pad_y)
+
+	if is_instance_valid(vbox_principal):
+		vbox_principal.add_theme_constant_override("separation", 2 if h < 480.0 else (4 if h < 600.0 else 5))
+
+	if is_instance_valid(logo_ascii):
+		var tam_logo: int = 7 if h < 400.0 else (9 if h < 500.0 else (10 if h < 580.0 else (11 if h < 700.0 else 12)))
+		logo_ascii.add_theme_font_size_override("normal_font_size", tam_logo)
+		logo_ascii.add_theme_constant_override("line_separation", -3 if h < 500.0 else -2)
+
+	if is_instance_valid(subtitulo):
+		subtitulo.add_theme_font_size_override("font_size", 10 if h < 460.0 else 13)
+
+	if is_instance_valid(marco_puerta):
+		var ancho_puerta: float = minf(480.0, maxf(280.0, tam.x - float(pad_x * 2 + 12)))
+		marco_puerta.custom_minimum_size.x = ancho_puerta
 
 
 func _crear_stylebox_menu(bg: Color, border: Color, borde_px: int = 1, radio: int = 6, pad_x: int = 14, pad_y: int = 9) -> StyleBoxFlat:
@@ -143,11 +181,11 @@ func _crear_stylebox_menu(bg: Color, border: Color, borde_px: int = 1, radio: in
 func _estilizar_boton_menu(boton: Button) -> void:
 	if not is_instance_valid(boton):
 		return
-	boton.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color(0.025, 0.050, 0.040, 0.95), Color(0.16, 0.62, 0.42, 0.78), 1, 6))
-	boton.add_theme_stylebox_override("hover", _crear_stylebox_menu(Color(0.050, 0.120, 0.088, 0.98), Color(0.24, 0.90, 0.56, 0.92), 1, 6))
-	boton.add_theme_stylebox_override("pressed", _crear_stylebox_menu(Color(0.075, 0.190, 0.135, 1.0), Color(0.35, 1.0, 0.65, 1.0), 2, 6))
-	boton.add_theme_stylebox_override("focus", _crear_stylebox_menu(Color(0.045, 0.105, 0.078, 0.98), Color(0.32, 0.96, 0.60, 0.95), 2, 6))
-	boton.add_theme_stylebox_override("disabled", _crear_stylebox_menu(Color(0.022, 0.032, 0.028, 0.65), Color(0.16, 0.30, 0.24, 0.40), 1, 6))
+	boton.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color(0.025, 0.050, 0.040, 0.95), Color(0.16, 0.62, 0.42, 0.78), 1, 6, 14, 5))
+	boton.add_theme_stylebox_override("hover", _crear_stylebox_menu(Color(0.050, 0.120, 0.088, 0.98), Color(0.24, 0.90, 0.56, 0.92), 1, 6, 14, 5))
+	boton.add_theme_stylebox_override("pressed", _crear_stylebox_menu(Color(0.075, 0.190, 0.135, 1.0), Color(0.35, 1.0, 0.65, 1.0), 2, 6, 14, 5))
+	boton.add_theme_stylebox_override("focus", _crear_stylebox_menu(Color(0.045, 0.105, 0.078, 0.98), Color(0.32, 0.96, 0.60, 0.95), 2, 6, 14, 5))
+	boton.add_theme_stylebox_override("disabled", _crear_stylebox_menu(Color(0.022, 0.032, 0.028, 0.65), Color(0.16, 0.30, 0.24, 0.40), 1, 6, 14, 5))
 	boton.add_theme_color_override("font_color", Color(0.84, 0.97, 0.89, 1.0))
 	boton.add_theme_color_override("font_hover_color", Color(0.95, 1.0, 0.97, 1.0))
 	boton.add_theme_color_override("font_focus_color", Color(0.95, 1.0, 0.97, 1.0))
@@ -178,7 +216,7 @@ func _aplicar_estilo_visual_menu() -> void:
 		boton_consola_admin.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color(0.08, 0.06, 0.02, 0.96), Color(0.96, 0.65, 0.14, 0.88), 1, 6))
 		boton_consola_admin.add_theme_color_override("font_color", Color(0.98, 0.78, 0.34, 1.0))
 	if is_instance_valid(barra_cuenta):
-		barra_cuenta.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.020, 0.042, 0.034, 0.94), Color(0.14, 0.50, 0.36, 0.75), 1, 6, 12, 8))
+		barra_cuenta.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.020, 0.042, 0.034, 0.94), Color(0.14, 0.50, 0.36, 0.75), 1, 6, 12, 5))
 	var marco_modo: PanelContainer = get_node_or_null("PanelModo/CentradorModo/MarcoModo") as PanelContainer
 	if is_instance_valid(marco_modo):
 		marco_modo.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.020, 0.038, 0.032, 0.97), Color(0.18, 0.78, 0.45, 0.92), 2, 8, 22, 18))
@@ -261,9 +299,8 @@ func _iniciar_estado_puerta() -> void:
 
 	if DisplayServer.get_name() != "headless" and api != null:
 		_verificando_sesion_inicial = true
-		if is_instance_valid(etiqueta_estado_cuenta):
-			etiqueta_estado_cuenta.text = "CUENTA: VERIFICANDO SESIÓN..."
-		_mostrar_feedback_auth("Verificando sesión activa (/api/session/me)...", false)
+		print("[Auth] Verificando sesión activa...")
+		_mostrar_feedback_auth("Verificando sesión activa...", false)
 		if api.has_method("esta_ocupado") and not bool(api.call("esta_ocupado")):
 			api.call("rehidratar_sesion")
 
@@ -405,8 +442,7 @@ func _on_boton_cerrar_sesion_pressed() -> void:
 		return
 	_reproducir_audio_ui()
 	_establecer_carga_auth(true)
-	if is_instance_valid(etiqueta_estado_cuenta):
-		etiqueta_estado_cuenta.text = "CUENTA: CERRANDO SESIÓN..."
+	print("[Auth] Cerrando sesión...")
 	api.call("logout")
 
 
@@ -432,9 +468,11 @@ func _actualizar_barra_cuenta() -> void:
 		var usuario_dict: Dictionary = api.call("obtener_usuario") as Dictionary
 		var nombre: String = str(usuario_dict.get("username", "operador"))
 		var rol: String = str(api.get("user_role"))
+		if is_instance_valid(barra_cuenta):
+			barra_cuenta.visible = true
 		if is_instance_valid(etiqueta_estado_cuenta):
 			var etiqueta_rol: String = " [SUPERADMIN]" if es_admin else ""
-			etiqueta_estado_cuenta.text = "CUENTA: %s%s (SINCRONIZADO)" % [nombre, etiqueta_rol]
+			etiqueta_estado_cuenta.text = "%s%s" % [nombre, etiqueta_rol]
 			etiqueta_estado_cuenta.add_theme_color_override(
 				"font_color",
 				Color(0.98, 0.78, 0.34, 1.0) if es_admin else Color(0.45, 0.98, 0.68, 1.0)
@@ -445,9 +483,10 @@ func _actualizar_barra_cuenta() -> void:
 			boton_consola_admin.visible = es_admin and rol == "superadmin"
 			boton_consola_admin.disabled = not (es_admin and rol == "superadmin")
 	else:
+		if is_instance_valid(barra_cuenta):
+			barra_cuenta.visible = false
 		if is_instance_valid(etiqueta_estado_cuenta):
-			etiqueta_estado_cuenta.text = "CUENTA: SIN SESIÓN ACTIVA"
-			etiqueta_estado_cuenta.add_theme_color_override("font_color", Color(0.72, 0.88, 0.80, 1.0))
+			etiqueta_estado_cuenta.text = ""
 		if is_instance_valid(boton_cerrar_sesion):
 			boton_cerrar_sesion.visible = false
 		if is_instance_valid(boton_consola_admin):

@@ -5,7 +5,7 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
 shader = ExtResource("2_crt")
-shader_parameter/curvature = 0.05
+shader_parameter/curvature = 0.02
 shader_parameter/chromatic_aberration = 0.002
 shader_parameter/scanline_count = 320.0
 shader_parameter/scanline_intensity = 0.14
@@ -39,32 +39,43 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 40
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 32
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 8
 
 [node name="VBoxPrincipal" type="VBoxContainer" parent="MargenPrincipal" unique_id=1373707633]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 10
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 5
 alignment = 1
 
 [node name="LogoASCII" type="RichTextLabel" parent="MargenPrincipal/VBoxPrincipal" unique_id=995077879]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/line_separation = -2
+theme_override_font_sizes/normal_font_size = 11
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
 autowrap_mode = 0
 
 [node name="Subtitulo" type="Label" parent="MargenPrincipal/VBoxPrincipal" unique_id=1586657819]
+unique_name_in_owner = true
 layout_mode = 2
+theme_override_font_sizes/font_size = 13
 text = "SISTEMA OPERATIVO DE DEFENSA COGNITIVA // SECTOR 7"
 horizontal_alignment = 1
+autowrap_mode = 2
 
 [node name="BarraCuenta" type="PanelContainer" parent="MargenPrincipal/VBoxPrincipal" unique_id=1900001001]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="HBoxCuenta" type="HBoxContainer" parent="MargenPrincipal/VBoxPrincipal/BarraCuenta" unique_id=1900001002]
 layout_mode = 2
@@ -76,7 +87,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.72, 0.88, 0.8, 1)
-text = "CUENTA: VERIFICANDO SESIÓN..."
+text = ""
 clip_text = true
 
 [node name="BotonConsolaAdmin" type="Button" parent="MargenPrincipal/VBoxPrincipal/BarraCuenta/HBoxCuenta" unique_id=1900001006]
@@ -94,40 +105,42 @@ layout_mode = 2
 text = "[ CERRAR SESIÓN ]"
 
 [node name="Espaciador" type="Control" parent="MargenPrincipal/VBoxPrincipal" unique_id=1184575557]
-custom_minimum_size = Vector2(0, 8)
+custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 
 [node name="ContenedorPuerta" type="CenterContainer" parent="MargenPrincipal/VBoxPrincipal" unique_id=1900001040]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="MarcoPuerta" type="PanelContainer" parent="MargenPrincipal/VBoxPrincipal/ContenedorPuerta" unique_id=1900001041]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(540, 0)
+custom_minimum_size = Vector2(460, 0)
 layout_mode = 2
 
 [node name="MargenPuerta" type="MarginContainer" parent="MargenPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta" unique_id=1900001042]
 layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 14
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 10
 
 [node name="VBoxPuerta" type="VBoxContainer" parent="MargenPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta/MargenPuerta" unique_id=1900001043]
 layout_mode = 2
-theme_override_constants/separation = 7
+theme_override_constants/separation = 5
 
 [node name="TituloAuth" type="Label" parent="MargenPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta/MargenPuerta/VBoxPuerta" unique_id=1900001044]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 1, 0.4, 1)
+theme_override_font_sizes/font_size = 13
 text = "ACCESO AL NODO // INICIAR SESIÓN"
 horizontal_alignment = 1
 
 [node name="ContenedorCamposLogin" type="VBoxContainer" parent="MargenPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta/MargenPuerta/VBoxPuerta" unique_id=1900001045]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="LabelUsuario" type="Label" parent="MargenPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta/MargenPuerta/VBoxPuerta/ContenedorCamposLogin" unique_id=1900001046]
 layout_mode = 2
@@ -185,7 +198,7 @@ text = "> [ ENTRAR A PROYECTO QUIMERA ]"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 alignment = 1
 
 [node name="BotonNuevaPartida" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=1182100609]
@@ -220,13 +233,15 @@ text = "[ 5. DESCONECTAR TERMINAL // SALIR ]"
 flat = true
 
 [node name="EspaciadorInferior" type="Control" parent="MargenPrincipal/VBoxPrincipal" unique_id=1295651914]
-custom_minimum_size = Vector2(0, 8)
+custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 
 [node name="EtiquetaVersion" type="Label" parent="MargenPrincipal/VBoxPrincipal" unique_id=995401554]
 layout_mode = 2
+theme_override_font_sizes/font_size = 11
 text = "LJ STUDIO // BUILD 2026.04 // ELYSIUM GROUP ALL RIGHTS RESERVED"
 horizontal_alignment = 1
+autowrap_mode = 2
 
 [node name="PanelModo" type="Control" parent="." unique_id=2091710641]
 unique_name_in_owner = true
