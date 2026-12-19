@@ -5,9 +5,9 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Rediseñada la portada `public/index.html` con el arte ASCII exacto de Proyecto Quimera (`ARTE_LOGO_ASCII` de `scripts/menu_principal.gd`) y vista principal enfocada en **Iniciar sesión** (+ enlace secundario **Registrarse**), sin exponer pruebas de API ni endpoints a usuarios `user` o sin sesión.
-* Movidos `PRUEBA DE SINCRONIZACIÓN` y `ENDPOINTS ACTIVOS DEL NODO` en `public/index.html` a la pestaña interna `#superadmin-tools` (oculta por defecto y accesible solo si `GET /api/session/me` confirma `role === "superadmin"`, enlazada a `/admin`).
-* Mantenida la compuerta de `scenes/menu_principal.tscn` / `scripts/menu_principal.gd` con `ApiClient.user_role` y botón `[ DIAGNÓSTICO / ADMIN ]` exclusivo para `superadmin` (rama `produccion`, sin `git commit`).
+* Implementado shell/menú jugable ligero en `public/index.html` (no existe export Web de Godot): tras `register` (`201`), `login` (`200`) o `/api/session/me` (`200`) entra de inmediato al menú del juego con **Modo Historia** (Días 1–4, terminal retro), **Modo Incidentes** (`hospital`, `empresa`, `electrica`, `aeroespacial`, sin "vidas") y **Ciberarena** (bloqueada/próximamente), conectado a `PUT /api/progress/sync` con `expected_revision` y banner de conflicto `409`.
+* Mantenidos `/admin` y `[ DIAGNÓSTICO / API ]` ocultos para usuarios `user` y visibles solo cuando `role === "superadmin"`.
+* Alineado `scripts/menu_principal.gd` para entrar directamente al menú del juego tras autenticación/rehidratación con `ApiClient.user_role` expuesto (rama `produccion`, sin `git commit`).
 
 ## Promoción a `superadmin` en Turso
 ```sh

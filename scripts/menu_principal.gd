@@ -252,10 +252,8 @@ func _iniciar_estado_puerta() -> void:
 
 	_actualizar_barra_cuenta()
 	if autenticado:
-		if entrada_previa:
-			_mostrar_menu_juego()
-		else:
-			_mostrar_puerta_listo()
+		get_tree().set_meta(META_ENTRADA_CONFIRMADA, true)
+		_mostrar_menu_juego()
 		return
 
 	_en_menu_juego = false
@@ -476,9 +474,9 @@ func _on_api_sesion_actualizada(_snapshot: Dictionary) -> void:
 	_establecer_carga_auth(false)
 	_limpiar_campos_contrasena()
 	_actualizar_barra_cuenta()
-	if _en_menu_juego:
-		return
-	_mostrar_puerta_listo()
+	get_tree().set_meta(META_ENTRADA_CONFIRMADA, true)
+	if not _en_menu_juego:
+		_mostrar_menu_juego()
 
 
 func _on_api_sesion_cerrada() -> void:
