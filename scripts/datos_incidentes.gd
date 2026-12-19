@@ -46,16 +46,25 @@ const CATALOGO: Dictionary = {
 	},
 	"incidente_03": {
 		"id": "incidente_03",
-		"titulo": "",
-		"sector": "",
-		"dificultad": "",
+		"titulo": "Red Eléctrica Nacional // Despacho y Subestaciones",
+		"sector": "Infraestructura Crítica y Energía",
+		"dificultad": "Avanzada",
 		"vidas_iniciales": 3,
-		"velocidad_base_intrusion": 0.85,
+		"velocidad_base_intrusion": 0.0,
 		"orden_desbloqueo": 3,
-		"desbloqueable": false,
-		"resumen": "",
-		"rutas_log": [],
-		"evidencias_clave": []
+		"desbloqueable": true,
+		"escena": "res://scenes/incidente_electrica.tscn",
+		"resumen": "Anomalía de despacho y desvío de carga en la red eléctrica nacional. Audita subestaciones y telemetría, restaura el perfil de balanceo íntegro y estabiliza MW y frecuencia en el simulador.",
+		"rutas_log": [
+			"/home/despachador/telemetria/mw_actual.log",
+			"/home/despachador/telemetria/frecuencia_hz.log",
+			"/home/despachador/telemetria/alerta_desvio.log"
+		],
+		"evidencias_clave": [
+			"perfil_balanceo_pico.cfg.bak",
+			"regla_desvio_nocturno.cfg",
+			"occidente.cfg"
+		]
 	}
 }
 
