@@ -302,12 +302,12 @@
         <label for="username">Usuario (3–24 caracteres)</label>
         <input id="username" name="username" type="text" minlength="3" maxlength="24" placeholder="operador" required>
 
-        <label for="password">Contraseña (10–128 caracteres)</label>
-        <input id="password" name="password" type="password" minlength="10" maxlength="128" placeholder="••••••••••" required>
+        <label for="password">Contraseña (6–128 caracteres)</label>
+        <input id="password" name="password" type="password" minlength="6" maxlength="128" placeholder="••••••" required>
 
         <div id="confirm-wrap" hidden>
           <label for="password-confirm">Confirmar contraseña</label>
-          <input id="password-confirm" name="password-confirm" type="password" minlength="10" maxlength="128" placeholder="Repite tu contraseña">
+          <input id="password-confirm" name="password-confirm" type="password" minlength="6" maxlength="128" placeholder="Repite tu contraseña">
         </div>
 
         <button type="submit" id="btn-submit" class="btn-primary">[ INICIAR SESIÓN ]</button>
@@ -646,8 +646,8 @@
         setFeedback("El usuario debe tener entre 3 y 24 caracteres válidos (letras, números, _ . -).", "err");
         return;
       }
-      if (password.length < 10 || password.length > 128) {
-        setFeedback("La contraseña debe tener entre 10 y 128 caracteres.", "err");
+      if (password.length < 6 || password.length > 128) {
+        setFeedback("La contraseña debe tener entre 6 y 128 caracteres.", "err");
         return;
       }
       if (isRegisterMode && password !== confirm) {

@@ -372,8 +372,8 @@ func validar_formulario_login(usuario: String, contrasena: String) -> String:
 		_regex_usuario.compile(PATRON_USUARIO)
 	if _regex_usuario.search(usuario_limpio) == null:
 		return "El usuario debe tener entre 3 y 24 caracteres válidos (letras, números, _ . -)."
-	if contrasena.length() < 10 or contrasena.length() > 128:
-		return "La contraseña debe tener entre 10 y 128 caracteres."
+	if contrasena.length() < 6 or contrasena.length() > 128:
+		return "La contraseña debe tener entre 6 y 128 caracteres."
 	return ""
 
 

@@ -46,10 +46,10 @@ export function validateCredentialsInput(
       error: "El username debe tener entre 3 y 24 caracteres válidos (letras, números, _ . -).",
     };
   }
-  if (rawPassword.length < 10 || rawPassword.length > 128) {
+  if (rawPassword.length < 6 || rawPassword.length > 128) {
     return {
       ok: false,
-      error: "La contraseña debe tener entre 10 y 128 caracteres.",
+      error: "La contraseña debe tener entre 6 y 128 caracteres.",
     };
   }
   return { ok: true, username, password: rawPassword };

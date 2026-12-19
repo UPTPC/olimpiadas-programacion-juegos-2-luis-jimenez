@@ -143,12 +143,12 @@ max_length = 24
 [node name="LabelContrasena" type="Label" parent="MargenPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta/MargenPuerta/VBoxPuerta/ContenedorCamposLogin" unique_id=1900001048]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.85, 0.8, 1)
-text = "Contraseña (10–128 caracteres)"
+text = "Contraseña (6–128 caracteres)"
 
 [node name="InputContrasena" type="LineEdit" parent="MargenPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta/MargenPuerta/VBoxPuerta/ContenedorCamposLogin" unique_id=1900001049]
 unique_name_in_owner = true
 layout_mode = 2
-placeholder_text = "••••••••••"
+placeholder_text = "••••••"
 max_length = 128
 secret = true
 
