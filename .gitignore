@@ -15,5 +15,11 @@ builds/
 Thumbs.db
 *~
 
-# Environment variables
+# Environment variables & serverless tooling
 .env
+.env.*
+!.env.example
+.vercel/
+node_modules/
+cookies.txt
+*.tsbuildinfo

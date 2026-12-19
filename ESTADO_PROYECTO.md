@@ -5,9 +5,9 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Implementado **Incidente 4 (Centro Aeroespacial — `ORBIT-CTRL 6.0`)** en [incidente_aeroespacial.tscn](scenes/incidente_aeroespacial.tscn), [incidente_aeroespacial.gd](scripts/incidente_aeroespacial.gd) e [incidente_aeroespacial_fs.gd](scripts/incidente_aeroespacial_fs.gd), habilitado en `scripts/datos_incidentes.gd` (con `DESBLOQUEAR_TODOS_PARA_PRUEBAS = true`).
-* Añadido sistema de archivos orbital (`~/orbita`, `~/efemerides`, `~/telemetria_rf`, `~/respaldos`, `~/papelera`), comandos (`ls`, `cd`, `cat`, `grep`, `diff`, `sha256sum`, `mv`, `rm`, `verificar_enlace`, `help`, `azimut`, `resincronizar`, `aislar`, `restaurar`), alerta de deriva al cargar `bloque_orbita_2025_desfasado.eph` y panel interactivo de Azimut/Señal con radar polar en vivo.
-* Eliminadas todas las alusiones y referencias a vidas en todo el Modo Incidentes (catálogo e Incidentes 1–4); conservados intactos Historia (Días 1–4), Ciberarena y licencia GNU GPL v3.0.
+* Auditado y alineado el backend serverless **Vercel + Turso (`libSQL`)** en `db/schema.sql`, `api/_lib/*` y los 5 endpoints (`register`, `login`, `logout`, `me`, `sync`): contrato canónico `incident_code` + `payload` en `PUT /api/progress/sync` (con alias legacy `incident_id`/`state` validados sin contradicción).
+* Reforzado `.gitignore` (`.env`, `.env.*` salvo `!.env.example`, `cookies.txt`, `.vercel/`, `node_modules/`, `*.tsbuildinfo`) y confirmado uso exclusivo de `process.env` sin secretos hardcodeados.
+* Verificados `tsc --noEmit`, compilación temporal en `/tmp/pq-api-build` y suite E2E HTTP/SQLite; sin cambios en `scenes/` ni scripts de Godot, licencia GNU GPL v3.0 intacta y **sin `git commit`**.
 
 ## Siguiente Paso
-* Probar localmente los 4 incidentes desde `scenes/selector_incidentes.tscn` en `1152x648` y decidir cuándo desactivar `DESBLOQUEAR_TODOS_PARA_PRUEBAS` y ejecutar `git push origin avance`.
+* Rotar el token expuesto de Turso, enlazar y cargar variables de entorno en Vercel (`vercel link`, `vercel env add`, `vercel --prod`) en `fish` shell y probar con los comandos `curl` antes de hacer commit en `avance`.
