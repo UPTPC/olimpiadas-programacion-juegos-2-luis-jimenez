@@ -5,9 +5,9 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Añadido rol `user` / `superadmin` en `db/schema.sql` y migración `db/migration_002_user_role.sql` (`register` rechaza `role` y fuerza `'user'`; `login` y `GET /api/session/me` exponen `user.role` sin hashes).
-* Creados `api/_lib/admin.ts`, `api/admin/overview.ts`, `api/admin/sessions.ts`, `api/admin/sessions/revoke.ts`, `public/admin.html` y cabeceras `no-store` / `noindex` en `vercel.json` para `/admin` y `/api/admin/*`.
-* Integrado menú de inicio (`scenes/menu_principal.tscn` / `scripts/menu_principal.gd`) con `scripts/ApiClient.gd` (`user_role`, pestañas Iniciar sesión / Registrarse, validación local, anti-doble-envío y acceso `CONSOLA ADMIN` exclusivo para `superadmin`).
+* Ajustado el menú de inicio (`scenes/menu_principal.tscn` / `scripts/menu_principal.gd`) como compuerta de acceso enfocada solo en **Iniciar sesión** (sin botones/pestañas de registro dentro del juego; el registro permanece en web/API).
+* Rehidratación automática vía `GET /api/session/me` al abrir: `401` muestra el formulario de login, `429` informa espera, y `200` habilita **Entrar a Proyecto Quimera** para acceder a Historia, Incidentes (sin "vidas") y Ciberarena desacoplada.
+* Mantenido `BotonConsolaAdmin` fuera del flujo principal y visible solo cuando `ApiClient.user_role == "superadmin"` (rama `produccion`, sin `git commit`).
 
 ## Promoción a `superadmin` en Turso
 ```sh

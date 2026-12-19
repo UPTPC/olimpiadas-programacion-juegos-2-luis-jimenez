@@ -15,21 +15,18 @@ extends Control
 @onready var boton_volver_modo: Button = %BotonVolverModo
 @onready var barra_cuenta: PanelContainer = %BarraCuenta
 @onready var etiqueta_estado_cuenta: Label = %EtiquetaEstadoCuenta
-@onready var boton_abrir_login: Button = %BotonAbrirLogin
-@onready var boton_abrir_registro: Button = %BotonAbrirRegistro
 @onready var boton_consola_admin: Button = %BotonConsolaAdmin
 @onready var boton_cerrar_sesion: Button = %BotonCerrarSesion
-@onready var panel_auth: Control = %PanelAuth
+@onready var contenedor_puerta: CenterContainer = %ContenedorPuerta
+@onready var marco_puerta: PanelContainer = %MarcoPuerta
 @onready var titulo_auth: Label = %TituloAuth
-@onready var boton_tab_login: Button = %BotonTabLogin
-@onready var boton_tab_registro: Button = %BotonTabRegistro
+@onready var contenedor_campos_login: VBoxContainer = %ContenedorCamposLogin
 @onready var input_usuario: LineEdit = %InputUsuario
 @onready var input_contrasena: LineEdit = %InputContrasena
-@onready var contenedor_confirmar: VBoxContainer = %ContenedorConfirmar
-@onready var input_confirmar: LineEdit = %InputConfirmar
 @onready var etiqueta_feedback_auth: Label = %EtiquetaFeedbackAuth
 @onready var boton_enviar_auth: Button = %BotonEnviarAuth
-@onready var boton_cerrar_auth: Button = %BotonCerrarAuth
+@onready var boton_entrar_juego: Button = %BotonEntrarJuego
+@onready var contenedor_botones: VBoxContainer = %ContenedorBotones
 
 const ESCENA_TERMINAL: String = "res://scenes/main_terminal.tscn"
 const ESCENA_OPCIONES: PackedScene = preload("res://scenes/opciones.tscn")
@@ -38,11 +35,13 @@ const ESCENA_SELECTOR_INCIDENTES: String = "res://scenes/selector_incidentes.tsc
 const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
 const RUTA_CONFIG: String = "user://configuracion.cfg"
 const PATRON_USUARIO: String = "^[A-Za-z0-9_.-]{3,24}$"
+const META_ENTRADA_CONFIRMADA: String = "sesion_entrada_confirmada"
 
 var boton_incidentes: Button = null
 var etiqueta_aviso_incidentes: Label = null
-var _modo_registro_auth: bool = false
 var _auth_en_curso: bool = false
+var _verificando_sesion_inicial: bool = false
+var _en_menu_juego: bool = false
 var _regex_usuario: RegEx = RegEx.new()
 
 const ARTE_LOGO_ASCII: String = """[center][color=#00ff66]
@@ -92,16 +91,16 @@ func _ready() -> void:
 
 	boton_incidentes = get_node_or_null("%BotonIncidentes") as Button
 	if boton_incidentes == null and is_instance_valid(boton_nueva_partida):
-		var contenedor_botones: Node = boton_nueva_partida.get_parent()
-		if contenedor_botones != null:
+		var contenedor_acciones: Node = boton_nueva_partida.get_parent()
+		if contenedor_acciones != null:
 			boton_incidentes = Button.new()
 			boton_incidentes.name = "BotonIncidentes"
 			boton_incidentes.text = "[ MODO INCIDENTES ]"
 			boton_incidentes.flat = boton_nueva_partida.flat
 			boton_incidentes.custom_minimum_size = boton_nueva_partida.custom_minimum_size
-			contenedor_botones.add_child(boton_incidentes)
+			contenedor_acciones.add_child(boton_incidentes)
 			var indice_continuar: int = boton_continuar.get_index() if is_instance_valid(boton_continuar) else 1
-			contenedor_botones.move_child(boton_incidentes, mini(indice_continuar + 1, contenedor_botones.get_child_count() - 1))
+			contenedor_acciones.move_child(boton_incidentes, mini(indice_continuar + 1, contenedor_acciones.get_child_count() - 1))
 	if is_instance_valid(boton_incidentes):
 		boton_incidentes.pressed.connect(_on_boton_incidentes_pressed)
 		if not DatosIncidentesScript.MODO_INCIDENTES_HABILITADO:
@@ -111,8 +110,6 @@ func _ready() -> void:
 
 	if is_instance_valid(panel_modo):
 		panel_modo.visible = false
-	if is_instance_valid(panel_auth):
-		panel_auth.visible = false
 
 	_regex_usuario.compile(PATRON_USUARIO)
 	_conectar_ui_auth()
@@ -123,17 +120,7 @@ func _ready() -> void:
 		boton_continuar.disabled = false
 
 	_aplicar_estilo_visual_menu()
-	_actualizar_barra_cuenta()
-
-	if DisplayServer.get_name() != "headless":
-		var api: Node = get_node_or_null("/root/ApiClient")
-		if api != null and api.has_method("tiene_posible_sesion") and bool(api.call("tiene_posible_sesion")):
-			if not bool(api.call("esta_autenticado")) and api.has_method("esta_ocupado") and not bool(api.call("esta_ocupado")):
-				etiqueta_estado_cuenta.text = "CUENTA: VERIFICANDO SESIÓN..."
-				api.call("rehidratar_sesion")
-
-	# 5. Foco inicial en el botón principal
-	boton_nueva_partida.grab_focus()
+	_iniciar_estado_puerta()
 
 
 func _exit_tree() -> void:
@@ -178,16 +165,15 @@ func _aplicar_estilo_visual_menu() -> void:
 		boton_modo_operador,
 		boton_modo_auditor,
 		boton_volver_modo,
-		boton_abrir_login,
-		boton_abrir_registro,
 		boton_consola_admin,
 		boton_cerrar_sesion,
-		boton_tab_login,
-		boton_tab_registro,
 		boton_enviar_auth,
-		boton_cerrar_auth,
+		boton_entrar_juego,
 	]:
 		_estilizar_boton_menu(btn)
+	if is_instance_valid(boton_entrar_juego):
+		boton_entrar_juego.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color(0.04, 0.14, 0.095, 0.98), Color(0.28, 1.0, 0.62, 0.95), 2, 6, 16, 12))
+		boton_entrar_juego.add_theme_color_override("font_color", Color(0.92, 1.0, 0.95, 1.0))
 	if is_instance_valid(boton_consola_admin):
 		boton_consola_admin.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color(0.08, 0.06, 0.02, 0.96), Color(0.96, 0.65, 0.14, 0.88), 1, 6))
 		boton_consola_admin.add_theme_color_override("font_color", Color(0.98, 0.78, 0.34, 1.0))
@@ -196,10 +182,9 @@ func _aplicar_estilo_visual_menu() -> void:
 	var marco_modo: PanelContainer = get_node_or_null("PanelModo/CentradorModo/MarcoModo") as PanelContainer
 	if is_instance_valid(marco_modo):
 		marco_modo.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.020, 0.038, 0.032, 0.97), Color(0.18, 0.78, 0.45, 0.92), 2, 8, 22, 18))
-	var marco_auth: PanelContainer = get_node_or_null("PanelAuth/CentradorAuth/MarcoAuth") as PanelContainer
-	if is_instance_valid(marco_auth):
-		marco_auth.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.018, 0.036, 0.030, 0.98), Color(0.18, 0.82, 0.48, 0.92), 2, 8, 22, 18))
-	for campo: LineEdit in [input_usuario, input_contrasena, input_confirmar]:
+	if is_instance_valid(marco_puerta):
+		marco_puerta.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.018, 0.036, 0.030, 0.98), Color(0.18, 0.82, 0.48, 0.92), 2, 8, 22, 18))
+	for campo: LineEdit in [input_usuario, input_contrasena]:
 		if is_instance_valid(campo):
 			campo.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color(0.014, 0.026, 0.022, 0.98), Color(0.16, 0.52, 0.38, 0.82), 1, 5, 10, 7))
 			campo.add_theme_stylebox_override("focus", _crear_stylebox_menu(Color(0.018, 0.036, 0.030, 1.0), Color(0.32, 0.98, 0.60, 0.98), 2, 5, 10, 7))
@@ -213,22 +198,14 @@ func _aplicar_estilo_visual_menu() -> void:
 
 
 func _conectar_ui_auth() -> void:
-	if is_instance_valid(boton_abrir_login):
-		boton_abrir_login.pressed.connect(_abrir_panel_auth.bind(false))
-	if is_instance_valid(boton_abrir_registro):
-		boton_abrir_registro.pressed.connect(_abrir_panel_auth.bind(true))
 	if is_instance_valid(boton_consola_admin):
 		boton_consola_admin.pressed.connect(_on_boton_consola_admin_pressed)
 	if is_instance_valid(boton_cerrar_sesion):
 		boton_cerrar_sesion.pressed.connect(_on_boton_cerrar_sesion_pressed)
-	if is_instance_valid(boton_tab_login):
-		boton_tab_login.pressed.connect(_seleccionar_tab_auth.bind(false))
-	if is_instance_valid(boton_tab_registro):
-		boton_tab_registro.pressed.connect(_seleccionar_tab_auth.bind(true))
 	if is_instance_valid(boton_enviar_auth):
 		boton_enviar_auth.pressed.connect(_on_boton_enviar_auth_pressed)
-	if is_instance_valid(boton_cerrar_auth):
-		boton_cerrar_auth.pressed.connect(_cerrar_panel_auth)
+	if is_instance_valid(boton_entrar_juego):
+		boton_entrar_juego.pressed.connect(_on_boton_entrar_juego_pressed)
 	if is_instance_valid(input_usuario):
 		input_usuario.text_submitted.connect(func(_t: String) -> void:
 			if is_instance_valid(input_contrasena):
@@ -236,13 +213,6 @@ func _conectar_ui_auth() -> void:
 		)
 	if is_instance_valid(input_contrasena):
 		input_contrasena.text_submitted.connect(func(_t: String) -> void:
-			if _modo_registro_auth and is_instance_valid(input_confirmar):
-				input_confirmar.grab_focus()
-			else:
-				_on_boton_enviar_auth_pressed()
-		)
-	if is_instance_valid(input_confirmar):
-		input_confirmar.text_submitted.connect(func(_t: String) -> void:
 			_on_boton_enviar_auth_pressed()
 		)
 
@@ -275,69 +245,113 @@ func _desconectar_api_cliente() -> void:
 		api.disconnect("error_api", _on_api_error)
 
 
-func _abrir_panel_auth(es_registro: bool) -> void:
-	if transicion_en_curso or _auth_en_curso:
+func _iniciar_estado_puerta() -> void:
+	var api: Node = get_node_or_null("/root/ApiClient")
+	var autenticado: bool = api != null and bool(api.call("esta_autenticado"))
+	var entrada_previa: bool = get_tree().has_meta(META_ENTRADA_CONFIRMADA) and bool(get_tree().get_meta(META_ENTRADA_CONFIRMADA))
+
+	_actualizar_barra_cuenta()
+	if autenticado:
+		if entrada_previa:
+			_mostrar_menu_juego()
+		else:
+			_mostrar_puerta_listo()
 		return
-	_reproducir_audio_ui()
+
+	_en_menu_juego = false
+	_mostrar_puerta_login("Inicia sesión para entrar a Proyecto Quimera.", false)
+
+	if DisplayServer.get_name() != "headless" and api != null:
+		_verificando_sesion_inicial = true
+		if is_instance_valid(etiqueta_estado_cuenta):
+			etiqueta_estado_cuenta.text = "CUENTA: VERIFICANDO SESIÓN..."
+		_mostrar_feedback_auth("Verificando sesión activa (/api/session/me)...", false)
+		if api.has_method("esta_ocupado") and not bool(api.call("esta_ocupado")):
+			api.call("rehidratar_sesion")
+
+
+func _mostrar_puerta_login(mensaje: String, es_error: bool) -> void:
+	_en_menu_juego = false
 	if is_instance_valid(panel_modo):
 		panel_modo.visible = false
-	if is_instance_valid(panel_auth):
-		panel_auth.visible = true
-	_seleccionar_tab_auth(es_registro)
+	if is_instance_valid(contenedor_botones):
+		contenedor_botones.visible = false
+	if is_instance_valid(contenedor_puerta):
+		contenedor_puerta.visible = true
+	if is_instance_valid(titulo_auth):
+		titulo_auth.text = "ACCESO AL NODO // INICIAR SESIÓN"
+	if is_instance_valid(contenedor_campos_login):
+		contenedor_campos_login.visible = true
+	if is_instance_valid(boton_entrar_juego):
+		boton_entrar_juego.visible = false
+		boton_entrar_juego.disabled = true
+	_mostrar_feedback_auth(mensaje, es_error)
+	if is_instance_valid(input_usuario):
+		input_usuario.grab_focus()
 
 
-func _cerrar_panel_auth() -> void:
-	if _auth_en_curso:
-		return
-	_reproducir_audio_ui()
-	_limpiar_campos_contrasena()
-	_mostrar_feedback_auth("", false)
-	if is_instance_valid(panel_auth):
-		panel_auth.visible = false
+func _mostrar_puerta_listo() -> void:
+	_en_menu_juego = false
+	var api: Node = get_node_or_null("/root/ApiClient")
+	var nombre: String = "operador"
+	var rol_texto: String = ""
+	if api != null:
+		var u: Dictionary = api.call("obtener_usuario") as Dictionary
+		nombre = str(u.get("username", "operador"))
+		if bool(api.call("es_superadmin")):
+			rol_texto = " [SUPERADMIN]"
+	if is_instance_valid(contenedor_botones):
+		contenedor_botones.visible = false
+	if is_instance_valid(contenedor_puerta):
+		contenedor_puerta.visible = true
+	if is_instance_valid(titulo_auth):
+		titulo_auth.text = "SESIÓN ACTIVA // LISTO PARA INGRESAR"
+	if is_instance_valid(contenedor_campos_login):
+		contenedor_campos_login.visible = false
+	if is_instance_valid(boton_entrar_juego):
+		boton_entrar_juego.visible = true
+		boton_entrar_juego.disabled = false
+		boton_entrar_juego.grab_focus()
+	_mostrar_feedback_auth("Acceso verificado: %s%s." % [nombre, rol_texto], false)
+
+
+func _mostrar_menu_juego() -> void:
+	_en_menu_juego = true
+	if is_instance_valid(contenedor_puerta):
+		contenedor_puerta.visible = false
+	if is_instance_valid(contenedor_botones):
+		contenedor_botones.visible = true
 	if is_instance_valid(boton_nueva_partida):
 		boton_nueva_partida.grab_focus()
 
 
-func _seleccionar_tab_auth(es_registro: bool) -> void:
-	if _auth_en_curso:
+func _on_boton_entrar_juego_pressed() -> void:
+	if transicion_en_curso:
 		return
-	_modo_registro_auth = es_registro
-	if is_instance_valid(boton_tab_login):
-		boton_tab_login.button_pressed = not es_registro
-	if is_instance_valid(boton_tab_registro):
-		boton_tab_registro.button_pressed = es_registro
-	if is_instance_valid(titulo_auth):
-		titulo_auth.text = "ACCESO AL NODO // REGISTRARSE" if es_registro else "ACCESO AL NODO // INICIAR SESIÓN"
-	if is_instance_valid(contenedor_confirmar):
-		contenedor_confirmar.visible = es_registro
-	if is_instance_valid(boton_enviar_auth):
-		boton_enviar_auth.text = "[ CREAR CUENTA ]" if es_registro else "[ ENTRAR ]"
-	_limpiar_campos_contrasena()
-	_mostrar_feedback_auth("", false)
-	if is_instance_valid(input_usuario):
-		input_usuario.grab_focus()
+	var api: Node = get_node_or_null("/root/ApiClient")
+	if api == null or not bool(api.call("esta_autenticado")):
+		_mostrar_puerta_login("Inicia sesión para entrar a Proyecto Quimera.", true)
+		return
+	_reproducir_audio_ui()
+	get_tree().set_meta(META_ENTRADA_CONFIRMADA, true)
+	_mostrar_menu_juego()
 
 
 func _limpiar_campos_contrasena() -> void:
 	if is_instance_valid(input_contrasena):
 		input_contrasena.text = ""
-	if is_instance_valid(input_confirmar):
-		input_confirmar.text = ""
 
 
 func _establecer_carga_auth(en_curso: bool, mensaje: String = "") -> void:
 	_auth_en_curso = en_curso
-	for ctrl: Control in [boton_tab_login, boton_tab_registro, boton_enviar_auth, boton_cerrar_auth, boton_cerrar_sesion, boton_abrir_login, boton_abrir_registro]:
-		if ctrl is Button:
-			(ctrl as Button).disabled = en_curso
-	for campo: LineEdit in [input_usuario, input_contrasena, input_confirmar]:
+	for btn: Button in [boton_enviar_auth, boton_cerrar_sesion]:
+		if is_instance_valid(btn):
+			btn.disabled = en_curso
+	for campo: LineEdit in [input_usuario, input_contrasena]:
 		if is_instance_valid(campo):
 			campo.editable = not en_curso
 	if is_instance_valid(boton_enviar_auth):
-		if en_curso:
-			boton_enviar_auth.text = "[ CONECTANDO... ]"
-		else:
-			boton_enviar_auth.text = "[ CREAR CUENTA ]" if _modo_registro_auth else "[ ENTRAR ]"
+		boton_enviar_auth.text = "[ VERIFICANDO... ]" if en_curso else "[ INICIAR SESIÓN ]"
 	if not mensaje.is_empty():
 		_mostrar_feedback_auth(mensaje, false)
 
@@ -352,7 +366,7 @@ func _mostrar_feedback_auth(texto: String, es_error: bool) -> void:
 	)
 
 
-func validar_formulario_auth(usuario: String, contrasena: String, confirmar: String, es_registro: bool) -> String:
+func validar_formulario_login(usuario: String, contrasena: String) -> String:
 	var usuario_limpio: String = usuario.strip_edges()
 	if _regex_usuario.get_pattern().is_empty():
 		_regex_usuario.compile(PATRON_USUARIO)
@@ -360,11 +374,6 @@ func validar_formulario_auth(usuario: String, contrasena: String, confirmar: Str
 		return "El usuario debe tener entre 3 y 24 caracteres válidos (letras, números, _ . -)."
 	if contrasena.length() < 10 or contrasena.length() > 128:
 		return "La contraseña debe tener entre 10 y 128 caracteres."
-	if es_registro:
-		if confirmar.is_empty():
-			return "Confirma tu contraseña para completar el registro."
-		if confirmar != contrasena:
-			return "Las contraseñas no coinciden."
 	return ""
 
 
@@ -373,9 +382,8 @@ func _on_boton_enviar_auth_pressed() -> void:
 		return
 	var usuario: String = input_usuario.text if is_instance_valid(input_usuario) else ""
 	var contrasena: String = input_contrasena.text if is_instance_valid(input_contrasena) else ""
-	var confirmar: String = input_confirmar.text if is_instance_valid(input_confirmar) else ""
 
-	var error_validacion: String = validar_formulario_auth(usuario, contrasena, confirmar, _modo_registro_auth)
+	var error_validacion: String = validar_formulario_login(usuario, contrasena)
 	if not error_validacion.is_empty():
 		_mostrar_feedback_auth(error_validacion, true)
 		return
@@ -385,12 +393,10 @@ func _on_boton_enviar_auth_pressed() -> void:
 		_mostrar_feedback_auth("Cliente API no disponible en este entorno.", true)
 		return
 
+	_verificando_sesion_inicial = false
 	_reproducir_audio_ui()
 	_establecer_carga_auth(true, "Validando credenciales con el nodo...")
-	if _modo_registro_auth:
-		api.call("register", usuario.strip_edges(), contrasena)
-	else:
-		api.call("login", usuario.strip_edges(), contrasena)
+	api.call("login", usuario.strip_edges(), contrasena)
 
 
 func _on_boton_cerrar_sesion_pressed() -> void:
@@ -435,10 +441,6 @@ func _actualizar_barra_cuenta() -> void:
 				"font_color",
 				Color(0.98, 0.78, 0.34, 1.0) if es_admin else Color(0.45, 0.98, 0.68, 1.0)
 			)
-		if is_instance_valid(boton_abrir_login):
-			boton_abrir_login.visible = false
-		if is_instance_valid(boton_abrir_registro):
-			boton_abrir_registro.visible = false
 		if is_instance_valid(boton_cerrar_sesion):
 			boton_cerrar_sesion.visible = true
 		if is_instance_valid(boton_consola_admin):
@@ -446,12 +448,8 @@ func _actualizar_barra_cuenta() -> void:
 			boton_consola_admin.disabled = not (es_admin and rol == "superadmin")
 	else:
 		if is_instance_valid(etiqueta_estado_cuenta):
-			etiqueta_estado_cuenta.text = "CUENTA: SIN SESIÓN (MODO LOCAL)"
+			etiqueta_estado_cuenta.text = "CUENTA: SIN SESIÓN ACTIVA"
 			etiqueta_estado_cuenta.add_theme_color_override("font_color", Color(0.72, 0.88, 0.80, 1.0))
-		if is_instance_valid(boton_abrir_login):
-			boton_abrir_login.visible = true
-		if is_instance_valid(boton_abrir_registro):
-			boton_abrir_registro.visible = true
 		if is_instance_valid(boton_cerrar_sesion):
 			boton_cerrar_sesion.visible = false
 		if is_instance_valid(boton_consola_admin):
@@ -467,8 +465,6 @@ func _traducir_error_auth(codigo_http: int, mensaje_servidor: String) -> String:
 			return "Datos inválidos: %s" % (mensaje_servidor if not mensaje_servidor.is_empty() else "revisa usuario y contraseña.")
 		401:
 			return "Credenciales inválidas. Verifica usuario y contraseña."
-		409:
-			return "Ese nombre de usuario no está disponible."
 		429:
 			return "Demasiados intentos. %s" % (mensaje_servidor if not mensaje_servidor.is_empty() else "Espera un momento e intenta de nuevo.")
 		_:
@@ -476,32 +472,43 @@ func _traducir_error_auth(codigo_http: int, mensaje_servidor: String) -> String:
 
 
 func _on_api_sesion_actualizada(_snapshot: Dictionary) -> void:
+	_verificando_sesion_inicial = false
 	_establecer_carga_auth(false)
 	_limpiar_campos_contrasena()
 	_actualizar_barra_cuenta()
-	if is_instance_valid(panel_auth) and panel_auth.visible:
-		panel_auth.visible = false
-		if is_instance_valid(boton_nueva_partida):
-			boton_nueva_partida.grab_focus()
+	if _en_menu_juego:
+		return
+	_mostrar_puerta_listo()
 
 
 func _on_api_sesion_cerrada() -> void:
+	_verificando_sesion_inicial = false
+	get_tree().set_meta(META_ENTRADA_CONFIRMADA, false)
 	_establecer_carga_auth(false)
 	_limpiar_campos_contrasena()
 	_actualizar_barra_cuenta()
+	_mostrar_puerta_login("Sesión cerrada correctamente.", false)
 
 
 func _on_api_autenticacion_requerida(_motivo: String) -> void:
+	var fue_verificacion: bool = _verificando_sesion_inicial
+	_verificando_sesion_inicial = false
+	get_tree().set_meta(META_ENTRADA_CONFIRMADA, false)
 	_establecer_carga_auth(false)
 	_actualizar_barra_cuenta()
+	if fue_verificacion:
+		_mostrar_puerta_login("Inicia sesión con tu cuenta para entrar a Proyecto Quimera.", false)
+	else:
+		_mostrar_puerta_login("Sesión no válida o expirada. Inicia sesión nuevamente.", true)
 
 
 func _on_api_error(operacion: String, codigo_http: int, mensaje: String) -> void:
-	if operacion in ["login", "register", "logout"]:
+	if operacion in ["login", "logout", "me"]:
+		_verificando_sesion_inicial = false
 		_establecer_carga_auth(false)
 		_limpiar_campos_contrasena()
-		if operacion in ["login", "register"]:
-			_mostrar_feedback_auth(_traducir_error_auth(codigo_http, mensaje), true)
+		if operacion in ["login", "me"]:
+			_mostrar_puerta_login(_traducir_error_auth(codigo_http, mensaje), true)
 		else:
 			_actualizar_barra_cuenta()
 
@@ -511,14 +518,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		var evento_tecla: InputEventKey = event as InputEventKey
-		if is_instance_valid(panel_auth) and panel_auth.visible:
-			if evento_tecla.keycode == KEY_ESCAPE and not _auth_en_curso:
-				get_viewport().set_input_as_handled()
-				_cerrar_panel_auth()
-			return
-
 		var foco_actual: Control = get_viewport().gui_get_focus_owner()
 		if foco_actual is LineEdit:
+			return
+
+		if not _en_menu_juego:
 			return
 
 		if is_instance_valid(panel_modo) and panel_modo.visible:
