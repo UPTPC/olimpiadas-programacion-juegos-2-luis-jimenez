@@ -8,85 +8,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Proyecto Quimera // Nodo de Sincronización</title>
+  <title>Proyecto Quimera // Acceso al Nodo</title>
   <style>
     :root {
-      --bg: #070d0b;
-      --panel: #0d1714;
-      --panel-alt: #09110e;
-      --border: #1d4a3a;
-      --green: #33ff99;
+      --bg: #050a0c;
+      --bg-glow: #0c221b;
+      --panel: #0a1412;
+      --panel-alt: #070e0c;
+      --border: #1d4e3d;
+      --border-strong: #2ea877;
+      --green: #00ff66;
+      --green-soft: #33ff99;
       --cyan: #38bdf8;
       --amber: #f5a623;
       --red: #f87171;
       --text: #e2f5eb;
-      --muted: #84a897;
+      --muted: #7fa394;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(circle at top right, #0e241c 0%, var(--bg) 52%);
+      background: radial-gradient(circle at top, var(--bg-glow) 0%, var(--bg) 56%);
       color: var(--text);
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       line-height: 1.45;
-    }
-    .wrap {
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 24px 16px 40px;
-    }
-    header {
-      border: 1px solid var(--border);
-      background: var(--panel);
-      border-radius: 6px;
-      padding: 16px 18px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
+      flex-direction: column;
     }
-    .brand {
-      font-size: 16px;
-      font-weight: 700;
+    [hidden] { display: none !important; }
+    .wrap {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 16px 36px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .hero {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .ascii-logo {
+      margin: 0 auto;
+      display: inline-block;
+      max-width: 100%;
+      overflow-x: auto;
+      text-align: left;
       color: var(--green);
-      letter-spacing: 0.04em;
+      font-size: clamp(5.2px, 1.35vw, 10.5px);
+      line-height: 1.12;
+      text-shadow: 0 0 10px rgba(0, 255, 102, 0.25);
+      user-select: none;
     }
-    .sub {
+    .subtitle {
+      margin: 10px 0 10px;
       font-size: 12px;
+      letter-spacing: 0.1em;
       color: var(--muted);
-      margin-top: 2px;
     }
     .badge {
+      display: inline-block;
       padding: 4px 10px;
       border-radius: 4px;
-      font-size: 12px;
+      font-size: 11px;
       border: 1px solid var(--border);
       background: var(--panel-alt);
       color: var(--cyan);
     }
-    .badge.ok { color: var(--green); border-color: #217a54; }
+    .badge.ok { color: var(--green-soft); border-color: #217a54; }
     .badge.warn { color: var(--amber); border-color: #7c5616; }
     .badge.err { color: var(--red); border-color: #7f2b2b; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 14px;
+    .card {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      border: 1px solid var(--border-strong);
+      background: rgba(10, 20, 18, 0.96);
+      border-radius: 8px;
+      padding: 22px 22px 18px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
     }
-    section {
-      border: 1px solid var(--border);
-      background: var(--panel);
-      border-radius: 6px;
-      padding: 16px;
+    .card.wide {
+      max-width: 760px;
     }
     h2 {
-      margin: 0 0 10px;
+      margin: 0 0 14px;
       font-size: 13px;
-      color: var(--cyan);
+      color: var(--green);
+      letter-spacing: 0.08em;
       text-transform: uppercase;
+      text-align: center;
+    }
+    h3 {
+      margin: 0 0 10px;
+      font-size: 12px;
+      color: var(--cyan);
       letter-spacing: 0.06em;
+      text-transform: uppercase;
     }
     label {
       display: block;
@@ -96,10 +117,10 @@
     }
     input, select, textarea {
       width: 100%;
-      padding: 8px 10px;
-      margin-bottom: 10px;
+      padding: 9px 11px;
+      margin-bottom: 12px;
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: 5px;
       background: var(--panel-alt);
       color: var(--text);
       font-family: inherit;
@@ -107,43 +128,130 @@
     }
     input:focus, select:focus, textarea:focus {
       outline: none;
-      border-color: var(--green);
+      border-color: var(--green-soft);
+    }
+    .btn-primary, button, a.btn {
+      display: inline-block;
+      padding: 9px 14px;
+      border-radius: 5px;
+      border: 1px solid var(--green-soft);
+      background: #0f2f22;
+      color: var(--green-soft);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 10px 14px;
+      font-weight: 700;
+    }
+    button:hover, a.btn:hover { background: #164431; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.alt, a.btn.alt {
+      border-color: var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+    }
+    button.admin-btn, a.btn.admin-btn {
+      border-color: var(--amber);
+      background: #271d0c;
+      color: var(--amber);
+    }
+    button.admin-btn:hover, a.btn.admin-btn:hover { background: #362810; }
+    .feedback {
+      margin: 10px 0 0;
+      min-height: 18px;
+      font-size: 12px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .feedback.err { color: var(--red); }
+    .feedback.ok { color: var(--green-soft); }
+    .switch-row {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #153429;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    button.link-btn {
+      border: none;
+      background: transparent;
+      padding: 2px 4px;
+      color: var(--cyan);
+      text-decoration: underline;
+      font-size: 12px;
+    }
+    button.link-btn:hover {
+      background: transparent;
+      color: var(--green-soft);
     }
     .row {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 6px;
+      align-items: center;
+      margin-top: 10px;
     }
-    button {
-      padding: 8px 12px;
-      border-radius: 4px;
-      border: 1px solid var(--green);
-      background: #102a20;
-      color: var(--green);
-      font-family: inherit;
-      font-size: 12px;
-      cursor: pointer;
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
     }
-    button:hover { background: #163b2d; }
-    button.alt {
-      border-color: var(--border);
+    .tile {
+      border: 1px solid var(--border);
       background: var(--panel-alt);
-      color: var(--text);
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 12px;
     }
-    button.warn {
-      border-color: var(--amber);
-      background: #281f0f;
-      color: var(--amber);
+    .tile-title {
+      color: var(--cyan);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
     }
-    pre {
+    .pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill.done { color: var(--green-soft); border-color: #217a54; }
+    .pill.prog { color: var(--amber); border-color: #7c5616; }
+    .admin-panel {
+      margin-top: 14px;
+      border: 1px solid #7c5616;
+      background: #100e09;
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 10px;
+    }
+    pre.console {
       margin: 10px 0 0;
       padding: 10px;
       border-radius: 4px;
       border: 1px solid var(--border);
-      background: #050908;
+      background: #040807;
       color: var(--text);
-      font-size: 12px;
+      font-size: 11.5px;
       overflow-x: auto;
       white-space: pre-wrap;
       word-break: break-word;
@@ -156,12 +264,12 @@
     }
     ul.endpoints li { margin-bottom: 5px; }
     .note {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
-      margin: 8px 0 0;
+      margin: 10px 0 0;
     }
     footer {
-      margin-top: 18px;
+      padding: 14px 16px 22px;
       font-size: 11px;
       color: var(--muted);
       text-align: center;
@@ -170,128 +278,288 @@
 </head>
 <body>
   <div class="wrap">
-    <header>
-      <div>
-        <div class="brand">◆ PROYECTO QUIMERA // NODO DE SINCRONIZACIÓN</div>
-        <div class="sub">API Serverless Vercel + Turso (libSQL) · Cliente de verificación y sesión</div>
-      </div>
-      <div id="node-badge" class="badge">VERIFICANDO NODO...</div>
-    </header>
-
-    <div class="grid">
-      <section>
-        <h2>Acceso y sesión (pq_session HttpOnly)</h2>
-        <p class="note">
-          La sesión se gestiona exclusivamente mediante la cookie segura <code>pq_session</code>
-          (<code>HttpOnly; Secure; SameSite=Lax; Path=/</code>). Este cliente nunca almacena
-          contraseñas ni tokens en <code>localStorage</code> ni <code>sessionStorage</code>.
-        </p>
-        <form id="auth-form" autocomplete="off">
-          <label for="username">Usuario (3–24 caracteres)</label>
-          <input id="username" name="username" type="text" minlength="3" maxlength="24" placeholder="operador_s7" required>
-          <label for="password">Contraseña (mín. 10 caracteres)</label>
-          <input id="password" name="password" type="password" minlength="10" maxlength="128" placeholder="••••••••••" required>
-          <div class="row">
-            <button type="button" id="btn-login">INICIAR SESIÓN</button>
-            <button type="button" id="btn-register" class="alt">REGISTRARSE</button>
-            <button type="button" id="btn-me" class="alt">REFRESCAR /me</button>
-            <button type="button" id="btn-logout" class="warn">CERRAR SESIÓN</button>
-          </div>
-        </form>
-        <pre id="auth-log">Listo para consultar GET /api/session/me.</pre>
-      </section>
-
-      <section>
-        <h2>Estado remoto (Historia e Incidentes)</h2>
-        <pre id="state-view">Sin sesión activa.</pre>
-        <p class="note">
-          Modos aislados: <strong>Historia</strong> (Días 1–4) y <strong>Incidentes</strong>
-          (<code>hospital</code>, <code>empresa</code>, <code>electrica</code>, <code>aeroespacial</code>).
-        </p>
-      </section>
+    <div class="hero">
+      <pre class="ascii-logo" aria-label="Proyecto Quimera">
+ ██████╗ ██████╗  ██████╗ ██╗   ██╗███████╗ ██████╗████████╗ ██████╗ 
+ ██╔══██╗██╔══██╗██╔═══██╗╚██╗ ██╔╝██╔════╝██╔════╝╚══██╔══╝██╔═══██╗
+ ██████╔╝██████╔╝██║   ██║ ╚████╔╝ █████╗  ██║        ██║   ██║   ██║
+ ██╔═══╝ ██╔══██╗██║   ██║  ╚██╔╝  ██╔══╝  ██║        ██║   ██║   ██║
+ ██║     ██║  ██║╚██████╔╝   ██║   ███████╗╚██████╗   ██║   ╚██████╔╝
+ ╚═╝     ╚═╝  ╚═╝ ╚═════╝    ╚═╝   ╚══════╝ ╚═════╝   ╚═╝    ╚═════╝ 
+  ██████╗ ██╗   ██╗██╗███╗   ███╗███████╗██████╗  █████╗ 
+ ██╔═══██╗██║   ██║██║████╗ ████║██╔════╝██╔══██╗██╔══██╗
+ ██║   ██║██║   ██║██║██╔████╔██║█████╗  ██████╔╝███████║
+ ██║▄▄ ██║██║   ██║██║██║╚██╔╝██║██╔══╝  ██╔══██╗██╔══██║
+ ╚██████╔╝╚██████╔╝██║██║ ╚═╝ ██║███████╗██║  ██║██║  ██║
+  ╚══▀▀═╝  ╚═════╝ ╚═╝╚═╝     ╚═╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝</pre>
+      <div class="subtitle">SISTEMA OPERATIVO DE DEFENSA COGNITIVA // SECTOR 7</div>
+      <div id="node-badge" class="badge">VERIFICANDO SESIÓN...</div>
     </div>
 
-    <div class="grid" style="margin-top: 14px;">
-      <section>
-        <h2>Prueba de sincronización (PUT /api/progress/sync)</h2>
-        <label for="incident-code">Código de incidente</label>
-        <select id="incident-code">
-          <option value="hospital">hospital</option>
-          <option value="empresa">empresa</option>
-          <option value="electrica">electrica</option>
-          <option value="aeroespacial">aeroespacial</option>
-        </select>
-        <label for="incident-status">Estado</label>
-        <select id="incident-status">
-          <option value="pending">pending</option>
-          <option value="in_progress">in_progress</option>
-          <option value="completed">completed</option>
-        </select>
-        <label for="expected-rev">expected_revision</label>
-        <input id="expected-rev" type="number" min="1" step="1" value="1">
-        <label for="incident-payload">payload (JSON)</label>
-        <textarea id="incident-payload" rows="2">{"nota":"prueba_web"}</textarea>
-        <div class="row">
-          <button type="button" id="btn-sync">ENVIAR SYNC</button>
-          <button type="button" id="btn-refresh-conflict" class="alt">REFRESCAR TRAS 409</button>
+    <section id="auth-gate" class="card">
+      <h2 id="auth-title">Iniciar sesión</h2>
+      <form id="auth-form" autocomplete="off" novalidate>
+        <label for="username">Usuario (3–24 caracteres)</label>
+        <input id="username" name="username" type="text" minlength="3" maxlength="24" placeholder="operador" required>
+
+        <label for="password">Contraseña (10–128 caracteres)</label>
+        <input id="password" name="password" type="password" minlength="10" maxlength="128" placeholder="••••••••••" required>
+
+        <div id="confirm-wrap" hidden>
+          <label for="password-confirm">Confirmar contraseña</label>
+          <input id="password-confirm" name="password-confirm" type="password" minlength="10" maxlength="128" placeholder="Repite tu contraseña">
         </div>
-        <pre id="sync-log">Esperando operación.</pre>
-      </section>
 
-      <section>
-        <h2>Endpoints activos del nodo</h2>
-        <ul class="endpoints">
-          <li><code>POST /api/auth/register</code> — Registro y creación de sesión (201)</li>
-          <li><code>POST /api/auth/login</code> — Inicio de sesión seguro (200 / 401)</li>
-          <li><code>POST /api/auth/logout</code> — Revoca sesión y limpia cookie (200)</li>
-          <li><code>GET /api/session/me</code> — Sesión y progreso remoto (200 / 401)</li>
-          <li><code>PUT /api/progress/sync</code> — Sync atómico con <code>expected_revision</code> (200 / 409)</li>
-        </ul>
-        <p class="note">
-          El cliente de escritorio/web de Godot consume esta misma API mediante
-          <code>scripts/ApiClient.gd</code>. Esta portada evita el error <code>404</code> en
-          <code>/</code> sin interferir con <code>/api/*</code>.
-        </p>
-      </section>
-    </div>
+        <button type="submit" id="btn-submit" class="btn-primary">[ INICIAR SESIÓN ]</button>
+      </form>
+      <p id="auth-feedback" class="feedback">Conecta con tu cuenta para acceder a Proyecto Quimera.</p>
+      <div class="switch-row">
+        <span id="switch-text">¿Aún no tienes cuenta?</span>
+        <button type="button" id="btn-toggle-mode" class="link-btn">Registrarse</button>
+      </div>
+    </section>
 
-    <footer>
-      Proyecto Quimera · Licencia GNU GPL v3.0 · Sin credenciales almacenadas en el cliente
-    </footer>
+    <section id="session-home" class="card wide" hidden>
+      <h2 id="welcome-title">Sesión activa</h2>
+      <div class="summary-grid">
+        <div class="tile">
+          <div class="tile-title">Modo Historia (Días 1–4)</div>
+          <div id="story-summary">Sin datos.</div>
+        </div>
+        <div class="tile">
+          <div class="tile-title">Modo Incidentes</div>
+          <div id="incidents-summary" class="pill-list"></div>
+        </div>
+      </div>
+
+      <div class="row" style="justify-content: space-between; margin-top: 16px;">
+        <div class="row" style="margin-top: 0;">
+          <button type="button" id="btn-refresh" class="alt">[ ACTUALIZAR ESTADO ]</button>
+          <button type="button" id="btn-logout" class="alt">[ CERRAR SESIÓN ]</button>
+        </div>
+        <div class="row" style="margin-top: 0;">
+          <button type="button" id="btn-toggle-superadmin" class="admin-btn" hidden>[ DIAGNÓSTICO / API ]</button>
+          <a id="btn-admin-link" class="btn admin-btn" href="/admin" hidden>[ CONSOLA SUPERADMIN ]</a>
+        </div>
+      </div>
+
+      <p class="note">
+        Tu sesión está sincronizada mediante cookie segura <code>pq_session</code> (<code>HttpOnly</code>).
+        Abre el cliente de escritorio o Web de <strong>Proyecto Quimera</strong> para jugar Historia,
+        Incidentes o Ciberarena con este mismo usuario.
+      </p>
+    </section>
+
+    <section id="superadmin-tools" class="admin-panel" hidden>
+      <h3>Diagnóstico interno y API (solo superadmin)</h3>
+      <div class="admin-grid">
+        <div>
+          <h3>Prueba de sincronización (PUT /api/progress/sync)</h3>
+          <label for="incident-code">Código de incidente</label>
+          <select id="incident-code">
+            <option value="hospital">hospital</option>
+            <option value="empresa">empresa</option>
+            <option value="electrica">electrica</option>
+            <option value="aeroespacial">aeroespacial</option>
+          </select>
+          <label for="incident-status">Estado</label>
+          <select id="incident-status">
+            <option value="pending">pending</option>
+            <option value="in_progress">in_progress</option>
+            <option value="completed">completed</option>
+          </select>
+          <label for="expected-rev">expected_revision</label>
+          <input id="expected-rev" type="number" min="1" step="1" value="1">
+          <label for="incident-payload">payload (JSON)</label>
+          <textarea id="incident-payload" rows="2">{"nota":"diagnostico_superadmin"}</textarea>
+          <div class="row">
+            <button type="button" id="btn-sync" class="admin-btn">[ ENVIAR SYNC ]</button>
+            <button type="button" id="btn-refresh-conflict" class="alt">[ REFRESCAR TRAS 409 ]</button>
+          </div>
+          <pre id="sync-log" class="console">Esperando operación.</pre>
+        </div>
+
+        <div>
+          <h3>Endpoints activos del nodo</h3>
+          <ul class="endpoints">
+            <li><code>POST /api/auth/register</code> — Registro público (rol <code>user</code>)</li>
+            <li><code>POST /api/auth/login</code> — Inicio de sesión (200 / 401)</li>
+            <li><code>POST /api/auth/logout</code> — Revoca sesión y limpia cookie</li>
+            <li><code>GET /api/session/me</code> — Rehidratación y rol (200 / 401)</li>
+            <li><code>PUT /api/progress/sync</code> — Sync atómico (200 / 409)</li>
+            <li><code>GET /api/admin/overview</code> — Telemetría superadmin</li>
+            <li><code>GET /api/admin/sessions</code> — Sesiones activas</li>
+            <li><code>POST /api/admin/sessions/revoke</code> — Revocar sesión</li>
+          </ul>
+          <pre id="state-view" class="console">Sin datos.</pre>
+        </div>
+      </div>
+    </section>
   </div>
+
+  <footer>
+    Proyecto Quimera · Licencia GNU GPL v3.0 · Sin credenciales almacenadas en el cliente
+  </footer>
 
   <script>
     "use strict";
 
+    const USER_PATTERN = /^[A-Za-z0-9_.-]{3,24}$/;
+
     const badge = document.getElementById("node-badge");
-    const authLog = document.getElementById("auth-log");
-    const stateView = document.getElementById("state-view");
-    const syncLog = document.getElementById("sync-log");
+    const authGate = document.getElementById("auth-gate");
+    const authTitle = document.getElementById("auth-title");
+    const authForm = document.getElementById("auth-form");
     const inputUser = document.getElementById("username");
     const inputPass = document.getElementById("password");
+    const confirmWrap = document.getElementById("confirm-wrap");
+    const inputConfirm = document.getElementById("password-confirm");
+    const btnSubmit = document.getElementById("btn-submit");
+    const authFeedback = document.getElementById("auth-feedback");
+    const switchText = document.getElementById("switch-text");
+    const btnToggleMode = document.getElementById("btn-toggle-mode");
+
+    const sessionHome = document.getElementById("session-home");
+    const welcomeTitle = document.getElementById("welcome-title");
+    const storySummary = document.getElementById("story-summary");
+    const incidentsSummary = document.getElementById("incidents-summary");
+    const btnRefresh = document.getElementById("btn-refresh");
+    const btnLogout = document.getElementById("btn-logout");
+    const btnToggleSuperAdmin = document.getElementById("btn-toggle-superadmin");
+    const btnAdminLink = document.getElementById("btn-admin-link");
+
+    const superAdminTools = document.getElementById("superadmin-tools");
     const selCode = document.getElementById("incident-code");
     const selStatus = document.getElementById("incident-status");
     const inputRev = document.getElementById("expected-rev");
     const inputPayload = document.getElementById("incident-payload");
+    const btnSync = document.getElementById("btn-sync");
+    const btnRefreshConflict = document.getElementById("btn-refresh-conflict");
+    const syncLog = document.getElementById("sync-log");
+    const stateView = document.getElementById("state-view");
 
+    let isRegisterMode = false;
+    let isBusy = false;
     let currentSnapshot = null;
+
+    function clearNode(node) {
+      while (node.firstChild) {
+        node.removeChild(node.firstChild);
+      }
+    }
 
     function setBadge(text, kind) {
       badge.textContent = text;
       badge.className = kind ? "badge " + kind : "badge";
     }
 
+    function setFeedback(text, kind) {
+      authFeedback.textContent = text;
+      authFeedback.className = kind ? "feedback " + kind : "feedback";
+    }
+
+    function clearPasswords() {
+      inputPass.value = "";
+      inputConfirm.value = "";
+    }
+
+    function setMode(registerMode) {
+      isRegisterMode = registerMode;
+      authTitle.textContent = registerMode ? "Registrarse" : "Iniciar sesión";
+      confirmWrap.hidden = !registerMode;
+      btnSubmit.textContent = registerMode ? "[ CREAR CUENTA ]" : "[ INICIAR SESIÓN ]";
+      switchText.textContent = registerMode ? "¿Ya tienes cuenta?" : "¿Aún no tienes cuenta?";
+      btnToggleMode.textContent = registerMode ? "Iniciar sesión" : "Registrarse";
+      clearPasswords();
+      setFeedback(
+        registerMode
+          ? "Crea una cuenta de jugador (rol estándar)."
+          : "Conecta con tu cuenta para acceder a Proyecto Quimera.",
+        ""
+      );
+      inputUser.focus();
+    }
+
+    function setBusy(busy) {
+      isBusy = busy;
+      btnSubmit.disabled = busy;
+      btnToggleMode.disabled = busy;
+      btnRefresh.disabled = busy;
+      btnLogout.disabled = busy;
+      inputUser.disabled = busy;
+      inputPass.disabled = busy;
+      inputConfirm.disabled = busy;
+      if (busy) {
+        btnSubmit.textContent = "[ VERIFICANDO... ]";
+      } else {
+        btnSubmit.textContent = isRegisterMode ? "[ CREAR CUENTA ]" : "[ INICIAR SESIÓN ]";
+      }
+    }
+
+    function hideSuperAdminUI() {
+      btnToggleSuperAdmin.hidden = true;
+      btnAdminLink.hidden = true;
+      superAdminTools.hidden = true;
+      stateView.textContent = "Sin datos.";
+    }
+
+    function showAuthGate(message, kind) {
+      currentSnapshot = null;
+      sessionHome.hidden = true;
+      hideSuperAdminUI();
+      authGate.hidden = false;
+      clearPasswords();
+      if (message) {
+        setFeedback(message, kind || "");
+      }
+    }
+
     function renderSnapshot(snapshot) {
-      currentSnapshot = snapshot;
       if (!snapshot || !snapshot.user) {
-        stateView.textContent = "Sin sesión activa.";
+        showAuthGate("Inicia sesión para continuar.", "");
         return;
       }
-      stateView.textContent = JSON.stringify(snapshot, null, 2);
-      const selected = selCode.value;
-      const inc = (snapshot.incidents || []).find((i) => i.incident_id === selected);
-      if (inc && typeof inc.revision === "number") {
-        inputRev.value = String(inc.revision);
+      currentSnapshot = snapshot;
+      const user = snapshot.user;
+      const isSuperAdmin = user.role === "superadmin";
+
+      authGate.hidden = true;
+      sessionHome.hidden = false;
+      welcomeTitle.textContent = isSuperAdmin
+        ? "Operador: " + String(user.username) + " [SUPERADMIN]"
+        : "Operador: " + String(user.username);
+      setBadge(
+        isSuperAdmin ? "SESIÓN SUPERADMIN · " + String(user.username) : "SESIÓN ACTIVA · " + String(user.username),
+        isSuperAdmin ? "warn" : "ok"
+      );
+
+      const st = snapshot.story || {};
+      storySummary.textContent =
+        "Día " + String(st.current_day ?? 1) +
+        " · Integridad: " + String(st.integrity ?? 100) + "%" +
+        " · Flujo: " + String(st.flow_rate ?? 0);
+
+      clearNode(incidentsSummary);
+      const list = Array.isArray(snapshot.incidents) ? snapshot.incidents : [];
+      for (const inc of list) {
+        const pill = document.createElement("span");
+        const status = String(inc.status || "pending");
+        pill.className = status === "completed" ? "pill done" : (status === "in_progress" ? "pill prog" : "pill");
+        pill.textContent = String(inc.incident_id || "?") + ": " + status;
+        incidentsSummary.appendChild(pill);
+      }
+
+      if (isSuperAdmin) {
+        btnToggleSuperAdmin.hidden = false;
+        btnAdminLink.hidden = false;
+        stateView.textContent = JSON.stringify(snapshot, null, 2);
+        const selected = selCode.value;
+        const match = list.find((i) => i.incident_id === selected);
+        if (match && typeof match.revision === "number") {
+          inputRev.value = String(match.revision);
+        }
+      } else {
+        hideSuperAdminUI();
       }
     }
 
@@ -299,6 +567,7 @@
       const opts = {
         method,
         credentials: "include",
+        cache: "no-store",
         headers: {}
       };
       if (bodyObj !== undefined) {
@@ -312,61 +581,119 @@
       } catch (_err) {
         data = {};
       }
-      return { status: res.status, ok: res.ok, data };
+      return {
+        status: res.status,
+        ok: res.ok,
+        retryAfter: res.headers.get("retry-after") || "",
+        data
+      };
+    }
+
+    function formatAuthError(result) {
+      if (result.status === 401) {
+        return "Credenciales inválidas. Verifica usuario y contraseña.";
+      }
+      if (result.status === 409) {
+        return "Ese nombre de usuario no está disponible.";
+      }
+      if (result.status === 429) {
+        const wait = result.retryAfter ? " Espera " + result.retryAfter + "s." : "";
+        return (result.data.error || "Demasiados intentos.") + wait;
+      }
+      return result.data.error || ("Error HTTP " + result.status);
     }
 
     async function checkMe(fromUser) {
       try {
         const r = await callApi("/api/session/me", "GET");
-        if (r.ok) {
-          setBadge("NODO ACTIVO · SESIÓN OK (" + r.data.user.username + ")", "ok");
+        if (r.ok && r.data && r.data.user) {
           renderSnapshot(r.data);
-          if (fromUser) {
-            authLog.textContent = "200 OK — Sesión rehidratada.";
-          }
-        } else if (r.status === 401) {
-          setBadge("NODO EN LÍNEA · SIN SESIÓN", "warn");
-          renderSnapshot(null);
-          authLog.textContent = fromUser
-            ? "401 — Sesión no válida o expirada. Inicia sesión."
-            : "API en línea (401 esperado sin cookie pq_session).";
-        } else {
-          setBadge("ERROR " + r.status, "err");
-          authLog.textContent = "HTTP " + r.status + ": " + (r.data.error || "Error");
+          return;
         }
+        if (r.status === 401) {
+          setBadge("SIN SESIÓN ACTIVA", "warn");
+          showAuthGate(
+            fromUser
+              ? "Sesión expirada o cerrada. Inicia sesión nuevamente."
+              : "Conecta con tu cuenta para acceder a Proyecto Quimera.",
+            fromUser ? "err" : ""
+          );
+          return;
+        }
+        if (r.status === 429) {
+          setBadge("LÍMITE TEMPORAL", "warn");
+          showAuthGate(formatAuthError(r), "err");
+          return;
+        }
+        setBadge("ERROR " + r.status, "err");
+        showAuthGate("Error HTTP " + r.status + ": " + (r.data.error || "No se pudo verificar la sesión."), "err");
       } catch (_err) {
         setBadge("SIN CONEXIÓN", "err");
-        authLog.textContent = "No se pudo contactar con /api/session/me.";
+        showAuthGate("No se pudo conectar con el servidor.", "err");
       }
     }
 
-    async function handleAuth(path, label) {
+    async function handleAuthSubmit(ev) {
+      ev.preventDefault();
+      if (isBusy) {
+        return;
+      }
       const username = inputUser.value.trim();
       const password = inputPass.value;
-      authLog.textContent = "Enviando " + label + "...";
-      const r = await callApi(path, "POST", { username, password });
-      inputPass.value = "";
-      if (r.ok) {
-        setBadge("NODO ACTIVO · SESIÓN OK (" + r.data.user.username + ")", "ok");
-        renderSnapshot(r.data);
-        authLog.textContent = r.status + " — " + label + " completado.";
-      } else {
-        authLog.textContent = r.status + " — " + (r.data.error || "Error de autenticación.");
+      const confirm = inputConfirm.value;
+
+      if (!USER_PATTERN.test(username)) {
+        setFeedback("El usuario debe tener entre 3 y 24 caracteres válidos (letras, números, _ . -).", "err");
+        return;
+      }
+      if (password.length < 10 || password.length > 128) {
+        setFeedback("La contraseña debe tener entre 10 y 128 caracteres.", "err");
+        return;
+      }
+      if (isRegisterMode && password !== confirm) {
+        setFeedback("Las contraseñas no coinciden.", "err");
+        return;
+      }
+
+      setBusy(true);
+      setFeedback(isRegisterMode ? "Creando cuenta..." : "Validando credenciales...", "");
+      try {
+        const path = isRegisterMode ? "/api/auth/register" : "/api/auth/login";
+        const r = await callApi(path, "POST", { username, password });
+        clearPasswords();
+        if (r.ok && r.data && r.data.user) {
+          renderSnapshot(r.data);
+        } else {
+          setFeedback(formatAuthError(r), "err");
+        }
+      } catch (_err) {
+        clearPasswords();
+        setFeedback("Sin conexión con el servidor. Intenta de nuevo.", "err");
+      } finally {
+        setBusy(false);
       }
     }
 
     async function handleLogout() {
-      const r = await callApi("/api/auth/logout", "POST");
-      renderSnapshot(null);
-      if (r.ok) {
-        setBadge("NODO EN LÍNEA · SIN SESIÓN", "warn");
-        authLog.textContent = "200 — Sesión revocada y cookie limpiada.";
-      } else {
-        authLog.textContent = r.status + " — " + (r.data.error || "Error al cerrar sesión.");
+      if (isBusy) {
+        return;
+      }
+      setBusy(true);
+      try {
+        await callApi("/api/auth/logout", "POST");
+      } finally {
+        setBusy(false);
+        setBadge("SIN SESIÓN ACTIVA", "warn");
+        setMode(false);
+        showAuthGate("Sesión cerrada correctamente.", "ok");
       }
     }
 
     async function handleSync() {
+      if (!currentSnapshot || !currentSnapshot.user || currentSnapshot.user.role !== "superadmin") {
+        hideSuperAdminUI();
+        return;
+      }
       let parsedPayload;
       try {
         parsedPayload = JSON.parse(inputPayload.value || "{}");
@@ -385,35 +712,41 @@
       const r = await callApi("/api/progress/sync", "PUT", reqBody);
       if (r.ok) {
         renderSnapshot({
-          user: currentSnapshot ? currentSnapshot.user : null,
+          user: currentSnapshot.user,
           story: r.data.story,
           incidents: r.data.incidents
         });
         syncLog.textContent = "200 OK — Sincronizado. Revisión actualizada.";
       } else if (r.status === 409) {
         syncLog.textContent =
-          "409 CONFLICTO — El estado remoto cambió. Pulsa 'REFRESCAR TRAS 409' para alinear sin sobrescribir.\n" +
+          "409 CONFLICTO — El estado remoto cambió. Pulsa '[ REFRESCAR TRAS 409 ]'.\n" +
           JSON.stringify(r.data.current || {}, null, 2);
       } else if (r.status === 401) {
-        setBadge("NODO EN LÍNEA · SIN SESIÓN", "warn");
-        renderSnapshot(null);
-        syncLog.textContent = "401 — Sesión expirada o revocada. Vuelve a iniciar sesión.";
+        setBadge("SIN SESIÓN ACTIVA", "warn");
+        showAuthGate("Sesión expirada. Vuelve a iniciar sesión.", "err");
       } else {
         syncLog.textContent = r.status + " — " + (r.data.error || "Error en sincronización.");
       }
     }
 
-    document.getElementById("btn-login").addEventListener("click", () => handleAuth("/api/auth/login", "login"));
-    document.getElementById("btn-register").addEventListener("click", () => handleAuth("/api/auth/register", "registro"));
-    document.getElementById("btn-me").addEventListener("click", () => checkMe(true));
-    document.getElementById("btn-logout").addEventListener("click", handleLogout);
-    document.getElementById("btn-sync").addEventListener("click", handleSync);
-    document.getElementById("btn-refresh-conflict").addEventListener("click", () => checkMe(true));
+    authForm.addEventListener("submit", handleAuthSubmit);
+    btnToggleMode.addEventListener("click", () => setMode(!isRegisterMode));
+    btnRefresh.addEventListener("click", () => checkMe(true));
+    btnLogout.addEventListener("click", handleLogout);
+    btnToggleSuperAdmin.addEventListener("click", () => {
+      if (!currentSnapshot || !currentSnapshot.user || currentSnapshot.user.role !== "superadmin") {
+        hideSuperAdminUI();
+        return;
+      }
+      superAdminTools.hidden = !superAdminTools.hidden;
+    });
+    btnSync.addEventListener("click", handleSync);
+    btnRefreshConflict.addEventListener("click", () => checkMe(true));
     selCode.addEventListener("change", () => {
       if (currentSnapshot && Array.isArray(currentSnapshot.incidents)) {
-        const inc = currentSnapshot.incidents.find((i) => i.incident_id === selCode.value);
-        if (inc && typeof inc.revision === "number") {
-          inputRev.value = String(inc.revision);
+        const match = currentSnapshot.incidents.find((i) => i.incident_id === selCode.value);
+        if (match && typeof match.revision === "number") {
+          inputRev.value = String(match.revision);
         }
       }
     });

@@ -5,9 +5,9 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Ajustado el menú de inicio (`scenes/menu_principal.tscn` / `scripts/menu_principal.gd`) como compuerta de acceso enfocada solo en **Iniciar sesión** (sin botones/pestañas de registro dentro del juego; el registro permanece en web/API).
-* Rehidratación automática vía `GET /api/session/me` al abrir: `401` muestra el formulario de login, `429` informa espera, y `200` habilita **Entrar a Proyecto Quimera** para acceder a Historia, Incidentes (sin "vidas") y Ciberarena desacoplada.
-* Mantenido `BotonConsolaAdmin` fuera del flujo principal y visible solo cuando `ApiClient.user_role == "superadmin"` (rama `produccion`, sin `git commit`).
+* Rediseñada la portada `public/index.html` con el arte ASCII exacto de Proyecto Quimera (`ARTE_LOGO_ASCII` de `scripts/menu_principal.gd`) y vista principal enfocada en **Iniciar sesión** (+ enlace secundario **Registrarse**), sin exponer pruebas de API ni endpoints a usuarios `user` o sin sesión.
+* Movidos `PRUEBA DE SINCRONIZACIÓN` y `ENDPOINTS ACTIVOS DEL NODO` en `public/index.html` a la pestaña interna `#superadmin-tools` (oculta por defecto y accesible solo si `GET /api/session/me` confirma `role === "superadmin"`, enlazada a `/admin`).
+* Mantenida la compuerta de `scenes/menu_principal.tscn` / `scripts/menu_principal.gd` con `ApiClient.user_role` y botón `[ DIAGNÓSTICO / ADMIN ]` exclusivo para `superadmin` (rama `produccion`, sin `git commit`).
 
 ## Promoción a `superadmin` en Turso
 ```sh

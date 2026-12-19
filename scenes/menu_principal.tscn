@@ -83,8 +83,9 @@ clip_text = true
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+tooltip_text = "Consola interna de diagnóstico, API y telemetría (solo superadmin)"
 disabled = true
-text = "[ CONSOLA ADMIN ]"
+text = "[ DIAGNÓSTICO / ADMIN ]"
 
 [node name="BotonCerrarSesion" type="Button" parent="MargenPrincipal/VBoxPrincipal/BarraCuenta/HBoxCuenta" unique_id=1900001007]
 unique_name_in_owner = true
