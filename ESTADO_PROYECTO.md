@@ -5,8 +5,9 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Suavizada la viñeta perimetral del filtro CRT (`vignette_intensity = 0.12`, `vignette_smoothness = 0.28`) desde GDScript en `scripts/main_terminal.gd`, `scripts/menu_principal.gd` y `scripts/trofeos.gd`, manteniendo el pulido visual CRT Sector 7 (`StyleBoxFlat`, `line_separation`, jerarquía BBCode) sin tocar `scenes/*.tscn`.
-* Conservados intactos los Días 1–4, inicio/prólogo, parpadeo/intervención tras 70%, validación manual del token, bloqueo del Modo Incidentes y licencia GNU GPL v3.0.
+* Auditado y alineado el backend serverless **Vercel + Turso (`libSQL`)** en `db/schema.sql`, `api/_lib/*` y los 5 endpoints (`register`, `login`, `logout`, `me`, `sync`): contrato canónico `incident_code` + `payload` en `PUT /api/progress/sync` (con alias legacy `incident_id`/`state` validados sin contradicción).
+* Reforzado `.gitignore` (`.env`, `.env.*` salvo `!.env.example`, `cookies.txt`, `.vercel/`, `node_modules/`, `*.tsbuildinfo`) y confirmado uso exclusivo de `process.env` sin secretos hardcodeados.
+* Verificados `tsc --noEmit`, compilación temporal en `/tmp/pq-api-build` y suite E2E HTTP/SQLite; sin cambios en `scenes/` ni scripts de Godot, licencia GNU GPL v3.0 intacta y **sin `git commit`**.
 
 ## Siguiente Paso
-* Verificar en ejecución local la legibilidad de bordes/esquinas en menú, terminal y trofeos.
+* Rotar el token expuesto de Turso, enlazar y cargar variables de entorno en Vercel (`vercel link`, `vercel env add`, `vercel --prod`) en `fish` shell y probar con los comandos `curl` antes de hacer commit en `avance`.

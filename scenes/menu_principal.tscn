@@ -1,10 +1,18 @@
-[gd_scene load_steps=4 format=3 uid="uid://bljmbsn4lf8ij"]
+[gd_scene format=3 uid="uid://bljmbsn4lf8ij"]
 
 [ext_resource type="Script" uid="uid://7kaxinu3ol2k" path="res://scripts/menu_principal.gd" id="1_menu"]
-[ext_resource type="Shader" path="res://assets/shaders/effect_crt.gdshader" id="2_crt"]
+[ext_resource type="Shader" uid="uid://bs52liag6ptml" path="res://assets/shaders/effect_crt.gdshader" id="2_crt"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
 shader = ExtResource("2_crt")
+shader_parameter/curvature = 0.05
+shader_parameter/chromatic_aberration = 0.002
+shader_parameter/scanline_count = 320.0
+shader_parameter/scanline_intensity = 0.14
+shader_parameter/vignette_intensity = 0.35
+shader_parameter/vignette_smoothness = 0.45
+shader_parameter/flicker_intensity = 0.015
+shader_parameter/noise_intensity = 0.02
 
 [node name="MenuPrincipal" type="Control" unique_id=981503321]
 layout_mode = 3
@@ -82,7 +90,7 @@ layout_mode = 2
 text = "[ 3. PROTOCOLOS // OPCIONES ]"
 flat = true
 
-[node name="BotonTrofeos" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones"]
+[node name="BotonTrofeos" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=2078890306]
 unique_name_in_owner = true
 layout_mode = 2
 text = "[ 4. ARCHIVO DE LOGROS // TROFEOS ]"
@@ -103,7 +111,7 @@ layout_mode = 2
 text = "LJ STUDIO // BUILD 2026.04 // ELYSIUM GROUP ALL RIGHTS RESERVED"
 horizontal_alignment = 1
 
-[node name="PanelModo" type="Control" parent="."]
+[node name="PanelModo" type="Control" parent="." unique_id=2091710641]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -113,7 +121,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="FondoModo" type="ColorRect" parent="PanelModo"]
+[node name="FondoModo" type="ColorRect" parent="PanelModo" unique_id=1362961851]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -122,7 +130,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.039215688, 0.05490196, 0.078431375, 0.94)
 
-[node name="CentradorModo" type="CenterContainer" parent="PanelModo"]
+[node name="CentradorModo" type="CenterContainer" parent="PanelModo" unique_id=514932467]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -130,67 +138,67 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MarcoModo" type="PanelContainer" parent="PanelModo/CentradorModo"]
+[node name="MarcoModo" type="PanelContainer" parent="PanelModo/CentradorModo" unique_id=873326216]
 custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
 
-[node name="MargenModo" type="MarginContainer" parent="PanelModo/CentradorModo/MarcoModo"]
+[node name="MargenModo" type="MarginContainer" parent="PanelModo/CentradorModo/MarcoModo" unique_id=435433462]
 layout_mode = 2
 theme_override_constants/margin_left = 28
 theme_override_constants/margin_top = 24
 theme_override_constants/margin_right = 28
 theme_override_constants/margin_bottom = 24
 
-[node name="VBoxModo" type="VBoxContainer" parent="PanelModo/CentradorModo/MarcoModo/MargenModo"]
+[node name="VBoxModo" type="VBoxContainer" parent="PanelModo/CentradorModo/MarcoModo/MargenModo" unique_id=802900502]
 layout_mode = 2
 theme_override_constants/separation = 14
 alignment = 1
 
-[node name="TituloModo" type="Label" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+[node name="TituloModo" type="Label" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=1517728144]
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 1, 0.4, 1)
 text = "SELECCIONAR MODO DE OPERACIÓN"
 horizontal_alignment = 1
 
-[node name="SeparadorSuperior" type="Control" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+[node name="SeparadorSuperior" type="Control" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=1829786690]
 custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 
-[node name="BotonModoOperador" type="Button" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+[node name="BotonModoOperador" type="Button" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=165853177]
 unique_name_in_owner = true
 layout_mode = 2
 text = "> [ 1. MODO OPERADOR ]"
 flat = true
 
-[node name="DescModoOperador" type="Label" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+[node name="DescModoOperador" type="Label" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=1710475401]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.85, 0.8, 1)
 text = "Asistencia de terminal activa. Puedes usar el doble clic para autocompletar comandos."
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="SeparadorMedio" type="Control" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+[node name="SeparadorMedio" type="Control" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=790750192]
 custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 
-[node name="BotonModoAuditor" type="Button" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+[node name="BotonModoAuditor" type="Button" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=1897193921]
 unique_name_in_owner = true
 layout_mode = 2
 text = "[ 2. MODO AUDITOR ]"
 flat = true
 
-[node name="DescModoAuditor" type="Label" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+[node name="DescModoAuditor" type="Label" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=1990659520]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.85, 0.8, 1)
 text = "Restricción de nivel superior. El autocompletado está deshabilitado. Deberás escribir cada comando manualmente."
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="SeparadorInferior" type="Control" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+[node name="SeparadorInferior" type="Control" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=1453467548]
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 
-[node name="BotonVolverModo" type="Button" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo"]
+[node name="BotonVolverModo" type="Button" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=1683973644]
 unique_name_in_owner = true
 layout_mode = 2
 text = "[ ESC. VOLVER ]"
@@ -211,10 +219,10 @@ color = Color(0, 0, 0, 1)
 [node name="AudioUI" type="AudioStreamPlayer" parent="." unique_id=689025121]
 unique_name_in_owner = true
 
-[node name="CapaCRT" type="CanvasLayer" parent="."]
+[node name="CapaCRT" type="CanvasLayer" parent="." unique_id=674528841]
 layer = 100
 
-[node name="FiltroCRT" type="ColorRect" parent="CapaCRT"]
+[node name="FiltroCRT" type="ColorRect" parent="CapaCRT" unique_id=2124119007]
 material = SubResource("ShaderMaterial_crt")
 anchors_preset = 15
 anchor_right = 1.0

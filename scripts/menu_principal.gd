@@ -75,7 +75,8 @@ func _ready() -> void:
 		if contenedor_botones != null:
 			boton_incidentes = Button.new()
 			boton_incidentes.name = "BotonIncidentes"
-			boton_incidentes.text = "MODO INCIDENTES"
+			boton_incidentes.text = "[ MODO INCIDENTES ]"
+			boton_incidentes.flat = boton_nueva_partida.flat
 			boton_incidentes.custom_minimum_size = boton_nueva_partida.custom_minimum_size
 			contenedor_botones.add_child(boton_incidentes)
 			var indice_continuar: int = boton_continuar.get_index() if is_instance_valid(boton_continuar) else 1
@@ -304,6 +305,8 @@ func _on_boton_incidentes_pressed() -> void:
 	if not DatosIncidentesScript.MODO_INCIDENTES_HABILITADO:
 		_mostrar_aviso_incidentes_no_disponible()
 		return
+	transicion_en_curso = true
+	_bloquear_botones()
 	get_tree().change_scene_to_file(ESCENA_SELECTOR_INCIDENTES)
 
 func _mostrar_aviso_incidentes_no_disponible() -> void:

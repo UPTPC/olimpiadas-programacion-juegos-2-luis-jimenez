@@ -1,61 +1,88 @@
 class_name DatosIncidentes
 
-const MODO_INCIDENTES_HABILITADO: bool = false
+const MODO_INCIDENTES_HABILITADO: bool = true
+const DESBLOQUEAR_TODOS_PARA_PRUEBAS: bool = true
 const AVISO_MODO_INCIDENTES_NO_DISPONIBLE: String = "Modo Incidentes no disponible por el momento."
 
 const CATALOGO: Dictionary = {
-	"banco_01": {
-		"id": "banco_01",
-		"titulo": "Transferencia Fantasma",
-		"sector": "Banca y Finanzas",
-		"dificultad": "Baja",
-		"vidas_iniciales": 3,
-		"velocidad_base_intrusion": 0.45,
+	"incidente_01": {
+		"id": "incidente_01",
+		"titulo": "Hospital San Lucas // Bloqueo por Phishing",
+		"sector": "Salud y Hospitales",
+		"dificultad": "Inicial",
+		"velocidad_base_intrusion": 0.0,
 		"orden_desbloqueo": 1,
-		"resumen": "Desvío nocturno de fondos desde una cuenta de servicio fuera de horario.",
+		"desbloqueable": true,
+		"escena": "res://scenes/incidente_hospital.tscn",
+		"resumen": "Estación clínica bloqueada tras un correo de phishing. Explora el sistema local, recupera el token cifrado y desbloquea el equipo.",
 		"rutas_log": [
-			"/var/log/banca/auth_swift.log",
-			"/var/log/banca/transacciones.log"
+			"/home/medico/registros/red_clinica.log",
+			"/home/medico/registros/.sesion_auditoria.log"
 		],
 		"evidencias_clave": [
-			"token_swift_expirado",
-			"ip_interna_caja_04"
+			"factura_proveedor.eml",
+			"token_respaldo.b64"
 		]
 	},
-	"hospital_01": {
-		"id": "hospital_01",
-		"titulo": "Pulso Alterado",
-		"sector": "Salud y Clínicas",
+	"incidente_02": {
+		"id": "incidente_02",
+		"titulo": "Grupo Andina S.A. // Fuga y Alteración Contable",
+		"sector": "Corporativo y Finanzas",
 		"dificultad": "Media",
-		"vidas_iniciales": 3,
-		"velocidad_base_intrusion": 0.65,
+		"velocidad_base_intrusion": 0.0,
 		"orden_desbloqueo": 2,
-		"resumen": "Manipulación de telemetría en UCI mediante tarea programada no autorizada.",
+		"desbloqueable": true,
+		"escena": "res://scenes/incidente_empresa.tscn",
+		"resumen": "Un archivo financiero clave fue alterado y preparado para fuga externa. Investiga las carpetas corporativas, restaura la versión íntegra y elimina el paquete exfiltrado.",
 		"rutas_log": [
-			"/var/log/salud/monitores_uci.log",
-			"/var/log/cron/tareas_medicas.log"
+			"/home/analista/administracion/registro_accesos.log",
+			"/home/analista/correo_interno/alerta_integridad.eml"
 		],
 		"evidencias_clave": [
-			"cron_telemetria_alterado",
-			"hash_firmware_uci"
+			"balance_q4_oficial.csv",
+			"paquete_exfiltracion.tar.enc"
 		]
 	},
-	"logistica_01": {
-		"id": "logistica_01",
-		"titulo": "Contenedor Ciego",
-		"sector": "Logística y Puertos",
-		"dificultad": "Alta",
-		"vidas_iniciales": 2,
-		"velocidad_base_intrusion": 0.85,
+	"incidente_03": {
+		"id": "incidente_03",
+		"titulo": "Red Eléctrica Nacional // Despacho y Subestaciones",
+		"sector": "Infraestructura Crítica y Energía",
+		"dificultad": "Avanzada",
+		"velocidad_base_intrusion": 0.0,
 		"orden_desbloqueo": 3,
-		"resumen": "Borrado selectivo de manifiestos de carga en terminal portuaria automatizada.",
+		"desbloqueable": true,
+		"escena": "res://scenes/incidente_electrica.tscn",
+		"resumen": "Anomalía de despacho y desvío de carga en la red eléctrica nacional. Audita subestaciones y telemetría, restaura el perfil de balanceo íntegro y estabiliza MW y frecuencia en el simulador.",
 		"rutas_log": [
-			"/var/log/puerto/aduana_api.log",
-			"/var/log/puerto/sensores_grua.log"
+			"/home/despachador/telemetria/mw_actual.log",
+			"/home/despachador/telemetria/frecuencia_hz.log",
+			"/home/despachador/telemetria/alerta_desvio.log"
 		],
 		"evidencias_clave": [
-			"manifiesto_borrado_09",
-			"sesion_ssh_grua_03"
+			"perfil_balanceo_pico.cfg.bak",
+			"regla_desvio_nocturno.cfg",
+			"occidente.cfg"
+		]
+	},
+	"incidente_04": {
+		"id": "incidente_04",
+		"titulo": "Centro Aeroespacial // Telemetría Orbital y Resincronización",
+		"sector": "Aeroespacial y Comunicaciones",
+		"dificultad": "Experta",
+		"velocidad_base_intrusion": 0.0,
+		"orden_desbloqueo": 4,
+		"desbloqueable": true,
+		"escena": "res://scenes/incidente_aeroespacial.tscn",
+		"resumen": "Pérdida de enlace satelital en la estación terrena T-09 tras suplantación de portadora y alteración de efemérides. Aísla el script intruso, restaura el bloque firmado y resincroniza el enlace RF.",
+		"rutas_log": [
+			"/home/vuelo/telemetria_rf/deriva_orbital.log",
+			"/home/vuelo/telemetria_rf/ecos_portadora.log",
+			"/home/vuelo/telemetria_rf/ventana_enlace.log"
+		],
+		"evidencias_clave": [
+			"spoof_portadora.sh",
+			"bloque_orbital_firmado_2026.eph.bak",
+			"firmas_orbitales.sha256"
 		]
 	}
 }

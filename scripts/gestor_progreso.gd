@@ -15,7 +15,7 @@ const VELOCIDAD_MAX: float = 12.0
 const INTRUSION_MIN: float = 0.0
 const INTRUSION_MAX: float = 100.0
 const VIDAS_POR_DEFECTO: int = 3
-const INCIDENTE_INICIAL: String = "banco_01"
+const INCIDENTE_INICIAL: String = "incidente_01"
 
 var dia_actual: int = 1
 var modo_instructor: bool = true
@@ -87,12 +87,20 @@ func obtener_catalogo_incidentes() -> Array[Dictionary]:
 func desbloquear_incidente(id_incidente: String) -> void:
 	if id_incidente.is_empty():
 		return
+	var datos: Dictionary = DatosIncidentesScript.obtener_incidente(id_incidente)
+	if datos.is_empty() or not bool(datos.get("desbloqueable", false)):
+		return
 	if not incidentes_desbloqueados.has(id_incidente):
 		incidentes_desbloqueados.append(id_incidente)
 		progreso_actualizado.emit()
 
 
 func esta_incidente_desbloqueado(id_incidente: String) -> bool:
+	var datos: Dictionary = DatosIncidentesScript.obtener_incidente(id_incidente)
+	if datos.is_empty() or not bool(datos.get("desbloqueable", false)):
+		return false
+	if DatosIncidentesScript.DESBLOQUEAR_TODOS_PARA_PRUEBAS:
+		return true
 	return incidentes_desbloqueados.has(id_incidente)
 
 
@@ -155,6 +163,23 @@ func guardar_progreso() -> Error:
 	return cfg.save(RUTA_GUARDADO)
 
 
+func _cargar_seccion_incidentes(cfg: ConfigFile) -> void:
+	var desb_raw: Variant = cfg.get_value("incidentes", "desbloqueados", [INCIDENTE_INICIAL])
+	incidentes_desbloqueados = _normalizar_lista_strings(desb_raw, [INCIDENTE_INICIAL])
+	if not INCIDENTE_INICIAL.is_empty() and not incidentes_desbloqueados.has(INCIDENTE_INICIAL):
+		incidentes_desbloqueados.append(INCIDENTE_INICIAL)
+
+	var comp_raw: Variant = cfg.get_value("incidentes", "completados", [])
+	incidentes_completados = _normalizar_lista_strings(comp_raw, [])
+	for id_comp: String in incidentes_completados:
+		var sig: String = DatosIncidentesScript.obtener_siguiente_id(id_comp)
+		if not sig.is_empty():
+			desbloquear_incidente(sig)
+
+	vidas_maximas = maxi(int(cfg.get_value("incidentes", "vidas_maximas", VIDAS_POR_DEFECTO)), 1)
+	vidas_actuales = clampi(int(cfg.get_value("incidentes", "vidas_actuales", vidas_maximas)), 0, vidas_maximas)
+
+
 func cargar_progreso() -> Error:
 	var cfg: ConfigFile = ConfigFile.new()
 	var err: Error = cfg.load(RUTA_GUARDADO)
@@ -163,16 +188,18 @@ func cargar_progreso() -> Error:
 
 	dia_actual = clampi(int(cfg.get_value("campana", "dia_actual", 1)), DIA_MINIMO, DIA_MAXIMO)
 	modo_instructor = bool(cfg.get_value("campana", "modo_instructor", true))
-
-	var desb_raw: Variant = cfg.get_value("incidentes", "desbloqueados", [INCIDENTE_INICIAL])
-	incidentes_desbloqueados = _normalizar_lista_strings(desb_raw, [INCIDENTE_INICIAL])
-
-	var comp_raw: Variant = cfg.get_value("incidentes", "completados", [])
-	incidentes_completados = _normalizar_lista_strings(comp_raw, [])
-
-	vidas_maximas = maxi(int(cfg.get_value("incidentes", "vidas_maximas", VIDAS_POR_DEFECTO)), 1)
-	vidas_actuales = clampi(int(cfg.get_value("incidentes", "vidas_actuales", vidas_maximas)), 0, vidas_maximas)
+	_cargar_seccion_incidentes(cfg)
 	reiniciar_intrusion()
+	progreso_actualizado.emit()
+	return OK
+
+
+func cargar_progreso_incidentes() -> Error:
+	var cfg: ConfigFile = ConfigFile.new()
+	var err: Error = cfg.load(RUTA_GUARDADO)
+	if err != OK:
+		return err
+	_cargar_seccion_incidentes(cfg)
 	progreso_actualizado.emit()
 	return OK
 

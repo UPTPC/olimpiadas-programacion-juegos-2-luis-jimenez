@@ -1,0 +1,13 @@
+{
+  "name": "proyecto-quimera-api",
+  "version": "2.0.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}
