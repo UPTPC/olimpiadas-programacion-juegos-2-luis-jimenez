@@ -1,0 +1,424 @@
+<!doctype html>
+<!--
+  Proyecto Quimera - Sistema de Analisis Forense
+  Copyright (C) 2026 Luis Jimenez
+  Licencia: GNU GPL v3.0 (ver LICENSE)
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proyecto Quimera // Nodo de Sincronización</title>
+  <style>
+    :root {
+      --bg: #070d0b;
+      --panel: #0d1714;
+      --panel-alt: #09110e;
+      --border: #1d4a3a;
+      --green: #33ff99;
+      --cyan: #38bdf8;
+      --amber: #f5a623;
+      --red: #f87171;
+      --text: #e2f5eb;
+      --muted: #84a897;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #0e241c 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      line-height: 1.45;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+    }
+    header {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: 6px;
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .brand {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--green);
+      letter-spacing: 0.04em;
+    }
+    .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--cyan);
+    }
+    .badge.ok { color: var(--green); border-color: #217a54; }
+    .badge.warn { color: var(--amber); border-color: #7c5616; }
+    .badge.err { color: var(--red); border-color: #7f2b2b; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    section {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: 6px;
+      padding: 16px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--panel-alt);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--green);
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    button {
+      padding: 8px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--green);
+      background: #102a20;
+      color: var(--green);
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { background: #163b2d; }
+    button.alt {
+      border-color: var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+    }
+    button.warn {
+      border-color: var(--amber);
+      background: #281f0f;
+      color: var(--amber);
+    }
+    pre {
+      margin: 10px 0 0;
+      padding: 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #050908;
+      color: var(--text);
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    ul.endpoints {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12px;
+      color: var(--text);
+    }
+    ul.endpoints li { margin-bottom: 5px; }
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 8px 0 0;
+    }
+    footer {
+      margin-top: 18px;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="brand">◆ PROYECTO QUIMERA // NODO DE SINCRONIZACIÓN</div>
+        <div class="sub">API Serverless Vercel + Turso (libSQL) · Cliente de verificación y sesión</div>
+      </div>
+      <div id="node-badge" class="badge">VERIFICANDO NODO...</div>
+    </header>
+
+    <div class="grid">
+      <section>
+        <h2>Acceso y sesión (pq_session HttpOnly)</h2>
+        <p class="note">
+          La sesión se gestiona exclusivamente mediante la cookie segura <code>pq_session</code>
+          (<code>HttpOnly; Secure; SameSite=Lax; Path=/</code>). Este cliente nunca almacena
+          contraseñas ni tokens en <code>localStorage</code> ni <code>sessionStorage</code>.
+        </p>
+        <form id="auth-form" autocomplete="off">
+          <label for="username">Usuario (3–24 caracteres)</label>
+          <input id="username" name="username" type="text" minlength="3" maxlength="24" placeholder="operador_s7" required>
+          <label for="password">Contraseña (mín. 10 caracteres)</label>
+          <input id="password" name="password" type="password" minlength="10" maxlength="128" placeholder="••••••••••" required>
+          <div class="row">
+            <button type="button" id="btn-login">INICIAR SESIÓN</button>
+            <button type="button" id="btn-register" class="alt">REGISTRARSE</button>
+            <button type="button" id="btn-me" class="alt">REFRESCAR /me</button>
+            <button type="button" id="btn-logout" class="warn">CERRAR SESIÓN</button>
+          </div>
+        </form>
+        <pre id="auth-log">Listo para consultar GET /api/session/me.</pre>
+      </section>
+
+      <section>
+        <h2>Estado remoto (Historia e Incidentes)</h2>
+        <pre id="state-view">Sin sesión activa.</pre>
+        <p class="note">
+          Modos aislados: <strong>Historia</strong> (Días 1–4) y <strong>Incidentes</strong>
+          (<code>hospital</code>, <code>empresa</code>, <code>electrica</code>, <code>aeroespacial</code>).
+        </p>
+      </section>
+    </div>
+
+    <div class="grid" style="margin-top: 14px;">
+      <section>
+        <h2>Prueba de sincronización (PUT /api/progress/sync)</h2>
+        <label for="incident-code">Código de incidente</label>
+        <select id="incident-code">
+          <option value="hospital">hospital</option>
+          <option value="empresa">empresa</option>
+          <option value="electrica">electrica</option>
+          <option value="aeroespacial">aeroespacial</option>
+        </select>
+        <label for="incident-status">Estado</label>
+        <select id="incident-status">
+          <option value="pending">pending</option>
+          <option value="in_progress">in_progress</option>
+          <option value="completed">completed</option>
+        </select>
+        <label for="expected-rev">expected_revision</label>
+        <input id="expected-rev" type="number" min="1" step="1" value="1">
+        <label for="incident-payload">payload (JSON)</label>
+        <textarea id="incident-payload" rows="2">{"nota":"prueba_web"}</textarea>
+        <div class="row">
+          <button type="button" id="btn-sync">ENVIAR SYNC</button>
+          <button type="button" id="btn-refresh-conflict" class="alt">REFRESCAR TRAS 409</button>
+        </div>
+        <pre id="sync-log">Esperando operación.</pre>
+      </section>
+
+      <section>
+        <h2>Endpoints activos del nodo</h2>
+        <ul class="endpoints">
+          <li><code>POST /api/auth/register</code> — Registro y creación de sesión (201)</li>
+          <li><code>POST /api/auth/login</code> — Inicio de sesión seguro (200 / 401)</li>
+          <li><code>POST /api/auth/logout</code> — Revoca sesión y limpia cookie (200)</li>
+          <li><code>GET /api/session/me</code> — Sesión y progreso remoto (200 / 401)</li>
+          <li><code>PUT /api/progress/sync</code> — Sync atómico con <code>expected_revision</code> (200 / 409)</li>
+        </ul>
+        <p class="note">
+          El cliente de escritorio/web de Godot consume esta misma API mediante
+          <code>scripts/ApiClient.gd</code>. Esta portada evita el error <code>404</code> en
+          <code>/</code> sin interferir con <code>/api/*</code>.
+        </p>
+      </section>
+    </div>
+
+    <footer>
+      Proyecto Quimera · Licencia GNU GPL v3.0 · Sin credenciales almacenadas en el cliente
+    </footer>
+  </div>
+
+  <script>
+    "use strict";
+
+    const badge = document.getElementById("node-badge");
+    const authLog = document.getElementById("auth-log");
+    const stateView = document.getElementById("state-view");
+    const syncLog = document.getElementById("sync-log");
+    const inputUser = document.getElementById("username");
+    const inputPass = document.getElementById("password");
+    const selCode = document.getElementById("incident-code");
+    const selStatus = document.getElementById("incident-status");
+    const inputRev = document.getElementById("expected-rev");
+    const inputPayload = document.getElementById("incident-payload");
+
+    let currentSnapshot = null;
+
+    function setBadge(text, kind) {
+      badge.textContent = text;
+      badge.className = kind ? "badge " + kind : "badge";
+    }
+
+    function renderSnapshot(snapshot) {
+      currentSnapshot = snapshot;
+      if (!snapshot || !snapshot.user) {
+        stateView.textContent = "Sin sesión activa.";
+        return;
+      }
+      stateView.textContent = JSON.stringify(snapshot, null, 2);
+      const selected = selCode.value;
+      const inc = (snapshot.incidents || []).find((i) => i.incident_id === selected);
+      if (inc && typeof inc.revision === "number") {
+        inputRev.value = String(inc.revision);
+      }
+    }
+
+    async function callApi(path, method, bodyObj) {
+      const opts = {
+        method,
+        credentials: "include",
+        headers: {}
+      };
+      if (bodyObj !== undefined) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(bodyObj);
+      }
+      const res = await fetch(path, opts);
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (_err) {
+        data = {};
+      }
+      return { status: res.status, ok: res.ok, data };
+    }
+
+    async function checkMe(fromUser) {
+      try {
+        const r = await callApi("/api/session/me", "GET");
+        if (r.ok) {
+          setBadge("NODO ACTIVO · SESIÓN OK (" + r.data.user.username + ")", "ok");
+          renderSnapshot(r.data);
+          if (fromUser) {
+            authLog.textContent = "200 OK — Sesión rehidratada.";
+          }
+        } else if (r.status === 401) {
+          setBadge("NODO EN LÍNEA · SIN SESIÓN", "warn");
+          renderSnapshot(null);
+          authLog.textContent = fromUser
+            ? "401 — Sesión no válida o expirada. Inicia sesión."
+            : "API en línea (401 esperado sin cookie pq_session).";
+        } else {
+          setBadge("ERROR " + r.status, "err");
+          authLog.textContent = "HTTP " + r.status + ": " + (r.data.error || "Error");
+        }
+      } catch (_err) {
+        setBadge("SIN CONEXIÓN", "err");
+        authLog.textContent = "No se pudo contactar con /api/session/me.";
+      }
+    }
+
+    async function handleAuth(path, label) {
+      const username = inputUser.value.trim();
+      const password = inputPass.value;
+      authLog.textContent = "Enviando " + label + "...";
+      const r = await callApi(path, "POST", { username, password });
+      inputPass.value = "";
+      if (r.ok) {
+        setBadge("NODO ACTIVO · SESIÓN OK (" + r.data.user.username + ")", "ok");
+        renderSnapshot(r.data);
+        authLog.textContent = r.status + " — " + label + " completado.";
+      } else {
+        authLog.textContent = r.status + " — " + (r.data.error || "Error de autenticación.");
+      }
+    }
+
+    async function handleLogout() {
+      const r = await callApi("/api/auth/logout", "POST");
+      renderSnapshot(null);
+      if (r.ok) {
+        setBadge("NODO EN LÍNEA · SIN SESIÓN", "warn");
+        authLog.textContent = "200 — Sesión revocada y cookie limpiada.";
+      } else {
+        authLog.textContent = r.status + " — " + (r.data.error || "Error al cerrar sesión.");
+      }
+    }
+
+    async function handleSync() {
+      let parsedPayload;
+      try {
+        parsedPayload = JSON.parse(inputPayload.value || "{}");
+      } catch (_err) {
+        syncLog.textContent = "JSON inválido en payload.";
+        return;
+      }
+      const reqBody = {
+        incident: {
+          incident_code: selCode.value,
+          status: selStatus.value,
+          payload: parsedPayload,
+          expected_revision: Number(inputRev.value)
+        }
+      };
+      const r = await callApi("/api/progress/sync", "PUT", reqBody);
+      if (r.ok) {
+        renderSnapshot({
+          user: currentSnapshot ? currentSnapshot.user : null,
+          story: r.data.story,
+          incidents: r.data.incidents
+        });
+        syncLog.textContent = "200 OK — Sincronizado. Revisión actualizada.";
+      } else if (r.status === 409) {
+        syncLog.textContent =
+          "409 CONFLICTO — El estado remoto cambió. Pulsa 'REFRESCAR TRAS 409' para alinear sin sobrescribir.\n" +
+          JSON.stringify(r.data.current || {}, null, 2);
+      } else if (r.status === 401) {
+        setBadge("NODO EN LÍNEA · SIN SESIÓN", "warn");
+        renderSnapshot(null);
+        syncLog.textContent = "401 — Sesión expirada o revocada. Vuelve a iniciar sesión.";
+      } else {
+        syncLog.textContent = r.status + " — " + (r.data.error || "Error en sincronización.");
+      }
+    }
+
+    document.getElementById("btn-login").addEventListener("click", () => handleAuth("/api/auth/login", "login"));
+    document.getElementById("btn-register").addEventListener("click", () => handleAuth("/api/auth/register", "registro"));
+    document.getElementById("btn-me").addEventListener("click", () => checkMe(true));
+    document.getElementById("btn-logout").addEventListener("click", handleLogout);
+    document.getElementById("btn-sync").addEventListener("click", handleSync);
+    document.getElementById("btn-refresh-conflict").addEventListener("click", () => checkMe(true));
+    selCode.addEventListener("change", () => {
+      if (currentSnapshot && Array.isArray(currentSnapshot.incidents)) {
+        const inc = currentSnapshot.incidents.find((i) => i.incident_id === selCode.value);
+        if (inc && typeof inc.revision === "number") {
+          inputRev.value = String(inc.revision);
+        }
+      }
+    });
+
+    checkMe(false);
+  </script>
+</body>
+</html>

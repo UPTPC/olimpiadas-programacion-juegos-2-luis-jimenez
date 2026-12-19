@@ -29,6 +29,85 @@ var vidas_actuales: int = VIDAS_POR_DEFECTO
 var incidente_actual: String = ""
 
 
+func _ready() -> void:
+	call_deferred("_conectar_api_remota")
+
+
+func _conectar_api_remota() -> void:
+	var api: Node = get_node_or_null("/root/ApiClient")
+	if api == null:
+		return
+	if api.has_signal("sesion_actualizada") and not api.is_connected("sesion_actualizada", _aplicar_snapshot_remoto):
+		api.connect("sesion_actualizada", _aplicar_snapshot_remoto)
+	if api.has_signal("sincronizacion_completada") and not api.is_connected("sincronizacion_completada", _aplicar_snapshot_remoto):
+		api.connect("sincronizacion_completada", _aplicar_snapshot_remoto)
+	if api.has_signal("conflicto_sincronizacion") and not api.is_connected("conflicto_sincronizacion", _on_conflicto_sincronizacion):
+		api.connect("conflicto_sincronizacion", _on_conflicto_sincronizacion)
+
+
+func _aplicar_snapshot_remoto(snapshot: Dictionary) -> void:
+	var cambio: bool = false
+	var story_raw: Variant = snapshot.get("story", null)
+	if story_raw is Dictionary:
+		var story_dict: Dictionary = story_raw as Dictionary
+		var dia_remoto: int = clampi(int(story_dict.get("current_day", dia_actual)), DIA_MINIMO, DIA_MAXIMO)
+		if dia_remoto != dia_actual:
+			dia_actual = dia_remoto
+			cambio = true
+
+	var inc_raw: Variant = snapshot.get("incidents", null)
+	if inc_raw is Array:
+		var api: Node = get_node_or_null("/root/ApiClient")
+		var mapa: Dictionary = api.get("MAPA_CODIGO_A_ID") as Dictionary if api != null else {}
+		for item: Variant in inc_raw:
+			if not (item is Dictionary):
+				continue
+			var d: Dictionary = item as Dictionary
+			var codigo: String = str(d.get("incident_id", d.get("incident_code", "")))
+			var id_local: String = str(mapa.get(codigo, ""))
+			if id_local.is_empty():
+				continue
+			if str(d.get("status", "")) == "completed" and not incidentes_completados.has(id_local):
+				incidentes_completados.append(id_local)
+				var sig: String = DatosIncidentesScript.obtener_siguiente_id(id_local)
+				if not sig.is_empty():
+					desbloquear_incidente(sig)
+				cambio = true
+
+	if cambio:
+		guardar_progreso()
+		progreso_actualizado.emit()
+
+
+func _on_conflicto_sincronizacion(_estado_remoto: Dictionary, _payload_local: Dictionary) -> void:
+	var api: Node = get_node_or_null("/root/ApiClient")
+	if api != null and api.has_method("refrescar_tras_conflicto"):
+		api.call("refrescar_tras_conflicto")
+
+
+func sincronizar_historia_remota(
+	integridad: int,
+	flujo: float,
+	rastro: String = "[RASTRO S7]",
+	flags: Dictionary = {}
+) -> void:
+	var api: Node = get_node_or_null("/root/ApiClient")
+	if api == null or not api.has_method("esta_autenticado"):
+		return
+	if not bool(api.call("esta_autenticado")):
+		return
+	var story_patch: Dictionary = api.call(
+		"construir_payload_historia",
+		dia_actual,
+		integridad,
+		flujo,
+		rastro,
+		flags
+	) as Dictionary
+	if not story_patch.is_empty():
+		api.call("sync", story_patch, {})
+
+
 func es_intrusion_activa() -> bool:
 	return dia_actual >= 2 and dia_actual <= DIA_MAXIMO
 
@@ -129,6 +208,13 @@ func completar_incidente(id_incidente: String, siguiente_incidente: String = "")
 	if not siguiente.is_empty():
 		desbloquear_incidente(siguiente)
 	guardar_progreso()
+	var api: Node = get_node_or_null("/root/ApiClient")
+	if api != null and api.has_method("esta_autenticado") and bool(api.call("esta_autenticado")):
+		var codigo: String = str(api.call("normalizar_codigo_incidente", id_incidente))
+		if not codigo.is_empty():
+			var inc_patch: Dictionary = api.call("construir_payload_incidente", codigo, "completed", {}) as Dictionary
+			if not inc_patch.is_empty():
+				api.call("sync", {}, inc_patch)
 	progreso_actualizado.emit()
 
 
