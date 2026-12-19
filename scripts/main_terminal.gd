@@ -198,6 +198,8 @@ var tecla_transicion_dia_pulsada: bool = false
 var brecha_70_disparada: bool = false
 const INTERVALO_PARPADEO_70: float = 5.5
 const INTERVALO_INTERVENCION_70: float = 11.0
+const INTERVALO_UI_ESTADO: float = 0.12
+var _acum_ui_estado: float = 0.0
 var tiempo_parpadeo_70: float = 0.0
 var tiempo_intervencion_70: float = 0.0
 var intervencion_70_indice: int = 0
@@ -478,6 +480,10 @@ func _aplicar_estilo_visual_terminal() -> void:
 		var mat_crt: ShaderMaterial = filtro_crt.material as ShaderMaterial
 		mat_crt.set_shader_parameter("vignette_intensity", 0.12)
 		mat_crt.set_shader_parameter("vignette_smoothness", 0.28)
+		if OS.has_feature("web"):
+			mat_crt.set_shader_parameter("chromatic_aberration", 0.0)
+			mat_crt.set_shader_parameter("flicker_intensity", 0.0)
+			mat_crt.set_shader_parameter("noise_intensity", 0.0)
 	_actualizar_telemetria_retro()
 
 
@@ -1878,7 +1884,10 @@ func _process(delta: float) -> void:
 
 		barra_amenaza.value = nivel_amenaza
 		barra_integridad.value = nivel_integridad
-		actualizar_etiqueta_estado()
+		_acum_ui_estado += delta
+		if _acum_ui_estado >= INTERVALO_UI_ESTADO:
+			_acum_ui_estado = 0.0
+			actualizar_etiqueta_estado()
 		_verificar_brecha_70()
 		_actualizar_efectos_brecha_70(delta)
 

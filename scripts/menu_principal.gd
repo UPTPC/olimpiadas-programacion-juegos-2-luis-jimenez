@@ -233,6 +233,10 @@ func _aplicar_estilo_visual_menu() -> void:
 		var mat_crt: ShaderMaterial = filtro_crt.material as ShaderMaterial
 		mat_crt.set_shader_parameter("vignette_intensity", 0.12)
 		mat_crt.set_shader_parameter("vignette_smoothness", 0.28)
+		if OS.has_feature("web"):
+			mat_crt.set_shader_parameter("chromatic_aberration", 0.0)
+			mat_crt.set_shader_parameter("flicker_intensity", 0.0)
+			mat_crt.set_shader_parameter("noise_intensity", 0.0)
 
 
 func _conectar_ui_auth() -> void:

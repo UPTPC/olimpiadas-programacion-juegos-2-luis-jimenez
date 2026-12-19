@@ -5,9 +5,9 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Eliminado `CUENTA: SIN SESIÓN ACTIVA` de `scenes/menu_principal.tscn` / `scripts/menu_principal.gd`: `BarraCuenta` ahora inicia oculta (`visible = false`) y solo aparece tras autenticar (usuario + `[ DIAGNÓSTICO / ADMIN ]` si `superadmin` + `[ CERRAR SESIÓN ]`).
-* Añadido auto-ajuste dinámico (`_ajustar_layout_responsivo()` en `size_changed`) y contenedores full-rect flexibles en `menu_principal.{tscn,gd}` para adaptar `LogoASCII`, márgenes, separación y ancho de `MarcoPuerta` en escritorio y móvil horizontal sin recortes.
-* Re-exportado el Web build conservando el wrapper responsivo `public/index.html` (`100dvh`, `safe-area-inset-*`, aviso no bloqueante vertical) sin tocar `export_presets.cfg`, `/api/*` ni `ApiClient.gd` (rama `produccion`).
+* Optimizado el rendimiento WebGL2 de Godot 4.7.2: cambiado `screen_texture` en `assets/shaders/effect_crt.gdshader` de `filter_linear_mipmap` a `filter_linear` (evita regenerar mipmaps cada frame) y condicionadas aberración cromática/parpadeo/ruido.
+* Desactivados en `Web` (`menu_principal.gd` y `main_terminal.gd`) los efectos por píxel `chromatic_aberration`, `flicker_intensity` y `noise_intensity`, y limitado `actualizar_etiqueta_estado()` en `_process()` a `0.12s` (~8 Hz) manteniendo intacta toda la lógica.
+* Confirmados `gl_compatibility` (escritorio/móvil) en `project.godot` y `variant/thread_support=false` en `export_presets.cfg` (solo lectura; rama `produccion`, sin `git commit`).
 
 ## Promoción a `superadmin` en Turso
 ```sh
