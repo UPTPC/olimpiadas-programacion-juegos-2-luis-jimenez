@@ -1,1757 +1,349 @@
-<!doctype html>
-<!--
-  Proyecto Quimera - Sistema de Analisis Forense
-  Copyright (C) 2026 Luis Jimenez
-  Licencia: GNU GPL v3.0 (ver LICENSE)
--->
+<!DOCTYPE html>
 <html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Proyecto Quimera // Terminal Forense Web</title>
-  <style>
-    :root {
-      --bg: #050a0c;
-      --bg-glow: #0c221b;
-      --panel: #0a1412;
-      --panel-alt: #070e0c;
-      --border: #1d4e3d;
-      --border-strong: #2ea877;
-      --green: #00ff66;
-      --green-soft: #33ff99;
-      --cyan: #38bdf8;
-      --amber: #f5a623;
-      --red: #f87171;
-      --text: #e2f5eb;
-      --muted: #7fa394;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(circle at top, var(--bg-glow) 0%, var(--bg) 56%);
-      color: var(--text);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      line-height: 1.45;
-      display: flex;
-      flex-direction: column;
-    }
-    [hidden] { display: none !important; }
-    .wrap {
-      width: 100%;
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 20px 16px 32px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-    }
-    .wrap.centered { justify-content: center; }
-    .hero {
-      text-align: center;
-      margin-bottom: 14px;
-    }
-    .ascii-logo {
-      margin: 0 auto;
-      display: inline-block;
-      max-width: 100%;
-      overflow-x: auto;
-      text-align: left;
-      color: var(--green);
-      font-size: clamp(4.8px, 1.25vw, 9.5px);
-      line-height: 1.12;
-      text-shadow: 0 0 10px rgba(0, 255, 102, 0.25);
-      user-select: none;
-    }
-    .ascii-logo.compact {
-      font-size: clamp(3.6px, 0.82vw, 6.2px);
-    }
-    .subtitle {
-      margin: 8px 0 8px;
-      font-size: 11.5px;
-      letter-spacing: 0.1em;
-      color: var(--muted);
-    }
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 4px;
-      font-size: 11px;
-      border: 1px solid var(--border);
-      background: var(--panel-alt);
-      color: var(--cyan);
-    }
-    .badge.ok { color: var(--green-soft); border-color: #217a54; }
-    .badge.warn { color: var(--amber); border-color: #7c5616; }
-    .badge.err { color: var(--red); border-color: #7f2b2b; }
-    .card {
-      width: 100%;
-      max-width: 460px;
-      margin: 0 auto;
-      border: 1px solid var(--border-strong);
-      background: rgba(10, 20, 18, 0.96);
-      border-radius: 8px;
-      padding: 20px 22px 16px;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-    }
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      border: 1px solid var(--border);
-      background: rgba(10, 20, 18, 0.95);
-      border-radius: 7px;
-      padding: 10px 14px;
-      margin-bottom: 14px;
-    }
-    .topbar-left {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-    .topbar-brand {
-      color: var(--green);
-      font-weight: 700;
-      font-size: 13px;
-      letter-spacing: 0.06em;
-    }
-    .topbar-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .conflict-banner {
-      border: 1px solid var(--amber);
-      background: #221908;
-      color: #ffd88a;
-      border-radius: 6px;
-      padding: 10px 14px;
-      margin-bottom: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-    }
-    h2 {
-      margin: 0 0 12px;
-      font-size: 13px;
-      color: var(--green);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      text-align: center;
-    }
-    h3 {
-      margin: 0 0 10px;
-      font-size: 12px;
-      color: var(--cyan);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-    label {
-      display: block;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    input, select, textarea {
-      width: 100%;
-      padding: 8px 10px;
-      margin-bottom: 10px;
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      background: var(--panel-alt);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 13px;
-    }
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--green-soft);
-    }
-    .btn-primary, button, a.btn {
-      display: inline-block;
-      padding: 7px 12px;
-      border-radius: 5px;
-      border: 1px solid var(--green-soft);
-      background: #0f2f22;
-      color: var(--green-soft);
-      font-family: inherit;
-      font-size: 12px;
-      letter-spacing: 0.04em;
-      text-decoration: none;
-      cursor: pointer;
-    }
-    .btn-primary {
-      width: 100%;
-      padding: 10px 14px;
-      font-weight: 700;
-    }
-    button:hover:not(:disabled), a.btn:hover { background: #164431; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.alt, a.btn.alt {
-      border-color: var(--border);
-      background: var(--panel-alt);
-      color: var(--text);
-    }
-    button.admin-btn, a.btn.admin-btn {
-      border-color: var(--amber);
-      background: #271d0c;
-      color: var(--amber);
-    }
-    button.admin-btn:hover:not(:disabled), a.btn.admin-btn:hover { background: #362810; }
-    .feedback {
-      margin: 10px 0 0;
-      min-height: 18px;
-      font-size: 12px;
-      text-align: center;
-      color: var(--muted);
-    }
-    .feedback.err { color: var(--red); }
-    .feedback.ok { color: var(--green-soft); }
-    .switch-row {
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid #153429;
-      text-align: center;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    button.link-btn {
-      border: none;
-      background: transparent;
-      padding: 2px 4px;
-      color: var(--cyan);
-      text-decoration: underline;
-      font-size: 12px;
-    }
-    button.link-btn:hover { background: transparent; color: var(--green-soft); }
-    .mode-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-      margin-top: 10px;
-    }
-    .mode-card {
-      border: 1px solid var(--border);
-      background: var(--panel);
-      border-radius: 8px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .mode-card.locked {
-      opacity: 0.65;
-      border-style: dashed;
-    }
-    .mode-title {
-      color: var(--green);
-      font-weight: 700;
-      font-size: 14px;
-      letter-spacing: 0.05em;
-    }
-    .mode-desc {
-      font-size: 12px;
-      color: var(--muted);
-      flex: 1;
-    }
-    .mode-meta {
-      font-size: 11.5px;
-      color: var(--cyan);
-    }
-    .shell-grid {
-      display: grid;
-      grid-template-columns: 270px 1fr;
-      gap: 12px;
-    }
-    @media (max-width: 780px) {
-      .shell-grid { grid-template-columns: 1fr; }
-    }
-    .panel {
-      border: 1px solid var(--border);
-      background: var(--panel);
-      border-radius: 7px;
-      padding: 14px;
-    }
-    .tree-btn {
-      display: block;
-      width: 100%;
-      text-align: left;
-      margin-bottom: 5px;
-      padding: 5px 8px;
-      font-size: 12px;
-      border-color: #163b2d;
-      background: var(--panel-alt);
-      color: var(--text);
-    }
-    .tree-btn:hover { border-color: var(--green-soft); }
-    .terminal-out {
-      height: 290px;
-      overflow-y: auto;
-      background: #040807;
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 10px;
-      font-size: 12px;
-      white-space: pre-wrap;
-      word-break: break-word;
-      color: #d6f7e5;
-    }
-    .cmd-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-      align-items: center;
-    }
-    .cmd-row input {
-      margin: 0;
-      flex: 1;
-    }
-    .prompt-tag {
-      font-size: 12px;
-      color: var(--green);
-      white-space: nowrap;
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-top: 10px;
-    }
-    .inc-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-    }
-    .inc-card {
-      border: 1px solid var(--border);
-      background: var(--panel);
-      border-radius: 7px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .inc-card.done { border-color: #217a54; }
-    .inc-card.prog { border-color: #7c5616; }
-    .meter {
-      height: 10px;
-      border: 1px solid var(--border);
-      background: #040807;
-      border-radius: 3px;
-      overflow: hidden;
-      margin: 6px 0 8px;
-    }
-    .meter-fill {
-      height: 100%;
-      background: var(--green-soft);
-      width: 100%;
-      transition: width 0.2s ease;
-    }
-    .admin-panel {
-      margin-top: 16px;
-      border: 1px solid #7c5616;
-      background: #100e09;
-      border-radius: 8px;
-      padding: 16px;
-    }
-    .admin-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-      margin-top: 10px;
-    }
-    pre.console {
-      margin: 10px 0 0;
-      padding: 10px;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-      background: #040807;
-      color: var(--text);
-      font-size: 11.5px;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    ul.endpoints {
-      margin: 0;
-      padding-left: 18px;
-      font-size: 12px;
-    }
-    ul.endpoints li { margin-bottom: 5px; }
-    .note {
-      font-size: 11.5px;
-      color: var(--muted);
-      margin: 8px 0 0;
-    }
-    .sync-status {
-      font-size: 11.5px;
-      color: var(--cyan);
-      margin-top: 6px;
-      min-height: 16px;
-    }
-    .sync-status.err { color: var(--red); }
-    .sync-status.ok { color: var(--green-soft); }
-    footer {
-      padding: 12px 16px 20px;
-      font-size: 11px;
-      color: var(--muted);
-      text-align: center;
-    }
-  </style>
-</head>
-<body>
-  <div id="app-wrap" class="wrap centered">
-    <!-- Vista no autenticada -->
-    <div id="auth-screen">
-      <div class="hero">
-        <pre class="ascii-logo" aria-label="Proyecto Quimera">
- ██████╗ ██████╗  ██████╗ ██╗   ██╗███████╗ ██████╗████████╗ ██████╗ 
- ██╔══██╗██╔══██╗██╔═══██╗╚██╗ ██╔╝██╔════╝██╔════╝╚══██╔══╝██╔═══██╗
- ██████╔╝██████╔╝██║   ██║ ╚████╔╝ █████╗  ██║        ██║   ██║   ██║
- ██╔═══╝ ██╔══██╗██║   ██║  ╚██╔╝  ██╔══╝  ██║        ██║   ██║   ██║
- ██║     ██║  ██║╚██████╔╝   ██║   ███████╗╚██████╗   ██║   ╚██████╔╝
- ╚═╝     ╚═╝  ╚═╝ ╚═════╝    ╚═╝   ╚══════╝ ╚═════╝   ╚═╝    ╚═════╝ 
-  ██████╗ ██╗   ██╗██╗███╗   ███╗███████╗██████╗  █████╗ 
- ██╔═══██╗██║   ██║██║████╗ ████║██╔════╝██╔══██╗██╔══██╗
- ██║   ██║██║   ██║██║██╔████╔██║█████╗  ██████╔╝███████║
- ██║▄▄ ██║██║   ██║██║██║╚██╔╝██║██╔══╝  ██╔══██╗██╔══██║
- ╚██████╔╝╚██████╔╝██║██║ ╚═╝ ██║███████╗██║  ██║██║  ██║
-  ╚══▀▀═╝  ╚═════╝ ╚═╝╚═╝     ╚═╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝</pre>
-        <div class="subtitle">SISTEMA OPERATIVO DE DEFENSA COGNITIVA // SECTOR 7</div>
-        <div id="auth-badge" class="badge">VERIFICANDO SESIÓN...</div>
-      </div>
-
-      <section class="card">
-        <h2 id="auth-title">Iniciar sesión</h2>
-        <form id="auth-form" autocomplete="off" novalidate>
-          <label for="username">Usuario (3–24 caracteres)</label>
-          <input id="username" name="username" type="text" minlength="3" maxlength="24" placeholder="operador" required>
-
-          <label for="password">Contraseña (6–128 caracteres)</label>
-          <input id="password" name="password" type="password" minlength="6" maxlength="128" placeholder="••••••" required>
-
-          <div id="confirm-wrap" hidden>
-            <label for="password-confirm">Confirmar contraseña</label>
-            <input id="password-confirm" name="password-confirm" type="password" minlength="6" maxlength="128" placeholder="Repite tu contraseña">
-          </div>
-
-          <button type="submit" id="btn-submit" class="btn-primary">[ INICIAR SESIÓN ]</button>
-        </form>
-        <p id="auth-feedback" class="feedback">Conecta con tu cuenta para acceder al menú de Proyecto Quimera.</p>
-        <div class="switch-row">
-          <span id="switch-text">¿Aún no tienes cuenta?</span>
-          <button type="button" id="btn-toggle-mode" class="link-btn">Registrarse</button>
-        </div>
-      </section>
-    </div>
-
-    <!-- Vista autenticada: Menú del juego + Shell ligero jugable -->
-    <div id="game-screen" hidden>
-      <div class="topbar">
-        <div class="topbar-left">
-          <span class="topbar-brand">◆ PROYECTO QUIMERA // SECTOR 7</span>
-          <span id="session-badge" class="badge ok">SESIÓN ACTIVA</span>
-        </div>
-        <div class="topbar-actions">
-          <button type="button" id="btn-nav-menu" class="alt" hidden>[ MENÚ PRINCIPAL ]</button>
-          <button type="button" id="btn-toggle-superadmin" class="admin-btn" hidden>[ DIAGNÓSTICO / API ]</button>
-          <a id="btn-admin-link" class="btn admin-btn" href="/admin" hidden>[ CONSOLA SUPERADMIN ]</a>
-          <button type="button" id="btn-logout" class="alt">[ CERRAR SESIÓN ]</button>
-        </div>
-      </div>
-
-      <div id="conflict-banner" class="conflict-banner" hidden>
-        <span id="conflict-text">409 Conflicto de revisión: el progreso remoto cambió.</span>
-        <button type="button" id="btn-resolve-conflict" class="admin-btn">[ REFRESCAR DESDE /api/session/me ]</button>
-      </div>
-
-      <!-- 1. Menú Principal del Juego -->
-      <section id="view-menu">
-        <div class="hero" style="margin-bottom: 10px;">
-          <pre class="ascii-logo compact" aria-hidden="true">
- ██████╗ ██████╗  ██████╗ ██╗   ██╗███████╗ ██████╗████████╗ ██████╗ 
- ██╔══██╗██╔══██╗██╔═══██╗╚██╗ ██╔╝██╔════╝██╔════╝╚══██╔══╝██╔═══██╗
- ██████╔╝██████╔╝██║   ██║ ╚████╔╝ █████╗  ██║        ██║   ██║   ██║
- ██╔═══╝ ██╔══██╗██║   ██║  ╚██╔╝  ██╔══╝  ██║        ██║   ██║   ██║
- ██║     ██║  ██║╚██████╔╝   ██║   ███████╗╚██████╗   ██║   ╚██████╔╝
- ╚═╝     ╚═╝  ╚═╝ ╚═════╝    ╚═╝   ╚══════╝ ╚═════╝   ╚═╝    ╚═════╝ 
-  ██████╗ ██╗   ██╗██╗███╗   ███╗███████╗██████╗  █████╗ 
- ██╔═══██╗██║   ██║██║████╗ ████║██╔════╝██╔══██╗██╔══██╗
- ██║   ██║██║   ██║██║██╔████╔██║█████╗  ██████╔╝███████║
- ██║▄▄ ██║██║   ██║██║██║╚██╔╝██║██╔══╝  ██╔══██╗██╔══██║
- ╚██████╔╝╚██████╔╝██║██║ ╚═╝ ██║███████╗██║  ██║██║  ██║
-  ╚══▀▀═╝  ╚═════╝ ╚═╝╚═╝     ╚═╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝</pre>
-          <div class="subtitle">MENÚ PRINCIPAL · PROGRESO SINCRONIZADO EN LA NUBE (PQ_SESSION)</div>
-        </div>
-
-        <div class="mode-grid">
-          <article class="mode-card">
-            <div class="mode-title">[ 1. MODO HISTORIA ]</div>
-            <div class="mode-desc">
-              Campaña forense Días 1–4 en terminal <code>DSI-OS-K-7.1</code>. Incluye
-              <code>correo_rrhh</code>, <code>manual_comandos</code>, <code>base64</code>/<code>sellar</code>
-              y seguimiento de <code>[RASTRO S7]</code>.
-            </div>
-            <div id="menu-story-meta" class="mode-meta">Día 1 · Integridad 100% · Flujo 0</div>
-            <button type="button" id="btn-open-story">[ ENTRAR A HISTORIA ]</button>
-          </article>
-
-          <article class="mode-card">
-            <div class="mode-title">[ 2. MODO INCIDENTES ]</div>
-            <div class="mode-desc">
-              Casos independientes sincronizados con <code>DatosIncidentes</code>:
-              Hospital San Lucas (<code>MED-OS 4.2</code>), Grupo Andina S.A. (<code>ANDINA-OS 7.4</code>),
-              Red Eléctrica Nacional (<code>SCADA-RED 9.1</code>) y Centro Aeroespacial (<code>ORBIT-CTRL 6.0</code>).
-            </div>
-            <div id="menu-incidents-meta" class="mode-meta">0/4 completados</div>
-            <button type="button" id="btn-open-incidents">[ ENTRAR A INCIDENTES ]</button>
-          </article>
-
-          <article class="mode-card locked">
-            <div class="mode-title">[ 3. CIBERARENA ]</div>
-            <div class="mode-desc">
-              Módulo competitivo desacoplado reservado para una fase posterior.
-            </div>
-            <div class="mode-meta">Estado: BLOQUEADA // PRÓXIMAMENTE</div>
-            <button type="button" disabled>[ PRÓXIMAMENTE ]</button>
-          </article>
-        </div>
-
-        <p class="note">
-          Shell web ligero sincronizado mediante <code>PUT /api/progress/sync</code> con control optimista
-          de revisión (<code>409</code>). El cliente nativo de Godot 4.7.2 utiliza esta misma sesión.
-        </p>
-      </section>
-
-      <!-- 2. Modo Historia (Terminal Retro Días 1–4) -->
-      <section id="view-story" hidden>
-        <div class="shell-grid">
-          <aside class="panel">
-            <h3>Integridad &amp; Nodos</h3>
-            <div id="story-stats" class="mode-meta" style="margin-bottom: 4px;">Día 1 · Integridad 100% · Flujo 0</div>
-            <div class="meter"><div id="story-integrity-bar" class="meter-fill"></div></div>
-            <div id="story-rev" class="note" style="margin: 0 0 10px;">Revisión remota: 1 · [RASTRO S7]</div>
-            <h3>DSI-OS-K-7.1 // Archivos</h3>
-            <div id="story-tree"></div>
-            <div class="row">
-              <button type="button" id="btn-story-advance" class="alt">[ AVANZAR DÍA ]</button>
-              <button type="button" id="btn-story-sync">[ SINCRONIZAR ]</button>
-            </div>
-            <div id="story-sync-status" class="sync-status"></div>
-          </aside>
-
-          <div class="panel">
-            <h3 id="story-console-title">DSI-OS-K-7.1 // Consola Principal — Día 01</h3>
-            <div id="story-output" class="terminal-out"></div>
-            <form id="story-cmd-form" class="cmd-row" autocomplete="off">
-              <span class="prompt-tag">operador@sector7:~$</span>
-              <input id="story-cmd-input" type="text" placeholder="help, ls, cat correo_rrhh, base64 -d, sellar, avanzar, sync">
-              <button type="submit">[ EJECUTAR ]</button>
-            </form>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3. Modo Incidentes (Selector + Espacio de trabajo) -->
-      <section id="view-incidents" hidden>
-        <div id="incidents-list-view">
-          <h3>Modo Incidentes // Selecciona un caso</h3>
-          <div id="incidents-cards" class="inc-grid"></div>
-        </div>
-
-        <div id="incident-workspace" class="panel" hidden>
-          <div class="row" style="justify-content: space-between; margin-top: 0; margin-bottom: 10px;">
-            <div>
-              <h3 id="inc-title" style="margin-bottom: 2px;">Incidente</h3>
-              <div id="inc-meta" class="mode-meta">estado · rev 1</div>
-            </div>
-            <button type="button" id="btn-inc-back" class="alt">[ VOLVER A INCIDENTES ]</button>
-          </div>
-
-          <div class="shell-grid">
-            <div>
-              <h3>Archivos del caso</h3>
-              <div id="inc-files"></div>
-              <div class="row">
-                <button type="button" id="btn-inc-start" class="alt">[ MARCAR EN CURSO ]</button>
-                <button type="button" id="btn-inc-complete">[ COMPLETAR CASO ]</button>
-              </div>
-              <div id="inc-sync-status" class="sync-status"></div>
-            </div>
-
-            <div>
-              <h3>Terminal del incidente</h3>
-              <div id="inc-output" class="terminal-out" style="height: 240px;"></div>
-              <form id="inc-cmd-form" class="cmd-row" autocomplete="off">
-                <span id="inc-prompt" class="prompt-tag">analista@caso:~$</span>
-                <input id="inc-cmd-input" type="text" placeholder="help, ls, cat, verificar, completar">
-                <button type="submit">[ EJECUTAR ]</button>
-              </form>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. Herramientas internas superadmin (ocultas para user) -->
-      <section id="superadmin-tools" class="admin-panel" hidden>
-        <h3>Diagnóstico interno y API (solo superadmin)</h3>
-        <div class="admin-grid">
-          <div>
-            <h3>Prueba de sincronización (PUT /api/progress/sync)</h3>
-            <label for="incident-code">Código de incidente</label>
-            <select id="incident-code">
-              <option value="hospital">hospital</option>
-              <option value="empresa">empresa</option>
-              <option value="electrica">electrica</option>
-              <option value="aeroespacial">aeroespacial</option>
-            </select>
-            <label for="incident-status">Estado</label>
-            <select id="incident-status">
-              <option value="pending">pending</option>
-              <option value="in_progress">in_progress</option>
-              <option value="completed">completed</option>
-            </select>
-            <label for="expected-rev">expected_revision</label>
-            <input id="expected-rev" type="number" min="1" step="1" value="1">
-            <label for="incident-payload">payload (JSON)</label>
-            <textarea id="incident-payload" rows="2">{"nota":"diagnostico_superadmin"}</textarea>
-            <div class="row">
-              <button type="button" id="btn-sync" class="admin-btn">[ ENVIAR SYNC ]</button>
-              <button type="button" id="btn-refresh-conflict" class="alt">[ REFRESCAR TRAS 409 ]</button>
-            </div>
-            <pre id="sync-log" class="console">Esperando operación.</pre>
-          </div>
-
-          <div>
-            <h3>Endpoints activos del nodo</h3>
-            <ul class="endpoints">
-              <li><code>POST /api/auth/register</code> — Registro público (rol <code>user</code>)</li>
-              <li><code>POST /api/auth/login</code> — Inicio de sesión (200 / 401)</li>
-              <li><code>POST /api/auth/logout</code> — Revoca sesión y limpia cookie</li>
-              <li><code>GET /api/session/me</code> — Rehidratación y rol (200 / 401)</li>
-              <li><code>PUT /api/progress/sync</code> — Sync atómico (200 / 409)</li>
-              <li><code>GET /api/admin/overview</code> — Telemetría superadmin</li>
-              <li><code>GET /api/admin/sessions</code> — Sesiones activas</li>
-              <li><code>POST /api/admin/sessions/revoke</code> — Revocar sesión</li>
-            </ul>
-            <pre id="state-view" class="console">Sin datos.</pre>
-          </div>
-        </div>
-      </section>
-    </div>
-  </div>
-
-  <footer>
-    Proyecto Quimera · Licencia GNU GPL v3.0 · Sin credenciales almacenadas en el cliente
-  </footer>
-
-  <script>
-    "use strict";
-
-    const USER_PATTERN = /^[A-Za-z0-9_.-]{3,24}$/;
-
-    const TOKEN_PUZZLE_BASE64 = "U0VDVE9SNy1TU0g=";
-    const TOKEN_PUZZLE_CLAVE = "SECTOR7-SSH";
-
-    const STORY_FILES_BY_DAY = {
-      1: {
-        "correo_rrhh":
-          "DE: rrhh@elysium.local (Corporación ELYSIUM GROUP)\nASUNTO: Directiva de capacitación DSI-OS-K-7.1\nFamiliarízate con la terminal, lee manual_comandos, manual_elysium y log_borrado. Sin barra de intrusión en Día 1.",
-        "manual_elysium":
-          "MANUAL ELYSIUM // Sector 7\nRegla operativa: verifica registros antes de aislar canales. Ningún evento hostil se activa hasta el Día 2.",
-        "log_borrado":
-          "[CAPACITACIÓN DÍA 1] Registro recuperado de prueba. Estado: SIN RASTRO activo.",
-        "manual_comandos":
-          "COMANDOS DSI-OS-K-7.1: help | ayuda | ls | dir | archivos | cat <arch> | leer <arch> | grep <txt> <arch> | pwd | whoami | traza | base64 -d <b64> | decodificar <b64> | sellar <clave> | verificar | avanzar | sync | clear | limpiar"
-      },
-      2: {
-        "log_acceso_01":
-          "[DÍA 2] Conexión anómala registrada en Sector 7. Marca de origen: [RASTRO S7].",
-        "log_puerto_443":
-          "[DÍA 2] Tráfico cifrado detectado en puerto 443. Clave de canal (Base64): " + TOKEN_PUZZLE_BASE64 + " (decodifica con 'base64 -d " + TOKEN_PUZZLE_BASE64 + "' y ejecuta 'sellar <CLAVE>').",
-        "foto_servidor.jpg":
-          "[BINARIO SIMULADO] Captura del rack B-07. Usa 'cat metadatos_foto' para revisar EXIF.",
-        "metadatos_foto":
-          "EXIF: Cámara=SEC7-CAM04 | Etiqueta=[RASTRO S7] | Canal=puerto_443"
-      },
-      3: {
-        "correo_cientifico_1":
-          "DE: lab@elysium.local\nASUNTO: Inconsistencia en respaldo 9999\nVerifica log_respaldo_9999 y contrasta marcas [RASTRO S7].",
-        "log_respaldo_9999":
-          "[DÍA 3] Acceso fuera de turno sobre partición de respaldo. Origen: [RASTRO S7].",
-        "correo_cientifico_2":
-          "DE: lab@elysium.local\nASUNTO: Confirmación de correlación\nEl nodo auxiliar mantiene actividad sospechosa ligada a [RASTRO S7]."
-      },
-      4: {
-        "correo_urgente_jefe":
-          "DE: direccion@elysium.local\nASUNTO: Cierre de auditoría Sector 7\nConsolida los registros restantes antes de cerrar la sesión.",
-        "log_corrupto_02":
-          "[DÍA 4] Registro parcialmente sobrescrito. Marca persistente: [RASTRO S7].",
-        "chat_interceptado":
-          "[INTERCEPTADO] Túnel externo apuntando a [PROYECTO QUIMERA].",
-        "expediente_borrado":
-          "[RECUPERADO] Referencia cruzada de auditoría interna.",
-        "reporte_sujetos":
-          "[INFORME] Evidencia consolidada en Sector 7.",
-        "quimera_maestro":
-          "[CIERRE] Auditoría de los 4 días completada. Ejecuta 'sync' para guardar en Turso."
-      }
-    };
-
-    const INCIDENT_DEFS = [
-      {
-        code: "hospital",
-        incidentId: "incidente_01",
-        title: "Hospital San Lucas // Bloqueo por Phishing",
-        sector: "Salud y Hospitales",
-        difficulty: "Inicial",
-        env: "MED-OS 4.2",
-        home: "/home/medico",
-        prompt: "medico@sanlucas:~$",
-        verifyCmd: "validar",
-        desc: "Estación clínica bloqueada tras correo de phishing. Explora archivos, decodifica el token Base64 de la papelera y valida con 'validar <token>'.",
-        payloadTemplate: { env: "MED-OS 4.2", incident_id: "incidente_01", token_validado: false, last_cmd: "diagnostico" },
-        files: {
-          "escritorio/lista_comandos.txt":
-            "MED-OS 4.2 :: Comandos: help | ls | pwd | cat <arch> | papelera | base64 -d <b64> | decodificar <b64> | validar <token> | clear",
-          "correo/factura_proveedor.eml":
-            "Asunto: Factura urgente (PHISHING EJECUTADO). Origen aislado en estación clínica #04.",
-          "registros/red_clinica.log":
-            "[ALERTA] Cifrado tras apertura de factura_proveedor.eml. Respaldo detectado en papelera.",
-          "registros/.sesion_auditoria.log":
-            "[AUDIT] Token respaldado en ~/papelera/token_respaldo.b64",
-          "papelera/token_respaldo.b64":
-            "U0wtVUNJLTQ4MjktT0s="
-        }
-      },
-      {
-        code: "empresa",
-        incidentId: "incidente_02",
-        title: "Grupo Andina S.A. // Fuga y Alteración Contable",
-        sector: "Corporativo y Finanzas",
-        difficulty: "Media",
-        env: "ANDINA-OS 7.4",
-        home: "/home/analista",
-        prompt: "analista@andino:~$",
-        verifyCmd: "verificar_integridad",
-        desc: "Archivo financiero alterado y paquete preparado para fuga externa. Restaura balance_q4_oficial.csv.bak, aísla/elimina paquete_exfiltracion.tar.enc y ejecuta 'verificar_integridad'.",
-        payloadTemplate: { env: "ANDINA-OS 7.4", incident_id: "incidente_02", integridad_restaurada: false, paquete_fuga_contenido: false, last_cmd: "diagnostico" },
-        files: {
-          "escritorio/guia_comandos.txt":
-            "ANDINA-OS 7.4 :: Comandos: help | ls | pwd | cat <arch> | sha256sum <arch> | diff | papelera | restaurar balance_q4_oficial.csv.bak | aislar paquete_exfiltracion.tar.enc | rm paquete_exfiltracion.tar.enc | verificar_integridad | clear",
-          "escritorio/protocolo_respuesta.txt":
-            "1) Restaurar ~/papelera/balance_q4_oficial.csv.bak  2) Aislar o eliminar ~/finanzas/paquete_exfiltracion.tar.enc  3) verificar_integridad",
-          "finanzas/balance_q4_oficial.csv":
-            "estado=ALTERADO — no coincide con ~/respaldos/hashes_oficiales.sha256",
-          "finanzas/paquete_exfiltracion.tar.enc":
-            "[SOSPECHOSO] Paquete cifrado preparado para exfiltración externa.",
-          "respaldos/hashes_oficiales.sha256":
-            "Referencia íntegra: ~/papelera/balance_q4_oficial.csv.bak",
-          "papelera/balance_q4_oficial.csv.bak":
-            "estado=INTEGRO — copia oficial verificada del cierre Q4.",
-          "correo_interno/alerta_dlp_1845.eml":
-            "[DLP] Detección de paquete_exfiltracion.tar.enc en ~/finanzas/",
-          "administracion/registro_accesos.log":
-            "[LOG] Exportación anómala registrada en estación FIN-12."
-        }
-      },
-      {
-        code: "electrica",
-        incidentId: "incidente_03",
-        title: "Red Eléctrica Nacional // Despacho y Subestaciones",
-        sector: "Infraestructura Crítica y Energía",
-        difficulty: "Avanzada",
-        env: "SCADA-RED 9.1",
-        home: "/home/despachador",
-        prompt: "despacho@rednac:~$",
-        verifyCmd: "verificar_despacho",
-        desc: "Anomalía de despacho y desvío de carga (240 MW). Aísla regla_desvio_nocturno.cfg, restaura perfil_balanceo_pico.cfg.bak, estabiliza a 60.0 Hz y ejecuta 'verificar_despacho'.",
-        payloadTemplate: { env: "SCADA-RED 9.1", incident_id: "incidente_03", regla_aislada: false, perfil_pico_restaurado: false, frecuencia_hz: 60.0, last_cmd: "diagnostico" },
-        files: {
-          "despacho/manual_despacho.txt":
-            "SCADA-RED 9.1 :: Comandos: help | ls | pwd | cat <arch> | sha256sum | aislar regla_desvio_nocturno.cfg | restaurar perfil_balanceo_pico.cfg.bak | estado | verificar_despacho | clear",
-          "despacho/perfil_balanceo.cfg":
-            "perfil=ALTERADO temporada=baja (causa desequilibrio en hora pico)",
-          "despacho/regla_desvio_nocturno.cfg":
-            "desvio_mw=240 destino=NO_AUTORIZADO (aislar a cuarentena)",
-          "subestaciones/norte.cfg": "nodo=norte estado=OK hz=60.0",
-          "subestaciones/centro.cfg": "nodo=centro estado=OK hz=60.0",
-          "subestaciones/occidente.cfg": "nodo=occidente estado=DESVIO hz=59.65",
-          "subestaciones/sur.cfg": "nodo=sur estado=OK hz=60.0",
-          "telemetria/mw_actual.log": "desvio_activo=240MW",
-          "telemetria/frecuencia_hz.log": "nominal=60.0Hz banda_estable=59.85..60.15Hz",
-          "telemetria/alerta_desvio.log": "[ALERTA] Revisar regla_desvio_nocturno.cfg y perfil_balanceo_pico.cfg.bak",
-          "respaldos/perfil_balanceo_pico.cfg.bak": "perfil=OFICIAL_PICO objetivo_hz=60.0",
-          "respaldos/hashes_despacho.sha256": "Hash oficial verificado para perfil_balanceo_pico.cfg.bak"
-        }
-      },
-      {
-        code: "aeroespacial",
-        incidentId: "incidente_04",
-        title: "Centro Aeroespacial // Telemetría Orbital y Resincronización",
-        sector: "Aeroespacial y Comunicaciones",
-        difficulty: "Experta",
-        env: "ORBIT-CTRL 6.0",
-        home: "/home/vuelo",
-        prompt: "vuelo@estacion-t09:~$",
-        verifyCmd: "verificar_enlace",
-        desc: "Pérdida de enlace SAT-ANDES 4 en estación T-09. Aísla spoof_portadora.sh, restaura bloque_orbital_firmado_2026.eph.bak, orienta azimut a 142.5°, resincroniza y ejecuta 'verificar_enlace'.",
-        payloadTemplate: { env: "ORBIT-CTRL 6.0", incident_id: "incidente_04", spoof_aislado: false, bloque_firmado_restaurado: false, azimut_deg: 214.0, enlace_resincronizado: false, last_cmd: "diagnostico" },
-        files: {
-          "orbita/manual_control_orbital.txt":
-            "ORBIT-CTRL 6.0 :: Comandos: help | ls | pwd | cat <arch> | sha256sum | aislar spoof_portadora.sh | restaurar bloque_orbital_firmado_2026.eph.bak | azimut 142.5 | resincronizar | estado | verificar_enlace | clear",
-          "orbita/spoof_portadora.sh": "# Script no autorizado de suplantación RF (aislar/eliminar)",
-          "orbita/control_antena.cfg": "estacion=T-09 sat=SAT-ANDES4 azimut_obj=142.5 tol=1.5",
-          "efemerides/bloque_orbital_activo.eph": "estado=MODIFICADO firma=INVALIDA",
-          "efemerides/firmas_orbitales.sha256": "Firma válida: bloque_orbital_firmado_2026.eph.bak",
-          "telemetria_rf/deriva_orbital.log": "azimut_inicial=214.0 objetivo=142.5 deriva=71.5°",
-          "telemetria_rf/ecos_portadora.log": "ECO_RF freq=8421.5MHz script=spoof_portadora.sh",
-          "telemetria_rf/ventana_enlace.log": "VENTANA_ACTUAL=SAT-ANDES4 BANDA=X AZ_OBJ=142.5°",
-          "respaldos/bloque_orbita_2025_desfasado.eph": "EXPIRADO 2025-Q2 (no restaurar)",
-          "papelera/bloque_orbital_firmado_2026.eph.bak": "OFICIAL 2026-Q4 firma=VALIDA"
-        }
-      }
-    ];
-
-    const appWrap = document.getElementById("app-wrap");
-    const authScreen = document.getElementById("auth-screen");
-    const authBadge = document.getElementById("auth-badge");
-    const authTitle = document.getElementById("auth-title");
-    const authForm = document.getElementById("auth-form");
-    const inputUser = document.getElementById("username");
-    const inputPass = document.getElementById("password");
-    const confirmWrap = document.getElementById("confirm-wrap");
-    const inputConfirm = document.getElementById("password-confirm");
-    const btnSubmit = document.getElementById("btn-submit");
-    const authFeedback = document.getElementById("auth-feedback");
-    const switchText = document.getElementById("switch-text");
-    const btnToggleMode = document.getElementById("btn-toggle-mode");
-
-    const gameScreen = document.getElementById("game-screen");
-    const sessionBadge = document.getElementById("session-badge");
-    const btnNavMenu = document.getElementById("btn-nav-menu");
-    const btnToggleSuperAdmin = document.getElementById("btn-toggle-superadmin");
-    const btnAdminLink = document.getElementById("btn-admin-link");
-    const btnLogout = document.getElementById("btn-logout");
-    const conflictBanner = document.getElementById("conflict-banner");
-    const conflictText = document.getElementById("conflict-text");
-    const btnResolveConflict = document.getElementById("btn-resolve-conflict");
-
-    const viewMenu = document.getElementById("view-menu");
-    const menuStoryMeta = document.getElementById("menu-story-meta");
-    const menuIncidentsMeta = document.getElementById("menu-incidents-meta");
-    const btnOpenStory = document.getElementById("btn-open-story");
-    const btnOpenIncidents = document.getElementById("btn-open-incidents");
-
-    const viewStory = document.getElementById("view-story");
-    const storyStats = document.getElementById("story-stats");
-    const storyIntegrityBar = document.getElementById("story-integrity-bar");
-    const storyRev = document.getElementById("story-rev");
-    const storyTree = document.getElementById("story-tree");
-    const storyConsoleTitle = document.getElementById("story-console-title");
-    const storyOutput = document.getElementById("story-output");
-    const storyCmdForm = document.getElementById("story-cmd-form");
-    const storyCmdInput = document.getElementById("story-cmd-input");
-    const btnStoryAdvance = document.getElementById("btn-story-advance");
-    const btnStorySync = document.getElementById("btn-story-sync");
-    const storySyncStatus = document.getElementById("story-sync-status");
-
-    const viewIncidents = document.getElementById("view-incidents");
-    const incidentsListView = document.getElementById("incidents-list-view");
-    const incidentsCards = document.getElementById("incidents-cards");
-    const incidentWorkspace = document.getElementById("incident-workspace");
-    const incTitle = document.getElementById("inc-title");
-    const incMeta = document.getElementById("inc-meta");
-    const incFiles = document.getElementById("inc-files");
-    const incOutput = document.getElementById("inc-output");
-    const incPrompt = document.getElementById("inc-prompt");
-    const incCmdForm = document.getElementById("inc-cmd-form");
-    const incCmdInput = document.getElementById("inc-cmd-input");
-    const btnIncBack = document.getElementById("btn-inc-back");
-    const btnIncStart = document.getElementById("btn-inc-start");
-    const btnIncComplete = document.getElementById("btn-inc-complete");
-    const incSyncStatus = document.getElementById("inc-sync-status");
-
-    const superAdminTools = document.getElementById("superadmin-tools");
-    const selCode = document.getElementById("incident-code");
-    const selStatus = document.getElementById("incident-status");
-    const inputRev = document.getElementById("expected-rev");
-    const inputPayload = document.getElementById("incident-payload");
-    const btnSync = document.getElementById("btn-sync");
-    const btnRefreshConflict = document.getElementById("btn-refresh-conflict");
-    const syncLog = document.getElementById("sync-log");
-    const stateView = document.getElementById("state-view");
-
-    let isRegisterMode = false;
-    let isBusy = false;
-    let currentSnapshot = null;
-    let localStory = null;
-    let activeIncidentCode = "";
-    let storyInitialized = false;
-    const incStateByCode = {};
-
-    function getOrInitIncState(code) {
-      if (!incStateByCode[code]) {
-        const def = INCIDENT_DEFS.find((d) => d.code === code);
-        incStateByCode[code] = Object.assign({}, def ? def.payloadTemplate : {});
-      }
-      return incStateByCode[code];
-    }
-
-    function getStoryFilesForDay(day) {
-      return STORY_FILES_BY_DAY[Math.max(1, Math.min(4, Number(day) || 1))] || STORY_FILES_BY_DAY[1];
-    }
-
-    function clearNode(node) {
-      while (node.firstChild) {
-        node.removeChild(node.firstChild);
-      }
-    }
-
-    function appendLine(container, text) {
-      const div = document.createElement("div");
-      div.textContent = text;
-      container.appendChild(div);
-      container.scrollTop = container.scrollHeight;
-    }
-
-    function setBadge(el, text, kind) {
-      el.textContent = text;
-      el.className = kind ? "badge " + kind : "badge";
-    }
-
-    function setFeedback(text, kind) {
-      authFeedback.textContent = text;
-      authFeedback.className = kind ? "feedback " + kind : "feedback";
-    }
-
-    function setSyncStatus(el, text, kind) {
-      el.textContent = text;
-      el.className = kind ? "sync-status " + kind : "sync-status";
-    }
-
-    function clearPasswords() {
-      inputPass.value = "";
-      inputConfirm.value = "";
-    }
-
-    function setAuthMode(registerMode) {
-      isRegisterMode = registerMode;
-      authTitle.textContent = registerMode ? "Registrarse" : "Iniciar sesión";
-      confirmWrap.hidden = !registerMode;
-      btnSubmit.textContent = registerMode ? "[ CREAR CUENTA ]" : "[ INICIAR SESIÓN ]";
-      switchText.textContent = registerMode ? "¿Ya tienes cuenta?" : "¿Aún no tienes cuenta?";
-      btnToggleMode.textContent = registerMode ? "Iniciar sesión" : "Registrarse";
-      clearPasswords();
-      setFeedback(
-        registerMode
-          ? "Crea una cuenta de jugador (rol estándar)."
-          : "Conecta con tu cuenta para acceder al menú de Proyecto Quimera.",
-        ""
-      );
-      inputUser.focus();
-    }
-
-    function setBusy(busy) {
-      isBusy = busy;
-      btnSubmit.disabled = busy;
-      btnToggleMode.disabled = busy;
-      btnLogout.disabled = busy;
-      inputUser.disabled = busy;
-      inputPass.disabled = busy;
-      inputConfirm.disabled = busy;
-      btnSubmit.textContent = busy
-        ? "[ VERIFICANDO... ]"
-        : (isRegisterMode ? "[ CREAR CUENTA ]" : "[ INICIAR SESIÓN ]");
-    }
-
-    function hideSuperAdminUI() {
-      btnToggleSuperAdmin.hidden = true;
-      btnAdminLink.hidden = true;
-      superAdminTools.hidden = true;
-      stateView.textContent = "Sin datos.";
-    }
-
-    function showAuthScreen(message, kind) {
-      currentSnapshot = null;
-      localStory = null;
-      activeIncidentCode = "";
-      storyInitialized = false;
-      conflictBanner.hidden = true;
-      gameScreen.hidden = true;
-      hideSuperAdminUI();
-      authScreen.hidden = false;
-      appWrap.className = "wrap centered";
-      clearPasswords();
-      if (message) {
-        setFeedback(message, kind || "");
-      }
-    }
-
-    function showView(name) {
-      viewMenu.hidden = name !== "menu";
-      viewStory.hidden = name !== "story";
-      viewIncidents.hidden = name !== "incidents";
-      btnNavMenu.hidden = name === "menu";
-      if (name === "story") {
-        renderStoryPanel();
-        if (!storyInitialized) {
-          clearNode(storyOutput);
-          appendLine(storyOutput, "DSI-OS-K-7.1 // TERMINAL FORENSE SECTOR 7");
-          appendLine(storyOutput, "Operador conectado. Escribe 'help' para ver comandos.");
-          storyInitialized = true;
-        }
-        storyCmdInput.focus();
-      } else if (name === "incidents") {
-        incidentWorkspace.hidden = true;
-        incidentsListView.hidden = false;
-        activeIncidentCode = "";
-        renderIncidentCards();
-      }
-    }
-
-    function getIncidentRecord(code) {
-      const list = (currentSnapshot && Array.isArray(currentSnapshot.incidents))
-        ? currentSnapshot.incidents
-        : [];
-      return list.find((i) => i.incident_id === code) || {
-        incident_id: code,
-        status: "pending",
-        state: {},
-        revision: 1
-      };
-    }
-
-    function syncMenuSummaries() {
-      if (!currentSnapshot || !localStory) {
-        return;
-      }
-      menuStoryMeta.textContent =
-        "Día " + localStory.current_day +
-        " · Integridad " + localStory.integrity + "%" +
-        " · Flujo " + localStory.flow_rate +
-        " · rev " + localStory.revision;
-
-      const list = Array.isArray(currentSnapshot.incidents) ? currentSnapshot.incidents : [];
-      const done = list.filter((i) => i.status === "completed").length;
-      menuIncidentsMeta.textContent = done + "/4 casos completados";
-    }
-
-    function renderSnapshot(snapshot, navigateToMenu) {
-      if (!snapshot || !snapshot.user) {
-        showAuthScreen("Inicia sesión para continuar.", "");
-        return;
-      }
-      currentSnapshot = snapshot;
-      const st = snapshot.story || {};
-      localStory = {
-        current_day: Number(st.current_day ?? 1),
-        integrity: Number(st.integrity ?? 100),
-        flow_rate: Number(st.flow_rate ?? 0),
-        trace_marker: String(st.trace_marker ?? "[RASTRO S7]"),
-        flags: Object.assign(
-          {
-            correo_rrhh: true,
-            manual_comandos: true,
-            puzzle_sellar_resuelto: false,
-            puzzle_logs_resuelto: false,
-            modo_auditor: false
-          },
-          st.flags || {}
-        ),
-        revision: Number(st.revision ?? 1)
-      };
-
-      const user = snapshot.user;
-      const isSuperAdmin = user.role === "superadmin";
-      authScreen.hidden = true;
-      gameScreen.hidden = false;
-      appWrap.className = "wrap";
-      conflictBanner.hidden = true;
-
-      setBadge(
-        sessionBadge,
-        isSuperAdmin ? String(user.username) + " [SUPERADMIN]" : String(user.username),
-        isSuperAdmin ? "warn" : "ok"
-      );
-
-      syncMenuSummaries();
-      renderStoryPanel();
-      renderIncidentCards();
-      if (activeIncidentCode) {
-        renderIncidentWorkspace(activeIncidentCode, false);
-      }
-
-      if (isSuperAdmin) {
-        btnToggleSuperAdmin.hidden = false;
-        btnAdminLink.hidden = false;
-        stateView.textContent = JSON.stringify(snapshot, null, 2);
-        const rec = getIncidentRecord(selCode.value);
-        inputRev.value = String(rec.revision || 1);
-      } else {
-        hideSuperAdminUI();
-      }
-
-      if (navigateToMenu) {
-        showView("menu");
-      }
-    }
-
-    function renderStoryPanel() {
-      if (!localStory) {
-        return;
-      }
-      const isDay1 = localStory.current_day === 1;
-      storyConsoleTitle.textContent = "DSI-OS-K-7.1 // Consola Principal — Día 0" + localStory.current_day;
-      storyStats.textContent =
-        "Día " + localStory.current_day +
-        " · Integridad " + localStory.integrity + "%" +
-        " · Flujo " + localStory.flow_rate;
-      storyIntegrityBar.style.width = Math.max(0, Math.min(100, localStory.integrity)) + "%";
-      storyRev.textContent =
-        "Revisión remota: " + localStory.revision + " · " + (isDay1 ? "SIN RASTRO (Día 1)" : localStory.trace_marker);
-
-      const files = getStoryFilesForDay(localStory.current_day);
-      clearNode(storyTree);
-      for (const name of Object.keys(files)) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "tree-btn";
-        btn.textContent = "├─ " + name;
-        btn.addEventListener("click", () => {
-          appendLine(storyOutput, "operador@sector7:~$ cat " + name);
-          appendLine(storyOutput, files[name]);
-          storyCmdInput.focus();
-        });
-        storyTree.appendChild(btn);
-      }
-    }
-
-    function renderIncidentCards() {
-      clearNode(incidentsCards);
-      for (const def of INCIDENT_DEFS) {
-        const rec = getIncidentRecord(def.code);
-        const st = String(rec.status || "pending");
-        const card = document.createElement("article");
-        card.className = "inc-card" + (st === "completed" ? " done" : (st === "in_progress" ? " prog" : ""));
-
-        const title = document.createElement("div");
-        title.className = "mode-title";
-        title.textContent = def.title;
-
-        const env = document.createElement("div");
-        env.className = "mode-meta";
-        env.textContent = def.env + " · " + def.difficulty + " · " + st + " · rev " + String(rec.revision ?? 1);
-
-        const desc = document.createElement("div");
-        desc.className = "mode-desc";
-        desc.textContent = def.desc;
-
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.textContent = st === "completed" ? "[ REVISAR CASO ]" : "[ ABRIR INCIDENTE ]";
-        btn.addEventListener("click", () => {
-          incidentsListView.hidden = true;
-          incidentWorkspace.hidden = false;
-          renderIncidentWorkspace(def.code, true);
-        });
-
-        card.appendChild(title);
-        card.appendChild(env);
-        card.appendChild(desc);
-        card.appendChild(btn);
-        incidentsCards.appendChild(card);
-      }
-    }
-
-    function renderIncidentWorkspace(code, resetLog) {
-      const def = INCIDENT_DEFS.find((d) => d.code === code);
-      if (!def) {
-        return;
-      }
-      activeIncidentCode = code;
-      const rec = getIncidentRecord(code);
-      if (rec.state && typeof rec.state === "object" && Object.keys(rec.state).length > 0) {
-        incStateByCode[code] = Object.assign({}, def.payloadTemplate, rec.state);
-      } else {
-        getOrInitIncState(code);
-      }
-      incTitle.textContent = def.title;
-      incMeta.textContent =
-        def.env + " · " + def.sector + " · incident_code: " + code + " · estado: " + String(rec.status || "pending") + " · rev " + String(rec.revision ?? 1);
-      incPrompt.textContent = def.prompt;
-      incCmdInput.placeholder = "help, ls, cat <archivo>, " + def.verifyCmd;
-
-      clearNode(incFiles);
-      for (const fname of Object.keys(def.files)) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "tree-btn";
-        btn.textContent = "├─ " + fname;
-        btn.addEventListener("click", () => {
-          appendLine(incOutput, def.prompt + " cat " + fname);
-          appendLine(incOutput, def.files[fname]);
-          incCmdInput.focus();
-        });
-        incFiles.appendChild(btn);
-      }
-
-      if (resetLog) {
-        clearNode(incOutput);
-        appendLine(incOutput, def.env + " // " + def.title + " (" + def.home + ")");
-        appendLine(incOutput, "Escribe 'help' para ver los comandos reales del sistema.");
-        setSyncStatus(incSyncStatus, "", "");
-        incCmdInput.focus();
-      }
-    }
-
-    async function callApi(path, method, bodyObj) {
-      const opts = {
-        method,
-        credentials: "include",
-        cache: "no-store",
-        headers: {}
-      };
-      if (bodyObj !== undefined) {
-        opts.headers["Content-Type"] = "application/json";
-        opts.body = JSON.stringify(bodyObj);
-      }
-      const res = await fetch(path, opts);
-      let data = {};
-      try {
-        data = await res.json();
-      } catch (_err) {
-        data = {};
-      }
-      return {
-        status: res.status,
-        ok: res.ok,
-        retryAfter: res.headers.get("retry-after") || "",
-        data
-      };
-    }
-
-    function formatAuthError(result) {
-      if (result.status === 401) {
-        return "Credenciales inválidas. Verifica usuario y contraseña.";
-      }
-      if (result.status === 409) {
-        return "Ese nombre de usuario no está disponible.";
-      }
-      if (result.status === 429) {
-        const wait = result.retryAfter ? " Espera " + result.retryAfter + "s." : "";
-        return (result.data.error || "Demasiados intentos.") + wait;
-      }
-      return result.data.error || ("Error HTTP " + result.status);
-    }
-
-    function handleConflict(contextLabel, remoteCurrent) {
-      const remoteStoryRev = remoteCurrent && remoteCurrent.story ? remoteCurrent.story.revision : "?";
-      conflictText.textContent =
-        "409 Conflicto (" + contextLabel + "): el progreso remoto cambió (story rev remota: " +
-        remoteStoryRev + "). Pulsa refrescar para alinear sin sobrescribir.";
-      conflictBanner.hidden = false;
-    }
-
-    async function checkMe(fromUser, navigateToMenu) {
-      try {
-        const r = await callApi("/api/session/me", "GET");
-        if (r.ok && r.data && r.data.user) {
-          renderSnapshot(r.data, navigateToMenu);
-          return;
-        }
-        if (r.status === 401) {
-          setBadge(authBadge, "SIN SESIÓN ACTIVA", "warn");
-          showAuthScreen(
-            fromUser
-              ? "Sesión expirada o cerrada. Inicia sesión nuevamente."
-              : "Conecta con tu cuenta para acceder al menú de Proyecto Quimera.",
-            fromUser ? "err" : ""
-          );
-          return;
-        }
-        if (r.status === 429) {
-          setBadge(authBadge, "LÍMITE TEMPORAL", "warn");
-          showAuthScreen(formatAuthError(r), "err");
-          return;
-        }
-        setBadge(authBadge, "ERROR " + r.status, "err");
-        showAuthScreen("Error HTTP " + r.status + ": " + (r.data.error || "No se pudo verificar sesión."), "err");
-      } catch (_err) {
-        setBadge(authBadge, "SIN CONEXIÓN", "err");
-        showAuthScreen("No se pudo conectar con el servidor.", "err");
-      }
-    }
-
-    async function handleAuthSubmit(ev) {
-      ev.preventDefault();
-      if (isBusy) {
-        return;
-      }
-      const username = inputUser.value.trim();
-      const password = inputPass.value;
-      const confirm = inputConfirm.value;
-
-      if (!USER_PATTERN.test(username)) {
-        setFeedback("El usuario debe tener entre 3 y 24 caracteres válidos (letras, números, _ . -).", "err");
-        return;
-      }
-      if (password.length < 6 || password.length > 128) {
-        setFeedback("La contraseña debe tener entre 6 y 128 caracteres.", "err");
-        return;
-      }
-      if (isRegisterMode && password !== confirm) {
-        setFeedback("Las contraseñas no coinciden.", "err");
-        return;
-      }
-
-      setBusy(true);
-      setFeedback(isRegisterMode ? "Creando cuenta..." : "Validando credenciales...", "");
-      try {
-        const path = isRegisterMode ? "/api/auth/register" : "/api/auth/login";
-        const r = await callApi(path, "POST", { username, password });
-        clearPasswords();
-        if (r.ok && r.data && r.data.user) {
-          renderSnapshot(r.data, true);
-        } else {
-          setFeedback(formatAuthError(r), "err");
-        }
-      } catch (_err) {
-        clearPasswords();
-        setFeedback("Sin conexión con el servidor. Intenta de nuevo.", "err");
-      } finally {
-        setBusy(false);
-      }
-    }
-
-    async function handleLogout() {
-      if (isBusy) {
-        return;
-      }
-      setBusy(true);
-      try {
-        await callApi("/api/auth/logout", "POST");
-      } finally {
-        setBusy(false);
-        setBadge(authBadge, "SIN SESIÓN ACTIVA", "warn");
-        setAuthMode(false);
-        showAuthScreen("Sesión cerrada correctamente.", "ok");
-      }
-    }
-
-    async function syncStory() {
-      if (!currentSnapshot || !localStory) {
-        return;
-      }
-      setSyncStatus(storySyncStatus, "Sincronizando Historia...", "");
-      const body = {
-        story: {
-          current_day: Math.max(1, Math.min(4, Math.round(localStory.current_day))),
-          integrity: Math.max(0, Math.min(100, Math.round(localStory.integrity))),
-          flow_rate: Math.max(0, Math.min(25, Number(localStory.flow_rate.toFixed(3)))),
-          trace_marker: localStory.trace_marker || "[RASTRO S7]",
-          flags: localStory.flags || {},
-          expected_revision: localStory.revision
-        }
-      };
-      const r = await callApi("/api/progress/sync", "PUT", body);
-      if (r.ok) {
-        renderSnapshot({
-          user: currentSnapshot.user,
-          story: r.data.story,
-          incidents: r.data.incidents
-        }, false);
-        setSyncStatus(storySyncStatus, "200 OK — Guardado (rev " + localStory.revision + ").", "ok");
-      } else if (r.status === 409) {
-        setSyncStatus(storySyncStatus, "409 — Conflicto de revisión. Refresca desde /api/session/me.", "err");
-        handleConflict("Historia", r.data.current || {});
-      } else if (r.status === 401) {
-        setBadge(authBadge, "SIN SESIÓN ACTIVA", "warn");
-        showAuthScreen("Sesión expirada. Vuelve a iniciar sesión.", "err");
-      } else {
-        setSyncStatus(storySyncStatus, r.status + " — " + (r.data.error || "Error al sincronizar."), "err");
-      }
-    }
-
-    async function syncIncident(code, status, payloadObj) {
-      if (!currentSnapshot) {
-        return;
-      }
-      const rec = getIncidentRecord(code);
-      setSyncStatus(incSyncStatus, "Sincronizando " + code + "...", "");
-      const body = {
-        incident: {
-          incident_code: code,
-          status,
-          payload: payloadObj || {},
-          expected_revision: Number(rec.revision || 1)
-        }
-      };
-      const r = await callApi("/api/progress/sync", "PUT", body);
-      if (r.ok) {
-        renderSnapshot({
-          user: currentSnapshot.user,
-          story: r.data.story,
-          incidents: r.data.incidents
-        }, false);
-        const updated = getIncidentRecord(code);
-        setSyncStatus(incSyncStatus, "200 OK — " + status + " (rev " + updated.revision + ").", "ok");
-      } else if (r.status === 409) {
-        setSyncStatus(incSyncStatus, "409 — Conflicto de revisión. Refresca desde /api/session/me.", "err");
-        handleConflict("Incidente " + code, r.data.current || {});
-      } else if (r.status === 401) {
-        setBadge(authBadge, "SIN SESIÓN ACTIVA", "warn");
-        showAuthScreen("Sesión expirada. Vuelve a iniciar sesión.", "err");
-      } else {
-        setSyncStatus(incSyncStatus, r.status + " — " + (r.data.error || "Error al sincronizar."), "err");
-      }
-    }
-
-    function handleStoryCommand(ev) {
-      ev.preventDefault();
-      if (!localStory) {
-        return;
-      }
-      const raw = storyCmdInput.value.trim();
-      storyCmdInput.value = "";
-      if (!raw) {
-        storyCmdInput.focus();
-        return;
-      }
-      appendLine(storyOutput, "operador@sector7:~$ " + raw);
-      const files = getStoryFilesForDay(localStory.current_day);
-      const parts = raw.split(/\s+/);
-      const cmd = parts[0].toLowerCase();
-      const arg1 = parts[1] || "";
-
-      if (cmd === "help" || cmd === "ayuda") {
-        appendLine(storyOutput, "DSI-OS-K-7.1: help | ayuda | ls | dir | archivos | cat <arch> | leer <arch> | grep <txt> <arch> | pwd | whoami | traza | base64 -d <b64> | decodificar <b64> | sellar <clave> | verificar | avanzar | sync | clear | limpiar");
-      } else if (cmd === "ls" || cmd === "dir" || cmd === "archivos") {
-        appendLine(storyOutput, Object.keys(files).join("  "));
-      } else if (cmd === "pwd") {
-        appendLine(storyOutput, "/sector7/dia" + localStory.current_day);
-      } else if (cmd === "whoami") {
-        appendLine(storyOutput, currentSnapshot && currentSnapshot.user ? String(currentSnapshot.user.username) : "operador");
-      } else if (cmd === "cat" || cmd === "leer") {
-        if (!arg1 || !files[arg1]) {
-          appendLine(storyOutput, "Uso: " + cmd + " <archivo>. Disponibles: " + Object.keys(files).join(", "));
-        } else {
-          appendLine(storyOutput, files[arg1]);
-        }
-      } else if (cmd === "grep") {
-        const needle = arg1.toLowerCase();
-        const file = parts[2] || "";
-        if (!needle || !files[file]) {
-          appendLine(storyOutput, "Uso: grep <texto> <archivo>");
-        } else {
-          const hits = files[file].split("\n").filter((l) => l.toLowerCase().includes(needle));
-          appendLine(storyOutput, hits.length ? hits.join("\n") : "(sin coincidencias)");
-        }
-      } else if (cmd === "base64" || cmd === "decodificar") {
-        const b64 = cmd === "base64" && arg1 === "-d" ? (parts[2] || "") : arg1;
-        if (!b64) {
-          appendLine(storyOutput, "Uso: base64 -d <cadena> | decodificar <cadena>");
-        } else {
-          try {
-            appendLine(storyOutput, "Decodificado: " + atob(b64));
-          } catch (_e) {
-            appendLine(storyOutput, "Cadena Base64 inválida.");
-          }
-        }
-      } else if (cmd === "sellar") {
-        if (arg1.toUpperCase() === TOKEN_PUZZLE_CLAVE) {
-          localStory.flags.puzzle_sellar_resuelto = true;
-          appendLine(storyOutput, "[OK] Canal SSH sellado con " + TOKEN_PUZZLE_CLAVE + ". Sincronizando...");
-          syncStory();
-        } else {
-          appendLine(storyOutput, "Clave incorrecta. Revisa el token Base64 en log_puerto_443 (Día 2).");
-        }
-      } else if (cmd === "traza" || cmd === "track") {
-        appendLine(storyOutput, localStory.current_day === 1 ? "Día 1 (capacitación): SIN RASTRO activo." : "Rastro activo: " + localStory.trace_marker + " · flujo=" + localStory.flow_rate);
-      } else if (cmd === "verificar" || cmd === "status") {
-        appendLine(
-          storyOutput,
-          "Día " + localStory.current_day + " | Integridad " + localStory.integrity +
-          "% | Flujo " + localStory.flow_rate + " | sellar=" + Boolean(localStory.flags.puzzle_sellar_resuelto) + " | rev " + localStory.revision
-        );
-      } else if (cmd === "avanzar") {
-        if (localStory.current_day >= 4) {
-          appendLine(storyOutput, "Ya estás en el Día 4 (cierre de campaña).");
-        } else {
-          localStory.current_day += 1;
-          localStory.flow_rate = Math.min(25, Number((localStory.flow_rate + 0.45).toFixed(2)));
-          renderStoryPanel();
-          appendLine(storyOutput, "Avanzado al Día " + localStory.current_day + ". Sincronizando...");
-          syncStory();
-        }
-      } else if (cmd === "sync") {
-        syncStory();
-      } else if (cmd === "clear" || cmd === "limpiar") {
-        clearNode(storyOutput);
-      } else {
-        appendLine(storyOutput, "Comando no reconocido: " + cmd + " (usa 'help').");
-      }
-      storyCmdInput.focus();
-    }
-
-    function findIncidentFile(def, query) {
-      if (!query) {
-        return null;
-      }
-      if (def.files[query]) {
-        return { key: query, content: def.files[query] };
-      }
-      const matchKey = Object.keys(def.files).find((k) => k === query || k.endsWith("/" + query));
-      return matchKey ? { key: matchKey, content: def.files[matchKey] } : null;
-    }
-
-    function handleIncidentCommand(ev) {
-      ev.preventDefault();
-      const def = INCIDENT_DEFS.find((d) => d.code === activeIncidentCode);
-      if (!def) {
-        return;
-      }
-      const state = getOrInitIncState(def.code);
-      const raw = incCmdInput.value.trim();
-      incCmdInput.value = "";
-      if (!raw) {
-        incCmdInput.focus();
-        return;
-      }
-      appendLine(incOutput, def.prompt + " " + raw);
-      const parts = raw.split(/\s+/);
-      const cmd = parts[0].toLowerCase();
-      const arg1 = parts[1] || "";
-      state.last_cmd = cmd;
-
-      if (cmd === "help") {
-        appendLine(incOutput, "Comandos (" + def.env + "): ls | pwd | cat <arch> | papelera | sha256sum <arch> | base64 -d <b64> | aislar <arch> | restaurar <arch> | azimut <deg> | resincronizar | estado | " + def.verifyCmd + " | clear");
-      } else if (cmd === "pwd") {
-        appendLine(incOutput, def.home);
-      } else if (cmd === "ls") {
-        appendLine(incOutput, Object.keys(def.files).join("\n"));
-      } else if (cmd === "papelera") {
-        const trash = Object.keys(def.files).filter((k) => k.startsWith("papelera/"));
-        appendLine(incOutput, trash.length ? trash.join("\n") : "(papelera vacía)");
-      } else if (cmd === "cat") {
-        const hit = findIncidentFile(def, arg1);
-        if (!hit) {
-          appendLine(incOutput, "Archivo no encontrado. Usa 'ls'.");
-        } else {
-          appendLine(incOutput, hit.content);
-        }
-      } else if (cmd === "sha256sum") {
-        appendLine(incOutput, arg1 ? "SHA-256 verificado para " + arg1 + " (referencia cargada en el sistema)." : "Uso: sha256sum <archivo>");
-      } else if (cmd === "base64" || cmd === "decodificar") {
-        const tokenArg = cmd === "base64" && arg1 === "-d" ? (parts[2] || "") : arg1;
-        const hit = findIncidentFile(def, tokenArg);
-        const rawB64 = hit ? hit.content.trim() : tokenArg;
-        try {
-          appendLine(incOutput, "Decodificado: " + atob(rawB64));
-        } catch (_e) {
-          appendLine(incOutput, "Entrada Base64 inválida.");
-        }
-      } else if (cmd === "aislar" || cmd === "rm") {
-        if (def.code === "empresa" && arg1.includes("paquete_exfiltracion")) {
-          state.paquete_fuga_contenido = true;
-          appendLine(incOutput, "[OK] paquete_exfiltracion.tar.enc contenido/eliminado.");
-          syncIncident(def.code, "in_progress", state);
-        } else if (def.code === "electrica" && arg1.includes("regla_desvio_nocturno")) {
-          state.regla_aislada = true;
-          appendLine(incOutput, "[OK] regla_desvio_nocturno.cfg aislada en cuarentena.");
-          syncIncident(def.code, "in_progress", state);
-        } else if (def.code === "aeroespacial" && arg1.includes("spoof_portadora")) {
-          state.spoof_aislado = true;
-          appendLine(incOutput, "[OK] spoof_portadora.sh aislado en cuarentena.");
-          syncIncident(def.code, "in_progress", state);
-        } else {
-          appendLine(incOutput, "Indica el archivo sospechoso correspondiente al caso.");
-        }
-      } else if (cmd === "restaurar") {
-        if (def.code === "empresa" && arg1.includes("balance_q4_oficial")) {
-          state.integridad_restaurada = true;
-          appendLine(incOutput, "[OK] balance_q4_oficial.csv.bak restaurado con integridad.");
-          syncIncident(def.code, "in_progress", state);
-        } else if (def.code === "electrica" && arg1.includes("perfil_balanceo_pico")) {
-          state.perfil_pico_restaurado = true;
-          state.frecuencia_hz = 60.0;
-          appendLine(incOutput, "[OK] perfil_balanceo_pico.cfg.bak restaurado (60.0 Hz nominal).");
-          syncIncident(def.code, "in_progress", state);
-        } else if (def.code === "aeroespacial" && arg1.includes("bloque_orbital_firmado_2026")) {
-          state.bloque_firmado_restaurado = true;
-          appendLine(incOutput, "[OK] bloque_orbital_firmado_2026.eph.bak restaurado.");
-          syncIncident(def.code, "in_progress", state);
-        } else {
-          appendLine(incOutput, "Archivo de respaldo no válido o no requerido para este caso.");
-        }
-      } else if (cmd === "azimut" && def.code === "aeroespacial") {
-        const val = Number(arg1);
-        if (!Number.isFinite(val)) {
-          appendLine(incOutput, "Uso: azimut <grados> (objetivo SAT-ANDES 4: 142.5° ±1.5°)");
-        } else {
-          state.azimut_deg = val;
-          appendLine(incOutput, "Antena T-09 orientada a " + val + "°.");
-        }
-      } else if (cmd === "resincronizar" && def.code === "aeroespacial") {
-        if (Math.abs(Number(state.azimut_deg || 214) - 142.5) <= 1.5) {
-          state.enlace_resincronizado = true;
-          appendLine(incOutput, "[OK] Enlace RF Band-X resincronizado con SAT-ANDES 4.");
-          syncIncident(def.code, "in_progress", state);
-        } else {
-          appendLine(incOutput, "Deriva fuera de tolerancia. Orienta primero con 'azimut 142.5'.");
-        }
-      } else if (cmd === "estado") {
-        appendLine(incOutput, JSON.stringify(state));
-      } else if (cmd === "validar" && def.code === "hospital") {
-        if (arg1 === "SL-UCI-4829-OK") {
-          state.token_validado = true;
-          appendLine(incOutput, "[OK] Token válido. Estación clínica desbloqueada.");
-          syncIncident(def.code, "completed", state);
-        } else {
-          appendLine(incOutput, "Token incorrecto. Decodifica ~/papelera/token_respaldo.b64.");
-        }
-      } else if (cmd === "verificar_integridad" && def.code === "empresa") {
-        if (state.integridad_restaurada && state.paquete_fuga_contenido) {
-          appendLine(incOutput, "[OK] Integridad confirmada y paquete contenido.");
-          syncIncident(def.code, "completed", state);
-        } else {
-          appendLine(incOutput, "Pendiente: restaurar balance_q4_oficial.csv.bak y aislar/rm paquete_exfiltracion.tar.enc.");
-        }
-      } else if (cmd === "verificar_despacho" && def.code === "electrica") {
-        if (state.regla_aislada && state.perfil_pico_restaurado) {
-          appendLine(incOutput, "[OK] Despacho estabilizado (60.0 Hz).");
-          syncIncident(def.code, "completed", state);
-        } else {
-          appendLine(incOutput, "Pendiente: aislar regla_desvio_nocturno.cfg y restaurar perfil_balanceo_pico.cfg.bak.");
-        }
-      } else if (cmd === "verificar_enlace" && def.code === "aeroespacial") {
-        if (state.spoof_aislado && state.bloque_firmado_restaurado && state.enlace_resincronizado) {
-          appendLine(incOutput, "[OK] Enlace SAT-ANDES 4 asegurado y resincronizado.");
-          syncIncident(def.code, "completed", state);
-        } else {
-          appendLine(incOutput, "Pendiente: aislar spoof_portadora.sh, restaurar bloque_orbital_firmado_2026.eph.bak, azimut 142.5 y resincronizar.");
-        }
-      } else if (cmd === "clear") {
-        clearNode(incOutput);
-      } else {
-        appendLine(incOutput, "Comando no reconocido: " + cmd + " (usa 'help').");
-      }
-      incCmdInput.focus();
-    }
-
-    async function handleSuperAdminSync() {
-      if (!currentSnapshot || !currentSnapshot.user || currentSnapshot.user.role !== "superadmin") {
-        hideSuperAdminUI();
-        return;
-      }
-      let parsedPayload;
-      try {
-        parsedPayload = JSON.parse(inputPayload.value || "{}");
-      } catch (_err) {
-        syncLog.textContent = "JSON inválido en payload.";
-        return;
-      }
-      const reqBody = {
-        incident: {
-          incident_code: selCode.value,
-          status: selStatus.value,
-          payload: parsedPayload,
-          expected_revision: Number(inputRev.value)
-        }
-      };
-      const r = await callApi("/api/progress/sync", "PUT", reqBody);
-      if (r.ok) {
-        renderSnapshot({
-          user: currentSnapshot.user,
-          story: r.data.story,
-          incidents: r.data.incidents
-        }, false);
-        syncLog.textContent = "200 OK — Sincronizado. Revisión actualizada.";
-      } else if (r.status === 409) {
-        syncLog.textContent =
-          "409 CONFLICTO — El estado remoto cambió. Pulsa '[ REFRESCAR TRAS 409 ]'.\n" +
-          JSON.stringify(r.data.current || {}, null, 2);
-        handleConflict("Diagnóstico API", r.data.current || {});
-      } else if (r.status === 401) {
-        setBadge(authBadge, "SIN SESIÓN ACTIVA", "warn");
-        showAuthScreen("Sesión expirada. Vuelve a iniciar sesión.", "err");
-      } else {
-        syncLog.textContent = r.status + " — " + (r.data.error || "Error en sincronización.");
-      }
-    }
-
-    authForm.addEventListener("submit", handleAuthSubmit);
-    btnToggleMode.addEventListener("click", () => setAuthMode(!isRegisterMode));
-    btnLogout.addEventListener("click", handleLogout);
-    btnNavMenu.addEventListener("click", () => showView("menu"));
-    btnOpenStory.addEventListener("click", () => showView("story"));
-    btnOpenIncidents.addEventListener("click", () => showView("incidents"));
-    btnResolveConflict.addEventListener("click", () => checkMe(true, false));
-
-    btnStoryAdvance.addEventListener("click", () => {
-      if (!localStory) {
-        return;
-      }
-      if (localStory.current_day < 4) {
-        localStory.current_day += 1;
-        localStory.flow_rate = Math.min(25, Number((localStory.flow_rate + 0.45).toFixed(2)));
-        renderStoryPanel();
-        appendLine(storyOutput, "[INFO] Avanzado al Día " + localStory.current_day + ".");
-      }
-      syncStory();
-    });
-    btnStorySync.addEventListener("click", syncStory);
-    storyCmdForm.addEventListener("submit", handleStoryCommand);
-
-    btnIncBack.addEventListener("click", () => {
-      incidentWorkspace.hidden = true;
-      incidentsListView.hidden = false;
-      activeIncidentCode = "";
-      renderIncidentCards();
-    });
-    btnIncStart.addEventListener("click", () => {
-      if (activeIncidentCode) {
-        const st = getOrInitIncState(activeIncidentCode);
-        st.last_cmd = "boton_en_curso";
-        syncIncident(activeIncidentCode, "in_progress", st);
-      }
-    });
-    btnIncComplete.addEventListener("click", () => {
-      if (activeIncidentCode) {
-        const st = getOrInitIncState(activeIncidentCode);
-        st.last_cmd = "boton_completar";
-        syncIncident(activeIncidentCode, "completed", st);
-      }
-    });
-    incCmdForm.addEventListener("submit", handleIncidentCommand);
-
-    btnToggleSuperAdmin.addEventListener("click", () => {
-      if (!currentSnapshot || !currentSnapshot.user || currentSnapshot.user.role !== "superadmin") {
-        hideSuperAdminUI();
-        return;
-      }
-      superAdminTools.hidden = !superAdminTools.hidden;
-    });
-    btnSync.addEventListener("click", handleSuperAdminSync);
-    btnRefreshConflict.addEventListener("click", () => checkMe(true, false));
-    selCode.addEventListener("change", () => {
-      const rec = getIncidentRecord(selCode.value);
-      const def = INCIDENT_DEFS.find((d) => d.code === selCode.value);
-      inputRev.value = String(rec.revision || 1);
-      if (def) {
-        inputPayload.value = JSON.stringify(def.payloadTemplate);
-      }
-    });
-
-    checkMe(false, true);
-  </script>
-</body>
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+		<title>Proyecto Quimera</title>
+		<style>
+*, *::before, *::after {
+	box-sizing: border-box;
+}
+
+html, body {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	width: 100%;
+	max-width: 100vw;
+	min-height: 100dvh;
+	height: 100dvh;
+	background-color: #050a0c;
+	color: #e2f5eb;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	overflow: hidden;
+	overflow-x: clip;
+	touch-action: none;
+}
+
+#game-viewport {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	max-width: 100vw;
+	height: 100dvh;
+	min-height: 100dvh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding:
+		env(safe-area-inset-top, 0px)
+		env(safe-area-inset-right, 0px)
+		env(safe-area-inset-bottom, 0px)
+		env(safe-area-inset-left, 0px);
+	overflow: hidden;
+	overflow-x: clip;
+	background-color: #050a0c;
+}
+
+#canvas {
+	display: block;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	width: 100%;
+	height: 100%;
+	max-width: 100%;
+	max-height: 100%;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #050a0c;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+	padding: clamp(12px, 3vw, 24px);
+	z-index: 10;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: clamp(8%, 10vh, 14%);
+	width: clamp(180px, 50vw, 420px);
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: clamp(12px, 2.2vw, 14px);
+	line-height: 1.35;
+	max-width: min(520px, 90vw);
+	margin: 0 auto;
+	overflow: hidden;
+	padding: clamp(0.75rem, 2vw, 1rem);
+	text-align: center;
+	z-index: 11;
+}
+
+#rotate-hint {
+	display: none;
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+	padding: 0 calc(12px + env(safe-area-inset-right, 0px)) 0 calc(12px + env(safe-area-inset-left, 0px));
+	justify-content: center;
+	pointer-events: none;
+	z-index: 20;
+}
+
+.rotate-card {
+	pointer-events: auto;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	max-width: min(460px, 100%);
+	padding: 8px 12px;
+	border-radius: 8px;
+	border: 1px solid #2ea877;
+	background: rgba(8, 18, 15, 0.92);
+	color: #e2f5eb;
+	font-size: clamp(11px, 2.8vw, 12.5px);
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.rotate-btn {
+	padding: 5px 10px;
+	border-radius: 5px;
+	border: 1px solid #33ff99;
+	background: #0f2f22;
+	color: #33ff99;
+	font-family: inherit;
+	font-size: 11.5px;
+	cursor: pointer;
+}
+
+.rotate-btn.alt {
+	border-color: #2c5f4c;
+	background: #0a1412;
+	color: #c7e2d5;
+}
+
+@media (orientation: portrait) and (max-width: 900px) {
+	#rotate-hint:not(.dismissed) {
+		display: flex;
+	}
+}
+
+@media (max-height: 500px) {
+	#rotate-hint {
+		display: none !important;
+	}
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+	</head>
+	<body>
+		<div id="game-viewport">
+			<canvas id="canvas">
+				Tu navegador no soporta el elemento canvas.
+			</canvas>
+		</div>
+
+		<div id="rotate-hint" role="status" aria-live="polite">
+			<div class="rotate-card">
+				<span>↻ Gira tu dispositivo a horizontal para mejor encuadre.</span>
+				<button type="button" id="btn-rotate-landscape" class="rotate-btn">Horizontal</button>
+				<button type="button" id="btn-dismiss-rotate" class="rotate-btn alt">Entendido</button>
+			</div>
+		</div>
+
+		<noscript>
+			Tu navegador no tiene JavaScript habilitado.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":7943824,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+
+	const rotateHint = document.getElementById('rotate-hint');
+	const btnRotate = document.getElementById('btn-rotate-landscape');
+	const btnDismissRotate = document.getElementById('btn-dismiss-rotate');
+	if (btnDismissRotate && rotateHint) {
+		btnDismissRotate.addEventListener('click', function () {
+			rotateHint.classList.add('dismissed');
+		});
+	}
+	if (btnRotate && rotateHint) {
+		btnRotate.addEventListener('click', async function () {
+			try {
+				if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+					await document.documentElement.requestFullscreen();
+				}
+				if (screen.orientation && typeof screen.orientation.lock === 'function') {
+					await screen.orientation.lock('landscape');
+				}
+			} catch (_err) {
+				rotateHint.classList.add('dismissed');
+			}
+		});
+	}
+}());
+		</script>
+	</body>
 </html>
+
