@@ -55,14 +55,53 @@ func establecer_contexto_directorio(p_home: String, p_host: String) -> void:
 		entorno["OLDPWD"] = prev_cwd
 
 
+const DIRECTORIOS_FHS_BASE: Array[String] = [
+	"/",
+	"/bin",
+	"/boot",
+	"/dev",
+	"/etc",
+	"/home",
+	"/home/soporte",
+	"/home/soporte/practica_dia1",
+	"/home/operador",
+	"/lib",
+	"/media",
+	"/opt",
+	"/proc",
+	"/root",
+	"/sbin",
+	"/srv",
+	"/tmp",
+	"/usr",
+	"/usr/bin",
+	"/usr/share",
+	"/usr/local",
+	"/var",
+	"/var/log",
+	"/var/backups",
+	"/sector7",
+]
+
+
 func _inicializar_vfs() -> void:
 	_nodos.clear()
-	for d: String in ["/", "/home", "/home/soporte", "/home/soporte/practica_dia1", "/sector7", "/etc", "/var", "/var/log", "/tmp"]:
+	for d: String in DIRECTORIOS_FHS_BASE:
+		var permisos: String = "drwxr-xr-x"
+		if d == "/tmp":
+			permisos = "drwxrwxrwt"
+		elif d == "/root":
+			permisos = "drwx------"
+		var propietario: String = "root"
+		if d == "/home/operador":
+			propietario = "operador"
+		elif d == "/home/soporte" or d == "/home/soporte/practica_dia1" or d == "/sector7":
+			propietario = usuario
 		_nodos[d] = {
 			"tipo": "dir",
-			"permisos": "drwxrwxrwt" if d == "/tmp" else "drwxr-xr-x",
-			"owner": "root" if d in ["/", "/etc", "/var", "/var/log"] else usuario,
-			"group": "root" if d in ["/", "/etc", "/var", "/var/log"] else usuario,
+			"permisos": permisos,
+			"owner": propietario,
+			"group": propietario,
 			"contenido": "",
 			"mtime": "2026-12-20 08:00",
 			"readonly": d in ["/etc"],

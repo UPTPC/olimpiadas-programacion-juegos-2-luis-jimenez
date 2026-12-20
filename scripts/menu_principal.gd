@@ -15,7 +15,7 @@ extends Control
 @onready var boton_modo_auditor: Button = %BotonModoAuditor
 @onready var boton_volver_modo: Button = %BotonVolverModo
 
-const ESCENA_TERMINAL: String = "res://scenes/main_terminal.tscn"
+const ESCENA_TERMINAL: String = "res://scenes/escritorio_os.tscn"
 const ESCENA_OPCIONES: PackedScene = preload("res://scenes/opciones.tscn")
 const ESCENA_TROFEOS: String = "res://scenes/trofeos.tscn"
 const ESCENA_CIBERARENA: String = "res://scenes/ciberarena.tscn"
@@ -268,7 +268,7 @@ func _on_boton_continuar_pressed() -> void:
 	get_tree().set_meta("modo_incidente", false)
 	get_tree().set_meta("incidente_id", "")
 	get_tree().set_meta("cargar_partida", true)
-	get_tree().change_scene_to_file("res://scenes/main_terminal.tscn")
+	get_tree().change_scene_to_file(ESCENA_TERMINAL)
 
 func _cargar_configuracion_audio() -> void:
 	var config: ConfigFile = ConfigFile.new()

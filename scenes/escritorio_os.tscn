@@ -1,0 +1,1604 @@
+[gd_scene load_steps=41 format=3]
+
+[ext_resource type="Script" path="res://scripts/escritorio_os.gd" id="1_os"]
+[ext_resource type="Script" path="res://scripts/fondo_elysium.gd" id="2_fondo"]
+[ext_resource type="Texture2D" path="res://assets/icons/elysium_logo.svg" id="3_logo"]
+[ext_resource type="Texture2D" path="res://assets/icons/terminal.svg" id="4_term"]
+[ext_resource type="Texture2D" path="res://assets/icons/movihistoria.svg" id="5_movi"]
+[ext_resource type="Texture2D" path="res://assets/icons/archivos.svg" id="6_arch"]
+[ext_resource type="Texture2D" path="res://assets/icons/escaner_red.svg" id="7_red"]
+[ext_resource type="Texture2D" path="res://assets/icons/cripto.svg" id="8_cripto"]
+[ext_resource type="Texture2D" path="res://assets/icons/bitacora.svg" id="9_bit"]
+[ext_resource type="Texture2D" path="res://assets/icons/seguridad.svg" id="10_seg"]
+[ext_resource type="Texture2D" path="res://assets/icons/papelera.svg" id="11_pap"]
+[ext_resource type="Texture2D" path="res://assets/icons/tray_wifi.svg" id="12_wifi"]
+[ext_resource type="Texture2D" path="res://assets/icons/tray_vol.svg" id="13_vol"]
+[ext_resource type="Texture2D" path="res://assets/icons/tray_bat.svg" id="14_bat"]
+[ext_resource type="Texture2D" path="res://assets/icons/tray_bell.svg" id="15_bell"]
+[ext_resource type="Texture2D" path="res://assets/icons/tray_avatar.svg" id="16_avatar"]
+
+[sub_resource type="Gradient" id="Gradient_elysium"]
+offsets = PackedFloat32Array(0, 0.52, 1)
+colors = PackedColorArray(0.0431373, 0.0823529, 0.117647, 1, 0.0509804, 0.133333, 0.160784, 1, 0.0313726, 0.0666667, 0.0941176, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTex_elysium"]
+gradient = SubResource("Gradient_elysium")
+width = 256
+height = 256
+fill_from = Vector2(0, 0)
+fill_to = Vector2(1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_barra_sup"]
+bg_color = Color(0.043, 0.082, 0.118, 0.94)
+border_width_bottom = 1
+border_color = Color(0.165, 0.290, 0.369, 0.90)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_icono_normal"]
+bg_color = Color(0.059, 0.118, 0.165, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.165, 0.290, 0.369, 0.85)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_icono_hover"]
+bg_color = Color(0.086, 0.196, 0.247, 0.86)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.220, 0.741, 0.973, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_icono_activo"]
+bg_color = Color(0.078, 0.235, 0.259, 0.88)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.133, 0.827, 0.651, 0.98)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_ventana"]
+bg_color = Color(0.055, 0.106, 0.145, 0.93)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.196, 0.388, 0.494, 0.92)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.46)
+shadow_size = 12
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_titulo_win"]
+bg_color = Color(0.075, 0.141, 0.192, 0.98)
+border_width_bottom = 1
+border_color = Color(0.165, 0.322, 0.416, 0.92)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_sidebar"]
+bg_color = Color(0.043, 0.086, 0.122, 0.72)
+border_width_right = 1
+border_color = Color(0.165, 0.298, 0.384, 0.75)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_dia_activo"]
+bg_color = Color(0.094, 0.302, 0.353, 0.68)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.220, 0.741, 0.973, 0.90)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_dia_normal"]
+bg_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_status_banner"]
+bg_color = Color(0.055, 0.161, 0.169, 0.84)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.133, 0.569, 0.478, 0.80)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_evento_card"]
+bg_color = Color(0.075, 0.141, 0.196, 0.84)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.184, 0.345, 0.447, 0.78)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_badge_ok"]
+bg_color = Color(0.067, 0.255, 0.196, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.133, 0.827, 0.651, 0.92)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_badge_alerta"]
+bg_color = Color(0.286, 0.212, 0.075, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.941, 0.722, 0.286, 0.92)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_badge_critico"]
+bg_color = Color(0.310, 0.098, 0.122, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.937, 0.373, 0.404, 0.94)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_barra_fondo"]
+bg_color = Color(0.039, 0.075, 0.106, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.165, 0.290, 0.369, 0.88)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_integridad_fill"]
+bg_color = Color(0.133, 0.827, 0.651, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_amenaza_fill"]
+bg_color = Color(0.937, 0.314, 0.337, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_btn_sec"]
+bg_color = Color(0.067, 0.129, 0.180, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.220, 0.447, 0.576, 0.90)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_btn_pri"]
+bg_color = Color(0.075, 0.310, 0.247, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.133, 0.827, 0.651, 0.98)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_dock_pill"]
+bg_color = Color(0.043, 0.086, 0.125, 0.90)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.165, 0.290, 0.369, 0.92)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.48)
+shadow_size = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_dock_activo"]
+bg_color = Color(0.094, 0.282, 0.298, 0.82)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.133, 0.827, 0.651, 0.96)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_toast"]
+bg_color = Color(0.067, 0.106, 0.137, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.580, 0.459, 0.212, 0.82)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_footer_win"]
+bg_color = Color(0.039, 0.075, 0.106, 0.90)
+border_width_top = 1
+border_color = Color(0.157, 0.282, 0.369, 0.78)
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="EscritorioOS" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_os")
+
+[node name="FondoDegradado" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTex_elysium")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="FondoElysium" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_fondo")
+
+[node name="TimerReloj" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 1.0
+autostart = true
+
+[node name="LayoutPrincipal" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="BarraSuperior" type="PanelContainer" parent="LayoutPrincipal"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_barra_sup")
+
+[node name="MargenBarra" type="MarginContainer" parent="LayoutPrincipal/BarraSuperior"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 4
+
+[node name="ContenidoBarra" type="HBoxContainer" parent="LayoutPrincipal/BarraSuperior/MargenBarra"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BloqueMarca" type="HBoxContainer" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LogoIconoSup" type="TextureRect" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/BloqueMarca"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TextosMarca" type="VBoxContainer" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/BloqueMarca"]
+layout_mode = 2
+theme_override_constants/separation = -1
+alignment = 1
+
+[node name="LogoElysium" type="Label" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/BloqueMarca/TextosMarca"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.910, 0.961, 0.992, 1)
+theme_override_font_sizes/font_size = 13
+text = "[E] CORPORACIÓN ELYSIUM"
+
+[node name="SubMarca" type="Label" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/BloqueMarca/TextosMarca"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.514, 0.694, 0.784, 1)
+theme_override_font_sizes/font_size = 10
+text = "SECTOR SIETE · PROYECTO QUIMERA // NODE-S7"
+
+[node name="EspaciadorIzq" type="Control" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BloqueCentro" type="VBoxContainer" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra"]
+layout_mode = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="RelojEstado" type="Label" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/BloqueCentro"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.910, 0.961, 0.992, 1)
+theme_override_font_sizes/font_size = 13
+text = "Domingo, 20 de Diciembre de 2026, 19:17:42"
+horizontal_alignment = 1
+
+[node name="TelemetriaBarra" type="Label" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/BloqueCentro"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.561, 0.745, 0.835, 1)
+theme_override_font_sizes/font_size = 10
+text = "CPU: 14%  |  RAM: 3.2 GB / 8.0 GB  |  RED: SEC7-LAN (CIFRADO)"
+horizontal_alignment = 1
+
+[node name="EspaciadorDer" type="Control" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="IconosSistema" type="HBoxContainer" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="TrayWifi" type="TextureRect" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/IconosSistema"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("12_wifi")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TrayVol" type="TextureRect" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/IconosSistema"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("13_vol")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TrayBat" type="TextureRect" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/IconosSistema"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("14_bat")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TrayBell" type="TextureRect" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/IconosSistema"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("15_bell")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BadgeNotif" type="Label" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/IconosSistema"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941, 0.722, 0.286, 1)
+theme_override_font_sizes/font_size = 10
+text = "11"
+vertical_alignment = 1
+
+[node name="SeparadorTray" type="VSeparator" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra"]
+layout_mode = 2
+
+[node name="BloqueOperador" type="HBoxContainer" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AvatarOperador" type="TextureRect" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/BloqueOperador"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("16_avatar")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="UsuarioNivel" type="Label" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/BloqueOperador"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.890, 0.949, 0.984, 1)
+theme_override_font_sizes/font_size = 11
+text = "OPERADOR: ALFA-7
+[Nivel 1 · Soporte]"
+vertical_alignment = 1
+
+[node name="AreaCentral" type="Control" parent="LayoutPrincipal"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="RejillaIconos" type="GridContainer" parent="LayoutPrincipal/AreaCentral"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 20.0
+offset_top = 18.0
+offset_right = 284.0
+offset_bottom = 514.0
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 2
+
+[node name="IconoTerminal" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 112)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBox_icono_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoTerminal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoTerminal/VBox"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("4_term")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoTerminal/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.929, 0.969, 0.992, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "Terminal (Konsole)"
+horizontal_alignment = 1
+
+[node name="IconoMoviHistoria" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 112)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBox_icono_activo")
+theme_override_styles/hover = SubResource("StyleBox_icono_activo")
+theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoMoviHistoria"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoMoviHistoria/VBox"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("5_movi")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoMoviHistoria/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.992, 0.965, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "MoviHistoria"
+horizontal_alignment = 1
+
+[node name="Sub" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoMoviHistoria/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.545, 0.882, 0.796, 0.90)
+theme_override_font_sizes/font_size = 9
+text = "// Registro y Forense"
+horizontal_alignment = 1
+
+[node name="IconoArchivos" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 112)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBox_icono_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoArchivos"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoArchivos/VBox"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("6_arch")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoArchivos/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.929, 0.969, 0.992, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "Archivos (Dolphin)"
+horizontal_alignment = 1
+
+[node name="Sub" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoArchivos/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.569, 0.725, 0.816, 0.85)
+theme_override_font_sizes/font_size = 9
+text = "/home/soporte"
+horizontal_alignment = 1
+
+[node name="IconoEscanerRed" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 112)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBox_icono_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoEscanerRed"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoEscanerRed/VBox"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("7_red")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoEscanerRed/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.929, 0.969, 0.992, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "Escáner de Red"
+horizontal_alignment = 1
+
+[node name="IconoCripto" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 112)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBox_icono_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoCripto"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoCripto/VBox"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("8_cripto")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoCripto/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.929, 0.969, 0.992, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "Cripto-Herramientas"
+horizontal_alignment = 1
+
+[node name="IconoBitacora" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 112)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBox_icono_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoBitacora"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoBitacora/VBox"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("9_bit")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoBitacora/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.929, 0.969, 0.992, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "Bitácora de
+Incidentes"
+horizontal_alignment = 1
+
+[node name="IconoSeguridad" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 112)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBox_icono_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoSeguridad"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoSeguridad/VBox"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("10_seg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoSeguridad/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.929, 0.969, 0.992, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "Centro Seguridad
+Quimera"
+horizontal_alignment = 1
+
+[node name="IconoPapelera" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 112)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBox_icono_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoPapelera"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoPapelera/VBox"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("11_pap")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoPapelera/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.929, 0.969, 0.992, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "Papelera de
+Reciclaje"
+horizontal_alignment = 1
+
+[node name="CapaVentanas" type="Control" parent="LayoutPrincipal/AreaCentral"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="VentanaMoviHistoria" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 562.0
+offset_top = 28.0
+offset_right = 1130.0
+offset_bottom = 516.0
+theme_override_styles/panel = SubResource("StyleBox_ventana")
+
+[node name="LayoutVentana" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="BarraTituloVentana" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_titulo_win")
+
+[node name="MargenTitulo" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/BarraTituloVentana"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 2
+
+[node name="FilaTitulo" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/BarraTituloVentana/MargenTitulo"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="IconoWin" type="TextureRect" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/BarraTituloVentana/MargenTitulo/FilaTitulo"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TituloWin" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/BarraTituloVentana/MargenTitulo/FilaTitulo"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.890, 0.945, 0.980, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ MoviHistoria v2.0 ] — Corporación Elysium // Sector Siete"
+horizontal_alignment = 1
+
+[node name="BtnMinimizarVentana" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/BarraTituloVentana/MargenTitulo/FilaTitulo"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+flat = true
+theme_override_colors/font_color = Color(0.760, 0.867, 0.925, 1)
+theme_override_font_sizes/font_size = 12
+text = "_"
+
+[node name="BtnCerrarVentana" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/BarraTituloVentana/MargenTitulo/FilaTitulo"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+flat = true
+theme_override_colors/font_color = Color(0.957, 0.561, 0.576, 1)
+theme_override_font_sizes/font_size = 13
+text = "×"
+
+[node name="CuerpoVentana" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="SidebarDias" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana"]
+custom_minimum_size = Vector2(168, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_sidebar")
+
+[node name="MargenSidebar" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="ListaSidebar" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HeaderEval" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.863, 0.933, 0.976, 1)
+theme_override_font_sizes/font_size = 10
+text = "[ EVALUACIÓN ]"
+
+[node name="BtnDia1" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.922, 0.976, 1, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBox_dia_activo")
+theme_override_styles/hover = SubResource("StyleBox_dia_activo")
+theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
+text = "• Día 1: Inicio"
+alignment = 0
+
+[node name="BtnDia2" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.753, 0.855, 0.914, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBox_dia_normal")
+theme_override_styles/hover = SubResource("StyleBox_dia_activo")
+theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
+text = "• Día 2: Infiltración"
+alignment = 0
+
+[node name="BtnDia3" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.753, 0.855, 0.914, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBox_dia_normal")
+theme_override_styles/hover = SubResource("StyleBox_dia_activo")
+theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
+text = "• Día 3: Forense"
+alignment = 0
+
+[node name="BtnDia4" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.753, 0.855, 0.914, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBox_dia_normal")
+theme_override_styles/hover = SubResource("StyleBox_dia_activo")
+theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
+text = "• Día 4: Contención"
+alignment = 0
+
+[node name="SepSidebar" type="HSeparator" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+layout_mode = 2
+
+[node name="LinkTelemetria" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.592, 0.745, 0.827, 1)
+theme_override_font_sizes/font_size = 10
+text = "[ Telemetría Local ]"
+
+[node name="LinkAuditoria" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.592, 0.745, 0.827, 1)
+theme_override_font_sizes/font_size = 10
+text = "[ Registro Auditoría ]"
+
+[node name="EspaciadorSide" type="Control" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PanelEstadoBarras" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="SepEstado" type="HSeparator" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar/PanelEstadoBarras"]
+layout_mode = 2
+
+[node name="EtiquetaIntegridad" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar/PanelEstadoBarras"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.514, 0.914, 0.796, 1)
+theme_override_font_sizes/font_size = 10
+text = "INTEGRIDAD"
+
+[node name="BarraIntegridad" type="ProgressBar" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar/PanelEstadoBarras"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+theme_override_styles/background = SubResource("StyleBox_barra_fondo")
+theme_override_styles/fill = SubResource("StyleBox_integridad_fill")
+value = 100.0
+
+[node name="EtiquetaAmenaza" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar/PanelEstadoBarras"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.969, 0.580, 0.596, 1)
+theme_override_font_sizes/font_size = 10
+text = "AMENAZA"
+
+[node name="BarraAmenaza" type="ProgressBar" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar/PanelEstadoBarras"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+theme_override_styles/background = SubResource("StyleBox_barra_fondo")
+theme_override_styles/fill = SubResource("StyleBox_amenaza_fill")
+
+[node name="PanelDerecho" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="ContenidoDerecho" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TituloRequerimientos" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.910, 0.961, 0.992, 1)
+theme_override_font_sizes/font_size = 12
+text = "SECUENCIA DE EVENTOS — DÍA 1 · INTRODUCCIÓN"
+
+[node name="BannerEstado" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_status_banner")
+
+[node name="MargenBanner" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/BannerEstado"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 5
+
+[node name="EstadoOperaciones" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/BannerEstado/MargenBanner"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.569, 0.922, 0.827, 1)
+theme_override_font_sizes/font_size = 10
+text = "ESTADO: AUDITORÍA DE SEGURIDAD EN CURSO  |  EVENTOS: 4"
+
+[node name="ListaRequerimientos" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 7
+
+[node name="Evento01" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Nodo01" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.220, 0.741, 0.973, 1)
+theme_override_font_sizes/font_size = 14
+text = "●"
+vertical_alignment = 1
+
+[node name="Card01" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBox_evento_card")
+
+[node name="MC1" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01/Card01"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="Row1" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01/Card01/MC1"]
+layout_mode = 2
+
+[node name="Txt1" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01/Card01/MC1/Row1"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="T1" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01/Card01/MC1/Row1/Txt1"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.875, 0.949, 0.992, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ EVENTO 01 ] INICIO DE AUDITORÍA"
+
+[node name="D1" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01/Card01/MC1/Row1/Txt1"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.651, 0.776, 0.855, 1)
+theme_override_font_sizes/font_size = 10
+text = "Usuario local soporte inicia sesión en terminal"
+autowrap_mode = 2
+
+[node name="B1" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01/Card01/MC1/Row1"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_badge_ok")
+
+[node name="BL1" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01/Card01/MC1/Row1/B1"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.325, 0.957, 0.761, 1)
+theme_override_font_sizes/font_size = 9
+text = " OK "
+
+[node name="Evento02" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Nodo02" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.133, 0.827, 0.651, 1)
+theme_override_font_sizes/font_size = 14
+text = "●"
+vertical_alignment = 1
+
+[node name="Card02" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBox_evento_card")
+
+[node name="MC2" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02/Card02"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="Row2" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02/Card02/MC2"]
+layout_mode = 2
+
+[node name="Txt2" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02/Card02/MC2/Row2"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="T2" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02/Card02/MC2/Row2/Txt2"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.875, 0.949, 0.992, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ EVENTO 02 ] ESCANEO DE PUERTOS"
+
+[node name="D2" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02/Card02/MC2/Row2/Txt2"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.651, 0.776, 0.855, 1)
+theme_override_font_sizes/font_size = 10
+text = "Servicio activo detectado en puerto 23/tcp (Telnet)"
+autowrap_mode = 2
+
+[node name="B2" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02/Card02/MC2/Row2"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_badge_alerta")
+
+[node name="BL2" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02/Card02/MC2/Row2/B2"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.969, 0.800, 0.427, 1)
+theme_override_font_sizes/font_size = 9
+text = " ALERTA "
+
+[node name="Evento03" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Nodo03" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.220, 0.741, 0.973, 1)
+theme_override_font_sizes/font_size = 14
+text = "●"
+vertical_alignment = 1
+
+[node name="Card03" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBox_evento_card")
+
+[node name="MC3" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03/Card03"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="Row3" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03/Card03/MC3"]
+layout_mode = 2
+
+[node name="Txt3" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03/Card03/MC3/Row3"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="T3" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03/Card03/MC3/Row3/Txt3"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.875, 0.949, 0.992, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ EVENTO 03 ] ACCESO NO AUTORIZADO"
+
+[node name="D3" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03/Card03/MC3/Row3/Txt3"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.651, 0.776, 0.855, 1)
+theme_override_font_sizes/font_size = 10
+text = "Intento de conexión remota en puerto 2323"
+autowrap_mode = 2
+
+[node name="B3" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03/Card03/MC3/Row3"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_badge_critico")
+
+[node name="BL3" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03/Card03/MC3/Row3/B3"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.984, 0.561, 0.584, 1)
+theme_override_font_sizes/font_size = 9
+text = " CRÍTICO "
+
+[node name="Evento04" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Nodo04" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.133, 0.827, 0.651, 1)
+theme_override_font_sizes/font_size = 14
+text = "●"
+vertical_alignment = 1
+
+[node name="Card04" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBox_evento_card")
+
+[node name="MC4" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04/Card04"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="Row4" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04/Card04/MC4"]
+layout_mode = 2
+
+[node name="Txt4" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04/Card04/MC4/Row4"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="T4" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04/Card04/MC4/Row4/Txt4"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.875, 0.949, 0.992, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ EVENTO 04 ] MITIGACIÓN INICIADA"
+
+[node name="D4" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04/Card04/MC4/Row4/Txt4"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.651, 0.776, 0.855, 1)
+theme_override_font_sizes/font_size = 10
+text = "Cierre de puerto 23 y reglas de firewall aplicadas"
+autowrap_mode = 2
+
+[node name="B4" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04/Card04/MC4/Row4"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_badge_ok")
+
+[node name="BL4" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04/Card04/MC4/Row4/B4"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.325, 0.957, 0.761, 1)
+theme_override_font_sizes/font_size = 9
+text = " RESUELTO "
+
+[node name="FilaBotonesWin" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnExportarBitacora" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/FilaBotonesWin"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.847, 0.937, 0.988, 1)
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("StyleBox_btn_sec")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
+text = "[ EXPORTAR BITÁCORA ]"
+
+[node name="BtnReproducirSecuencia" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/FilaBotonesWin"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.859, 1, 0.949, 1)
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("StyleBox_btn_pri")
+theme_override_styles/hover = SubResource("StyleBox_icono_activo")
+theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+text = "[ REPRODUCIR SECUENCIA ]"
+
+[node name="FooterVentana" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_footer_win")
+
+[node name="MargenFooter" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/FooterVentana"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+
+[node name="TextoFooter" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/FooterVentana/MargenFooter"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545, 0.698, 0.784, 0.92)
+theme_override_font_sizes/font_size = 9
+text = "Base de datos: sqlite://elysium_s7.db  |  Operador: Alfa-7  |  Quimera Core v2.0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="FranjaInferior" type="Control" parent="LayoutPrincipal"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+
+[node name="DockInferior" type="PanelContainer" parent="LayoutPrincipal/FranjaInferior"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -212.0
+offset_top = -50.0
+offset_right = 212.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_dock_pill")
+
+[node name="MargenDock" type="MarginContainer" parent="LayoutPrincipal/FranjaInferior/DockInferior"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 4
+
+[node name="ContenidoDock" type="HBoxContainer" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="BotonInicioE" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Menú Corporación Elysium"
+theme_override_styles/normal = SubResource("StyleBox_btn_sec")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BotonInicioE"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -11.0
+offset_top = -11.0
+offset_right = 11.0
+offset_bottom = 11.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BtnPager1" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 30)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.910, 0.961, 0.992, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBox_dia_activo")
+theme_override_styles/hover = SubResource("StyleBox_dia_activo")
+text = "1"
+
+[node name="BtnPager2" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 30)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.643, 0.761, 0.835, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBox_dia_normal")
+theme_override_styles/hover = SubResource("StyleBox_dia_activo")
+text = "2"
+
+[node name="SeparadorDock" type="VSeparator" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock"]
+layout_mode = 2
+
+[node name="BarraTareas" type="HBoxContainer" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DockTerminal" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Terminal (Konsole)"
+theme_override_styles/normal = SubResource("StyleBox_dia_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas/DockTerminal"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -12.0
+offset_top = -12.0
+offset_right = 12.0
+offset_bottom = 12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_term")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DockArchivos" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Archivos (Dolphin)"
+theme_override_styles/normal = SubResource("StyleBox_dia_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas/DockArchivos"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -12.0
+offset_top = -12.0
+offset_right = 12.0
+offset_bottom = 12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("6_arch")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DockMoviHistoria" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "MoviHistoria v2.0"
+theme_override_styles/normal = SubResource("StyleBox_dock_activo")
+theme_override_styles/hover = SubResource("StyleBox_dock_activo")
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas/DockMoviHistoria"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -12.0
+offset_top = -12.0
+offset_right = 12.0
+offset_bottom = 12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_movi")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DockEscaner" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Escáner de Red"
+theme_override_styles/normal = SubResource("StyleBox_dia_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas/DockEscaner"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -12.0
+offset_top = -12.0
+offset_right = 12.0
+offset_bottom = 12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("7_red")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DockSeguridad" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Centro Seguridad Quimera"
+theme_override_styles/normal = SubResource("StyleBox_dia_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas/DockSeguridad"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -12.0
+offset_top = -12.0
+offset_right = 12.0
+offset_bottom = 12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("10_seg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DockCripto" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 34)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Cripto-Herramientas"
+theme_override_styles/normal = SubResource("StyleBox_dia_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas/DockCripto"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -12.0
+offset_top = -12.0
+offset_right = 12.0
+offset_bottom = 12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("8_cripto")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PanelToast" type="PanelContainer" parent="LayoutPrincipal/FranjaInferior"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -336.0
+offset_top = -46.0
+offset_right = -16.0
+offset_bottom = -10.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_toast")
+
+[node name="MargenToast" type="MarginContainer" parent="LayoutPrincipal/FranjaInferior/PanelToast"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+
+[node name="TextoAlertaToast" type="Label" parent="LayoutPrincipal/FranjaInferior/PanelToast/MargenToast"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.957, 0.824, 0.490, 1)
+theme_override_font_sizes/font_size = 11
+text = "[!] Alerta: Sector Siete en modo auditoría"
+vertical_alignment = 1
