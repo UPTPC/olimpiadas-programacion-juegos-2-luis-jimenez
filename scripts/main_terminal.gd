@@ -340,6 +340,7 @@ var _seguir_final_historial: bool = true
 var _en_pantalla_final_ui: bool = false
 var _timer_teclado: Timer = null
 var _ultimo_max_scroll: float = 0.0
+var _ultimo_frame_avance_tactil: int = -1
 
 
 func _crear_stylebox_crt(bg: Color, border: Color, borde_px: int = 1, radio: int = 6, pad_x: int = 10, pad_y: int = 8) -> StyleBoxFlat:
@@ -532,10 +533,50 @@ func _configurar_scroll_y_teclado() -> void:
 	_timer_teclado.timeout.connect(_on_timer_teclado_timeout)
 	add_child(_timer_teclado)
 
+	if is_instance_valid(prologo_overlay):
+		prologo_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		prologo_overlay.focus_mode = Control.FOCUS_NONE
+		prologo_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+
 	if get_viewport() != null and not get_viewport().size_changed.is_connected(_actualizar_layout_teclado):
 		get_viewport().size_changed.connect(_actualizar_layout_teclado)
 
 	_actualizar_layout_teclado()
+
+
+func _es_entorno_tactil() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios") or (OS.has_feature("web") and DisplayServer.is_touchscreen_available())
+
+
+func _esta_en_zona_gestos_inferior(pos: Vector2) -> bool:
+	var vp_h: float = get_viewport_rect().size.y
+	if vp_h <= 0.0:
+		return false
+	var margen_gesto: float = clampf(vp_h * 0.07, 32.0, 56.0)
+	return pos.y >= (vp_h - margen_gesto)
+
+
+func _es_toque_avance_valido(event: InputEvent) -> bool:
+	var pos: Vector2 = Vector2.ZERO
+	if event is InputEventScreenTouch:
+		var toque: InputEventScreenTouch = event as InputEventScreenTouch
+		if not toque.pressed:
+			return false
+		pos = toque.position
+	elif event is InputEventMouseButton:
+		var clic: InputEventMouseButton = event as InputEventMouseButton
+		if not clic.pressed or clic.button_index != MOUSE_BUTTON_LEFT:
+			return false
+		pos = clic.position
+	else:
+		return false
+	if _esta_en_zona_gestos_inferior(pos):
+		return false
+	var frame_actual: int = Engine.get_process_frames()
+	if frame_actual == _ultimo_frame_avance_tactil:
+		return false
+	_ultimo_frame_avance_tactil = frame_actual
+	return true
 
 
 func _obtener_altura_teclado_viewport() -> float:
@@ -637,7 +678,7 @@ func _actualizar_layout_teclado() -> void:
 	if is_instance_valid(margen_principal):
 		var pad_x: int = 6 if modo_compacto else 14
 		var pad_top: int = 34 if modo_compacto else 56
-		var pad_bot: int = int(ceilf(_altura_teclado_vp)) + (4 if (modo_compacto or kb_abierto) else 34)
+		var pad_bot: int = (int(ceilf(_altura_teclado_vp)) + 4) if kb_abierto else (20 if modo_compacto else 34)
 		margen_principal.add_theme_constant_override("margin_left", pad_x)
 		margen_principal.add_theme_constant_override("margin_right", pad_x)
 		margen_principal.add_theme_constant_override("margin_top", pad_top)
@@ -845,8 +886,6 @@ func _ready() -> void:
 		if is_instance_valid(prologo_overlay):
 			prologo_overlay.visible = true
 		entrada_comando.editable = false
-	else:
-		entrada_comando.grab_focus()
 
 	# Efecto CRT Boot (línea horizontal que se expande) + Doble Beep
 	if is_instance_valid(%CapaTransicion):
@@ -872,7 +911,6 @@ func _ready() -> void:
 		if is_instance_valid(margen_principal):
 			margen_principal.visible = true
 		entrada_comando.editable = true
-		entrada_comando.grab_focus()
 	else:
 		await _ejecutar_prologo()
 
@@ -968,7 +1006,6 @@ func _ready() -> void:
 			vista_terminal.visible_characters = -1
 
 		entrada_comando.editable = true
-		entrada_comando.grab_focus()
 
 func _ejecutar_prologo() -> void:
 	if not is_instance_valid(prologo_overlay) or not is_instance_valid(texto_prologo):
@@ -983,7 +1020,7 @@ func _ejecutar_prologo() -> void:
 	texto_prologo.visible_characters = 0
 
 	if is_instance_valid(pista_prologo):
-		pista_prologo.text = "[ ENTER / CLIC: Completar texto ]"
+		pista_prologo.text = "[ ENTER / CLIC / TOCA: Completar texto ]"
 		pista_prologo.modulate = Color(0.75, 0.9, 0.78, 0.85)
 
 	var bloques: Array[Dictionary] = []
@@ -1076,7 +1113,7 @@ func _ejecutar_prologo() -> void:
 	# Pausa obligatoria al finalizar el prólogo: espera confirmación del jugador
 	var blink_tween: Tween = null
 	if is_instance_valid(pista_prologo):
-		pista_prologo.text = "[ Presiona ENTER o haz CLIC para iniciar sesión... ]"
+		pista_prologo.text = "[ ENTER / CLIC / TOCA para iniciar sesión... ]"
 		pista_prologo.modulate = Color(0.4, 1.0, 0.55, 1.0)
 		blink_tween = create_tween().set_loops()
 		blink_tween.tween_property(pista_prologo, "modulate:a", 0.28, 0.7).set_trans(Tween.TRANS_SINE)
@@ -2667,7 +2704,6 @@ func _aplicar_carga_dia_campana(dia: int) -> void:
 		vista_terminal.append_text("[color=yellow]>>> Escribe 'ayuda' o revisa los archivos en el panel lateral.[/color]\n\n")
 	if is_instance_valid(entrada_comando):
 		entrada_comando.editable = true
-		entrada_comando.grab_focus()
 
 
 func _obtener_banner_transicion_dia(dia: int) -> Dictionary:
@@ -4969,7 +5005,7 @@ func mostrar_creditos_hacker() -> void:
 [center][font_size=19][color=#b8e6c8]GODOT 4  |  Terminal OS v5.0
 Estado: Encriptación P2P Estable[/color][/font_size][/center]
 
-[center][font_size=20][b][color=yellow]>>> PRESIONE ENTER PARA VOLVER AL MENÚ PRINCIPAL <<<[/color][/b][/font_size][/center]"""
+[center][font_size=20][b][color=yellow]>>> PRESIONE ENTER O TOCA PARA VOLVER AL MENÚ PRINCIPAL <<<[/color][/b][/font_size][/center]"""
 
 	vista_terminal.append_text(bloque_creditos)
 
@@ -4984,7 +5020,7 @@ func _input(event: InputEvent) -> void:
 		var avanza_fin: bool = false
 		if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode != KEY_ESCAPE:
 			avanza_fin = true
-		elif event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		elif _es_toque_avance_valido(event):
 			avanza_fin = true
 		if avanza_fin:
 			get_viewport().set_input_as_handled()
@@ -4997,12 +5033,24 @@ func _input(event: InputEvent) -> void:
 		var avanza_trans: bool = false
 		if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode != KEY_ESCAPE:
 			avanza_trans = true
-		elif event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		elif _es_toque_avance_valido(event):
 			avanza_trans = true
 		if avanza_trans:
 			get_viewport().set_input_as_handled()
 			tecla_transicion_dia_pulsada = true
 		return
+	if prologo_activo or arranque_activo:
+		if _es_toque_avance_valido(event):
+			get_viewport().set_input_as_handled()
+			prologo_avanzar_solicitado = true
+			return
+	if esperando_fin_juego or en_creditos:
+		if _es_toque_avance_valido(event):
+			get_viewport().set_input_as_handled()
+			esperando_fin_juego = false
+			en_creditos = false
+			get_tree().change_scene_to_file("res://scenes/menu_principal.tscn")
+			return
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -5013,7 +5061,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				prologo_avanzar_solicitado = true
 				return
-		elif event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		elif _es_toque_avance_valido(event):
 			get_viewport().set_input_as_handled()
 			prologo_avanzar_solicitado = true
 			return
@@ -5038,6 +5086,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			var menu: CanvasLayer = PAUSA.instantiate()
 			add_child(menu)
 			menu.tree_exited.connect(func() -> void:
-				if is_instance_valid(entrada_comando) and not juego_terminado and not prologo_activo:
+				if is_instance_valid(entrada_comando) and not juego_terminado and not prologo_activo and not _es_entorno_tactil():
 					entrada_comando.call_deferred("grab_focus")
 			)

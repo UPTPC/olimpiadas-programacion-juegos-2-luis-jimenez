@@ -187,6 +187,11 @@ html.kb-open #rotate-hint {
 	font-family: inherit;
 	font-size: 11.5px;
 	cursor: pointer;
+	touch-action: manipulation;
+}
+
+button, a, input, textarea, [role="button"] {
+	touch-action: manipulation;
 }
 
 .rotate-btn.alt {
@@ -238,7 +243,7 @@ html.kb-open #rotate-hint {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":7958688,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":7960528,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 

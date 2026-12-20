@@ -452,7 +452,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
+focus_mode = 0
+mouse_filter = 0
 theme_override_constants/margin_left = 72
 theme_override_constants/margin_top = 56
 theme_override_constants/margin_right = 72
@@ -480,7 +481,7 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.4, 0.55, 0.42, 1)
 theme_override_font_sizes/font_size = 14
-text = "[ ENTER / CLIC: Acelerar o continuar  |  ESPACIO: Saltar prólogo ]"
+text = "[ ENTER / CLIC / TOCA: Acelerar o continuar  |  ESPACIO: Saltar prólogo ]"
 horizontal_alignment = 1
 
 [node name="CapaTransicion" type="ColorRect" parent="." unique_id=160919093]

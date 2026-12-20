@@ -5,9 +5,9 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Envoltura de formulario de acceso (`scenes/menu_principal.tscn` / `scripts/menu_principal.gd`) en `ScrollPrincipal` con `EspaciadorTeclado` reactivo (`DisplayServer.virtual_keyboard_get_height()`), auto-scroll al campo enfocado y modo compacto en horizontal con teclado abierto.
-* Envoltura del historial de terminal (`scenes/main_terminal.tscn` / `scripts/main_terminal.gd`) en `ScrollHistorial` manteniendo el prompt anclado sobre el teclado, margen inferior reactivo, auto-scroll al final y ocultado temporal de paneles laterales cuando falta espacio.
-* Sincronizado `public/index.html` con `window.visualViewport` (`--vvh` / `--vv-top`), `interactive-widget=resizes-content`, `scrollIntoView({ block: 'nearest' })` y modo compacto horizontal (`kb-open`/`kb-landscape`).
+* En `main_terminal.tscn`/`main_terminal.gd`, `PrologoOverlay` queda `PRESET_FULL_RECT`, `FOCUS_NONE` y `MOUSE_FILTER_STOP`; avance táctil/clic deduplicado por frame (`InputEventScreenTouch` vs `MOUSE_BUTTON_LEFT`) en prólogo, fin de día, transición de jornada y créditos, ignorando la franja inferior de gestos.
+* Eliminado `grab_focus()` automático al entrar al login (`menu_principal.gd`) y al iniciar o cambiar de día en terminal (`main_terminal.gd`); restaurar foco tras pausa solo en escritorio no táctil.
+* En `public/index.html`, aplicado `touch-action: manipulation` en controles táctiles sin afectar el scroll del historial en Godot; re-exportado `public/index.pck`.
 
 ## Promoción a `superadmin` en Turso
 ```sh

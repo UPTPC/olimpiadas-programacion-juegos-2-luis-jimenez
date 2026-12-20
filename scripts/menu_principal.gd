@@ -414,8 +414,8 @@ func _mostrar_puerta_login(mensaje: String, es_error: bool) -> void:
 		boton_entrar_juego.visible = false
 		boton_entrar_juego.disabled = true
 	_mostrar_feedback_auth(mensaje, es_error)
-	if is_instance_valid(input_usuario):
-		input_usuario.grab_focus()
+	if is_instance_valid(input_usuario) and input_usuario.has_focus():
+		input_usuario.release_focus()
 
 
 func _mostrar_puerta_listo() -> void:
