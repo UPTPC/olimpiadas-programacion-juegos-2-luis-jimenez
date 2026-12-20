@@ -162,7 +162,13 @@ const Dia2DatosScript = preload("res://scripts/dia_2_datos.gd")
 const ConsolaAnimadaScript = preload("res://scripts/consola_animada.gd")
 const ComandosAvanzadosScript = preload("res://scripts/comandos_avanzados.gd")
 const ShellLinuxScript = preload("res://scripts/shell_linux.gd")
+const AutocompletadoTerminalScript = preload("res://scripts/autocompletado_terminal.gd")
 var shell_linux: ShellLinuxScript = null
+var autocompletado_terminal: AutocompletadoTerminalScript = AutocompletadoTerminalScript.new()
+var _historial_comandos: Array[String] = []
+var _indice_historial: int = -1
+var _borrador_historial: String = ""
+var _ultimo_frame_tab: int = -1
 
 var hacker_msg_3: bool = false
 var hacker_msg_4: bool = false
@@ -727,6 +733,7 @@ func _ready() -> void:
 		)
 
 	entrada_comando.text_submitted.connect(_on_entrada_comando_text_submitted)
+	entrada_comando.gui_input.connect(_on_entrada_comando_gui_input)
 	lista_archivos.item_activated.connect(_on_lista_archivos_item_activated)
 	vista_terminal.meta_clicked.connect(_on_vista_terminal_meta_clicked)
 	_aplicar_estilo_visual_terminal()
@@ -2900,6 +2907,15 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 		_enfocar_entrada_comando()
 		return
 
+	if _historial_comandos.is_empty() or _historial_comandos[_historial_comandos.size() - 1] != entrada_limpia:
+		_historial_comandos.append(entrada_limpia)
+		if _historial_comandos.size() > 200:
+			_historial_comandos.pop_front()
+	_indice_historial = -1
+	_borrador_historial = ""
+	if autocompletado_terminal != null:
+		autocompletado_terminal.reiniciar_estado()
+
 	var partes: PackedStringArray = entrada_limpia.split(" ", false)
 	var comando_base: String = partes[0].to_lower()
 
@@ -4988,6 +5004,122 @@ Estado: Encriptación P2P Estable[/color][/font_size][/center]
 	en_creditos = true
 
 # --- SISTEMA DE PAUSA ---
+
+func _obtener_comandos_autocompletado() -> Array[String]:
+	var lista: Array[String] = ShellLinuxScript.listar_comandos_linux()
+	for extra: String in COMANDOS_VALIDOS:
+		if not lista.has(extra):
+			lista.append(extra)
+	lista.sort()
+	return lista
+
+
+func _procesar_autocompletado_tab() -> void:
+	if not is_instance_valid(entrada_comando) or not entrada_comando.editable:
+		return
+	var frame_actual: int = Engine.get_process_frames()
+	if frame_actual == _ultimo_frame_tab:
+		return
+	_ultimo_frame_tab = frame_actual
+
+	if shell_linux == null:
+		_inicializar_shell_linux()
+	shell_linux.establecer_contexto_directorio(
+		"/home/soporte/practica_dia1" if _es_dia_capacitacion() else "/sector7",
+		"lab-soporte" if _es_dia_capacitacion() else "sector7"
+	)
+
+	var res: Dictionary = autocompletado_terminal.completar(
+		entrada_comando.text,
+		entrada_comando.caret_column,
+		_obtener_comandos_autocompletado(),
+		Callable(shell_linux, "_listar_hijos"),
+		shell_linux.cwd,
+		shell_linux.home_dir
+	)
+	if bool(res.get("modificado", false)):
+		entrada_comando.text = str(res.get("nuevo_texto", entrada_comando.text))
+		entrada_comando.caret_column = int(res.get("nuevo_caret", entrada_comando.text.length()))
+		if is_instance_valid(audio_tecleo):
+			audio_tecleo.play()
+	elif bool(res.get("mostrar_sugerencias", false)):
+		var sugs: Array = res.get("sugerencias", []) as Array
+		if not sugs.is_empty() and is_instance_valid(vista_terminal):
+			vista_terminal.append_text("[color=#88ccbb]" + "  ".join(PackedStringArray(sugs)) + "[/color]\n")
+			vista_terminal.scroll_following = true
+			if not (is_instance_valid(typewriter_tween) and typewriter_tween.is_running()):
+				vista_terminal.call_deferred("scroll_to_line", maxi(0, vista_terminal.get_line_count() - 1))
+
+
+func _navegar_historial(direccion: int) -> void:
+	if not is_instance_valid(entrada_comando) or _historial_comandos.is_empty():
+		return
+	if direccion < 0:
+		if _indice_historial == -1:
+			_borrador_historial = entrada_comando.text
+			_indice_historial = _historial_comandos.size() - 1
+		elif _indice_historial > 0:
+			_indice_historial -= 1
+		entrada_comando.text = _historial_comandos[_indice_historial]
+	else:
+		if _indice_historial == -1:
+			return
+		_indice_historial += 1
+		if _indice_historial >= _historial_comandos.size():
+			_indice_historial = -1
+			entrada_comando.text = _borrador_historial
+			_borrador_historial = ""
+		else:
+			entrada_comando.text = _historial_comandos[_indice_historial]
+	entrada_comando.caret_column = entrada_comando.text.length()
+	if autocompletado_terminal != null:
+		autocompletado_terminal.reiniciar_estado()
+
+
+func _manejar_tecla_entrada(event: InputEvent) -> bool:
+	if not (event is InputEventKey):
+		return false
+	var ek: InputEventKey = event as InputEventKey
+	if not ek.pressed:
+		return false
+	var key: int = ek.keycode
+	if key == KEY_TAB:
+		if is_instance_valid(entrada_comando):
+			entrada_comando.accept_event()
+		if get_viewport() != null:
+			get_viewport().set_input_as_handled()
+		if not ek.echo:
+			_procesar_autocompletado_tab()
+		return true
+	if key == KEY_UP:
+		if is_instance_valid(entrada_comando):
+			entrada_comando.accept_event()
+		if get_viewport() != null:
+			get_viewport().set_input_as_handled()
+		if not ek.echo:
+			_navegar_historial(-1)
+		return true
+	if key == KEY_DOWN:
+		if is_instance_valid(entrada_comando):
+			entrada_comando.accept_event()
+		if get_viewport() != null:
+			get_viewport().set_input_as_handled()
+		if not ek.echo:
+			_navegar_historial(1)
+		return true
+	if not ek.echo and key not in [KEY_SHIFT, KEY_CTRL, KEY_ALT]:
+		if autocompletado_terminal != null:
+			autocompletado_terminal.reiniciar_estado()
+	return false
+
+
+func _on_entrada_comando_gui_input(event: InputEvent) -> void:
+	if not is_instance_valid(entrada_comando) or not entrada_comando.editable:
+		return
+	if esperando_tecla_fin_dia or esperando_tecla_transicion_dia:
+		return
+	_manejar_tecla_entrada(event)
+
 
 func _input(event: InputEvent) -> void:
 	if get_tree().paused:

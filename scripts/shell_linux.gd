@@ -400,8 +400,8 @@ static func tiene_operadores_shell(linea: String) -> bool:
 	return false
 
 
-static func es_comando_linux(nombre: String) -> bool:
-	return nombre in [
+static func listar_comandos_linux() -> Array[String]:
+	return [
 		"pwd", "ls", "cd", "cat", "head", "tail", "find", "tree", "clear", "history",
 		"echo", "touch", "mkdir", "rm", "cp", "mv",
 		"grep", "wc", "sort", "uniq", "strings", "base64", "tr", "md5sum", "sha256sum", "exiftool",
@@ -409,6 +409,10 @@ static func es_comando_linux(nombre: String) -> bool:
 		"whoami", "id", "hostname", "uname", "ps", "kill", "ip", "ifconfig",
 		"ping", "nmap", "netstat", "ss", "ufw", "iptables", "crontab", "env", "sudo", "chmod", "chown",
 	]
+
+
+static func es_comando_linux(nombre: String) -> bool:
+	return listar_comandos_linux().has(nombre)
 
 
 func ejecutar_linea(linea: String) -> Dictionary:
