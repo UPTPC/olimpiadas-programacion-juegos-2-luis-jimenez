@@ -1,6 +1,7 @@
 extends Control
 
 # Referencias directas a los nodos de la interfaz usando nombres únicos (%)
+@onready var scroll_historial: ScrollContainer = get_node_or_null("%ScrollHistorial") as ScrollContainer
 @onready var vista_terminal: RichTextLabel = %VistaTerminal
 @onready var entrada_comando: LineEdit = %EntradaComando
 @onready var barra_integridad: ProgressBar = %BarraIntegridad
@@ -333,6 +334,12 @@ var _etiqueta_porcentaje_amenaza: Label = null
 var _etiqueta_amenaza_nivel: RichTextLabel = null
 var _texto_estadisticas_retro: RichTextLabel = null
 var _etiqueta_footer_retro: RichTextLabel = null
+var _altura_teclado_vp: float = 0.0
+var _paneles_ocultos_por_teclado: bool = false
+var _seguir_final_historial: bool = true
+var _en_pantalla_final_ui: bool = false
+var _timer_teclado: Timer = null
+var _ultimo_max_scroll: float = 0.0
 
 
 func _crear_stylebox_crt(bg: Color, border: Color, borde_px: int = 1, radio: int = 6, pad_x: int = 10, pad_y: int = 8) -> StyleBoxFlat:
@@ -470,7 +477,9 @@ func _aplicar_estilo_visual_terminal() -> void:
 			if is_instance_valid(_barra_superior_retro):
 				_barra_superior_retro.visible = vis
 			if is_instance_valid(_barra_inferior_retro):
-				_barra_inferior_retro.visible = vis
+				_barra_inferior_retro.visible = vis and _altura_teclado_vp <= 0.0
+			if vis:
+				_actualizar_layout_teclado()
 		)
 
 	if is_instance_valid(texto_prologo):
@@ -495,7 +504,169 @@ func _on_boton_ejecutar_pressed() -> void:
 	_on_entrada_comando_text_submitted(entrada_comando.text)
 
 
+func _exit_tree() -> void:
+	if is_instance_valid(_timer_teclado):
+		_timer_teclado.stop()
+	if get_viewport() != null and get_viewport().size_changed.is_connected(_actualizar_layout_teclado):
+		get_viewport().size_changed.disconnect(_actualizar_layout_teclado)
+
+
+func _configurar_scroll_y_teclado() -> void:
+	if is_instance_valid(scroll_historial):
+		var vbar: VScrollBar = scroll_historial.get_v_scroll_bar()
+		if is_instance_valid(vbar):
+			if not vbar.changed.is_connected(_on_scroll_historial_changed):
+				vbar.changed.connect(_on_scroll_historial_changed)
+			if not vbar.value_changed.is_connected(_on_scroll_historial_value_changed):
+				vbar.value_changed.connect(_on_scroll_historial_value_changed)
+
+	if is_instance_valid(entrada_comando):
+		if not entrada_comando.focus_entered.is_connected(_on_entrada_comando_focus_entered):
+			entrada_comando.focus_entered.connect(_on_entrada_comando_focus_entered)
+		if not entrada_comando.focus_exited.is_connected(_on_entrada_comando_focus_exited):
+			entrada_comando.focus_exited.connect(_on_entrada_comando_focus_exited)
+
+	_timer_teclado = Timer.new()
+	_timer_teclado.wait_time = 0.15
+	_timer_teclado.one_shot = false
+	_timer_teclado.timeout.connect(_on_timer_teclado_timeout)
+	add_child(_timer_teclado)
+
+	if get_viewport() != null and not get_viewport().size_changed.is_connected(_actualizar_layout_teclado):
+		get_viewport().size_changed.connect(_actualizar_layout_teclado)
+
+	_actualizar_layout_teclado()
+
+
+func _obtener_altura_teclado_viewport() -> float:
+	if DisplayServer.get_name() == "headless":
+		return 0.0
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		return 0.0
+	var kb_px: int = DisplayServer.virtual_keyboard_get_height()
+	if kb_px <= 0:
+		return 0.0
+	var win_h: float = float(DisplayServer.window_get_size().y)
+	var vp_h: float = get_viewport_rect().size.y
+	if win_h <= 0.0 or vp_h <= 0.0:
+		return 0.0
+	return clampf(float(kb_px) * (vp_h / win_h), 0.0, vp_h * 0.75)
+
+
+func _on_timer_teclado_timeout() -> void:
+	var nueva_alt: float = _obtener_altura_teclado_viewport()
+	if not is_equal_approx(nueva_alt, _altura_teclado_vp):
+		_actualizar_layout_teclado()
+
+
+func _on_entrada_comando_focus_entered() -> void:
+	if is_instance_valid(_timer_teclado):
+		_timer_teclado.start()
+	_actualizar_layout_teclado()
+	_desplazar_historial_al_final()
+
+
+func _on_entrada_comando_focus_exited() -> void:
+	if is_instance_valid(_timer_teclado):
+		_timer_teclado.stop()
+	call_deferred("_actualizar_layout_teclado")
+
+
+func _on_scroll_historial_value_changed(valor: float) -> void:
+	if not is_instance_valid(scroll_historial):
+		return
+	var vbar: VScrollBar = scroll_historial.get_v_scroll_bar()
+	if not is_instance_valid(vbar):
+		return
+	if vbar.max_value <= vbar.page:
+		_seguir_final_historial = true
+	else:
+		_seguir_final_historial = (valor + vbar.page) >= (vbar.max_value - 28.0)
+
+
+func _aplicar_scroll_final() -> void:
+	if not is_instance_valid(scroll_historial):
+		return
+	var vbar: VScrollBar = scroll_historial.get_v_scroll_bar()
+	if is_instance_valid(vbar):
+		scroll_historial.scroll_vertical = int(maxf(0.0, vbar.max_value))
+
+
+func _on_scroll_historial_changed() -> void:
+	if not is_instance_valid(scroll_historial):
+		return
+	var vbar: VScrollBar = scroll_historial.get_v_scroll_bar()
+	if not is_instance_valid(vbar):
+		return
+	if _seguir_final_historial and (vbar.max_value >= _ultimo_max_scroll or vbar.max_value > vbar.page):
+		call_deferred("_aplicar_scroll_final")
+	_ultimo_max_scroll = vbar.max_value
+
+
+func _desplazar_historial_al_final() -> void:
+	_seguir_final_historial = true
+	if is_instance_valid(scroll_historial):
+		call_deferred("_aplicar_scroll_final")
+	elif is_instance_valid(vista_terminal):
+		vista_terminal.scroll_following = true
+		vista_terminal.call_deferred("scroll_to_line", maxi(0, vista_terminal.get_line_count() - 1))
+
+
+func _actualizar_layout_teclado() -> void:
+	if _en_pantalla_final_ui or not is_inside_tree():
+		return
+	var tam: Vector2 = get_viewport_rect().size
+	if tam.x <= 0.0 or tam.y <= 0.0:
+		return
+
+	_altura_teclado_vp = _obtener_altura_teclado_viewport()
+	var kb_abierto: bool = _altura_teclado_vp > 0.0
+	var alto_util: float = maxf(100.0, tam.y - _altura_teclado_vp)
+	var modo_compacto: bool = alto_util < 440.0 or (kb_abierto and tam.x > tam.y)
+
+	if is_instance_valid(_barra_superior_retro):
+		_barra_superior_retro.offset_top = 2.0 if modo_compacto else 8.0
+		_barra_superior_retro.offset_bottom = 30.0 if modo_compacto else 48.0
+	var badge_monitoreo: Control = get_node_or_null("%BadgeMonitoreo") as Control
+	if is_instance_valid(badge_monitoreo):
+		badge_monitoreo.visible = not modo_compacto
+
+	if is_instance_valid(_barra_inferior_retro) and is_instance_valid(margen_principal):
+		_barra_inferior_retro.visible = margen_principal.visible and not (modo_compacto or kb_abierto)
+
+	if is_instance_valid(margen_principal):
+		var pad_x: int = 6 if modo_compacto else 14
+		var pad_top: int = 34 if modo_compacto else 56
+		var pad_bot: int = int(ceilf(_altura_teclado_vp)) + (4 if (modo_compacto or kb_abierto) else 34)
+		margen_principal.add_theme_constant_override("margin_left", pad_x)
+		margen_principal.add_theme_constant_override("margin_right", pad_x)
+		margen_principal.add_theme_constant_override("margin_top", pad_top)
+		margen_principal.add_theme_constant_override("margin_bottom", pad_bot)
+
+	var panel_izq: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelIzquierdo") as Control
+	var panel_der: Control = get_node_or_null("Fondo/MargenPrincipal/HBoxContainer/PanelDerecho") as Control
+	var ocultar_laterales: bool = (kb_abierto or modo_compacto) and (alto_util < 390.0 or tam.x < 780.0)
+	if ocultar_laterales:
+		if is_instance_valid(panel_izq):
+			panel_izq.visible = false
+		if is_instance_valid(panel_der):
+			panel_der.visible = false
+		_paneles_ocultos_por_teclado = true
+	elif _paneles_ocultos_por_teclado:
+		if is_instance_valid(panel_izq):
+			panel_izq.visible = true
+		if is_instance_valid(panel_der):
+			panel_der.visible = true
+		_paneles_ocultos_por_teclado = false
+
+	if is_instance_valid(entrada_comando) and entrada_comando.has_focus() and (kb_abierto or modo_compacto):
+		_desplazar_historial_al_final()
+
+
 func _ocultar_marcos_retro_pantalla_completa() -> void:
+	_en_pantalla_final_ui = true
+	if is_instance_valid(_timer_teclado):
+		_timer_teclado.stop()
 	if is_instance_valid(_barra_superior_retro):
 		_barra_superior_retro.visible = false
 	if is_instance_valid(_barra_inferior_retro):
@@ -662,6 +833,7 @@ func _ready() -> void:
 	lista_archivos.item_activated.connect(_on_lista_archivos_item_activated)
 	vista_terminal.meta_clicked.connect(_on_vista_terminal_meta_clicked)
 	_aplicar_estilo_visual_terminal()
+	_configurar_scroll_y_teclado()
 
 	# Si es nueva partida, ocultar la interfaz completa antes del boot CRT para mostrar el prólogo en pantalla limpia
 	var es_nueva_partida: bool = not intentar_cargar or not FileAccess.file_exists("user://quimera.save")
@@ -3780,9 +3952,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 		_:
 			_reportar_comando_no_reconocido(texto, comando_base)
 
-	vista_terminal.scroll_following = true
-	if not (is_instance_valid(typewriter_tween) and typewriter_tween.is_running()):
-		vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
+	_desplazar_historial_al_final()
 
 	entrada_comando.clear()
 	_enfocar_entrada_comando()
@@ -4112,8 +4282,7 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 		vista_terminal.append_text("[color=#4deeea][b]┏━ [ %s ][/b][/color]\n" % clave_archivo)
 		vista_terminal.append_text(formatear_texto_con_colores(contenido_d2) + "\n\n")
 		vista_terminal.visible_characters = -1
-		vista_terminal.scroll_following = true
-		vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
+		_desplazar_historial_al_final()
 		tiempo_inactividad = 0.0
 		_emitir_reaccion_intruso_dia2("leer", clave_archivo, true)
 		return
@@ -4123,8 +4292,7 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 		vista_terminal.append_text("[color=#4deeea][b]┏━ [ %s ][/b][/color]\n" % clave_archivo)
 		vista_terminal.append_text(formatear_texto_con_colores(contenido_d3) + "\n\n")
 		vista_terminal.visible_characters = -1
-		vista_terminal.scroll_following = true
-		vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
+		_desplazar_historial_al_final()
 		tiempo_inactividad = 0.0
 		_emitir_reaccion_intruso_dia2("leer", clave_archivo, true)
 		return
@@ -4134,8 +4302,7 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 		vista_terminal.append_text("[color=#4deeea][b]┏━ [ %s ][/b][/color]\n" % clave_archivo)
 		vista_terminal.append_text(formatear_texto_con_colores(contenido_d4) + "\n\n")
 		vista_terminal.visible_characters = -1
-		vista_terminal.scroll_following = true
-		vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
+		_desplazar_historial_al_final()
 		tiempo_inactividad = 0.0
 		if _es_dia4_campana():
 			if clave_archivo == "d4_brecha_nucleo.log" and dia4_etapa == 6:
@@ -4182,11 +4349,10 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 
 		if clave_archivo in ["manual_comandos", "log_corrupto_02", "chat_interceptado", "expediente_borrado"]:
 			vista_terminal.visible_characters = -1
-			vista_terminal.scroll_following = true
-			vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
+			_desplazar_historial_al_final()
 		else:
 			vista_terminal.visible_characters = caracteres_previos
-			vista_terminal.scroll_following = true
+			_desplazar_historial_al_final()
 
 			var total_caracteres: int = vista_terminal.get_total_character_count()
 			var duracion: float = max(0.5, float(total_caracteres - caracteres_previos) * 0.015)
@@ -4194,14 +4360,13 @@ func mostrar_contenido_archivo(nombre_archivo: String) -> void:
 			typewriter_tween.tween_method(func(val: int) -> void:
 				if is_instance_valid(vista_terminal):
 					vista_terminal.visible_characters = val
-					vista_terminal.scroll_following = true
-					vista_terminal.scroll_to_line(max(0, vista_terminal.get_line_count() - 1))
+					if _seguir_final_historial:
+						_aplicar_scroll_final()
 			, caracteres_previos, total_caracteres, duracion)
 			typewriter_tween.finished.connect(func() -> void:
 				if is_instance_valid(vista_terminal):
 					vista_terminal.visible_characters = -1
-					vista_terminal.scroll_following = true
-					vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
+					_desplazar_historial_al_final()
 			)
 
 		# Limpiar la lista al leer para evitar basura visual (excepto quimera_maestro, manual_comandos y correo_rrhh)

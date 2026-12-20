@@ -3,8 +3,11 @@ extends Control
 # Referencias a nodos mediante Nombres Únicos (%)
 @onready var logo_ascii: RichTextLabel = %LogoASCII
 @onready var margen_principal: MarginContainer = $MargenPrincipal
+@onready var scroll_principal: ScrollContainer = get_node_or_null("%ScrollPrincipal") as ScrollContainer
 @onready var vbox_principal: VBoxContainer = %VBoxPrincipal
 @onready var subtitulo: Label = %Subtitulo
+@onready var etiqueta_version: Label = get_node_or_null("%EtiquetaVersion") as Label
+@onready var espaciador_teclado: Control = get_node_or_null("%EspaciadorTeclado") as Control
 @onready var boton_nueva_partida: Button = %BotonNuevaPartida
 @onready var boton_continuar: Button = %BotonContinuar
 @onready var boton_opciones: Button = %BotonOpciones
@@ -47,6 +50,8 @@ var _verificando_sesion_inicial: bool = false
 var _en_menu_juego: bool = false
 var _saliendo_a_login: bool = false
 var _regex_usuario: RegEx = RegEx.new()
+var _altura_teclado_vp: float = 0.0
+var _timer_teclado: Timer = null
 
 const ARTE_LOGO_ASCII: String = """[center][color=#00ff66]
  ██████╗ ██████╗  ██████╗ ██╗   ██╗███████╗ ██████╗████████╗ ██████╗ 
@@ -124,6 +129,7 @@ func _ready() -> void:
 		boton_continuar.disabled = false
 
 	_aplicar_estilo_visual_menu()
+	_configurar_monitor_teclado()
 	_ajustar_layout_responsivo()
 	if not get_viewport().size_changed.is_connected(_ajustar_layout_responsivo):
 		get_viewport().size_changed.connect(_ajustar_layout_responsivo)
@@ -132,8 +138,68 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_desconectar_api_cliente()
+	if is_instance_valid(_timer_teclado):
+		_timer_teclado.stop()
 	if get_viewport() != null and get_viewport().size_changed.is_connected(_ajustar_layout_responsivo):
 		get_viewport().size_changed.disconnect(_ajustar_layout_responsivo)
+
+
+func _configurar_monitor_teclado() -> void:
+	_timer_teclado = Timer.new()
+	_timer_teclado.wait_time = 0.15
+	_timer_teclado.one_shot = false
+	_timer_teclado.timeout.connect(_on_timer_teclado_timeout)
+	add_child(_timer_teclado)
+
+
+func _obtener_altura_teclado_viewport() -> float:
+	if DisplayServer.get_name() == "headless":
+		return 0.0
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		return 0.0
+	var kb_px: int = DisplayServer.virtual_keyboard_get_height()
+	if kb_px <= 0:
+		return 0.0
+	var win_h: float = float(DisplayServer.window_get_size().y)
+	var vp_h: float = get_viewport_rect().size.y
+	if win_h <= 0.0 or vp_h <= 0.0:
+		return 0.0
+	return clampf(float(kb_px) * (vp_h / win_h), 0.0, vp_h * 0.75)
+
+
+func _on_timer_teclado_timeout() -> void:
+	var nueva_alt: float = _obtener_altura_teclado_viewport()
+	if not is_equal_approx(nueva_alt, _altura_teclado_vp):
+		_ajustar_layout_responsivo()
+		var foco: Control = get_viewport().gui_get_focus_owner()
+		if foco is LineEdit:
+			call_deferred("_asegurar_control_visible", foco)
+
+
+func _asegurar_control_visible(ctrl: Control) -> void:
+	if not is_instance_valid(scroll_principal) or not is_instance_valid(ctrl):
+		return
+	scroll_principal.ensure_control_visible(ctrl)
+
+
+func _on_campo_login_focus_entered(campo: LineEdit) -> void:
+	if is_instance_valid(_timer_teclado):
+		_timer_teclado.start()
+	_ajustar_layout_responsivo()
+	call_deferred("_asegurar_control_visible", campo)
+
+
+func _on_campo_login_focus_exited() -> void:
+	call_deferred("_evaluar_cierre_teclado")
+
+
+func _evaluar_cierre_teclado() -> void:
+	var foco: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+	if foco is LineEdit:
+		return
+	if is_instance_valid(_timer_teclado):
+		_timer_teclado.stop()
+	_ajustar_layout_responsivo()
 
 
 func _ajustar_layout_responsivo() -> void:
@@ -141,28 +207,41 @@ func _ajustar_layout_responsivo() -> void:
 	if tam.x <= 0.0 or tam.y <= 0.0:
 		return
 
-	var h: float = tam.y
+	_altura_teclado_vp = _obtener_altura_teclado_viewport()
+	var h: float = maxf(140.0, tam.y - _altura_teclado_vp)
+	var kb_abierto: bool = _altura_teclado_vp > 0.0
+	var modo_compacto: bool = h < 420.0 or (kb_abierto and tam.x > tam.y)
+
+	if is_instance_valid(espaciador_teclado):
+		espaciador_teclado.custom_minimum_size.y = _altura_teclado_vp
+
 	var pad_x: int = clampi(int(tam.x * 0.025), 10, 36)
-	var pad_y: int = clampi(int(h * 0.015), 4, 14)
+	var pad_y: int = 2 if modo_compacto else clampi(int(h * 0.015), 4, 14)
 	if is_instance_valid(margen_principal):
 		margen_principal.add_theme_constant_override("margin_left", pad_x)
 		margen_principal.add_theme_constant_override("margin_right", pad_x)
 		margen_principal.add_theme_constant_override("margin_top", pad_y)
-		margen_principal.add_theme_constant_override("margin_bottom", pad_y)
+		margen_principal.add_theme_constant_override("margin_bottom", 2 if kb_abierto else pad_y)
 
 	if is_instance_valid(vbox_principal):
-		vbox_principal.add_theme_constant_override("separation", 2 if h < 480.0 else (4 if h < 600.0 else 5))
+		vbox_principal.add_theme_constant_override("separation", 2 if (modo_compacto or h < 480.0) else (4 if h < 600.0 else 5))
+		vbox_principal.alignment = BoxContainer.ALIGNMENT_BEGIN if (kb_abierto or modo_compacto) else BoxContainer.ALIGNMENT_CENTER
 
 	if is_instance_valid(logo_ascii):
+		logo_ascii.visible = not modo_compacto
 		var tam_logo: int = 7 if h < 400.0 else (9 if h < 500.0 else (10 if h < 580.0 else (11 if h < 700.0 else 12)))
 		logo_ascii.add_theme_font_size_override("normal_font_size", tam_logo)
 		logo_ascii.add_theme_constant_override("line_separation", -3 if h < 500.0 else -2)
 
 	if is_instance_valid(subtitulo):
+		subtitulo.visible = not modo_compacto
 		subtitulo.add_theme_font_size_override("font_size", 10 if h < 460.0 else 13)
 
+	if is_instance_valid(etiqueta_version):
+		etiqueta_version.visible = not modo_compacto
+
 	if is_instance_valid(marco_puerta):
-		var ancho_puerta: float = minf(480.0, maxf(280.0, tam.x - float(pad_x * 2 + 12)))
+		var ancho_puerta: float = minf(480.0, maxf(240.0, tam.x - float(pad_x * 2 + 12)))
 		marco_puerta.custom_minimum_size.x = ancho_puerta
 
 
@@ -250,11 +329,15 @@ func _conectar_ui_auth() -> void:
 	if is_instance_valid(boton_entrar_juego):
 		boton_entrar_juego.pressed.connect(_on_boton_entrar_juego_pressed)
 	if is_instance_valid(input_usuario):
+		input_usuario.focus_entered.connect(_on_campo_login_focus_entered.bind(input_usuario))
+		input_usuario.focus_exited.connect(_on_campo_login_focus_exited)
 		input_usuario.text_submitted.connect(func(_t: String) -> void:
 			if is_instance_valid(input_contrasena):
 				input_contrasena.grab_focus()
 		)
 	if is_instance_valid(input_contrasena):
+		input_contrasena.focus_entered.connect(_on_campo_login_focus_entered.bind(input_contrasena))
+		input_contrasena.focus_exited.connect(_on_campo_login_focus_exited)
 		input_contrasena.text_submitted.connect(func(_t: String) -> void:
 			_on_boton_enviar_auth_pressed()
 		)

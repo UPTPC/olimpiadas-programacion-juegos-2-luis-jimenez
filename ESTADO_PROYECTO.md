@@ -5,9 +5,9 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Añadida caché no sensible de UX (`user://session_cache.json`: `username`, `role`, `cached_at`, TTL 24h, sin tokens/claves) solo en nativo/APK dentro de `scripts/ApiClient.gd`; en Web confía en `pq_session` `HttpOnly` y valida siempre con `GET /api/session/me` (limpia caché ante `401`/`403` o `logout`).
-* Agregado botón **`[ CERRAR SESIÓN ]`** en `scenes/opciones.tscn` / `scripts/opciones.gd` con estado de carga, limpieza total y retorno limpio al login (sin pantalla negra en Web).
-* Verificado con `godot --headless --quit` y `verify_api_client.gd`, re-exportado Web y desplegado en `produccion`.
+* Envoltura de formulario de acceso (`scenes/menu_principal.tscn` / `scripts/menu_principal.gd`) en `ScrollPrincipal` con `EspaciadorTeclado` reactivo (`DisplayServer.virtual_keyboard_get_height()`), auto-scroll al campo enfocado y modo compacto en horizontal con teclado abierto.
+* Envoltura del historial de terminal (`scenes/main_terminal.tscn` / `scripts/main_terminal.gd`) en `ScrollHistorial` manteniendo el prompt anclado sobre el teclado, margen inferior reactivo, auto-scroll al final y ocultado temporal de paneles laterales cuando falta espacio.
+* Sincronizado `public/index.html` con `window.visualViewport` (`--vvh` / `--vv-top`), `interactive-widget=resizes-content`, `scrollIntoView({ block: 'nearest' })` y modo compacto horizontal (`kb-open`/`kb-landscape`).
 
 ## Promoción a `superadmin` en Turso
 ```sh
@@ -17,4 +17,4 @@ turso db shell proyecto-quimera "SELECT id, username, role FROM users WHERE user
 ```
 
 ## Siguiente Paso
-* Revisar el diff en `produccion`, ejecutar la migración en Turso, promover tu cuenta a `superadmin` y confirmar `git commit` / `git push` cuando valides localmente.
+* Validar en Chrome Android (vertical y horizontal) el foco en login y terminal tras el despliegue en `produccion`.

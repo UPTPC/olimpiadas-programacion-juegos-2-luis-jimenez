@@ -2,9 +2,14 @@
 <html lang="es">
 	<head>
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 		<title>Proyecto Quimera</title>
 		<style>
+:root {
+	--vvh: 100dvh;
+	--vv-top: 0px;
+}
+
 *, *::before, *::after {
 	box-sizing: border-box;
 }
@@ -15,8 +20,8 @@ html, body {
 	border: 0;
 	width: 100%;
 	max-width: 100vw;
-	min-height: 100dvh;
-	height: 100dvh;
+	min-height: var(--vvh, 100dvh);
+	height: var(--vvh, 100dvh);
 	background-color: #050a0c;
 	color: #e2f5eb;
 	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -27,11 +32,14 @@ html, body {
 
 #game-viewport {
 	position: fixed;
-	inset: 0;
+	top: var(--vv-top, 0px);
+	left: 0;
+	right: 0;
+	bottom: auto;
 	width: 100%;
 	max-width: 100vw;
-	height: 100dvh;
-	min-height: 100dvh;
+	height: var(--vvh, 100dvh);
+	min-height: 0;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -43,6 +51,19 @@ html, body {
 	overflow: hidden;
 	overflow-x: clip;
 	background-color: #050a0c;
+}
+
+html.kb-open #game-viewport {
+	padding-bottom: 0;
+}
+
+html.kb-open.kb-landscape #game-viewport {
+	padding-top: 0;
+	padding-bottom: 0;
+}
+
+html.kb-open #rotate-hint {
+	display: none !important;
 }
 
 #canvas {
@@ -217,7 +238,7 @@ html, body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":7951936,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":7958688,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -342,6 +363,96 @@ const engine = new Engine(GODOT_CONFIG);
 			}
 		});
 	}
+
+	const rootEl = document.documentElement;
+	let ultimaAlturaVV = 0;
+	let ultimoTopVV = -1;
+	let sincronizandoVV = false;
+	let baseAlturaPorOrientacion = { portrait: window.innerHeight || 0, landscape: window.innerHeight || 0 };
+
+	function syncVisualViewport(forzarResize) {
+		if (sincronizandoVV) {
+			return;
+		}
+		sincronizandoVV = true;
+		try {
+			const vv = window.visualViewport;
+			const vvh = Math.max(120, Math.round(vv ? vv.height : window.innerHeight));
+			const vvw = Math.round(vv ? vv.width : window.innerWidth);
+			const vvTop = Math.max(0, Math.round(vv ? vv.offsetTop : 0));
+			const orientacion = vvw > vvh ? 'landscape' : 'portrait';
+			const refInner = Math.max(window.innerHeight || 0, vvh);
+			if (refInner > baseAlturaPorOrientacion[orientacion]) {
+				baseAlturaPorOrientacion[orientacion] = refInner;
+			}
+			const kbAbierto = (baseAlturaPorOrientacion[orientacion] - vvh) > 120;
+
+			rootEl.style.setProperty('--vvh', vvh + 'px');
+			rootEl.style.setProperty('--vv-top', vvTop + 'px');
+			rootEl.classList.toggle('kb-open', kbAbierto);
+			rootEl.classList.toggle('kb-landscape', kbAbierto && orientacion === 'landscape');
+
+			if (window.scrollY !== 0 || window.scrollX !== 0) {
+				window.scrollTo(0, 0);
+			}
+
+			const cambio = vvh !== ultimaAlturaVV || vvTop !== ultimoTopVV;
+			ultimaAlturaVV = vvh;
+			ultimoTopVV = vvTop;
+			if ((cambio || forzarResize) && typeof window.dispatchEvent === 'function') {
+				window.dispatchEvent(new Event('resize'));
+			}
+		} finally {
+			sincronizandoVV = false;
+		}
+	}
+
+	function esCampoEditable(el) {
+		if (!el || !el.tagName) {
+			return false;
+		}
+		const tag = el.tagName.toUpperCase();
+		return tag === 'INPUT' || tag === 'TEXTAREA' || el.isContentEditable === true;
+	}
+
+	syncVisualViewport(false);
+	if (window.visualViewport) {
+		window.visualViewport.addEventListener('resize', function () {
+			syncVisualViewport(true);
+		});
+		window.visualViewport.addEventListener('scroll', function () {
+			syncVisualViewport(false);
+		});
+	}
+	window.addEventListener('orientationchange', function () {
+		baseAlturaPorOrientacion = { portrait: 0, landscape: 0 };
+		setTimeout(function () { syncVisualViewport(true); }, 150);
+		setTimeout(function () { syncVisualViewport(true); }, 400);
+	});
+	window.addEventListener('resize', function () {
+		if (!sincronizandoVV) {
+			syncVisualViewport(false);
+		}
+	});
+	document.addEventListener('focusin', function (ev) {
+		const target = ev.target;
+		if (esCampoEditable(target)) {
+			if (typeof target.scrollIntoView === 'function') {
+				try {
+					target.scrollIntoView({ block: 'nearest' });
+				} catch (_err) {
+					target.scrollIntoView(false);
+				}
+			}
+			setTimeout(function () { syncVisualViewport(true); }, 60);
+			setTimeout(function () { syncVisualViewport(true); }, 220);
+			setTimeout(function () { syncVisualViewport(true); }, 420);
+		}
+	}, true);
+	document.addEventListener('focusout', function () {
+		setTimeout(function () { syncVisualViewport(true); }, 120);
+		setTimeout(function () { syncVisualViewport(true); }, 320);
+	}, true);
 }());
 		</script>
 	</body>
