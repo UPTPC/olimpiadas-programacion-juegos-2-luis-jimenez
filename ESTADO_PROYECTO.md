@@ -5,9 +5,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* En `vercel.json` y `public/index.html`, configurada caché inmutable (`max-age=31536000, immutable`) para assets Godot versionados con `?v=`, revalidación para `/` e `/index.html` y caché segura para unversioned sin afectar `/api/*` ni `/admin` (`no-store`). `index.pck` y `index.js` cargan con `?v=` vía `engine.init` + `engine.preloadFile(..., 'index.pck')`.
-* Migrados `hashPassword`, `verifyPassword` y `verifyDummyPassword` (`api/_lib/security.ts`, `api/auth/login.ts`, `api/auth/register.ts`, `api/_lib/node-shims.d.ts`) a `crypto.scrypt` asíncrono con caché lazy del hash dummy y `timingSafeEqual`.
-* Ajustado rate limit de `api/session/me.ts` para redes NAT compartidas: bucket por sesión (`60/5min`, bloqueo `60s`) más techo por IP (`600/5min`, bloqueo `60s`). Simulado en local (register/login concurrente, NAT 150 req, aislamiento 429) y desplegado en `produccion`.
+* Restaurada sección de registro en el login (`scenes/menu_principal.tscn` / `scripts/menu_principal.gd`) con pestañas `[ INICIAR SESIÓN ]` / `[ REGISTRARSE ]`, confirmación de contraseña, validación local, conexión a `ApiClient.register()` (`POST /api/auth/register`) y manejo de errores `409`/registro en `_on_api_error`.
+* Re-exportado `public/index.pck`, actualizado `BUILD_PCK_VERSION` / `fileSizes` en `public/index.html` (cache-busting inmutable) y desplegado en `produccion`.
 
 ## Promoción a `superadmin` en Turso
 ```sh

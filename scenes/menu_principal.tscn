@@ -145,6 +145,23 @@ theme_override_font_sizes/font_size = 13
 text = "ACCESO AL NODO // INICIAR SESIÓN"
 horizontal_alignment = 1
 
+[node name="HBoxModoAuth" type="HBoxContainer" parent="MargenPrincipal/ScrollPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta/MargenPuerta/VBoxPuerta" unique_id=1900001060]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BotonModoLogin" type="Button" parent="MargenPrincipal/ScrollPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta/MargenPuerta/VBoxPuerta/HBoxModoAuth" unique_id=1900001061]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "[ INICIAR SESIÓN ]"
+
+[node name="BotonModoRegistro" type="Button" parent="MargenPrincipal/ScrollPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta/MargenPuerta/VBoxPuerta/HBoxModoAuth" unique_id=1900001062]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "[ REGISTRARSE ]"
+
 [node name="ContenedorCamposLogin" type="VBoxContainer" parent="MargenPrincipal/ScrollPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta/MargenPuerta/VBoxPuerta" unique_id=1900001045]
 unique_name_in_owner = true
 layout_mode = 2
@@ -173,16 +190,32 @@ placeholder_text = "••••••"
 max_length = 128
 secret = true
 
+[node name="LabelConfirmarContrasena" type="Label" parent="MargenPrincipal/ScrollPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta/MargenPuerta/VBoxPuerta/ContenedorCamposLogin" unique_id=1900001063]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.85, 0.8, 1)
+text = "Confirmar contraseña"
+
+[node name="InputConfirmarContrasena" type="LineEdit" parent="MargenPrincipal/ScrollPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta/MargenPuerta/VBoxPuerta/ContenedorCamposLogin" unique_id=1900001064]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+placeholder_text = "••••••"
+max_length = 128
+secret = true
+
 [node name="BotonEnviarAuth" type="Button" parent="MargenPrincipal/ScrollPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta/MargenPuerta/VBoxPuerta/ContenedorCamposLogin" unique_id=1900001050]
 unique_name_in_owner = true
 layout_mode = 2
 text = "[ INICIAR SESIÓN ]"
 
 [node name="NotaPortalWeb" type="Label" parent="MargenPrincipal/ScrollPrincipal/VBoxPrincipal/ContenedorPuerta/MarcoPuerta/MargenPuerta/VBoxPuerta/ContenedorCamposLogin" unique_id=1900001051]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.54, 0.68, 0.62, 0.9)
 theme_override_font_sizes/font_size = 12
-text = "El registro de cuentas nuevas está disponible en el portal web oficial."
+text = "¿No tienes cuenta? Pulsa [ REGISTRARSE ] para crear tu operador."
 horizontal_alignment = 1
 autowrap_mode = 2
 

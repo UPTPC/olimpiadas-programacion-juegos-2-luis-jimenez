@@ -26,9 +26,15 @@ extends Control
 @onready var contenedor_puerta: CenterContainer = %ContenedorPuerta
 @onready var marco_puerta: PanelContainer = %MarcoPuerta
 @onready var titulo_auth: Label = %TituloAuth
+@onready var hbox_modo_auth: HBoxContainer = get_node_or_null("%HBoxModoAuth") as HBoxContainer
+@onready var boton_modo_login: Button = get_node_or_null("%BotonModoLogin") as Button
+@onready var boton_modo_registro: Button = get_node_or_null("%BotonModoRegistro") as Button
 @onready var contenedor_campos_login: VBoxContainer = %ContenedorCamposLogin
 @onready var input_usuario: LineEdit = %InputUsuario
 @onready var input_contrasena: LineEdit = %InputContrasena
+@onready var label_confirmar_contrasena: Label = get_node_or_null("%LabelConfirmarContrasena") as Label
+@onready var input_confirmar_contrasena: LineEdit = get_node_or_null("%InputConfirmarContrasena") as LineEdit
+@onready var nota_portal_web: Label = get_node_or_null("%NotaPortalWeb") as Label
 @onready var etiqueta_feedback_auth: Label = %EtiquetaFeedbackAuth
 @onready var boton_enviar_auth: Button = %BotonEnviarAuth
 @onready var boton_entrar_juego: Button = %BotonEntrarJuego
@@ -49,6 +55,7 @@ var _auth_en_curso: bool = false
 var _verificando_sesion_inicial: bool = false
 var _en_menu_juego: bool = false
 var _saliendo_a_login: bool = false
+var _modo_registro: bool = false
 var _regex_usuario: RegEx = RegEx.new()
 var _altura_teclado_vp: float = 0.0
 var _timer_teclado: Timer = null
@@ -287,8 +294,11 @@ func _aplicar_estilo_visual_menu() -> void:
 		boton_cerrar_sesion,
 		boton_enviar_auth,
 		boton_entrar_juego,
+		boton_modo_login,
+		boton_modo_registro,
 	]:
 		_estilizar_boton_menu(btn)
+	_actualizar_estilo_tabs_auth()
 	if is_instance_valid(boton_entrar_juego):
 		boton_entrar_juego.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color(0.04, 0.14, 0.095, 0.98), Color(0.28, 1.0, 0.62, 0.95), 2, 6, 16, 12))
 		boton_entrar_juego.add_theme_color_override("font_color", Color(0.92, 1.0, 0.95, 1.0))
@@ -302,7 +312,7 @@ func _aplicar_estilo_visual_menu() -> void:
 		marco_modo.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.020, 0.038, 0.032, 0.97), Color(0.18, 0.78, 0.45, 0.92), 2, 8, 22, 18))
 	if is_instance_valid(marco_puerta):
 		marco_puerta.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.018, 0.036, 0.030, 0.98), Color(0.18, 0.82, 0.48, 0.92), 2, 8, 22, 18))
-	for campo: LineEdit in [input_usuario, input_contrasena]:
+	for campo: LineEdit in [input_usuario, input_contrasena, input_confirmar_contrasena]:
 		if is_instance_valid(campo):
 			campo.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color(0.014, 0.026, 0.022, 0.98), Color(0.16, 0.52, 0.38, 0.82), 1, 5, 10, 7))
 			campo.add_theme_stylebox_override("focus", _crear_stylebox_menu(Color(0.018, 0.036, 0.030, 1.0), Color(0.32, 0.98, 0.60, 0.98), 2, 5, 10, 7))
@@ -319,11 +329,66 @@ func _aplicar_estilo_visual_menu() -> void:
 			mat_crt.set_shader_parameter("noise_intensity", 0.0)
 
 
+func _actualizar_estilo_tabs_auth() -> void:
+	if is_instance_valid(boton_modo_login):
+		var activo_l: bool = not _modo_registro
+		boton_modo_login.add_theme_stylebox_override(
+			"normal",
+			_crear_stylebox_menu(
+				Color(0.055, 0.145, 0.102, 0.98) if activo_l else Color(0.018, 0.032, 0.028, 0.85),
+				Color(0.30, 0.98, 0.62, 0.95) if activo_l else Color(0.14, 0.42, 0.34, 0.60),
+				2 if activo_l else 1,
+				6,
+				10,
+				5
+			)
+		)
+	if is_instance_valid(boton_modo_registro):
+		var activo_r: bool = _modo_registro
+		boton_modo_registro.add_theme_stylebox_override(
+			"normal",
+			_crear_stylebox_menu(
+				Color(0.055, 0.145, 0.102, 0.98) if activo_r else Color(0.018, 0.032, 0.028, 0.85),
+				Color(0.30, 0.98, 0.62, 0.95) if activo_r else Color(0.14, 0.42, 0.34, 0.60),
+				2 if activo_r else 1,
+				6,
+				10,
+				5
+			)
+		)
+
+
+func _establecer_modo_auth(es_registro: bool, limpiar_feedback: bool = true) -> void:
+	_modo_registro = es_registro
+	if is_instance_valid(titulo_auth):
+		titulo_auth.text = "ACCESO AL NODO // REGISTRAR CUENTA" if _modo_registro else "ACCESO AL NODO // INICIAR SESIÓN"
+	if is_instance_valid(label_confirmar_contrasena):
+		label_confirmar_contrasena.visible = _modo_registro
+	if is_instance_valid(input_confirmar_contrasena):
+		input_confirmar_contrasena.visible = _modo_registro
+		if not _modo_registro:
+			input_confirmar_contrasena.text = ""
+	if is_instance_valid(boton_enviar_auth) and not _auth_en_curso:
+		boton_enviar_auth.text = "[ CREAR CUENTA ]" if _modo_registro else "[ INICIAR SESIÓN ]"
+	if is_instance_valid(nota_portal_web):
+		nota_portal_web.text = "¿Ya tienes cuenta? Pulsa [ INICIAR SESIÓN ]." if _modo_registro else "¿No tienes cuenta? Pulsa [ REGISTRARSE ] para crear tu operador."
+	_actualizar_estilo_tabs_auth()
+	if limpiar_feedback:
+		_mostrar_feedback_auth(
+			"Crea una cuenta nueva de operador (usuario y contraseña)." if _modo_registro else "Inicia sesión para entrar a Proyecto Quimera.",
+			false
+		)
+
+
 func _conectar_ui_auth() -> void:
 	if is_instance_valid(boton_consola_admin):
 		boton_consola_admin.pressed.connect(_on_boton_consola_admin_pressed)
 	if is_instance_valid(boton_cerrar_sesion):
 		boton_cerrar_sesion.pressed.connect(_on_boton_cerrar_sesion_pressed)
+	if is_instance_valid(boton_modo_login):
+		boton_modo_login.pressed.connect(_establecer_modo_auth.bind(false))
+	if is_instance_valid(boton_modo_registro):
+		boton_modo_registro.pressed.connect(_establecer_modo_auth.bind(true))
 	if is_instance_valid(boton_enviar_auth):
 		boton_enviar_auth.pressed.connect(_on_boton_enviar_auth_pressed)
 	if is_instance_valid(boton_entrar_juego):
@@ -339,6 +404,15 @@ func _conectar_ui_auth() -> void:
 		input_contrasena.focus_entered.connect(_on_campo_login_focus_entered.bind(input_contrasena))
 		input_contrasena.focus_exited.connect(_on_campo_login_focus_exited)
 		input_contrasena.text_submitted.connect(func(_t: String) -> void:
+			if _modo_registro and is_instance_valid(input_confirmar_contrasena):
+				input_confirmar_contrasena.grab_focus()
+			else:
+				_on_boton_enviar_auth_pressed()
+		)
+	if is_instance_valid(input_confirmar_contrasena):
+		input_confirmar_contrasena.focus_entered.connect(_on_campo_login_focus_entered.bind(input_confirmar_contrasena))
+		input_confirmar_contrasena.focus_exited.connect(_on_campo_login_focus_exited)
+		input_confirmar_contrasena.text_submitted.connect(func(_t: String) -> void:
 			_on_boton_enviar_auth_pressed()
 		)
 
@@ -406,10 +480,13 @@ func _mostrar_puerta_login(mensaje: String, es_error: bool) -> void:
 		contenedor_botones.visible = false
 	if is_instance_valid(contenedor_puerta):
 		contenedor_puerta.visible = true
+	if is_instance_valid(hbox_modo_auth):
+		hbox_modo_auth.visible = true
 	if is_instance_valid(titulo_auth):
-		titulo_auth.text = "ACCESO AL NODO // INICIAR SESIÓN"
+		titulo_auth.text = "ACCESO AL NODO // REGISTRAR CUENTA" if _modo_registro else "ACCESO AL NODO // INICIAR SESIÓN"
 	if is_instance_valid(contenedor_campos_login):
 		contenedor_campos_login.visible = true
+	_establecer_modo_auth(_modo_registro, false)
 	if is_instance_valid(boton_entrar_juego):
 		boton_entrar_juego.visible = false
 		boton_entrar_juego.disabled = true
@@ -432,6 +509,8 @@ func _mostrar_puerta_listo() -> void:
 		contenedor_botones.visible = false
 	if is_instance_valid(contenedor_puerta):
 		contenedor_puerta.visible = true
+	if is_instance_valid(hbox_modo_auth):
+		hbox_modo_auth.visible = false
 	if is_instance_valid(titulo_auth):
 		titulo_auth.text = "SESIÓN ACTIVA // LISTO PARA INGRESAR"
 	if is_instance_valid(contenedor_campos_login):
@@ -468,18 +547,23 @@ func _on_boton_entrar_juego_pressed() -> void:
 func _limpiar_campos_contrasena() -> void:
 	if is_instance_valid(input_contrasena):
 		input_contrasena.text = ""
+	if is_instance_valid(input_confirmar_contrasena):
+		input_confirmar_contrasena.text = ""
 
 
 func _establecer_carga_auth(en_curso: bool, mensaje: String = "") -> void:
 	_auth_en_curso = en_curso
-	for btn: Button in [boton_enviar_auth, boton_cerrar_sesion]:
+	for btn: Button in [boton_enviar_auth, boton_cerrar_sesion, boton_modo_login, boton_modo_registro]:
 		if is_instance_valid(btn):
 			btn.disabled = en_curso
-	for campo: LineEdit in [input_usuario, input_contrasena]:
+	for campo: LineEdit in [input_usuario, input_contrasena, input_confirmar_contrasena]:
 		if is_instance_valid(campo):
 			campo.editable = not en_curso
 	if is_instance_valid(boton_enviar_auth):
-		boton_enviar_auth.text = "[ VERIFICANDO... ]" if en_curso else "[ INICIAR SESIÓN ]"
+		if en_curso:
+			boton_enviar_auth.text = "[ REGISTRANDO... ]" if _modo_registro else "[ VERIFICANDO... ]"
+		else:
+			boton_enviar_auth.text = "[ CREAR CUENTA ]" if _modo_registro else "[ INICIAR SESIÓN ]"
 	if not mensaje.is_empty():
 		_mostrar_feedback_auth(mensaje, false)
 
@@ -494,7 +578,7 @@ func _mostrar_feedback_auth(texto: String, es_error: bool) -> void:
 	)
 
 
-func validar_formulario_login(usuario: String, contrasena: String) -> String:
+func validar_formulario_login(usuario: String, contrasena: String, confirmacion: String = "", es_registro: bool = false) -> String:
 	var usuario_limpio: String = usuario.strip_edges()
 	if _regex_usuario.get_pattern().is_empty():
 		_regex_usuario.compile(PATRON_USUARIO)
@@ -502,6 +586,8 @@ func validar_formulario_login(usuario: String, contrasena: String) -> String:
 		return "El usuario debe tener entre 3 y 24 caracteres válidos (letras, números, _ . -)."
 	if contrasena.length() < 6 or contrasena.length() > 128:
 		return "La contraseña debe tener entre 6 y 128 caracteres."
+	if es_registro and contrasena != confirmacion:
+		return "Las contraseñas no coinciden."
 	return ""
 
 
@@ -510,8 +596,9 @@ func _on_boton_enviar_auth_pressed() -> void:
 		return
 	var usuario: String = input_usuario.text if is_instance_valid(input_usuario) else ""
 	var contrasena: String = input_contrasena.text if is_instance_valid(input_contrasena) else ""
+	var confirmacion: String = input_confirmar_contrasena.text if is_instance_valid(input_confirmar_contrasena) else ""
 
-	var error_validacion: String = validar_formulario_login(usuario, contrasena)
+	var error_validacion: String = validar_formulario_login(usuario, contrasena, confirmacion, _modo_registro)
 	if not error_validacion.is_empty():
 		_mostrar_feedback_auth(error_validacion, true)
 		return
@@ -523,8 +610,12 @@ func _on_boton_enviar_auth_pressed() -> void:
 
 	_verificando_sesion_inicial = false
 	_reproducir_audio_ui()
-	_establecer_carga_auth(true, "Validando credenciales con el nodo...")
-	api.call("login", usuario.strip_edges(), contrasena)
+	if _modo_registro:
+		_establecer_carga_auth(true, "Creando cuenta de operador en el nodo...")
+		api.call("register", usuario.strip_edges(), contrasena)
+	else:
+		_establecer_carga_auth(true, "Validando credenciales con el nodo...")
+		api.call("login", usuario.strip_edges(), contrasena)
 
 
 func _on_boton_cerrar_sesion_pressed() -> void:
@@ -595,6 +686,8 @@ func _traducir_error_auth(codigo_http: int, mensaje_servidor: String) -> String:
 			return "Datos inválidos: %s" % (mensaje_servidor if not mensaje_servidor.is_empty() else "revisa usuario y contraseña.")
 		401:
 			return "Credenciales inválidas. Verifica usuario y contraseña."
+		409:
+			return "Ese nombre de usuario ya está registrado. Elige otro."
 		429:
 			return "Demasiados intentos. %s" % (mensaje_servidor if not mensaje_servidor.is_empty() else "Espera un momento e intenta de nuevo.")
 		_:
@@ -604,6 +697,7 @@ func _traducir_error_auth(codigo_http: int, mensaje_servidor: String) -> String:
 func _on_api_sesion_actualizada(_snapshot: Dictionary) -> void:
 	_verificando_sesion_inicial = false
 	_establecer_carga_auth(false)
+	_modo_registro = false
 	_limpiar_campos_contrasena()
 	_actualizar_barra_cuenta()
 	get_tree().set_meta(META_ENTRADA_CONFIRMADA, true)
@@ -620,6 +714,7 @@ func _on_api_sesion_cerrada() -> void:
 	_desbloquear_botones()
 	get_tree().set_meta(META_ENTRADA_CONFIRMADA, false)
 	_establecer_carga_auth(false)
+	_modo_registro = false
 	_limpiar_campos_contrasena()
 	_actualizar_barra_cuenta()
 	_mostrar_puerta_login("Sesión cerrada correctamente.", false)
@@ -643,11 +738,13 @@ func _on_api_autenticacion_requerida(_motivo: String) -> void:
 
 
 func _on_api_error(operacion: String, codigo_http: int, mensaje: String) -> void:
-	if operacion in ["login", "logout", "me"]:
+	if operacion in ["login", "register", "logout", "me"]:
 		_verificando_sesion_inicial = false
 		_establecer_carga_auth(false)
 		_limpiar_campos_contrasena()
-		if operacion in ["login", "me"]:
+		if operacion in ["login", "register", "me"]:
+			if operacion == "register":
+				_modo_registro = true
 			_mostrar_puerta_login(_traducir_error_auth(codigo_http, mensaje), true)
 		else:
 			if _saliendo_a_login:
