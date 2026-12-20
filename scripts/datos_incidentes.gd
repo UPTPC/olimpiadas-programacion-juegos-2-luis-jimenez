@@ -1,6 +1,6 @@
 class_name DatosIncidentes
 
-const MODO_INCIDENTES_HABILITADO: bool = true
+const MODO_INCIDENTES_HABILITADO: bool = false
 const DESBLOQUEAR_TODOS_PARA_PRUEBAS: bool = true
 const AVISO_MODO_INCIDENTES_NO_DISPONIBLE: String = "Modo Incidentes no disponible por el momento."
 

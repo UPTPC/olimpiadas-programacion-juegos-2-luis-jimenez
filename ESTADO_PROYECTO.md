@@ -5,8 +5,8 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* Restaurada sección de registro en el login (`scenes/menu_principal.tscn` / `scripts/menu_principal.gd`) con pestañas `[ INICIAR SESIÓN ]` / `[ REGISTRARSE ]`, confirmación de contraseña, validación local, conexión a `ApiClient.register()` (`POST /api/auth/register`) y manejo de errores `409`/registro en `_on_api_error`.
-* Re-exportado `public/index.pck`, actualizado `BUILD_PCK_VERSION` / `fileSizes` en `public/index.html` (cache-busting inmutable) y desplegado en `produccion`.
+* Desactivado temporalmente Modo Incidentes (`MODO_INCIDENTES_HABILITADO = false` en `scripts/datos_incidentes.gd`): el menú principal muestra `MODO INCIDENTES (NO DISPONIBLE)` con aviso inline y `selector_incidentes.gd` bloquea carga/inicio.
+* Re-exportado `public/index.pck`, actualizado `BUILD_PCK_VERSION` / `fileSizes` a `30535d75` (hash SHA-256 corto, mismo tamaño `7963728` bytes) en `public/index.html` y desplegado en `produccion`.
 
 ## Promoción a `superadmin` en Turso
 ```sh
