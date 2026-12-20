@@ -48,7 +48,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
     const creds = validateCredentialsInput(parsed.data);
     if (!creds.ok) {
-      verifyDummyPassword("invalid-input-placeholder");
+      await verifyDummyPassword("invalid-input-placeholder");
       sendJson(res, 401, { error: GENERIC_AUTH_ERROR });
       return;
     }
@@ -60,14 +60,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const row = userRes.rows[0];
 
     if (!row) {
-      verifyDummyPassword(creds.password);
+      await verifyDummyPassword(creds.password);
       sendJson(res, 401, { error: GENERIC_AUTH_ERROR });
       return;
     }
 
     const storedHash = String(row["password_hash"] ?? "");
     const storedSalt = String(row["password_salt"] ?? "");
-    if (!verifyPassword(creds.password, storedHash, storedSalt)) {
+    if (!(await verifyPassword(creds.password, storedHash, storedSalt))) {
       sendJson(res, 401, { error: GENERIC_AUTH_ERROR });
       return;
     }

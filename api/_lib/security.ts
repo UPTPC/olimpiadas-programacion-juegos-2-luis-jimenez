@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Luis Jimenez
 // Licencia: GNU GPL v3.0 (ver LICENSE)
 
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import type { ApiRequest, ApiResponse, DbClient } from "./types.js";
 
 export const SESSION_COOKIE_NAME = "pq_session";
@@ -14,11 +14,37 @@ const SCRYPT_P = 1;
 const SCRYPT_KEYLEN = 64;
 
 const DUMMY_SALT_HEX = "00112233445566778899aabbccddeeff";
-const DUMMY_HASH_HEX = scryptSync("dummy-password-placeholder", Buffer.from(DUMMY_SALT_HEX, "hex"), SCRYPT_KEYLEN, {
-  N: SCRYPT_N,
-  r: SCRYPT_R,
-  p: SCRYPT_P,
-}).toString("hex");
+let dummyHashPromise: Promise<string> | null = null;
+
+function scryptAsync(
+  password: string,
+  salt: Uint8Array,
+  keylen: number
+): Promise<Uint8Array & { toString(encoding?: string): string }> {
+  return new Promise((resolve, reject) => {
+    scrypt(password, salt, keylen, { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P }, (err, derivedKey) => {
+      if (err) {
+        reject(err);
+        return;
+      }
+      resolve(derivedKey);
+    });
+  });
+}
+
+function getDummyHashHex(): Promise<string> {
+  if (!dummyHashPromise) {
+    dummyHashPromise = scryptAsync(
+      "dummy-password-placeholder",
+      Buffer.from(DUMMY_SALT_HEX, "hex"),
+      SCRYPT_KEYLEN
+    ).then((derived) => derived.toString("hex"));
+    dummyHashPromise.catch(() => {
+      dummyHashPromise = null;
+    });
+  }
+  return dummyHashPromise;
+}
 
 export function getHeaderValue(req: ApiRequest, name: string): string {
   const lower = name.toLowerCase();
@@ -119,38 +145,31 @@ export function handleCorsAndOrigin(
   return true;
 }
 
-export function hashPassword(password: string): { hashHex: string; saltHex: string } {
+export async function hashPassword(password: string): Promise<{ hashHex: string; saltHex: string }> {
   const salt = randomBytes(16);
-  const derived = scryptSync(password, salt, SCRYPT_KEYLEN, {
-    N: SCRYPT_N,
-    r: SCRYPT_R,
-    p: SCRYPT_P,
-  });
+  const derived = await scryptAsync(password, salt, SCRYPT_KEYLEN);
   return {
     hashHex: derived.toString("hex"),
     saltHex: salt.toString("hex"),
   };
 }
 
-export function verifyPassword(password: string, storedHashHex: string, storedSaltHex: string): boolean {
+export async function verifyPassword(password: string, storedHashHex: string, storedSaltHex: string): Promise<boolean> {
   if (!/^[0-9a-f]{32}$/i.test(storedSaltHex) || !/^[0-9a-f]{128}$/i.test(storedHashHex)) {
     return false;
   }
   const salt = Buffer.from(storedSaltHex, "hex");
   const expected = Buffer.from(storedHashHex, "hex");
-  const actual = scryptSync(password, salt, SCRYPT_KEYLEN, {
-    N: SCRYPT_N,
-    r: SCRYPT_R,
-    p: SCRYPT_P,
-  });
+  const actual = await scryptAsync(password, salt, SCRYPT_KEYLEN);
   if (actual.length !== expected.length) {
     return false;
   }
   return timingSafeEqual(actual, expected);
 }
 
-export function verifyDummyPassword(password: string): void {
-  verifyPassword(password, DUMMY_HASH_HEX, DUMMY_SALT_HEX);
+export async function verifyDummyPassword(password: string): Promise<void> {
+  const dummyHashHex = await getDummyHashHex();
+  await verifyPassword(password, dummyHashHex, DUMMY_SALT_HEX);
 }
 
 export function generateSessionToken(): string {

@@ -5,9 +5,9 @@
 * **Base existente:** `v1.0`/`v1.1` en `scenes/` y `scripts/` (commit `4683d5b`).
 
 ## Último Avance
-* En `main_terminal.tscn`/`main_terminal.gd`, `PrologoOverlay` queda `PRESET_FULL_RECT`, `FOCUS_NONE` y `MOUSE_FILTER_STOP`; avance táctil/clic deduplicado por frame (`InputEventScreenTouch` vs `MOUSE_BUTTON_LEFT`) en prólogo, fin de día, transición de jornada y créditos, ignorando la franja inferior de gestos.
-* Eliminado `grab_focus()` automático al entrar al login (`menu_principal.gd`) y al iniciar o cambiar de día en terminal (`main_terminal.gd`); restaurar foco tras pausa solo en escritorio no táctil.
-* En `public/index.html`, aplicado `touch-action: manipulation` en controles táctiles sin afectar el scroll del historial en Godot; re-exportado `public/index.pck`.
+* En `vercel.json` y `public/index.html`, configurada caché inmutable (`max-age=31536000, immutable`) para assets Godot versionados con `?v=`, revalidación para `/` e `/index.html` y caché segura para unversioned sin afectar `/api/*` ni `/admin` (`no-store`). `index.pck` y `index.js` cargan con `?v=` vía `engine.init` + `engine.preloadFile(..., 'index.pck')`.
+* Migrados `hashPassword`, `verifyPassword` y `verifyDummyPassword` (`api/_lib/security.ts`, `api/auth/login.ts`, `api/auth/register.ts`, `api/_lib/node-shims.d.ts`) a `crypto.scrypt` asíncrono con caché lazy del hash dummy y `timingSafeEqual`.
+* Ajustado rate limit de `api/session/me.ts` para redes NAT compartidas: bucket por sesión (`60/5min`, bloqueo `60s`) más techo por IP (`600/5min`, bloqueo `60s`). Simulado en local (register/login concurrente, NAT 150 req, aislamiento 429) y desplegado en `produccion`.
 
 ## Promoción a `superadmin` en Turso
 ```sh

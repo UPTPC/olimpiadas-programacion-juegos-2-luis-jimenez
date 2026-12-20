@@ -25,6 +25,13 @@ declare module "node:crypto" {
   }
   export function randomBytes(size: number): Uint8Array & { toString(encoding?: string): string };
   export function randomUUID(): string;
+  export function scrypt(
+    password: string,
+    salt: string | Uint8Array,
+    keylen: number,
+    options: ScryptOptions,
+    callback: (err: Error | null, derivedKey: Uint8Array & { toString(encoding?: string): string }) => void
+  ): void;
   export function scryptSync(
     password: string,
     salt: string | Uint8Array,

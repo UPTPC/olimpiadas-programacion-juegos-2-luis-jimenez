@@ -65,7 +65,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       return;
     }
 
-    const { hashHex, saltHex } = hashPassword(creds.password);
+    const { hashHex, saltHex } = await hashPassword(creds.password);
     const now = nowUnixSeconds();
     const userId = randomUUID();
     const sessionPlan = buildCreateSessionStatement(userId, req, now);

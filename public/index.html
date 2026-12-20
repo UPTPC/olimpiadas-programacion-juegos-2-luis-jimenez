@@ -241,9 +241,11 @@ button, a, input, textarea, [role="button"] {
 			<div id="status-notice"></div>
 		</div>
 
-		<script src="index.js"></script>
+		<script src="index.js?v=4.7.2-39514754"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":7960528,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const BUILD_PCK_VERSION = '7960528';
+const PCK_FILE_URL = 'index.pck?v=' + BUILD_PCK_VERSION;
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":7960528,"index.pck?v=7960528":7960528,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -331,7 +333,8 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
+		engine.config.update({
+			'args': ['--main-pack', 'index.pck'],
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
@@ -341,6 +344,12 @@ const engine = new Engine(GODOT_CONFIG);
 					statusProgress.removeAttribute('max');
 				}
 			},
+		});
+		Promise.all([
+			engine.init(GODOT_CONFIG.executable),
+			engine.preloadFile(PCK_FILE_URL, 'index.pck'),
+		]).then(() => {
+			return engine.start();
 		}).then(() => {
 			setStatusMode('hidden');
 		}, displayFailureNotice);
