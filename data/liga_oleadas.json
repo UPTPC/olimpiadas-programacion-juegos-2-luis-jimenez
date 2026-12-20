@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "modo": "liga_sector_7",
+  "nota": "Catalogo local de oleadas de telemetria para simulacion. El ranking competitivo real debe validarse en backend.",
+  "oleadas": [
+    {
+      "id": "med_os_01",
+      "codigo": "MED-OS",
+      "titulo": "Monitor Clínico MED-OS",
+      "descripcion": "Correlación de accesos y anomalías en terminal biomédica aislada.",
+      "ventana": {
+        "inicio_utc": "2026-01-01T00:00:00Z",
+        "fin_utc": "2027-12-31T23:59:59Z",
+        "duracion_objetivo_seg": 180
+      },
+      "puntos_base": 1000,
+      "bono_tiempo_max": 400,
+      "penalizacion_reintento": 75,
+      "checks": [
+        {
+          "orden": 1,
+          "id": "med_check_1",
+          "titulo": "Identificar sesión anómala",
+          "detalle": "Detectar el usuario de servicio fuera de horario en registros de acceso.",
+          "peso": 1
+        },
+        {
+          "orden": 2,
+          "id": "med_check_2",
+          "titulo": "Cruzar marca temporal con red",
+          "detalle": "Vincular el evento clínico con la conexión saliente cifrada.",
+          "peso": 1
+        },
+        {
+          "orden": 3,
+          "id": "med_check_3",
+          "titulo": "Confirmar hash del volcado",
+          "detalle": "Validar la firma del archivo extraído antes de sellar el nodo.",
+          "peso": 1
+        }
+      ]
+    },
+    {
+      "id": "scada_red_01",
+      "codigo": "SCADA-RED",
+      "titulo": "Subestación SCADA-RED",
+      "descripcion": "Trazado de comandos remotos sobre red industrial segmentada.",
+      "ventana": {
+        "inicio_utc": "2026-01-01T00:00:00Z",
+        "fin_utc": "2026-01-07T23:59:59Z",
+        "duracion_objetivo_seg": 240
+      },
+      "puntos_base": 1200,
+      "bono_tiempo_max": 500,
+      "penalizacion_reintento": 100,
+      "checks": [
+        {
+          "orden": 1,
+          "id": "scada_check_1",
+          "titulo": "Aislar origen del pulso",
+          "detalle": "Localizar la dirección interna que emitió la secuencia no autorizada.",
+          "peso": 1
+        },
+        {
+          "orden": 2,
+          "id": "scada_check_2",
+          "titulo": "Verificar puerto de enlace",
+          "detalle": "Confirmar si la orden cruzó la pasarela por un canal de respaldo.",
+          "peso": 1
+        },
+        {
+          "orden": 3,
+          "id": "scada_check_3",
+          "titulo": "Certificar integridad de relés",
+          "detalle": "Comprobar que la tabla de control coincide con la línea base.",
+          "peso": 1
+        }
+      ]
+    }
+  ]
+}

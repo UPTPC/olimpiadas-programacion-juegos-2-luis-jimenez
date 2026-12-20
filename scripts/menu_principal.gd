@@ -6,6 +6,7 @@ extends Control
 @onready var boton_continuar: Button = %BotonContinuar
 @onready var boton_opciones: Button = %BotonOpciones
 @onready var boton_trofeos: Button = %BotonTrofeos
+@onready var boton_ciberarena: Button = %BotonCiberarena
 @onready var boton_salir: Button = %BotonSalir
 @onready var capa_transicion: ColorRect = %CapaTransicion
 @onready var audio_ui: AudioStreamPlayer = %AudioUI
@@ -17,6 +18,7 @@ extends Control
 const ESCENA_TERMINAL: String = "res://scenes/main_terminal.tscn"
 const ESCENA_OPCIONES: PackedScene = preload("res://scenes/opciones.tscn")
 const ESCENA_TROFEOS: String = "res://scenes/trofeos.tscn"
+const ESCENA_CIBERARENA: String = "res://scenes/ciberarena.tscn"
 const ESCENA_SELECTOR_INCIDENTES: String = "res://scenes/selector_incidentes.tscn"
 const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
 const RUTA_CONFIG: String = "user://configuracion.cfg"
@@ -64,6 +66,7 @@ func _ready() -> void:
 	boton_continuar.pressed.connect(_on_boton_continuar_pressed)
 	boton_opciones.pressed.connect(_on_boton_opciones_pressed)
 	boton_trofeos.pressed.connect(_on_boton_trofeos_pressed)
+	boton_ciberarena.pressed.connect(_on_boton_ciberarena_pressed)
 	boton_salir.pressed.connect(_on_boton_salir_pressed)
 	boton_modo_operador.pressed.connect(_iniciar_nueva_partida.bind(false))
 	boton_modo_auditor.pressed.connect(_iniciar_nueva_partida.bind(true))
@@ -84,7 +87,7 @@ func _ready() -> void:
 	if is_instance_valid(boton_incidentes):
 		boton_incidentes.pressed.connect(_on_boton_incidentes_pressed)
 		if not DatosIncidentesScript.MODO_INCIDENTES_HABILITADO:
-			boton_incidentes.text = "MODO INCIDENTES (NO DISPONIBLE)"
+			boton_incidentes.text = "[ 3. MODO INCIDENTES ] (NO DISPONIBLE)"
 			boton_incidentes.tooltip_text = DatosIncidentesScript.AVISO_MODO_INCIDENTES_NO_DISPONIBLE
 			boton_incidentes.modulate = Color(0.65, 0.72, 0.68, 0.85)
 
@@ -101,7 +104,7 @@ func _ready() -> void:
 	boton_nueva_partida.grab_focus()
 
 
-func _crear_stylebox_menu(bg: Color, border: Color, borde_px: int = 1, radio: int = 6, pad_x: int = 14, pad_y: int = 9) -> StyleBoxFlat:
+func _crear_stylebox_menu(bg: Color, border: Color, borde_px: int = 1, radio: int = 6, pad_x: int = 16, pad_y: int = 5) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border
@@ -117,11 +120,12 @@ func _crear_stylebox_menu(bg: Color, border: Color, borde_px: int = 1, radio: in
 func _estilizar_boton_menu(boton: Button) -> void:
 	if not is_instance_valid(boton):
 		return
-	boton.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color(0.025, 0.050, 0.040, 0.95), Color(0.16, 0.62, 0.42, 0.78), 1, 6))
-	boton.add_theme_stylebox_override("hover", _crear_stylebox_menu(Color(0.050, 0.120, 0.088, 0.98), Color(0.24, 0.90, 0.56, 0.92), 1, 6))
-	boton.add_theme_stylebox_override("pressed", _crear_stylebox_menu(Color(0.075, 0.190, 0.135, 1.0), Color(0.35, 1.0, 0.65, 1.0), 2, 6))
-	boton.add_theme_stylebox_override("focus", _crear_stylebox_menu(Color(0.045, 0.105, 0.078, 0.98), Color(0.32, 0.96, 0.60, 0.95), 2, 6))
-	boton.add_theme_stylebox_override("disabled", _crear_stylebox_menu(Color(0.022, 0.032, 0.028, 0.65), Color(0.16, 0.30, 0.24, 0.40), 1, 6))
+	boton.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	boton.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color(0.025, 0.050, 0.040, 0.95), Color(0.16, 0.62, 0.42, 0.78), 1, 6, 16, 5))
+	boton.add_theme_stylebox_override("hover", _crear_stylebox_menu(Color(0.050, 0.120, 0.088, 0.98), Color(0.24, 0.90, 0.56, 0.92), 1, 6, 16, 5))
+	boton.add_theme_stylebox_override("pressed", _crear_stylebox_menu(Color(0.075, 0.190, 0.135, 1.0), Color(0.35, 1.0, 0.65, 1.0), 2, 6, 16, 5))
+	boton.add_theme_stylebox_override("focus", _crear_stylebox_menu(Color(0.045, 0.105, 0.078, 0.98), Color(0.32, 0.96, 0.60, 0.95), 2, 6, 16, 5))
+	boton.add_theme_stylebox_override("disabled", _crear_stylebox_menu(Color(0.022, 0.032, 0.028, 0.65), Color(0.16, 0.30, 0.24, 0.40), 1, 6, 16, 5))
 	boton.add_theme_color_override("font_color", Color(0.84, 0.97, 0.89, 1.0))
 	boton.add_theme_color_override("font_hover_color", Color(0.95, 1.0, 0.97, 1.0))
 	boton.add_theme_color_override("font_focus_color", Color(0.95, 1.0, 0.97, 1.0))
@@ -129,7 +133,7 @@ func _estilizar_boton_menu(boton: Button) -> void:
 
 
 func _aplicar_estilo_visual_menu() -> void:
-	for btn: Button in [boton_nueva_partida, boton_continuar, boton_incidentes, boton_opciones, boton_trofeos, boton_salir, boton_modo_operador, boton_modo_auditor, boton_volver_modo]:
+	for btn: Button in [boton_nueva_partida, boton_continuar, boton_incidentes, boton_ciberarena, boton_opciones, boton_trofeos, boton_salir, boton_modo_operador, boton_modo_auditor, boton_volver_modo]:
 		_estilizar_boton_menu(btn)
 	var marco_modo: PanelContainer = get_node_or_null("PanelModo/CentradorModo/MarcoModo") as PanelContainer
 	if is_instance_valid(marco_modo):
@@ -169,14 +173,22 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 					_on_boton_continuar_pressed()
 			KEY_3, KEY_KP_3:
+				if is_instance_valid(boton_incidentes) and not boton_incidentes.disabled:
+					get_viewport().set_input_as_handled()
+					_on_boton_incidentes_pressed()
+			KEY_4, KEY_KP_4:
+				if is_instance_valid(boton_ciberarena) and not boton_ciberarena.disabled:
+					get_viewport().set_input_as_handled()
+					_on_boton_ciberarena_pressed()
+			KEY_5, KEY_KP_5:
 				if not boton_opciones.disabled:
 					get_viewport().set_input_as_handled()
 					_on_boton_opciones_pressed()
-			KEY_4, KEY_KP_4:
+			KEY_6, KEY_KP_6:
 				if not boton_trofeos.disabled:
 					get_viewport().set_input_as_handled()
 					_on_boton_trofeos_pressed()
-			KEY_5, KEY_KP_5:
+			KEY_7, KEY_KP_7:
 				if not boton_salir.disabled:
 					get_viewport().set_input_as_handled()
 					_on_boton_salir_pressed()
@@ -186,6 +198,7 @@ func _bloquear_botones() -> void:
 	boton_continuar.disabled = true
 	boton_opciones.disabled = true
 	boton_trofeos.disabled = true
+	boton_ciberarena.disabled = true
 	boton_salir.disabled = true
 	if is_instance_valid(boton_incidentes):
 		boton_incidentes.disabled = true
@@ -296,6 +309,15 @@ func _on_boton_trofeos_pressed() -> void:
 		return
 	_reproducir_audio_ui()
 	get_tree().change_scene_to_file(ESCENA_TROFEOS)
+
+
+func _on_boton_ciberarena_pressed() -> void:
+	if transicion_en_curso:
+		return
+	transicion_en_curso = true
+	_bloquear_botones()
+	_reproducir_audio_ui()
+	get_tree().change_scene_to_file(ESCENA_CIBERARENA)
 
 
 func _on_boton_incidentes_pressed() -> void:
