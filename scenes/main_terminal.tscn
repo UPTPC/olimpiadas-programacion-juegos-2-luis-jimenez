@@ -383,6 +383,34 @@ text = "• DÍA ACTUAL: DÍA 01"
 fit_content = true
 scroll_active = false
 
+[node name="BloqueObjetivosDia1" type="PanelContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer" unique_id=1981004030]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="VBoxObjD1" type="VBoxContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueObjetivosDia1" unique_id=1981004031]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="TituloObjetivosDia1" type="Label" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueObjetivosDia1/VBoxObjD1" unique_id=1981004032]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 1, 0.6, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ OBJETIVOS // DÍA 1 (0/5) ]"
+
+[node name="TextoObjetivosDia1" type="RichTextLabel" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer/BloqueObjetivosDia1/VBoxObjD1" unique_id=1981004033]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_constants/line_separation = 1
+theme_override_font_sizes/normal_font_size = 10
+theme_override_font_sizes/bold_font_size = 10
+bbcode_enabled = true
+text = ""
+fit_content = true
+scroll_active = false
+
 [node name="BloqueGuiaComandos" type="PanelContainer" parent="Fondo/MargenPrincipal/HBoxContainer/PanelDerecho/MarcoDerecho/VBoxDer" unique_id=1981004015]
 unique_name_in_owner = true
 layout_mode = 2

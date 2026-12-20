@@ -114,12 +114,14 @@ var SECUENCIA_RESCATE: Array[String] = [
 
 # Comandos reconocidos: reinician el temporizador de inactividad
 var COMANDOS_VALIDOS: Array[String] = [
-	"cerrar", "operar", "continuar", "ayuda", "help", "man", "ping", "traza", "aislar", "bloquear", "cortar",
-	"descifrar", "parchear", "validar", "blindar", "liberar", "limpiar", "clear",
-	"ls", "archivos", "dir", "leer", "cat", "analizar", "file", "pwd", "whoami", "nmap",
-	"ssh", "sudo", "enum4linux", "exit", "logout",
-	"exiftool", "metadatos", "leer_exif",
-	"sellar", "desbloquear", "base64", "rot13", "decodificar", "grep", "correlacionar", "cruzar", "extraer", "capturar", "resolver", "verificar", "marcar"
+	"cerrar", "operar", "continuar", "help", "man", "ping", "traceroute", "aislar", "bloquear",
+	"descifrar", "parchear", "validar", "blindar", "liberar", "clear",
+	"ls", "cd", "cat", "head", "tail", "find", "tree", "history", "echo", "touch", "mkdir", "rm", "cp", "mv",
+	"file", "pwd", "whoami", "id", "hostname", "uname", "ps", "kill", "ip", "ifconfig",
+	"nmap", "netstat", "ss", "ufw", "iptables", "crontab", "env", "chmod", "chown", "stat", "cut", "date",
+	"ssh", "sudo", "enum4linux", "exit", "logout", "exiftool",
+	"sellar", "desbloquear", "base64", "tr", "wc", "sort", "uniq", "strings", "md5sum", "sha256sum",
+	"rot13", "grep", "correlacionar", "cruzar", "extraer", "capturar", "resolver", "verificar", "marcar"
 ]
 
 # --- Puzzle Único de Bloqueo de Canal (Base64 / Doble Clic) ---
@@ -159,6 +161,8 @@ const Dia1DatosScript = preload("res://scripts/dia_1_datos.gd")
 const Dia2DatosScript = preload("res://scripts/dia_2_datos.gd")
 const ConsolaAnimadaScript = preload("res://scripts/consola_animada.gd")
 const ComandosAvanzadosScript = preload("res://scripts/comandos_avanzados.gd")
+const ShellLinuxScript = preload("res://scripts/shell_linux.gd")
+var shell_linux: ShellLinuxScript = null
 
 var hacker_msg_3: bool = false
 var hacker_msg_4: bool = false
@@ -330,6 +334,9 @@ var _barra_amenaza_segmentada: BarraSegmentadaRetro = null
 var _etiqueta_porcentaje_amenaza: Label = null
 var _etiqueta_amenaza_nivel: RichTextLabel = null
 var _texto_estadisticas_retro: RichTextLabel = null
+var _bloque_objetivos_dia1: Control = null
+var _titulo_objetivos_dia1: Label = null
+var _texto_objetivos_dia1: RichTextLabel = null
 var _etiqueta_footer_retro: RichTextLabel = null
 
 
@@ -379,6 +386,9 @@ func _aplicar_estilo_visual_terminal() -> void:
 	_etiqueta_porcentaje_amenaza = get_node_or_null("%EtiquetaPorcentajeAmenaza") as Label
 	_etiqueta_amenaza_nivel = get_node_or_null("%EtiquetaAmenazaNivel") as RichTextLabel
 	_texto_estadisticas_retro = get_node_or_null("%TextoEstadisticas") as RichTextLabel
+	_bloque_objetivos_dia1 = get_node_or_null("%BloqueObjetivosDia1") as Control
+	_titulo_objetivos_dia1 = get_node_or_null("%TituloObjetivosDia1") as Label
+	_texto_objetivos_dia1 = get_node_or_null("%TextoObjetivosDia1") as RichTextLabel
 	_etiqueta_footer_retro = get_node_or_null("%EtiquetaFooterRetro") as RichTextLabel
 
 	var borde_teal: Color = Color(0.14, 0.56, 0.54, 0.80)
@@ -403,7 +413,7 @@ func _aplicar_estilo_visual_terminal() -> void:
 			marco.add_theme_stylebox_override("panel", _crear_stylebox_crt(bg_panel, borde_teal, 1, 3, 10, 8))
 			marco.add_child(MarcoEsquinerosRetro.new(borde_cian, 10.0))
 
-	for nombre_sub: String in ["%SubBannerIzq", "%PieNodosPanel", "%BloqueAmenaza", "%BloqueEstadisticas", "%BloqueGuiaComandos"]:
+	for nombre_sub: String in ["%SubBannerIzq", "%PieNodosPanel", "%BloqueAmenaza", "%BloqueEstadisticas", "%BloqueObjetivosDia1", "%BloqueGuiaComandos"]:
 		var sub: Control = get_node_or_null(nombre_sub) as Control
 		if is_instance_valid(sub):
 			sub.add_theme_stylebox_override("panel", _crear_stylebox_crt(bg_bloque, Color(0.12, 0.44, 0.44, 0.68), 1, 2, 8, 6))
@@ -616,6 +626,69 @@ func _actualizar_telemetria_retro() -> void:
 			estado_f,
 		]
 
+	_actualizar_panel_objetivos_dia1()
+
+
+func _obtener_definicion_objetivos_dia1() -> Array[Dictionary]:
+	return [
+		{"archivo": "estado_impresoras.log", "titulo": "Filtrar log (grep -> extraer)", "pista": "grep WARN estado_impresoras.log"},
+		{"archivo": "chequeo_red.log", "titulo": "Verificar red (ping .10)", "pista": "ping 192.168.10.10"},
+		{"archivo": "muestra_codificada.ctf", "titulo": "Decodificar (base64 -> rot13)", "pista": "base64 -d ... y luego rot13"},
+		{"archivo": "auditoria_puertos.ctf", "titulo": "Cerrar puerto 2323 (nmap -> cortar)", "pista": "nmap 192.168.10.55 y cortar 2323"},
+		{"archivo": "credencial_practica.jpg", "titulo": "Leer EXIF (exiftool -> extraer)", "pista": "exiftool credencial_practica.jpg"},
+	]
+
+
+func _obtener_siguiente_pendiente_dia1() -> Dictionary:
+	for obj: Dictionary in _obtener_definicion_objetivos_dia1():
+		var arch: String = str(obj["archivo"])
+		if not dia1_resueltos.has(arch):
+			return obj
+	return {}
+
+
+func _actualizar_panel_objetivos_dia1() -> void:
+	if not is_instance_valid(_bloque_objetivos_dia1):
+		return
+	var mostrar: bool = _es_dia_capacitacion() and not modo_incidente_activo
+	_bloque_objetivos_dia1.visible = mostrar
+	if not mostrar:
+		return
+
+	var defs: Array[Dictionary] = _obtener_definicion_objetivos_dia1()
+	var hechos: int = 0
+	var lineas: PackedStringArray = PackedStringArray()
+	for i: int in range(defs.size()):
+		var obj: Dictionary = defs[i]
+		var arch: String = str(obj["archivo"])
+		var completado: bool = dia1_resueltos.has(arch)
+		if completado:
+			hechos += 1
+			lineas.append("[color=#33ff99][x][/color] [color=#88c8aa]%d. %s[/color]" % [i + 1, str(obj["titulo"])])
+		elif arch == "auditoria_puertos.ctf" and dia1_pasos_previos.has(arch):
+			lineas.append("[color=#ffcc44][ ][/color] [color=#ffe088]%d. %s (nmap OK -> cortar 2323)[/color]" % [i + 1, str(obj["titulo"])])
+		elif dia1_pasos_previos.has(arch):
+			lineas.append("[color=#ffcc44][ ][/color] [color=#e8f2ee]%d. %s (paso previo OK)[/color]" % [i + 1, str(obj["titulo"])])
+		else:
+			lineas.append("[color=#709098][ ][/color] [color=#c4d8de]%d. %s[/color]" % [i + 1, str(obj["titulo"])])
+
+	var total: int = defs.size()
+	if is_instance_valid(_titulo_objetivos_dia1):
+		if hechos >= total:
+			_titulo_objetivos_dia1.text = "[ DÍA 1 COMPLETADO (%d/%d) ]" % [hechos, total]
+		else:
+			_titulo_objetivos_dia1.text = "[ OBJETIVOS // DÍA 1 (%d/%d) ]" % [hechos, total]
+
+	if is_instance_valid(_texto_objetivos_dia1):
+		var texto_obj: String = "\n".join(lineas)
+		if hechos >= total:
+			texto_obj += "\n[color=#00ff99]» Todo completado. Avanza al Día 2.[/color]"
+		else:
+			var sig: Dictionary = _obtener_siguiente_pendiente_dia1()
+			if not sig.is_empty():
+				texto_obj += "\n[color=#00e5ff]» Sig: %s[/color]" % str(sig["pista"])
+		_texto_objetivos_dia1.text = texto_obj
+
 
 func _ready() -> void:
 	var gestor_musica: Node = get_node_or_null("/root/GestorMusica")
@@ -641,6 +714,7 @@ func _ready() -> void:
 			gestor_progreso.iniciar_incidente(incidente_actual_id)
 
 	consola_animada = ConsolaAnimadaScript.new(vista_terminal, audio_tecleo, audio_exito, audio_error)
+	_inicializar_shell_linux()
 	if is_instance_valid(prompt_terminal):
 		_actualizar_prompt_terminal()
 		entrada_comando.visibility_changed.connect(func() -> void:
@@ -1336,6 +1410,7 @@ func _ejecutar_comando_red_animado(comando: String, args: Array[String], es_sudo
 			if bool(res_n.get("marca_paso_dia1", false)) and not dia1_pasos_previos.has("auditoria_puertos.ctf"):
 				dia1_pasos_previos.append("auditoria_puertos.ctf")
 				refrescar_lista_archivos()
+				_actualizar_panel_objetivos_dia1()
 			var pasos_n: Array[Dictionary] = res_n.get("pasos", [])
 			var ok_n: bool = bool(res_n.get("ok", false))
 			consola_animada.reproducir_secuencia(pasos_n, func() -> void:
@@ -2057,17 +2132,36 @@ func _resolver_objetivo_dia1(archivo_resuelto: String, dato_extraido: String = "
 	for item_res: Variant in resultado.get("resueltos", []):
 		dia1_resueltos.append(str(item_res))
 	refrescar_lista_archivos()
+	_actualizar_telemetria_retro()
 
-	vista_terminal.append_text("[color=#00ff99]>>> [DATO EXTRAÍDO - %s]: %s ('%s' retirado de la lista activa).[/color]\n" % [archivo_resuelto, detalle_dato, archivo_resuelto])
+	if archivo_resuelto == "auditoria_puertos.ctf":
+		vista_terminal.append_text("[color=#00ff99]>>> [PUERTO 2323/tcp CERRADO - %s]: %s[/color]\n" % [archivo_resuelto, detalle_dato])
+		vista_terminal.append_text("[color=#9ee8cf]    Por qué importa: bloquear 2323/tcp impide nuevas entradas telnet no autorizadas en 192.168.10.55 sin afectar los servicios válidos (22/tcp ssh y 80/tcp http).[/color]\n")
+	else:
+		vista_terminal.append_text("[color=#00ff99]>>> [DATO EXTRAÍDO - %s]: %s ('%s' retirado de la lista activa).[/color]\n" % [archivo_resuelto, detalle_dato, archivo_resuelto])
+
 	var agregado: String = str(resultado.get("agregado", ""))
 	if not agregado.is_empty():
-		vista_terminal.append_text("[color=cyan]>>> [NUEVA TAREA]: '%s' incorporado a la lista activa.[/color]\n\n" % agregado)
-	elif bool(resultado.get("completado_dia1", false)):
-		vista_terminal.append_text("[color=#00ff99]>>> [CAPACITACIÓN DÍA 1 COMPLETADA]: ¡Turno de inducción superado![/color]\n")
-		vista_terminal.append_text("[color=#b8d8be]>>> [MEMO DE OFICINA]: Misterio resuelto: quien dejó la impresora del piso 3 al 14% de tóner y se llevó el último café fue el pasante de mantenimiento. Puedes irte tranquilo... al menos hoy.[/color]\n\n")
+		vista_terminal.append_text("[color=cyan]>>> [NUEVA TAREA]: '%s' incorporado a la lista activa.[/color]\n" % agregado)
+
+	if bool(resultado.get("completado_dia1", false)):
+		vista_terminal.append_text("\n[color=#00ff99]========================================================[/color]\n")
+		vista_terminal.append_text("[color=#00ff99][b]>>> DÍA 1 COMPLETADO (5/5 OBJETIVOS SUPERADOS) <<<[/b][/color]\n")
+		vista_terminal.append_text("[color=#b8d8be]Resumen: logs filtrados (grep), red verificada (ping), cadena Base64/ROT13 decodificada, puerto expuesto 2323/tcp cerrado y metadatos EXIF validados.[/color]\n")
+		vista_terminal.append_text("[color=#b8d8be]>>> [MEMO DE OFICINA]: Misterio resuelto: quien dejó la impresora del piso 3 al 14%% de tóner y se llevó el último café fue el pasante de mantenimiento.[/color]\n")
+		vista_terminal.append_text("[color=cyan]Siguiente paso: elige 'Pasar al siguiente día' (Día 2) o 'Guardar y salir al menú principal'.[/color]\n")
+		vista_terminal.append_text("[color=#00ff99]========================================================[/color]\n\n")
 		_programar_menu_dia_completado(1)
 	else:
-		vista_terminal.append_text("\n")
+		var sig_obj: Dictionary = _obtener_siguiente_pendiente_dia1()
+		if not sig_obj.is_empty():
+			vista_terminal.append_text("[color=#00e5ff]>>> [PROGRESO DÍA 1: %d/5] Siguiente objetivo: %s (pista: [color=yellow]%s[/color]).[/color]\n\n" % [
+				dia1_resueltos.size(),
+				str(sig_obj["titulo"]),
+				str(sig_obj["pista"]),
+			])
+		else:
+			vista_terminal.append_text("\n")
 
 
 func _reportar_comando_no_reconocido(texto_original: String, comando_base: String) -> void:
@@ -2418,7 +2512,7 @@ func _mostrar_menu_dia_completado(dia_completado: int) -> void:
 
 		add_child(panel_dia_completado)
 
-	etiqueta_titulo_dia_completado.text = "DÍA %d COMPLETADO" % dia_completado
+	etiqueta_titulo_dia_completado.text = "DÍA 1 COMPLETADO (5/5 OBJETIVOS)" if dia_completado == 1 else ("DÍA %d COMPLETADO" % dia_completado)
 	var siguiente_disponible: bool = dia_completado < DIA_MAXIMO_IMPLEMENTADO
 	boton_siguiente_dia.disabled = not siguiente_disponible
 	boton_siguiente_dia.text = "Pasar al siguiente día" if siguiente_disponible else "Día %d (En desarrollo)" % (dia_completado + 1)
@@ -2698,6 +2792,94 @@ func ajustar_balance(_delta_amenaza: float, delta_integridad: float) -> void:
 		actualizar_etiqueta_estado()
 		disparar_game_over("COLAPSO DEL SISTEMA: Parámetros críticos rebasados.")
 
+func _inicializar_shell_linux() -> void:
+	var home_init: String = "/home/soporte/practica_dia1" if _es_dia_capacitacion() else "/sector7"
+	var host_init: String = "lab-soporte" if _es_dia_capacitacion() else "sector7"
+	shell_linux = ShellLinuxScript.new("soporte", host_init, home_init)
+	shell_linux.lista_archivos_externos = func() -> Array[String]:
+		return archivos_visibles
+	shell_linux.lector_archivo_externo = Callable(self, "_leer_archivo_para_shell")
+	shell_linux.proveedor_nmap = func(objetivo: String, es_sudo: bool) -> String:
+		var ctx: Dictionary = _construir_contexto_comandos(es_sudo)
+		var res_n: Dictionary = ComandosAvanzadosScript.construir_secuencia_nmap(objetivo, ctx)
+		var out: String = ""
+		for p: Variant in res_n.get("pasos", []):
+			if p is Dictionary:
+				out += str((p as Dictionary).get("texto", ""))
+		# Retirar etiquetas BBCode basicas para que | grep / > archivo guarden texto limpio.
+		var re: RegEx = RegEx.new()
+		re.compile("\\[/?(color|b|i|url)[^\\]]*\\]")
+		return re.sub(out, "", true)
+
+
+func _leer_archivo_para_shell(nombre_archivo: String) -> String:
+	var clave: String = nombre_archivo.strip_edges().to_lower()
+	if _es_dia_capacitacion() and DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA.has(clave):
+		return str(DatosCapacitacionDia1Script.ARCHIVOS_PRACTICA[clave]) + "\n"
+	if Dia2DatosScript.tiene_archivo(clave):
+		return Dia2DatosScript.obtener_contenido(clave, ip_real_actual, puerto_real_actual) + "\n"
+	if DatosEvidencia.Dia3.tiene_archivo(clave):
+		return DatosEvidencia.Dia3.obtener_contenido(clave, ip_real_actual, puerto_real_actual) + "\n"
+	if DatosEvidencia.Dia4.tiene_archivo(clave):
+		return DatosEvidencia.Dia4.obtener_contenido(clave, ip_real_actual, puerto_real_actual) + "\n"
+	if DatosEvidencia.ARCHIVOS.has(clave):
+		return str(DatosEvidencia.ARCHIVOS[clave]) + "\n"
+	return ""
+
+
+func _ejecutar_en_shell_linux(linea: String) -> void:
+	var res: Dictionary = shell_linux.ejecutar_linea(linea)
+	if bool(res.get("clear", false)):
+		_cancelar_consola_animada()
+		vista_terminal.clear()
+		return
+	vista_terminal.append_text("> " + linea + "\n")
+	var out: String = str(res.get("stdout", ""))
+	var err: String = str(res.get("stderr", ""))
+	if not out.is_empty():
+		vista_terminal.append_text(out + ("" if out.ends_with("\n") else "\n"))
+	if not err.is_empty():
+		audio_error.play()
+		vista_terminal.append_text("[color=red]" + err + "[/color]")
+	for ev: Dictionary in res.get("eventos", []):
+		var tipo: String = str(ev.get("tipo", ""))
+		match tipo:
+			"archivo_escrito":
+				vista_terminal.append_text("[color=#7da88d]>>> Guardado en %s (%s)[/color]\n" % [str(ev.get("ruta", "")), str(ev.get("modo", ">"))])
+			"nmap":
+				if _es_dia_capacitacion() and str(ev.get("objetivo", "")).to_lower() in ["192.168.10.55", "lab-soporte.local"]:
+					if not dia1_pasos_previos.has("auditoria_puertos.ctf"):
+						dia1_pasos_previos.append("auditoria_puertos.ctf")
+						refrescar_lista_archivos()
+						_actualizar_panel_objetivos_dia1()
+			"grep", "grep_pipe":
+				if _es_dia_capacitacion() and str(ev.get("patron", "")).to_lower().contains("warn"):
+					if archivos_visibles.has("estado_impresoras.log") and not dia1_pasos_previos.has("estado_impresoras.log"):
+						dia1_pasos_previos.append("estado_impresoras.log")
+						_actualizar_panel_objetivos_dia1()
+			"tr":
+				if _es_dia_capacitacion() and str(ev.get("salida", "")).to_lower() == "puerto de impresora 631 verificado":
+					if not dia1_pasos_previos.has("muestra_codificada.ctf"):
+						dia1_pasos_previos.append("muestra_codificada.ctf")
+						_actualizar_panel_objetivos_dia1()
+			"cerrar_puerto":
+				var puerto_ev: String = str(ev.get("puerto", ""))
+				if _es_dia_capacitacion():
+					if puerto_ev == "2323" and archivos_visibles.has("auditoria_puertos.ctf"):
+						if not dia1_pasos_previos.has("auditoria_puertos.ctf"):
+							audio_error.play()
+							vista_terminal.append_text("[color=orange]>>> [PASO PREVIO REQUERIDO]: Escanea 192.168.10.55 con 'nmap 192.168.10.55' antes de cerrar 2323.[/color]\n")
+						else:
+							audio_exito.play()
+							_resolver_objetivo_dia1("auditoria_puertos.ctf", "2323")
+					elif puerto_ev == "23" and not dia1_resueltos.has("auditoria_puertos.ctf"):
+						vista_terminal.append_text("[color=orange]>>> [PUERTO INCORRECTO]: El servicio expuesto está en el puerto [color=yellow]2323[/color] (192.168.10.55), no en 23.[/color]\n")
+	vista_terminal.append_text("\n")
+	vista_terminal.scroll_following = true
+	if not (is_instance_valid(typewriter_tween) and typewriter_tween.is_running()):
+		vista_terminal.call_deferred("scroll_to_line", max(0, vista_terminal.get_line_count() - 1))
+
+
 func _on_entrada_comando_text_submitted(texto: String) -> void:
 	if juego_terminado: return
 
@@ -2721,10 +2903,56 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 	var partes: PackedStringArray = entrada_limpia.split(" ", false)
 	var comando_base: String = partes[0].to_lower()
 
+	if shell_linux == null:
+		_inicializar_shell_linux()
+	shell_linux.establecer_contexto_directorio(
+		"/home/soporte/practica_dia1" if _es_dia_capacitacion() else "/sector7",
+		"lab-soporte" if _es_dia_capacitacion() else "sector7"
+	)
+
+	var tiene_pipe_o_redir: bool = ShellLinuxScript.tiene_operadores_shell(entrada_limpia)
+	var solo_shell_linux: bool = comando_base in [
+		"cd", "head", "tail", "find", "tree", "history", "echo", "touch", "mkdir", "rm", "cp", "mv",
+		"wc", "sort", "uniq", "strings", "tr", "md5sum", "sha256sum", "cut", "stat", "date",
+		"id", "hostname", "uname", "ps", "kill", "ip", "ifconfig", "netstat", "ss",
+		"ufw", "iptables", "crontab", "env", "chmod", "chown", "traceroute"
+	]
+	var redir_vfs_flags: bool = false
+	if comando_base == "ls" and partes.size() >= 2:
+		var a1: String = partes[1]
+		if (a1.begins_with("-") and (a1.contains("a") or a1.contains("h"))) or a1.begins_with("/") or a1.begins_with(".") or a1.begins_with("~") or shell_linux.cwd != shell_linux.home_dir:
+			redir_vfs_flags = true
+	elif comando_base == "cat" and partes.size() >= 2:
+		var ac: String = partes[1]
+		if ac == "-n" or ac.begins_with("/") or ac.begins_with("~") or (not _leer_archivo_para_shell(ac.get_file().to_lower()).length() > 0 and shell_linux._nodos.has(shell_linux.normalizar_ruta(ac))):
+			redir_vfs_flags = true
+	elif comando_base == "grep" and partes.size() >= 2:
+		for ag: String in partes.slice(1):
+			if (ag.begins_with("-") and (ag.contains("i") or ag.contains("r") or ag.contains("R"))) or ag.begins_with("/") or ag.begins_with("~"):
+				redir_vfs_flags = true
+				break
+			if shell_linux._nodos.has(shell_linux.normalizar_ruta(ag)) and not archivos_visibles.has(ag.get_file()):
+				redir_vfs_flags = true
+				break
+	elif comando_base == "pwd" and shell_linux.cwd != shell_linux.home_dir:
+		redir_vfs_flags = true
+
+	if tiene_pipe_o_redir or solo_shell_linux or redir_vfs_flags:
+		tiempo_inactividad = 0.0
+		audio_tecleo.play()
+		_ejecutar_en_shell_linux(entrada_limpia)
+		entrada_comando.clear()
+		_enfocar_entrada_comando()
+		return
+
 	# Cualquier comando reconocido cuenta como actividad del operador
 	if COMANDOS_VALIDOS.has(comando_base):
 		tiempo_inactividad = 0.0
 		audio_tecleo.play()
+		if shell_linux != null:
+			shell_linux.historial.append(entrada_limpia)
+			if shell_linux.historial.size() > 200:
+				shell_linux.historial.pop_front()
 
 	match comando_base:
 		"cerrar", "operar", "continuar":
@@ -2805,6 +3033,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				if _es_dia_capacitacion() and salida_rot.to_lower() == "puerto de impresora 631 verificado":
 					if not dia1_pasos_previos.has("muestra_codificada.ctf"):
 						dia1_pasos_previos.append("muestra_codificada.ctf")
+						_actualizar_panel_objetivos_dia1()
 				if _es_dia_capacitacion() and _es_autocompletado_activo():
 					vista_terminal.append_text("[color=#00ff99]>>> [INSTRUCTOR]: Envía el resultado con [url=extraer %s][color=yellow]extraer %s[/color][/url] o [url=capturar %s][color=yellow]capturar %s[/color][/url].[/color]\n" % [salida_rot, salida_rot, salida_rot, salida_rot])
 				elif _es_dia3_campana() and salida_rot.to_upper() == DatosEvidencia.Dia3.TOKEN_CLAVE and not puzzle_sellar_resuelto:
@@ -2824,56 +3053,6 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						puzzle_sellar_activo = true
 						_avanzar_etapa_dia4(17, "rot13", salida_rot)
 				vista_terminal.append_text("\n")
-
-		"decodificar":
-			vista_terminal.append_text("> " + texto + "\n")
-			if partes.size() < 3:
-				vista_terminal.append_text("[color=gray]Uso: decodificar <base64|rot13> <texto>[/color]\n\n")
-			else:
-				var metodo_dec: String = partes[1].strip_edges().to_lower()
-				var carga_dec: String = entrada_limpia.substr(entrada_limpia.find(partes[1]) + partes[1].length()).strip_edges()
-				if metodo_dec == "base64":
-					var res_b64: String = DatosCapacitacionDia1Script.decodificar_base64(carga_dec)
-					if res_b64.is_empty():
-						audio_error.play()
-						vista_terminal.append_text("[color=red]Error: Cadena Base64 inválida.[/color]\n\n")
-					else:
-						audio_exito.play()
-						vista_terminal.append_text("[color=cyan][BASE64 DECODIFICADO]: %s[/color]\n" % res_b64)
-						if _es_dia3_campana() and res_b64 == DatosEvidencia.Dia3.TOKEN_ROT13 and not puzzle_sellar_resuelto:
-							dia3_b64_resuelto = true
-							refrescar_lista_archivos()
-							vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Sigue en ROT13. Aplica 'rot13 %s'.[/color]\n" % res_b64)
-							_emitir_reaccion_intruso_dia2("base64", carga_dec, true)
-						elif _es_dia4_campana() and res_b64 == DatosEvidencia.Dia4.TOKEN_ROT13 and not puzzle_sellar_resuelto:
-							if dia4_etapa < 16:
-								vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Abre primero la sesión SSH en 's7-node.internal' antes de decodificar esta capa.[/color]\n")
-							else:
-								_avanzar_etapa_dia4(16, "base64", carga_dec)
-						vista_terminal.append_text("\n")
-				elif metodo_dec == "rot13":
-					var res_rot: String = DatosCapacitacionDia1Script.aplicar_rot13(carga_dec)
-					audio_exito.play()
-					vista_terminal.append_text("[color=cyan][ROT13 DECODIFICADO]: %s[/color]\n" % res_rot)
-					if _es_dia_capacitacion() and res_rot.to_lower() == "puerto de impresora 631 verificado":
-						if not dia1_pasos_previos.has("muestra_codificada.ctf"):
-							dia1_pasos_previos.append("muestra_codificada.ctf")
-					elif _es_dia3_campana() and res_rot.to_upper() == DatosEvidencia.Dia3.TOKEN_CLAVE and not puzzle_sellar_resuelto:
-						dia3_rot13_resuelto = true
-						puzzle_sellar_activo = true
-						refrescar_lista_archivos()
-						vista_terminal.append_text("[color=yellow]>>> [CASCADA DÍA 3]: Clave final obtenida ('%s').[/color]\n" % DatosEvidencia.Dia3.TOKEN_CLAVE)
-						_emitir_reaccion_intruso_dia2("rot13", res_rot, true)
-					elif _es_dia4_campana() and res_rot.to_upper() == DatosEvidencia.Dia4.TOKEN_CLAVE and not puzzle_sellar_resuelto:
-						if dia4_etapa < 17:
-							vista_terminal.append_text("[color=orange]>>> [ORDEN EN CASCADA]: Decodifica primero la capa Base64 con 'base64 -d %s'.[/color]\n" % DatosEvidencia.Dia4.TOKEN_BASE64)
-						else:
-							puzzle_sellar_activo = true
-							_avanzar_etapa_dia4(17, "rot13", res_rot)
-					vista_terminal.append_text("\n")
-				else:
-					audio_error.play()
-					vista_terminal.append_text("[color=red]Método no soportado '%s'. Usa 'base64' o 'rot13'.[/color]\n\n" % metodo_dec)
 
 		"grep":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -2999,6 +3178,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 									archivos_filtrados_dia1.append(arch_g_d1)
 									if not dia1_pasos_previos.has(arch_g_d1):
 										dia1_pasos_previos.append(arch_g_d1)
+										_actualizar_panel_objetivos_dia1()
 							if _es_autocompletado_activo() and not archivos_filtrados_dia1.is_empty():
 								var primero_g: String = archivos_filtrados_dia1[0]
 								var cmd_sig: String = DatosCapacitacionDia1Script.obtener_comando_reto(primero_g)
@@ -3113,25 +3293,22 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 					audio_error.play()
 					vista_terminal.append_text("[color=orange]>>> [SIN CORRELACIÓN]: %s[/color]\n\n" % str(cruce.get("resumen", "")))
 
-		"ayuda", "help", "man":
+		"help", "man":
 			usos_ayuda += 1
 			vista_terminal.visible_characters = -1
 			var texto_ayuda: String = "> " + texto + "\n"
 			if _es_dia_capacitacion():
-				texto_ayuda += formatear_texto_con_colores("""--- MANUAL DE CAPACITACIÓN (DÍA 1) ---
-- [url=ls][color=#00ff00]ls [-l][/color][/url] / [url=archivos][color=#00ff00]archivos[/color][/url]: Lista los archivos de práctica.
-- [url=pwd][color=#00ff00]pwd[/color][/url] / [url=whoami][color=#00ff00]whoami[/color][/url]: Muestra el directorio actual y el usuario de sesión.
-- [url=cat estado_impresoras.log][color=#00ff00]cat <archivo>[/color][/url] / [url=leer estado_impresoras.log][color=#00ff00]leer <archivo>[/color][/url]: Imprime el contenido de un archivo.
-- [url=grep -n WARN estado_impresoras.log][color=#00ff00]grep [-n|-c|-v] <patron> [archivo][/color][/url]: Filtra líneas en logs y configuraciones.
-- [color=#00ff00]ping <host_o_ip>[/color] / [color=#00ff00]nmap <host_o_ip>[/color]: Verifica conectividad y escanea puertos locales.
-- [color=#00ff00]cortar <puerto>[/color] / [color=#00ff00]bloquear <puerto>[/color]: Cierra un puerto expuesto tras escanear.
-- [color=#00ff00]base64 [-d] <cadena>[/color]: Decodifica texto en Base64 estándar.
-- [color=#00ff00]rot13 <texto>[/color]: Decodifica texto en ROT13 estándar.
-- [color=#00ff00]decodificar <base64|rot13> <texto>[/color]: Decodificador unificado.
-- [url=exiftool credencial_practica.jpg][color=#00ff00]exiftool <archivo>[/color][/url] / [url=metadatos credencial_practica.jpg][color=#00ff00]metadatos <archivo>[/color][/url]: Consulta metadatos de práctica.
-- [color=#00ff00]extraer <dato>[/color] / [color=#00ff00]capturar <dato>[/color]: Envía el dato extraído tras filtrar o decodificar.
-- [url=clear][color=#00ff00]clear[/color][/url] / [url=limpiar][color=#00ff00]limpiar[/color][/url]: Limpia la pantalla de la terminal.
-[color=#7da88d]Nota: Las herramientas avanzadas de red y privilegios (ssh, sudo, enum4linux) se habilitan progresivamente desde el Día 2.[/color]""") + "\n\n"
+				texto_ayuda += formatear_texto_con_colores("""--- MANUAL LINUX (DÍA 1) ---
+- [color=#00ff00]pwd[/color] / [color=#00ff00]cd <ruta>[/color] / [color=#00ff00]ls [-l|-a|-la|-lh][/color] / [color=#00ff00]tree[/color]: Navegación del sistema de archivos.
+- [color=#00ff00]cat <archivo>[/color] / [color=#00ff00]head[/color] / [color=#00ff00]tail[/color] / [color=#00ff00]find[/color]: Inspección y búsqueda de archivos.
+- [color=#00ff00]echo[/color] / [color=#00ff00]touch[/color] / [color=#00ff00]mkdir[/color] / [color=#00ff00]cp[/color] / [color=#00ff00]mv[/color] / [color=#00ff00]rm[/color]: Gestión de archivos en el VFS.
+- [color=#00ff00]grep [-i|-r|-n|-v|-c] <patron> [archivo][/color] / [color=#00ff00]wc[/color] / [color=#00ff00]sort[/color] / [color=#00ff00]uniq[/color] / [color=#00ff00]strings[/color]: Análisis de texto.
+- [color=#00ff00]base64 [-d][/color] / [color=#00ff00]tr[/color] / [color=#00ff00]md5sum[/color] / [color=#00ff00]sha256sum[/color] / [color=#00ff00]exiftool[/color] / [color=#00ff00]file[/color]: Forense y criptografía.
+- [color=#00ff00]ping[/color] / [color=#00ff00]traceroute[/color] / [color=#00ff00]nmap[/color] / [color=#00ff00]netstat[/color] / [color=#00ff00]ss[/color] / [color=#00ff00]ip[/color] / [color=#00ff00]ifconfig[/color]: Red y puertos.
+- [color=#00ff00]ufw deny <puerto>[/color] / [color=#00ff00]iptables[/color] / [color=#00ff00]ps[/color] / [color=#00ff00]kill[/color] / [color=#00ff00]chmod[/color] / [color=#00ff00]chown[/color] / [color=#00ff00]sudo[/color]: Seguridad y sistema.
+- [color=#00ff00]whoami[/color] / [color=#00ff00]id[/color] / [color=#00ff00]hostname[/color] / [color=#00ff00]uname[/color] / [color=#00ff00]env[/color] / [color=#00ff00]crontab -l[/color] / [color=#00ff00]history[/color] / [color=#00ff00]clear[/color].
+- Tuberías y redirecciones: [color=yellow]cmd1 | cmd2[/color], [color=yellow]cmd > archivo[/color], [color=yellow]cmd >> archivo[/color].
+- Validación de reto Día 1: [color=#00ff00]extraer <dato>[/color].""") + "\n\n"
 			elif DatosEvidencia.ARCHIVOS.has("manual_comandos"):
 				texto_ayuda += formatear_texto_con_colores(DatosEvidencia.ARCHIVOS["manual_comandos"]) + "\n\n"
 			vista_terminal.append_text(texto_ayuda)
@@ -3139,9 +3316,9 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				if not _avanzar_etapa_dia4(1, "ayuda"):
 					_emitir_reaccion_intruso_dia4("ayuda", "", true)
 
-		"ping", "traza":
+		"ping":
 			vista_terminal.append_text("> " + texto + "\n")
-			_ejecutar_comando_red_animado(comando_base, _extraer_args(partes, 1), false)
+			_ejecutar_comando_red_animado("ping", _extraer_args(partes, 1), false)
 
 		"nmap":
 			vista_terminal.append_text("> " + texto + "\n")
@@ -3283,7 +3460,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				else:
 					vista_terminal.append_text(BURLAS_HACKER_DEFENSA.pick_random())
 
-		"bloquear", "cortar":
+		"bloquear":
 			vista_terminal.append_text("> " + texto + "\n")
 			if _es_dia_capacitacion():
 				if partes.size() < 2:
@@ -3297,6 +3474,15 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						else:
 							audio_exito.play()
 							_resolver_objetivo_dia1("auditoria_puertos.ctf", obj_d1)
+					elif obj_d1 == "23" and not dia1_resueltos.has("auditoria_puertos.ctf"):
+						audio_error.play()
+						vista_terminal.append_text("[color=orange]>>> [PUERTO INCORRECTO]: El servicio telnet expuesto en este laboratorio NO está en el puerto 23, sino en el [color=yellow]2323[/color] (host 192.168.10.55). Ejecuta 'nmap 192.168.10.55' y luego 'cortar 2323' (o 'bloquear 2323').[/color]\n\n")
+					elif obj_d1 == "2323" and dia1_resueltos.has("auditoria_puertos.ctf"):
+						var sig_ya: Dictionary = _obtener_siguiente_pendiente_dia1()
+						if sig_ya.is_empty():
+							vista_terminal.append_text("[color=#00ff99]>>> El puerto 2323/tcp ya está cerrado y todos los objetivos del Día 1 están completados (5/5).[/color]\n\n")
+						else:
+							vista_terminal.append_text("[color=cyan]>>> El puerto 2323/tcp ya está cerrado. Progreso Día 1: %d/5. Siguiente objetivo: %s ('%s').[/color]\n\n" % [dia1_resueltos.size(), str(sig_ya["titulo"]), str(sig_ya["pista"])])
 					else:
 						vista_terminal.append_text("[color=gray]El objetivo '%s' no presenta exposición no autorizada en el entorno de práctica.[/color]\n\n" % obj_d1)
 			elif not juego_iniciado:
@@ -3519,7 +3705,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			else:
 				disparar_final_hacker()
 
-		"limpiar", "clear":
+		"clear":
 			_cancelar_consola_animada()
 			vista_terminal.clear()
 			if _es_dia4_campana() and juego_iniciado:
@@ -3544,7 +3730,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 			else:
 				_emitir_reaccion_intruso_dia2("whoami", "", true)
 
-		"analizar", "file":
+		"file":
 			vista_terminal.append_text("> " + texto + "\n")
 			if not juego_iniciado:
 				vista_terminal.append_text("[color=gray]Analizador de archivos en reposo.[/color]\n\n")
@@ -3580,7 +3766,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				else:
 					vista_terminal.append_text("[color=yellow]No hay metadatos ocultos en este archivo.[/color]\n\n")
 
-		"exiftool", "metadatos", "leer_exif":
+		"exiftool":
 			vista_terminal.append_text("> " + texto + "\n")
 			if not juego_iniciado:
 				vista_terminal.append_text("[color=gray]Extractor EXIF en reposo.[/color]\n\n")
@@ -3594,7 +3780,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 						objetivo_exif = archivos_visibles[pos_exif]
 				_mostrar_exif_imagen(objetivo_exif)
 
-		"ls", "archivos", "dir":
+		"ls":
 			vista_terminal.append_text("> " + texto + "\n")
 			var formato_largo: bool = partes.size() >= 2 and (partes[1].contains("l"))
 			if _es_dia_capacitacion():
@@ -3613,7 +3799,7 @@ func _on_entrada_comando_text_submitted(texto: String) -> void:
 				if not _avanzar_etapa_dia4(5, "ls"):
 					_emitir_reaccion_intruso_dia4("ls", "", true)
 
-		"leer", "cat":
+		"cat":
 			if partes.size() < 2:
 				audio_error.play()
 				vista_terminal.append_text("> " + texto + "\n")

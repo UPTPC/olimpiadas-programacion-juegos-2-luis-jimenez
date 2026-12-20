@@ -30,246 +30,367 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.039215688, 0.05490196, 0.078431375, 1)
+color = Color(0.035, 0.055, 0.071, 1)
 
-[node name="MargenPrincipal" type="MarginContainer" parent="."]
+[node name="VBoxPantalla" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 28
+theme_override_constants/separation = 0
 
-[node name="ScrollContenido" type="ScrollContainer" parent="MargenPrincipal"]
+[node name="BarraSuperior" type="PanelContainer" parent="VBoxPantalla"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HBoxSuperior" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="GrupoRuta" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="EtiquetaRuta" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoRuta"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.92, 0.94, 1)
+theme_override_font_sizes/font_size = 12
+text = "> PROYECTO QUIMERA // CIBERARENA // SECTOR 7"
+vertical_alignment = 1
+
+[node name="IndicadorOnline" type="Panel" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoRuta"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(9, 9)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="GrupoEstado" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="EstadoEntorno" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoEstado"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.20, 0.90, 0.62, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ ENTORNO COMPETITIVO ACTIVO ]"
+vertical_alignment = 1
+
+[node name="EtiquetaOperador" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoEstado"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.83, 1)
+theme_override_font_sizes/font_size = 11
+text = "OPERADOR: USER_LOCAL"
+vertical_alignment = 1
+
+[node name="EtiquetaConexion" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoEstado"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.78, 0.83, 1)
+theme_override_font_sizes/font_size = 11
+text = "CONEXIÓN: ESTABLE"
+vertical_alignment = 1
+
+[node name="ContenedorRegla" type="Control" parent="VBoxPantalla"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 9)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="MargenCentro" type="MarginContainer" parent="VBoxPantalla"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-follow_focus = true
-horizontal_scroll_mode = 0
+theme_override_constants/margin_left = 64
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 64
+theme_override_constants/margin_bottom = 12
 
-[node name="VBoxPrincipal" type="VBoxContainer" parent="MargenPrincipal/ScrollContenido"]
+[node name="VBoxCentro" type="VBoxContainer" parent="VBoxPantalla/MargenCentro"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 18
 alignment = 1
 
-[node name="TituloCiberarena" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal"]
+[node name="SubEncabezado" type="HBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0, 1, 0.4, 1)
-theme_override_font_sizes/font_size = 24
-text = "CIBERARENA // SECTOR 7"
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="SubtituloCiberarena" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.85, 0.8, 1)
-theme_override_font_sizes/font_size = 13
-text = "ENTORNO COMPETITIVO DE DEFENSA Y DUELO ENTRE NODOS"
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="EspaciadorSup" type="Control" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal"]
-custom_minimum_size = Vector2(0, 4)
-layout_mode = 2
-
-[node name="ContenedorTarjetas" type="BoxContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 20
+theme_override_constants/separation = 14
 alignment = 1
 
-[node name="TarjetaLiga" type="PanelContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/ContenedorTarjetas"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 0)
+[node name="LineaIzq" type="HSeparator" parent="VBoxPantalla/MargenCentro/VBoxCentro/SubEncabezado"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/separator = Color(0.24, 0.34, 0.39, 0.88)
 
-[node name="VBoxLiga" type="VBoxContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/ContenedorTarjetas/TarjetaLiga"]
+[node name="TextoSubEncabezado" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/SubEncabezado"]
 layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="EstadoLiga" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/ContenedorTarjetas/TarjetaLiga/VBoxLiga"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.25, 0.96, 0.62, 1)
+theme_override_colors/font_color = Color(0.76, 0.84, 0.88, 1)
 theme_override_font_sizes/font_size = 12
-text = "[ VENTANA: ACTIVA ]"
+text = "SELECCIONE PROTOCOLO DE DESPLIEGUE OPERATIVO"
 horizontal_alignment = 1
 
-[node name="TituloLiga" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/ContenedorTarjetas/TarjetaLiga/VBoxLiga"]
+[node name="LineaDer" type="HSeparator" parent="VBoxPantalla/MargenCentro/VBoxCentro/SubEncabezado"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0, 1, 0.4, 1)
-theme_override_font_sizes/font_size = 19
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/separator = Color(0.24, 0.34, 0.39, 0.88)
+
+[node name="HBoxTarjetas" type="HBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 34
+alignment = 1
+
+[node name="TarjetaLiga" type="PanelContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="VBoxLiga" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 9
+
+[node name="CenterPillLiga" type="CenterContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga"]
+layout_mode = 2
+
+[node name="PillLiga" type="PanelContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga/CenterPillLiga"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TextoPillLiga" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga/CenterPillLiga/PillLiga"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.90, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ 01 // COMPETITIVO - RANKING GLOBAL ]"
+
+[node name="TituloLiga" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.24, 0.96, 0.68, 1)
+theme_override_font_sizes/font_size = 24
 text = "LIGA SECTOR 7"
 horizontal_alignment = 1
-autowrap_mode = 2
 
-[node name="DescLiga" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/ContenedorTarjetas/TarjetaLiga/VBoxLiga"]
-unique_name_in_owner = true
+[node name="SubtituloLiga" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga"]
 layout_mode = 2
-size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.76, 0.88, 0.82, 1)
-theme_override_font_sizes/font_size = 13
-text = "Ranking — todos contra todos.
-Oleadas de Telemetría (simulación local)."
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="ResumenLiga" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/ContenedorTarjetas/TarjetaLiga/VBoxLiga"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.92, 0.84, 1)
+theme_override_colors/font_color = Color(0.68, 0.84, 0.80, 1)
 theme_override_font_sizes/font_size = 12
-text = "Oleada: MED-OS | Checks: 0/3 | Puntaje: 0 pts"
+text = "Todos contra todos // Operaciones de Telemetría"
 horizontal_alignment = 1
-autowrap_mode = 2
 
-[node name="BotonLigaSector7" type="Button" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/ContenedorTarjetas/TarjetaLiga/VBoxLiga"]
+[node name="SlotGraficoLiga" type="Control" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga"]
 unique_name_in_owner = true
-layout_mode = 2
-text = "[ LIGA SECTOR 7 ]"
-
-[node name="TarjetaBrecha" type="PanelContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/ContenedorTarjetas"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(0, 82)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 2
 
-[node name="VBoxBrecha" type="VBoxContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/ContenedorTarjetas/TarjetaBrecha"]
+[node name="SpecsLiga" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 5
 
-[node name="EstadoBrecha" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/ContenedorTarjetas/TarjetaBrecha/VBoxBrecha"]
+[node name="SpecL1" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga/SpecsLiga"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.72, 0.25, 1)
+theme_override_colors/font_color = Color(0.82, 0.91, 0.89, 1)
 theme_override_font_sizes/font_size = 12
+text = "• Modalidad: Operaciones CTF encadenadas"
+autowrap_mode = 2
+
+[node name="SpecL2" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga/SpecsLiga"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.91, 0.89, 1)
+theme_override_font_sizes/font_size = 12
+text = "• Desafío Activo: Operación Cripto-S7"
+autowrap_mode = 2
+
+[node name="SpecL3" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga/SpecsLiga"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.91, 0.89, 1)
+theme_override_font_sizes/font_size = 12
+text = "• Recompensa: Puntos de Escalafón + Ranking"
+autowrap_mode = 2
+
+[node name="FilaEstadoLiga" type="HBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga/SpecsLiga"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LabelEstadoLiga" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga/SpecsLiga/FilaEstadoLiga"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.91, 0.89, 1)
+theme_override_font_sizes/font_size = 12
+text = "• Estado:"
+
+[node name="BadgeLigaEstado" type="PanelContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga/SpecsLiga/FilaEstadoLiga"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TextoBadgeLiga" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga/SpecsLiga/FilaEstadoLiga/BadgeLigaEstado"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.24, 0.96, 0.68, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ VENTANA ACTIVA ]"
+
+[node name="FlexLiga" type="Control" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BotonLigaSector7" type="Button" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "[ ENTRAR A LIGA SECTOR 7 ]"
+
+[node name="SubSpacerLiga" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = " "
+horizontal_alignment = 1
+
+[node name="TarjetaBrecha" type="PanelContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="VBoxBrecha" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 9
+
+[node name="CenterPillBrecha" type="CenterContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha"]
+layout_mode = 2
+
+[node name="PillBrecha" type="PanelContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha/CenterPillBrecha"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TextoPillBrecha" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha/CenterPillBrecha/PillBrecha"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.62, 0.38, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ 02 // COMBATE DIRECTO - DUELO DE NODOS ]"
+
+[node name="TituloBrecha" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.54, 0.28, 1)
+theme_override_font_sizes/font_size = 24
+text = "BRECHA DIRECTA"
+horizontal_alignment = 1
+
+[node name="SubtituloBrecha" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.72, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+text = "PvP - 1 vs 1 // Integridad Simétrica"
+horizontal_alignment = 1
+
+[node name="SlotGraficoBrecha" type="Control" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 82)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="SpecsBrecha" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="SpecB1" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha/SpecsBrecha"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.84, 0.79, 1)
+theme_override_font_sizes/font_size = 12
+text = "• Modalidad: Enfrentamiento táctico en tiempo real"
+autowrap_mode = 2
+
+[node name="SpecB2" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha/SpecsBrecha"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.84, 0.79, 1)
+theme_override_font_sizes/font_size = 12
+text = "• Estado de Red: Simulando sincronización de sockets"
+autowrap_mode = 2
+
+[node name="SpecB3" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha/SpecsBrecha"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.84, 0.79, 1)
+theme_override_font_sizes/font_size = 12
+text = "• Recompensa: Reputación táctica de nodo"
+autowrap_mode = 2
+
+[node name="FilaEstadoBrecha" type="HBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha/SpecsBrecha"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LabelEstadoBrecha" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha/SpecsBrecha/FilaEstadoBrecha"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.84, 0.79, 1)
+theme_override_font_sizes/font_size = 12
+text = "• Estado:"
+
+[node name="BadgeBrechaEstado" type="PanelContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha/SpecsBrecha/FilaEstadoBrecha"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TextoBadgeBrecha" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha/SpecsBrecha/FilaEstadoBrecha/BadgeBrechaEstado"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.56, 0.30, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ EN DESARROLLO ]"
+
+[node name="FlexBrecha" type="Control" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BotonBrechaDirecta" type="Button" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "[ ACCEDER A BRECHA DIRECTA ]"
+
+[node name="SubAvisoBrecha" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.56, 0.34, 0.90)
+theme_override_font_sizes/font_size = 10
 text = "[ EN DESARROLLO ]"
 horizontal_alignment = 1
 
-[node name="TituloBrecha" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/ContenedorTarjetas/TarjetaBrecha/VBoxBrecha"]
+[node name="CenterVolver" type="CenterContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.25, 0.96, 0.78, 1)
-theme_override_font_sizes/font_size = 19
-text = "BRECHA DIRECTA"
-horizontal_alignment = 1
-autowrap_mode = 2
 
-[node name="DescBrecha" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/ContenedorTarjetas/TarjetaBrecha/VBoxBrecha"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.76, 0.88, 0.82, 1)
-theme_override_font_sizes/font_size = 13
-text = "PvP — 1 vs 1.
-Duelo directo entre nodos."
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="BotonBrechaDirecta" type="Button" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/ContenedorTarjetas/TarjetaBrecha/VBoxBrecha"]
+[node name="BotonVolver" type="Button" parent="VBoxPantalla/MargenCentro/VBoxCentro/CenterVolver"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
-text = "[ BRECHA DIRECTA ]"
-
-[node name="EtiquetaAviso" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 22)
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.72, 0.25, 1)
-theme_override_font_sizes/font_size = 13
-text = ""
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="PanelLiga" type="PanelContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="VBoxPanelLiga" type="VBoxContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelLiga"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="CabeceraOleada" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelLiga/VBoxPanelLiga"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0, 1, 0.4, 1)
-theme_override_font_sizes/font_size = 15
-text = "OLEADA ACTIVA // MED-OS"
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="DetalleVentana" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelLiga/VBoxPanelLiga"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.76, 0.88, 0.82, 1)
 theme_override_font_sizes/font_size = 12
-text = "Estado: activa"
+text = "[ ESC: VOLVER AL MENÚ PRINCIPAL ]"
+
+[node name="DivisorPie" type="HSeparator" parent="VBoxPantalla"]
+layout_mode = 2
+theme_override_colors/separator = Color(0.18, 0.25, 0.30, 0.78)
+
+[node name="PieCiberarena" type="MarginContainer" parent="VBoxPantalla"]
+layout_mode = 2
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_bottom = 8
+
+[node name="EtiquetaPie" type="Label" parent="VBoxPantalla/PieCiberarena"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.46, 0.56, 0.62, 1)
+theme_override_font_sizes/font_size = 10
+text = "-- DIVISIÓN CIBERARENA // COGNITIVE DEFENSE OS // SECTOR 7 --"
 horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="ListaChecksOleada" type="VBoxContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelLiga/VBoxPanelLiga"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="EtiquetaPuntajeOleada" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelLiga/VBoxPanelLiga"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.42, 0.96, 0.82, 1)
-theme_override_font_sizes/font_size = 13
-text = "Puntaje simulado: 0 pts"
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="AccionesOleada" type="HFlowContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelLiga/VBoxPanelLiga"]
-layout_mode = 2
-theme_override_constants/h_separation = 10
-theme_override_constants/v_separation = 8
-alignment = 1
-
-[node name="BotonCambiarOleada" type="Button" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelLiga/VBoxPanelLiga/AccionesOleada"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "[ CAMBIAR OLEADA ]"
-
-[node name="BotonAvanzarCheck" type="Button" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelLiga/VBoxPanelLiga/AccionesOleada"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "[ COMPLETAR CHECK ]"
-
-[node name="BotonSumarReintento" type="Button" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelLiga/VBoxPanelLiga/AccionesOleada"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "[ +1 REINTENTO ]"
-
-[node name="BotonReiniciarOleada" type="Button" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelLiga/VBoxPanelLiga/AccionesOleada"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "[ REINICIAR ]"
-
-[node name="NotaLocalLiga" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelLiga/VBoxPanelLiga"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.58, 0.72, 0.66, 0.9)
-theme_override_font_sizes/font_size = 11
-text = "Simulación local aislada en user://liga_sector7_local.json (no competitiva; el ranking final requerirá backend)."
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="ContenedorVolver" type="CenterContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal"]
-layout_mode = 2
-
-[node name="BotonVolver" type="Button" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/ContenedorVolver"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 0)
-layout_mode = 2
-text = "[ VOLVER ]"
 
 [node name="CapaCRT" type="CanvasLayer" parent="."]
 layer = 100

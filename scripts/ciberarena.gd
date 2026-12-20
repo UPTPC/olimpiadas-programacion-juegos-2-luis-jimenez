@@ -1,71 +1,197 @@
 extends Control
 
 const LigaTelemetriaScript = preload("res://scripts/liga_telemetria.gd")
+const ESCENA_MENU: String = "res://scenes/menu_principal.tscn"
+const ESCENA_LIGA: String = "res://scenes/liga_sector7.tscn"
+const ESCENA_BRECHA: String = "res://scenes/brecha_directa.tscn"
 
-@onready var contenedor_tarjetas: BoxContainer = %ContenedorTarjetas
+# Paleta carbón / obsidiana + pizarra con acentos esmeralda/cian (Liga) y ámbar/naranja (Brecha).
+const COL_ESMERALDA: Color = Color(0.16, 0.90, 0.62, 1.0)
+const COL_ESMERALDA_SUAVE: Color = Color(0.12, 0.56, 0.44, 0.85)
+const COL_AMBAR: Color = Color(1.0, 0.48, 0.23, 1.0)
+const COL_AMBAR_SUAVE: Color = Color(0.62, 0.30, 0.18, 0.85)
+const COL_SLATE: Color = Color(0.22, 0.30, 0.35, 0.88)
+
+
+class MarcoEsquinerosHUD extends Control:
+	var color_esquina: Color = Color(0.16, 0.90, 0.62, 1.0)
+	var largo: float = 18.0
+	var grosor: float = 2.6
+
+	func _init(p_color: Color, p_largo: float = 18.0, p_grosor: float = 2.6) -> void:
+		color_esquina = p_color
+		largo = p_largo
+		grosor = p_grosor
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 30.0 or h < 30.0:
+			return
+		draw_polyline(PackedVector2Array([Vector2(0.0, largo), Vector2.ZERO, Vector2(largo, 0.0)]), color_esquina, grosor)
+		draw_polyline(PackedVector2Array([Vector2(w - largo, 0.0), Vector2(w, 0.0), Vector2(w, largo)]), color_esquina, grosor)
+		draw_polyline(PackedVector2Array([Vector2(0.0, h - largo), Vector2(0.0, h), Vector2(largo, h)]), color_esquina, grosor)
+		draw_polyline(PackedVector2Array([Vector2(w - largo, h), Vector2(w, h), Vector2(w, h - largo)]), color_esquina, grosor)
+
+
+class ReglaDecorativa extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(0, 9)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w <= 20.0:
+			return
+		var col_linea: Color = Color(0.20, 0.29, 0.34, 0.72)
+		var col_tick: Color = Color(0.28, 0.40, 0.45, 0.62)
+		draw_line(Vector2(0.0, 1.0), Vector2(w, 1.0), col_linea, 1.0)
+		var x: float = 0.0
+		var i: int = 0
+		while x <= 96.0 and x < w * 0.25:
+			var tl: float = 6.0 if i % 4 == 0 else 3.0
+			draw_line(Vector2(x, 1.0), Vector2(x, 1.0 + tl), col_tick, 1.0)
+			draw_line(Vector2(w - x, 1.0), Vector2(w - x, 1.0 + tl), col_tick, 1.0)
+			x += 8.0
+			i += 1
+
+
+class GraficoLigaHUD extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(0, 82)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 120.0 or h < 40.0:
+			return
+		var cy: float = h * 0.5
+		var cx: float = w * 0.5
+		var col_marco: Color = Color(0.14, 0.48, 0.38, 0.58)
+		var col_trazo: Color = Color(0.14, 0.58, 0.44, 0.42)
+		var col_onda: Color = Color(0.18, 0.94, 0.66, 0.96)
+		var col_onda_suave: Color = Color(0.18, 0.94, 0.66, 0.24)
+
+		# Marco y líneas de circuito laterales.
+		draw_rect(Rect2(0.0, 4.0, w, h - 8.0), Color(0.02, 0.07, 0.07, 0.55), true)
+		draw_rect(Rect2(0.0, 4.0, w, h - 8.0), col_marco, false, 1.0)
+		for off_y: float in [-20.0, -7.0, 7.0, 20.0]:
+			var y: float = cy + off_y
+			var fin_l: float = cx - 64.0
+			var ini_r: float = cx + 64.0
+			draw_line(Vector2(8.0, y), Vector2(fin_l, y), col_trazo, 1.0)
+			draw_line(Vector2(ini_r, y), Vector2(w - 8.0, y), col_trazo, 1.0)
+			draw_circle(Vector2(fin_l, y), 2.0, col_marco)
+			draw_circle(Vector2(ini_r, y), 2.0, col_marco)
+
+		# Radar circular central sutil.
+		var r: float = minf(h * 0.42, 34.0)
+		draw_arc(Vector2(cx, cy), r, 0.0, TAU, 36, col_trazo, 1.0)
+		draw_arc(Vector2(cx, cy), r * 0.62, 0.0, TAU, 28, col_trazo, 1.0)
+		draw_line(Vector2(cx, cy), Vector2(cx + r * 0.72, cy - r * 0.66), col_marco, 1.2)
+
+		# Onda de telemetría principal.
+		var pts: PackedVector2Array = PackedVector2Array()
+		var pasos: int = 36
+		var x0: float = cx - 54.0
+		var ancho_onda: float = 108.0
+		for i: int in range(pasos + 1):
+			var t: float = float(i) / float(pasos)
+			var px: float = x0 + t * ancho_onda
+			var env: float = sin(t * PI)
+			var py: float = cy - sin(t * TAU * 1.85) * 19.0 * env - cos(t * TAU * 0.9) * 4.0 * env
+			pts.append(Vector2(px, py))
+		draw_polyline(pts, col_onda_suave, 5.0)
+		draw_polyline(pts, col_onda, 1.9)
+
+
+class GraficoBrechaHUD extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(0, 82)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 120.0 or h < 40.0:
+			return
+		var cy: float = h * 0.5
+		var cx: float = w * 0.5
+		var col_marco: Color = Color(0.58, 0.28, 0.17, 0.58)
+		var col_trazo: Color = Color(0.58, 0.28, 0.17, 0.38)
+		var col_mira: Color = Color(1.0, 0.48, 0.23, 0.95)
+		var col_brillo: Color = Color(1.0, 0.58, 0.30, 0.26)
+
+		# Marco y trazas laterales.
+		draw_rect(Rect2(0.0, 4.0, w, h - 8.0), Color(0.09, 0.03, 0.02, 0.52), true)
+		draw_rect(Rect2(0.0, 4.0, w, h - 8.0), col_marco, false, 1.0)
+		for off_y: float in [-20.0, 0.0, 20.0]:
+			var y: float = cy + off_y
+			draw_line(Vector2(8.0, y), Vector2(cx - 58.0, y), col_trazo, 1.0)
+			draw_line(Vector2(cx + 58.0, y), Vector2(w - 8.0, y), col_trazo, 1.0)
+
+		# Dos retículas opuestas (duelo 1 vs 1).
+		var c1: Vector2 = Vector2(cx - 26.0, cy - 8.0)
+		var c2: Vector2 = Vector2(cx + 26.0, cy + 8.0)
+		for centro: Vector2 in [c1, c2]:
+			draw_arc(centro, 16.0, 0.0, TAU, 28, col_brillo, 4.0)
+			draw_arc(centro, 15.0, 0.0, TAU, 28, col_mira, 1.6)
+			draw_arc(centro, 6.0, 0.0, TAU, 20, col_mira, 1.2)
+			draw_line(centro + Vector2(-21.0, 0.0), centro + Vector2(-9.0, 0.0), col_mira, 1.3)
+			draw_line(centro + Vector2(9.0, 0.0), centro + Vector2(21.0, 0.0), col_mira, 1.3)
+			draw_line(centro + Vector2(0.0, -21.0), centro + Vector2(0.0, -9.0), col_mira, 1.3)
+			draw_line(centro + Vector2(0.0, 9.0), centro + Vector2(0.0, 21.0), col_mira, 1.3)
+
+		# Vectores de colisión entre nodos.
+		draw_line(Vector2(cx - 8.0, cy + 12.0), Vector2(cx + 10.0, cy - 12.0), col_mira, 1.8)
+		draw_line(Vector2(cx - 4.0, cy - 2.0), Vector2(cx + 6.0, cy - 16.0), col_brillo, 3.0)
+		draw_circle(Vector2(cx, cy), 3.0, Color(1.0, 0.78, 0.42, 0.95))
+
+
+@onready var barra_superior: PanelContainer = %BarraSuperior
+@onready var contenedor_regla: Control = %ContenedorRegla
+@onready var indicador_online: Panel = %IndicadorOnline
+@onready var etiqueta_operador: Label = %EtiquetaOperador
 @onready var tarjeta_liga: PanelContainer = %TarjetaLiga
-@onready var tarjeta_brecha: PanelContainer = %TarjetaBrecha
-@onready var estado_liga: Label = %EstadoLiga
-@onready var resumen_liga: Label = %ResumenLiga
+@onready var pill_liga: PanelContainer = %PillLiga
+@onready var badge_liga_estado: PanelContainer = %BadgeLigaEstado
+@onready var slot_grafico_liga: Control = %SlotGraficoLiga
 @onready var boton_liga: Button = %BotonLigaSector7
+@onready var tarjeta_brecha: PanelContainer = %TarjetaBrecha
+@onready var pill_brecha: PanelContainer = %PillBrecha
+@onready var badge_brecha_estado: PanelContainer = %BadgeBrechaEstado
+@onready var slot_grafico_brecha: Control = %SlotGraficoBrecha
 @onready var boton_brecha: Button = %BotonBrechaDirecta
-@onready var etiqueta_aviso: Label = %EtiquetaAviso
-@onready var panel_liga: PanelContainer = %PanelLiga
-@onready var cabecera_oleada: Label = %CabeceraOleada
-@onready var detalle_ventana: Label = %DetalleVentana
-@onready var lista_checks_oleada: VBoxContainer = %ListaChecksOleada
-@onready var etiqueta_puntaje_oleada: Label = %EtiquetaPuntajeOleada
-@onready var boton_cambiar_oleada: Button = %BotonCambiarOleada
-@onready var boton_avanzar_check: Button = %BotonAvanzarCheck
-@onready var boton_sumar_reintento: Button = %BotonSumarReintento
-@onready var boton_reiniciar_oleada: Button = %BotonReiniciarOleada
 @onready var boton_volver: Button = %BotonVolver
 
-const ESCENA_MENU: String = "res://scenes/menu_principal.tscn"
-const ANCHO_APILADO: float = 720.0
-const PASO_TIEMPO_CHECK_SEG: float = 35.0
-
 var _saliendo: bool = false
-var _oleadas: Array[Dictionary] = []
-var _indice_oleada: int = 0
-var _estado_local: Dictionary = {}
 
 
 func _ready() -> void:
-	_oleadas = LigaTelemetriaScript.cargar_oleadas()
-	_estado_local = LigaTelemetriaScript.cargar_estado_local()
-
 	if is_instance_valid(boton_liga):
-		boton_liga.pressed.connect(_on_boton_liga_pressed)
+		boton_liga.pressed.connect(_navegar_a.bind(ESCENA_LIGA))
 	if is_instance_valid(boton_brecha):
-		boton_brecha.pressed.connect(_on_modo_en_desarrollo.bind("Brecha Directa"))
-	if is_instance_valid(boton_cambiar_oleada):
-		boton_cambiar_oleada.pressed.connect(_on_boton_cambiar_oleada_pressed)
-	if is_instance_valid(boton_avanzar_check):
-		boton_avanzar_check.pressed.connect(_on_boton_avanzar_check_pressed)
-	if is_instance_valid(boton_sumar_reintento):
-		boton_sumar_reintento.pressed.connect(_on_boton_sumar_reintento_pressed)
-	if is_instance_valid(boton_reiniciar_oleada):
-		boton_reiniciar_oleada.pressed.connect(_on_boton_reiniciar_oleada_pressed)
+		boton_brecha.pressed.connect(_navegar_a.bind(ESCENA_BRECHA))
 	if is_instance_valid(boton_volver):
-		boton_volver.pressed.connect(_on_boton_volver_pressed)
+		boton_volver.pressed.connect(_navegar_a.bind(ESCENA_MENU))
+
+	var estado_local: Dictionary = LigaTelemetriaScript.cargar_estado_local()
+	if is_instance_valid(etiqueta_operador):
+		etiqueta_operador.text = "OPERADOR: %s" % str(estado_local.get("operador_alias", "USER_LOCAL"))
 
 	_aplicar_estilo_visual()
-	_ajustar_layout_responsivo()
-	_renderizar_oleada_actual()
-	if get_viewport() != null and not get_viewport().size_changed.is_connected(_ajustar_layout_responsivo):
-		get_viewport().size_changed.connect(_ajustar_layout_responsivo)
-
-	if is_instance_valid(boton_volver):
-		boton_volver.grab_focus()
+	if is_instance_valid(boton_liga):
+		boton_liga.grab_focus()
 
 
-func _exit_tree() -> void:
-	if get_viewport() != null and get_viewport().size_changed.is_connected(_ajustar_layout_responsivo):
-		get_viewport().size_changed.disconnect(_ajustar_layout_responsivo)
-
-
-func _crear_stylebox(bg: Color, border: Color, borde_px: int = 1, radio: int = 6, pad_x: int = 14, pad_y: int = 9) -> StyleBoxFlat:
+func _crear_stylebox(bg: Color, border: Color, borde_px: int = 1, radio: int = 4, pad_x: int = 14, pad_y: int = 8) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border
@@ -78,214 +204,89 @@ func _crear_stylebox(bg: Color, border: Color, borde_px: int = 1, radio: int = 6
 	return sb
 
 
-func _estilizar_boton(boton: Button) -> void:
-	if not is_instance_valid(boton):
-		return
-	boton.add_theme_stylebox_override("normal", _crear_stylebox(Color(0.025, 0.050, 0.040, 0.95), Color(0.16, 0.62, 0.42, 0.78), 1, 6))
-	boton.add_theme_stylebox_override("hover", _crear_stylebox(Color(0.050, 0.120, 0.088, 0.98), Color(0.24, 0.90, 0.56, 0.92), 1, 6))
-	boton.add_theme_stylebox_override("pressed", _crear_stylebox(Color(0.075, 0.190, 0.135, 1.0), Color(0.35, 1.0, 0.65, 1.0), 2, 6))
-	boton.add_theme_stylebox_override("focus", _crear_stylebox(Color(0.045, 0.105, 0.078, 0.98), Color(0.32, 0.96, 0.60, 0.95), 2, 6))
-	boton.add_theme_color_override("font_color", Color(0.84, 0.97, 0.89, 1.0))
-	boton.add_theme_color_override("font_hover_color", Color(0.95, 1.0, 0.97, 1.0))
-	boton.add_theme_color_override("font_focus_color", Color(0.95, 1.0, 0.97, 1.0))
-
-
 func _aplicar_estilo_visual() -> void:
-	var sb_tarjeta_liga: StyleBoxFlat = _crear_stylebox(Color(0.018, 0.036, 0.030, 0.97), Color(0.18, 0.78, 0.45, 0.88), 2, 8, 22, 20)
-	var sb_tarjeta_brecha: StyleBoxFlat = _crear_stylebox(Color(0.018, 0.036, 0.030, 0.97), Color(0.16, 0.68, 0.58, 0.88), 2, 8, 22, 20)
-	if is_instance_valid(tarjeta_liga):
-		tarjeta_liga.add_theme_stylebox_override("panel", sb_tarjeta_liga)
-	if is_instance_valid(tarjeta_brecha):
-		tarjeta_brecha.add_theme_stylebox_override("panel", sb_tarjeta_brecha)
-	if is_instance_valid(panel_liga):
-		panel_liga.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.014, 0.028, 0.024, 0.98), Color(0.16, 0.62, 0.44, 0.85), 1, 8, 18, 14))
+	if is_instance_valid(barra_superior):
+		var sb_sup: StyleBoxFlat = _crear_stylebox(Color(0.044, 0.064, 0.080, 0.98), COL_SLATE, 0, 0, 22, 8)
+		sb_sup.border_width_bottom = 1
+		barra_superior.add_theme_stylebox_override("panel", sb_sup)
 
-	for btn: Button in [boton_liga, boton_brecha, boton_cambiar_oleada, boton_avanzar_check, boton_sumar_reintento, boton_reiniciar_oleada, boton_volver]:
-		_estilizar_boton(btn)
+	if is_instance_valid(contenedor_regla):
+		contenedor_regla.add_child(ReglaDecorativa.new())
+
+	if is_instance_valid(indicador_online):
+		var sb_dot: StyleBoxFlat = StyleBoxFlat.new()
+		sb_dot.bg_color = COL_ESMERALDA
+		sb_dot.set_corner_radius_all(6)
+		indicador_online.add_theme_stylebox_override("panel", sb_dot)
+
+	if is_instance_valid(tarjeta_liga):
+		tarjeta_liga.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.043, 0.095, 0.092, 0.95), COL_ESMERALDA_SUAVE, 1, 3, 24, 20))
+		tarjeta_liga.add_child(MarcoEsquinerosHUD.new(COL_ESMERALDA, 20.0, 2.6))
+	if is_instance_valid(pill_liga):
+		pill_liga.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.04, 0.14, 0.12, 0.92), Color(0.16, 0.56, 0.44, 0.80), 1, 3, 12, 3))
+	if is_instance_valid(badge_liga_estado):
+		badge_liga_estado.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.04, 0.16, 0.13, 0.95), COL_ESMERALDA_SUAVE, 1, 3, 8, 1))
+	if is_instance_valid(slot_grafico_liga):
+		slot_grafico_liga.add_child(GraficoLigaHUD.new())
+
+	if is_instance_valid(tarjeta_brecha):
+		tarjeta_brecha.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.102, 0.062, 0.052, 0.95), COL_AMBAR_SUAVE, 1, 3, 24, 20))
+		tarjeta_brecha.add_child(MarcoEsquinerosHUD.new(COL_AMBAR, 20.0, 2.6))
+	if is_instance_valid(pill_brecha):
+		pill_brecha.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.15, 0.075, 0.05, 0.92), Color(0.60, 0.30, 0.18, 0.80), 1, 3, 12, 3))
+	if is_instance_valid(badge_brecha_estado):
+		badge_brecha_estado.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.18, 0.08, 0.05, 0.95), COL_AMBAR_SUAVE, 1, 3, 8, 1))
+	if is_instance_valid(slot_grafico_brecha):
+		slot_grafico_brecha.add_child(GraficoBrechaHUD.new())
+
+	if is_instance_valid(boton_liga):
+		boton_liga.add_theme_stylebox_override("normal", _crear_stylebox(Color(0.055, 0.175, 0.138, 0.96), COL_ESMERALDA, 1, 3, 16, 12))
+		boton_liga.add_theme_stylebox_override("hover", _crear_stylebox(Color(0.085, 0.255, 0.195, 0.98), Color(0.32, 1.0, 0.72, 1.0), 2, 3, 16, 12))
+		boton_liga.add_theme_stylebox_override("pressed", _crear_stylebox(Color(0.11, 0.31, 0.24, 1.0), Color(0.55, 1.0, 0.80, 1.0), 2, 3, 16, 12))
+		boton_liga.add_theme_stylebox_override("focus", _crear_stylebox(Color(0.075, 0.225, 0.175, 0.98), COL_ESMERALDA, 2, 3, 16, 12))
+		boton_liga.add_theme_color_override("font_color", Color(0.84, 1.0, 0.93, 1.0))
+		boton_liga.add_theme_color_override("font_hover_color", Color(0.96, 1.0, 0.98, 1.0))
+		boton_liga.add_theme_color_override("font_focus_color", Color(0.96, 1.0, 0.98, 1.0))
+
+	if is_instance_valid(boton_brecha):
+		boton_brecha.add_theme_stylebox_override("normal", _crear_stylebox(Color(0.165, 0.082, 0.048, 0.96), COL_AMBAR, 1, 3, 16, 10))
+		boton_brecha.add_theme_stylebox_override("hover", _crear_stylebox(Color(0.24, 0.115, 0.062, 0.98), Color(1.0, 0.64, 0.36, 1.0), 2, 3, 16, 10))
+		boton_brecha.add_theme_stylebox_override("pressed", _crear_stylebox(Color(0.30, 0.14, 0.07, 1.0), Color(1.0, 0.76, 0.48, 1.0), 2, 3, 16, 10))
+		boton_brecha.add_theme_stylebox_override("focus", _crear_stylebox(Color(0.21, 0.10, 0.056, 0.98), COL_AMBAR, 2, 3, 16, 10))
+		boton_brecha.add_theme_color_override("font_color", Color(1.0, 0.88, 0.78, 1.0))
+		boton_brecha.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.92, 1.0))
+		boton_brecha.add_theme_color_override("font_focus_color", Color(1.0, 0.96, 0.92, 1.0))
+
+	if is_instance_valid(boton_volver):
+		boton_volver.add_theme_stylebox_override("normal", _crear_stylebox(Color(0.055, 0.080, 0.098, 0.95), COL_SLATE, 1, 3, 18, 7))
+		boton_volver.add_theme_stylebox_override("hover", _crear_stylebox(Color(0.085, 0.125, 0.150, 0.98), Color(0.32, 0.84, 0.84, 0.90), 1, 3, 18, 7))
+		boton_volver.add_theme_stylebox_override("focus", _crear_stylebox(Color(0.075, 0.115, 0.138, 0.98), Color(0.32, 0.84, 0.84, 0.90), 1, 3, 18, 7))
+		boton_volver.add_theme_stylebox_override("pressed", _crear_stylebox(Color(0.11, 0.16, 0.19, 1.0), COL_ESMERALDA, 1, 3, 18, 7))
+		boton_volver.add_theme_color_override("font_color", Color(0.84, 0.90, 0.93, 1.0))
+		boton_volver.add_theme_color_override("font_hover_color", Color(0.96, 0.99, 1.0, 1.0))
+		boton_volver.add_theme_color_override("font_focus_color", Color(0.96, 0.99, 1.0, 1.0))
 
 	var filtro_crt: ColorRect = get_node_or_null("CapaCRT/FiltroCRT") as ColorRect
 	if is_instance_valid(filtro_crt) and filtro_crt.material is ShaderMaterial:
 		var mat_crt: ShaderMaterial = filtro_crt.material as ShaderMaterial
-		mat_crt.set_shader_parameter("vignette_intensity", 0.12)
-		mat_crt.set_shader_parameter("vignette_smoothness", 0.28)
-
-
-func _ajustar_layout_responsivo() -> void:
-	if not is_instance_valid(contenedor_tarjetas):
-		return
-	var ancho: float = get_viewport_rect().size.x
-	contenedor_tarjetas.vertical = ancho < ANCHO_APILADO
+		mat_crt.set_shader_parameter("vignette_intensity", 0.10)
+		mat_crt.set_shader_parameter("vignette_smoothness", 0.26)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _saliendo:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		var evento_tecla: InputEventKey = event as InputEventKey
-		if evento_tecla.keycode == KEY_ESCAPE:
+		if (event as InputEventKey).keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
-			_on_boton_volver_pressed()
+			_navegar_a(ESCENA_MENU)
 
 
-func _obtener_oleada_actual() -> Dictionary:
-	if _oleadas.is_empty():
-		return {}
-	return _oleadas[clampi(_indice_oleada, 0, _oleadas.size() - 1)]
-
-
-func _renderizar_oleada_actual() -> void:
-	var oleada: Dictionary = _obtener_oleada_actual()
-	if oleada.is_empty():
-		if is_instance_valid(estado_liga):
-			estado_liga.text = "[ SIN CATÁLOGO ]"
-			estado_liga.add_theme_color_override("font_color", Color(1.0, 0.42, 0.36, 1.0))
-		if is_instance_valid(resumen_liga):
-			resumen_liga.text = "No se encontraron oleadas locales."
-		return
-
-	var info_ventana: Dictionary = LigaTelemetriaScript.evaluar_estado_ventana(oleada)
-	var activa: bool = bool(info_ventana.get("activa", false))
-	var estado_txt: String = str(info_ventana.get("estado", "cerrada"))
-	var oleada_id: String = str(oleada.get("id", ""))
-	var codigo: String = str(oleada.get("codigo", oleada_id))
-	var titulo: String = str(oleada.get("titulo", codigo))
-	var registro: Dictionary = LigaTelemetriaScript.obtener_registro_oleada(_estado_local, oleada_id)
-	var checks_ok: int = int(registro.get("checks_completados", 0))
-	var tiempo_seg: float = float(registro.get("tiempo_seg", 0.0))
-	var reintentos: int = int(registro.get("reintentos", 0))
-	var calculo: Dictionary = LigaTelemetriaScript.calcular_puntaje(oleada, checks_ok, tiempo_seg, reintentos)
-	var total_checks: int = int(calculo.get("total_checks", 3))
-	var puntaje: int = int(calculo.get("puntaje_total", 0))
-
-	if is_instance_valid(estado_liga):
-		estado_liga.text = "[ VENTANA: %s ]" % estado_txt.to_upper()
-		estado_liga.add_theme_color_override(
-			"font_color",
-			Color(0.25, 0.96, 0.62, 1.0) if activa else Color(1.0, 0.68, 0.25, 1.0)
-		)
-	if is_instance_valid(resumen_liga):
-		resumen_liga.text = "%s | Checks: %d/%d | %d pts" % [codigo, checks_ok, total_checks, puntaje]
-
-	if is_instance_valid(cabecera_oleada):
-		cabecera_oleada.text = "OLEADA %s — %s" % [codigo, titulo]
-	if is_instance_valid(detalle_ventana):
-		var vent: Dictionary = oleada.get("ventana", {}) as Dictionary
-		detalle_ventana.text = "Ventana: %s (%s → %s) | Objetivo: %ds" % [
-			estado_txt,
-			str(vent.get("inicio_utc", "")).substr(0, 10),
-			str(vent.get("fin_utc", "")).substr(0, 10),
-			int(vent.get("duracion_objetivo_seg", 180)),
-		]
-
-	if is_instance_valid(lista_checks_oleada):
-		for hijo: Node in lista_checks_oleada.get_children():
-			hijo.queue_free()
-		var checks: Array[Dictionary] = LigaTelemetriaScript.obtener_checks_ordenados(oleada)
-		for i: int in range(checks.size()):
-			var chk: Dictionary = checks[i]
-			var completado: bool = i < checks_ok
-			var lbl: Label = Label.new()
-			lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			lbl.add_theme_font_size_override("font_size", 12)
-			lbl.text = "%s %d/3 · %s — %s" % [
-				"[x]" if completado else "[ ]",
-				int(chk.get("orden", i + 1)),
-				str(chk.get("titulo", "")),
-				str(chk.get("detalle", "")),
-			]
-			lbl.add_theme_color_override(
-				"font_color",
-				Color(0.28, 0.98, 0.62, 1.0) if completado else Color(0.70, 0.80, 0.76, 1.0)
-			)
-			lista_checks_oleada.add_child(lbl)
-
-	if is_instance_valid(etiqueta_puntaje_oleada):
-		etiqueta_puntaje_oleada.text = "Puntaje simulado: %d pts (base %d + bono %d - pen. %d) | Reintentos: %d | Tiempo: %.1fs" % [
-			puntaje,
-			int(calculo.get("puntos_base_ganados", 0)),
-			int(calculo.get("bono_tiempo", 0)),
-			int(calculo.get("penalizacion_reintentos", 0)),
-			reintentos,
-			tiempo_seg,
-		]
-
-	if is_instance_valid(boton_avanzar_check):
-		boton_avanzar_check.disabled = (not activa) or checks_ok >= total_checks
-	if is_instance_valid(boton_sumar_reintento):
-		boton_sumar_reintento.disabled = not activa
-	if is_instance_valid(boton_reiniciar_oleada):
-		boton_reiniciar_oleada.disabled = checks_ok == 0 and reintentos == 0 and tiempo_seg <= 0.0
-
-
-func _guardar_y_actualizar(checks_ok: int, tiempo_seg: float, reintentos: int) -> void:
-	var oleada: Dictionary = _obtener_oleada_actual()
-	if oleada.is_empty():
-		return
-	LigaTelemetriaScript.registrar_progreso_oleada(_estado_local, oleada, checks_ok, tiempo_seg, reintentos)
-	LigaTelemetriaScript.guardar_estado_local(_estado_local)
-	_renderizar_oleada_actual()
-
-
-func _on_boton_liga_pressed() -> void:
-	if _saliendo:
-		return
-	if is_instance_valid(panel_liga):
-		panel_liga.visible = not panel_liga.visible
-	if is_instance_valid(etiqueta_aviso):
-		etiqueta_aviso.text = ""
-	_renderizar_oleada_actual()
-
-
-func _on_boton_cambiar_oleada_pressed() -> void:
-	if _saliendo or _oleadas.is_empty():
-		return
-	_indice_oleada = (_indice_oleada + 1) % _oleadas.size()
-	_renderizar_oleada_actual()
-
-
-func _on_boton_avanzar_check_pressed() -> void:
-	var oleada: Dictionary = _obtener_oleada_actual()
-	if oleada.is_empty():
-		return
-	if not bool(LigaTelemetriaScript.evaluar_estado_ventana(oleada).get("activa", false)):
-		return
-	var reg: Dictionary = LigaTelemetriaScript.obtener_registro_oleada(_estado_local, str(oleada.get("id", "")))
-	var total: int = LigaTelemetriaScript.obtener_checks_ordenados(oleada).size()
-	var next_checks: int = clampi(int(reg.get("checks_completados", 0)) + 1, 0, total)
-	var next_tiempo: float = float(reg.get("tiempo_seg", 0.0)) + PASO_TIEMPO_CHECK_SEG
-	_guardar_y_actualizar(next_checks, next_tiempo, int(reg.get("reintentos", 0)))
-
-
-func _on_boton_sumar_reintento_pressed() -> void:
-	var oleada: Dictionary = _obtener_oleada_actual()
-	if oleada.is_empty():
-		return
-	if not bool(LigaTelemetriaScript.evaluar_estado_ventana(oleada).get("activa", false)):
-		return
-	var reg: Dictionary = LigaTelemetriaScript.obtener_registro_oleada(_estado_local, str(oleada.get("id", "")))
-	_guardar_y_actualizar(
-		int(reg.get("checks_completados", 0)),
-		float(reg.get("tiempo_seg", 0.0)) + 10.0,
-		int(reg.get("reintentos", 0)) + 1
-	)
-
-
-func _on_boton_reiniciar_oleada_pressed() -> void:
-	_guardar_y_actualizar(0, 0.0, 0)
-
-
-func _on_modo_en_desarrollo(nombre_modo: String) -> void:
-	if _saliendo:
-		return
-	if is_instance_valid(etiqueta_aviso):
-		etiqueta_aviso.text = "[ %s: EN DESARROLLO — Disponible en una próxima actualización ]" % nombre_modo
-
-
-func _on_boton_volver_pressed() -> void:
+func _navegar_a(ruta_escena: String) -> void:
 	if _saliendo:
 		return
 	_saliendo = true
-	for btn: Button in [boton_volver, boton_liga, boton_brecha, boton_cambiar_oleada, boton_avanzar_check, boton_sumar_reintento, boton_reiniciar_oleada]:
+	for btn: Button in [boton_liga, boton_brecha, boton_volver]:
 		if is_instance_valid(btn):
 			btn.disabled = true
-	get_tree().change_scene_to_file(ESCENA_MENU)
+	get_tree().change_scene_to_file(ruta_escena)

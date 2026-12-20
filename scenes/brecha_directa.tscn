@@ -1,0 +1,151 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/brecha_directa.gd" id="1_brecha"]
+[ext_resource type="Shader" uid="uid://bs52liag6ptml" path="res://assets/shaders/effect_crt.gdshader" id="2_crt"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("2_crt")
+shader_parameter/curvature = 0.02
+shader_parameter/chromatic_aberration = 0.002
+shader_parameter/scanline_count = 320.0
+shader_parameter/scanline_intensity = 0.14
+shader_parameter/vignette_intensity = 0.35
+shader_parameter/vignette_smoothness = 0.45
+shader_parameter/flicker_intensity = 0.015
+shader_parameter/noise_intensity = 0.02
+
+[node name="BrechaDirecta" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_brecha")
+
+[node name="Fondo" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.068, 0.028, 0.032, 1)
+
+[node name="MargenPrincipal" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 24
+
+[node name="ScrollContenido" type="ScrollContainer" parent="MargenPrincipal"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="VBoxPrincipal" type="VBoxContainer" parent="MargenPrincipal/ScrollContenido"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="BadgeEstado" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.72, 0.24, 1)
+theme_override_font_sizes/font_size = 13
+text = "[ EN DESARROLLO ]"
+horizontal_alignment = 1
+
+[node name="TituloBrecha" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.34, 0.26, 1)
+theme_override_font_sizes/font_size = 24
+text = "BRECHA DIRECTA // DUELO 1 VS 1"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="SubtituloBrecha" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 0.70, 1)
+theme_override_font_sizes/font_size = 13
+text = "ENFRENTAMIENTO TÁCTICO DIRECTO ENTRE NODOS"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="PanelFicha" type="PanelContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBoxFicha" type="VBoxContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelFicha"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CabeceraFicha" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelFicha/VBoxFicha"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.56, 0.28, 1)
+theme_override_font_sizes/font_size = 14
+text = "[ FICHA DE MODO ]"
+
+[node name="TextoFicha" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelFicha/VBoxFicha"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.86, 0.80, 1)
+theme_override_font_sizes/font_size = 13
+text = "Formato: Duelo PvP 1 vs 1 en consola sincronizada.
+Estado actual: Diseño conceptual y UI base. Sin matchmaking, red ni combate habilitados en esta versión."
+autowrap_mode = 2
+
+[node name="PanelReglas" type="PanelContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBoxReglas" type="VBoxContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelReglas"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CabeceraReglas" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelReglas/VBoxReglas"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.72, 0.26, 1)
+theme_override_font_sizes/font_size = 14
+text = "[ REGLAS PREVISTAS DE ENFRENTAMIENTO ]"
+
+[node name="TextoReglas" type="Label" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PanelReglas/VBoxReglas"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.84, 0.78, 1)
+theme_override_font_sizes/font_size = 13
+text = "1. Integridad simétrica inicial acotada con clamp(0, 100) en ambos nodos.
+2. Turnos o ráfagas cortas de contención, inspección y contramedida con comandos Linux.
+3. Validación de resultados y desempate autoritativo en servidor antes de otorgar rango.
+4. Sin impacto sobre el progreso de campaña ni sobre Liga Sector 7."
+autowrap_mode = 2
+
+[node name="PieVolver" type="CenterContainer" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal"]
+layout_mode = 2
+
+[node name="BotonVolver" type="Button" parent="MargenPrincipal/ScrollContenido/VBoxPrincipal/PieVolver"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+text = "[ VOLVER A CIBERARENA ]"
+
+[node name="CapaCRT" type="CanvasLayer" parent="."]
+layer = 100
+
+[node name="FiltroCRT" type="ColorRect" parent="CapaCRT"]
+material = SubResource("ShaderMaterial_crt")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
