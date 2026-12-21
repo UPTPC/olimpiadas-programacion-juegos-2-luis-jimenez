@@ -1,7 +1,9 @@
-[gd_scene load_steps=41 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/escritorio_os.gd" id="1_os"]
 [ext_resource type="Script" path="res://scripts/fondo_elysium.gd" id="2_fondo"]
+[ext_resource type="Script" path="res://scripts/timeline_conector.gd" id="18_tl"]
+[ext_resource type="Script" path="res://scripts/ventana_base.gd" id="19_vbase"]
 [ext_resource type="Texture2D" path="res://assets/icons/elysium_logo.svg" id="3_logo"]
 [ext_resource type="Texture2D" path="res://assets/icons/terminal.svg" id="4_term"]
 [ext_resource type="Texture2D" path="res://assets/icons/movihistoria.svg" id="5_movi"]
@@ -16,6 +18,15 @@
 [ext_resource type="Texture2D" path="res://assets/icons/tray_bat.svg" id="14_bat"]
 [ext_resource type="Texture2D" path="res://assets/icons/tray_bell.svg" id="15_bell"]
 [ext_resource type="Texture2D" path="res://assets/icons/tray_avatar.svg" id="16_avatar"]
+[ext_resource type="FontFile" path="res://assets/fonts/JetBrainsMono-VariableFont_wght.ttf" id="17_mono"]
+
+[sub_resource type="SystemFont" id="SystemFont_ui"]
+font_names = PackedStringArray("Inter", "Noto Sans", "Ubuntu", "Segoe UI", "Roboto", "DejaVu Sans", "Liberation Sans", "Sans-Serif")
+subpixel_positioning = 1
+
+[sub_resource type="Theme" id="Theme_escritorio_os"]
+default_font = SubResource("SystemFont_ui")
+default_font_size = 12
 
 [sub_resource type="Gradient" id="Gradient_elysium"]
 offsets = PackedFloat32Array(0, 0.52, 1)
@@ -31,10 +42,14 @@ fill_to = Vector2(1, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBox_barra_sup"]
 bg_color = Color(0.043, 0.082, 0.118, 0.94)
 border_width_bottom = 1
-border_color = Color(0.165, 0.290, 0.369, 0.90)
+border_color = Color(0.165, 0.290, 0.369, 0.92)
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_icono_normal"]
-bg_color = Color(0.059, 0.118, 0.165, 0.72)
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.059, 0.118, 0.165, 0.74)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
@@ -46,7 +61,11 @@ corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_icono_hover"]
-bg_color = Color(0.086, 0.196, 0.247, 0.86)
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.086, 0.196, 0.247, 0.88)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
@@ -58,7 +77,11 @@ corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_icono_activo"]
-bg_color = Color(0.078, 0.235, 0.259, 0.88)
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.078, 0.235, 0.259, 0.90)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -70,45 +93,53 @@ corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_ventana"]
-bg_color = Color(0.055, 0.106, 0.145, 0.93)
+bg_color = Color(0.047, 0.094, 0.133, 0.92)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.196, 0.388, 0.494, 0.92)
+border_color = Color(0.208, 0.408, 0.518, 0.95)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
-shadow_color = Color(0, 0, 0, 0.46)
-shadow_size = 12
-shadow_offset = Vector2(0, 4)
+shadow_color = Color(0, 0, 0, 0.52)
+shadow_size = 14
+shadow_offset = Vector2(0, 5)
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_titulo_win"]
-bg_color = Color(0.075, 0.141, 0.192, 0.98)
+bg_color = Color(0.071, 0.137, 0.188, 0.98)
 border_width_bottom = 1
 border_color = Color(0.165, 0.322, 0.416, 0.92)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_sidebar"]
-bg_color = Color(0.043, 0.086, 0.122, 0.72)
+bg_color = Color(0.039, 0.078, 0.114, 0.82)
 border_width_right = 1
-border_color = Color(0.165, 0.298, 0.384, 0.75)
+border_color = Color(0.165, 0.298, 0.384, 0.82)
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_dia_activo"]
-bg_color = Color(0.094, 0.302, 0.353, 0.68)
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.094, 0.302, 0.353, 0.72)
 border_width_left = 2
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.220, 0.741, 0.973, 0.90)
+border_color = Color(0.220, 0.741, 0.973, 0.92)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_dia_normal"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
 bg_color = Color(0, 0, 0, 0)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
@@ -116,55 +147,67 @@ corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_status_banner"]
-bg_color = Color(0.055, 0.161, 0.169, 0.84)
+bg_color = Color(0.051, 0.157, 0.169, 0.88)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.133, 0.569, 0.478, 0.80)
+border_color = Color(0.133, 0.592, 0.494, 0.85)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_evento_card"]
-bg_color = Color(0.075, 0.141, 0.196, 0.84)
+bg_color = Color(0.071, 0.137, 0.192, 0.90)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.184, 0.345, 0.447, 0.78)
+border_color = Color(0.188, 0.357, 0.463, 0.85)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_badge_ok"]
-bg_color = Color(0.067, 0.255, 0.196, 0.88)
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+bg_color = Color(0.067, 0.255, 0.196, 0.92)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.133, 0.827, 0.651, 0.92)
+border_color = Color(0.133, 0.827, 0.651, 0.94)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_badge_alerta"]
-bg_color = Color(0.286, 0.212, 0.075, 0.88)
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+bg_color = Color(0.286, 0.212, 0.075, 0.92)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.941, 0.722, 0.286, 0.92)
+border_color = Color(0.941, 0.722, 0.286, 0.94)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_badge_critico"]
-bg_color = Color(0.310, 0.098, 0.122, 0.88)
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+bg_color = Color(0.310, 0.098, 0.122, 0.92)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
@@ -202,45 +245,73 @@ corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_btn_sec"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
 bg_color = Color(0.067, 0.129, 0.180, 0.92)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.220, 0.447, 0.576, 0.90)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_btn_pri"]
-bg_color = Color(0.075, 0.310, 0.247, 0.94)
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.075, 0.298, 0.239, 0.94)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.133, 0.827, 0.651, 0.98)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+border_color = Color(0.133, 0.827, 0.651, 0.95)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_btn_hover_esmeralda"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.102, 0.345, 0.286, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.133, 0.827, 0.651, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_dock_pill"]
-bg_color = Color(0.043, 0.086, 0.125, 0.90)
+bg_color = Color(0.043, 0.086, 0.125, 0.92)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.165, 0.290, 0.369, 0.92)
+border_color = Color(0.184, 0.322, 0.416, 0.92)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 shadow_color = Color(0, 0, 0, 0.48)
-shadow_size = 8
+shadow_size = 10
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_dock_activo"]
-bg_color = Color(0.094, 0.282, 0.298, 0.82)
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.094, 0.282, 0.298, 0.86)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
@@ -251,22 +322,38 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
-[sub_resource type="StyleBoxFlat" id="StyleBox_toast"]
-bg_color = Color(0.067, 0.106, 0.137, 0.92)
+[sub_resource type="StyleBoxFlat" id="StyleBox_dock_hover"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.090, 0.212, 0.275, 0.82)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.580, 0.459, 0.212, 0.82)
+border_color = Color(0.220, 0.741, 0.973, 0.88)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
-[sub_resource type="StyleBoxFlat" id="StyleBox_footer_win"]
-bg_color = Color(0.039, 0.075, 0.106, 0.90)
+[sub_resource type="StyleBoxFlat" id="StyleBox_toast"]
+bg_color = Color(0.067, 0.106, 0.137, 0.94)
+border_width_left = 1
 border_width_top = 1
-border_color = Color(0.157, 0.282, 0.369, 0.78)
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.620, 0.486, 0.224, 0.86)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_footer_win"]
+bg_color = Color(0.035, 0.071, 0.102, 0.94)
+border_width_top = 1
+border_color = Color(0.157, 0.282, 0.369, 0.82)
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
@@ -277,6 +364,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = SubResource("Theme_escritorio_os")
 script = ExtResource("1_os")
 
 [node name="FondoDegradado" type="TextureRect" parent="."]
@@ -346,21 +434,21 @@ stretch_mode = 5
 
 [node name="TextosMarca" type="VBoxContainer" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/BloqueMarca"]
 layout_mode = 2
-theme_override_constants/separation = -1
+theme_override_constants/separation = 0
 alignment = 1
 
 [node name="LogoElysium" type="Label" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/BloqueMarca/TextosMarca"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.910, 0.961, 0.992, 1)
+theme_override_colors/font_color = Color(0.918, 0.965, 0.996, 1)
 theme_override_font_sizes/font_size = 13
 text = "[E] CORPORACIÓN ELYSIUM"
 
 [node name="SubMarca" type="Label" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/BloqueMarca/TextosMarca"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.514, 0.694, 0.784, 1)
-theme_override_font_sizes/font_size = 10
-text = "SECTOR SIETE · PROYECTO QUIMERA // NODE-S7"
+theme_override_colors/font_color = Color(0.545, 0.725, 0.816, 1)
+theme_override_font_sizes/font_size = 11
+text = "Sector Siete · Proyecto Quimera // NODE-S7"
 
 [node name="EspaciadorIzq" type="Control" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra"]
 layout_mode = 2
@@ -368,22 +456,24 @@ size_flags_horizontal = 3
 
 [node name="BloqueCentro" type="VBoxContainer" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra"]
 layout_mode = 2
-theme_override_constants/separation = 0
+theme_override_constants/separation = 1
 alignment = 1
 
 [node name="RelojEstado" type="Label" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/BloqueCentro"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.910, 0.961, 0.992, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.918, 0.965, 0.996, 1)
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 12
 text = "Domingo, 20 de Diciembre de 2026, 19:17:42"
 horizontal_alignment = 1
 
 [node name="TelemetriaBarra" type="Label" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/BloqueCentro"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.561, 0.745, 0.835, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.580, 0.769, 0.855, 1)
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
 text = "CPU: 14%  |  RAM: 3.2 GB / 8.0 GB  |  RED: SEC7-LAN (CIFRADO)"
 horizontal_alignment = 1
 
@@ -431,7 +521,8 @@ stretch_mode = 5
 [node name="BadgeNotif" type="Label" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/IconosSistema"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941, 0.722, 0.286, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
 text = "11"
 vertical_alignment = 1
 
@@ -453,7 +544,7 @@ stretch_mode = 5
 [node name="UsuarioNivel" type="Label" parent="LayoutPrincipal/BarraSuperior/MargenBarra/ContenidoBarra/BloqueOperador"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.890, 0.949, 0.984, 1)
+theme_override_colors/font_color = Color(0.898, 0.953, 0.988, 1)
 theme_override_font_sizes/font_size = 11
 text = "OPERADOR: ALFA-7
 [Nivel 1 · Soporte]"
@@ -467,24 +558,24 @@ size_flags_vertical = 3
 [node name="RejillaIconos" type="GridContainer" parent="LayoutPrincipal/AreaCentral"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 20.0
-offset_top = 18.0
-offset_right = 284.0
-offset_bottom = 514.0
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 16
+offset_left = 18.0
+offset_top = 24.0
+offset_right = 302.0
+offset_bottom = 518.0
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 10
 columns = 2
 
 [node name="IconoTerminal" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(124, 112)
+custom_minimum_size = Vector2(136, 116)
 layout_mode = 2
 focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBox_icono_normal")
 theme_override_styles/hover = SubResource("StyleBox_icono_hover")
 theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
 
-[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoTerminal"]
+[node name="Margen" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoTerminal"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -492,11 +583,19 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoTerminal/Margen"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoTerminal/VBox"]
-custom_minimum_size = Vector2(46, 46)
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoTerminal/Margen/VBox"]
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
@@ -504,26 +603,27 @@ texture = ExtResource("4_term")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoTerminal/VBox"]
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoTerminal/Margen/VBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.929, 0.969, 0.992, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
-theme_override_constants/outline_size = 3
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.90)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 11
 text = "Terminal (Konsole)"
 horizontal_alignment = 1
+autowrap_mode = 2
 
 [node name="IconoMoviHistoria" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(124, 112)
+custom_minimum_size = Vector2(136, 116)
 layout_mode = 2
 focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBox_icono_activo")
 theme_override_styles/hover = SubResource("StyleBox_icono_activo")
 theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
 
-[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoMoviHistoria"]
+[node name="Margen" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoMoviHistoria"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -531,11 +631,19 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoMoviHistoria/Margen"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
 alignment = 1
 
-[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoMoviHistoria/VBox"]
-custom_minimum_size = Vector2(46, 46)
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoMoviHistoria/Margen/VBox"]
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
@@ -543,34 +651,34 @@ texture = ExtResource("5_movi")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoMoviHistoria/VBox"]
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoMoviHistoria/Margen/VBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.902, 0.992, 0.965, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
-theme_override_constants/outline_size = 3
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.90)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 11
 text = "MoviHistoria"
 horizontal_alignment = 1
 
-[node name="Sub" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoMoviHistoria/VBox"]
+[node name="Sub" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoMoviHistoria/Margen/VBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.545, 0.882, 0.796, 0.90)
-theme_override_font_sizes/font_size = 9
-text = "// Registro y Forense"
+theme_override_colors/font_color = Color(0.569, 0.910, 0.824, 0.92)
+theme_override_font_sizes/font_size = 11
+text = "Registro y Forense"
 horizontal_alignment = 1
 
 [node name="IconoArchivos" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(124, 112)
+custom_minimum_size = Vector2(136, 116)
 layout_mode = 2
 focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBox_icono_normal")
 theme_override_styles/hover = SubResource("StyleBox_icono_hover")
 theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
 
-[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoArchivos"]
+[node name="Margen" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoArchivos"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -578,11 +686,19 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoArchivos/Margen"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
 alignment = 1
 
-[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoArchivos/VBox"]
-custom_minimum_size = Vector2(46, 46)
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoArchivos/Margen/VBox"]
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
@@ -590,34 +706,34 @@ texture = ExtResource("6_arch")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoArchivos/VBox"]
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoArchivos/Margen/VBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.929, 0.969, 0.992, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
-theme_override_constants/outline_size = 3
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.90)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 11
 text = "Archivos (Dolphin)"
 horizontal_alignment = 1
 
-[node name="Sub" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoArchivos/VBox"]
+[node name="Sub" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoArchivos/Margen/VBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.569, 0.725, 0.816, 0.85)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.600, 0.761, 0.851, 0.88)
+theme_override_font_sizes/font_size = 11
 text = "/home/soporte"
 horizontal_alignment = 1
 
 [node name="IconoEscanerRed" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(124, 112)
+custom_minimum_size = Vector2(136, 116)
 layout_mode = 2
 focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBox_icono_normal")
 theme_override_styles/hover = SubResource("StyleBox_icono_hover")
 theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
 
-[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoEscanerRed"]
+[node name="Margen" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoEscanerRed"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -625,11 +741,19 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoEscanerRed/Margen"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoEscanerRed/VBox"]
-custom_minimum_size = Vector2(46, 46)
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoEscanerRed/Margen/VBox"]
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
@@ -637,26 +761,27 @@ texture = ExtResource("7_red")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoEscanerRed/VBox"]
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoEscanerRed/Margen/VBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.929, 0.969, 0.992, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
-theme_override_constants/outline_size = 3
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.90)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 11
 text = "Escáner de Red"
 horizontal_alignment = 1
+autowrap_mode = 2
 
 [node name="IconoCripto" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(124, 112)
+custom_minimum_size = Vector2(136, 116)
 layout_mode = 2
 focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBox_icono_normal")
 theme_override_styles/hover = SubResource("StyleBox_icono_hover")
 theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
 
-[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoCripto"]
+[node name="Margen" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoCripto"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -664,11 +789,19 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoCripto/Margen"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoCripto/VBox"]
-custom_minimum_size = Vector2(46, 46)
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoCripto/Margen/VBox"]
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
@@ -676,26 +809,27 @@ texture = ExtResource("8_cripto")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoCripto/VBox"]
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoCripto/Margen/VBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.929, 0.969, 0.992, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
-theme_override_constants/outline_size = 3
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.90)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 11
-text = "Cripto-Herramientas"
+text = "Cripto-
+Herramientas"
 horizontal_alignment = 1
 
 [node name="IconoBitacora" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(124, 112)
+custom_minimum_size = Vector2(136, 116)
 layout_mode = 2
 focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBox_icono_normal")
 theme_override_styles/hover = SubResource("StyleBox_icono_hover")
 theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
 
-[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoBitacora"]
+[node name="Margen" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoBitacora"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -703,11 +837,19 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoBitacora/Margen"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoBitacora/VBox"]
-custom_minimum_size = Vector2(46, 46)
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoBitacora/Margen/VBox"]
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
@@ -715,12 +857,12 @@ texture = ExtResource("9_bit")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoBitacora/VBox"]
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoBitacora/Margen/VBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.929, 0.969, 0.992, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
-theme_override_constants/outline_size = 3
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.90)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 11
 text = "Bitácora de
 Incidentes"
@@ -728,14 +870,14 @@ horizontal_alignment = 1
 
 [node name="IconoSeguridad" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(124, 112)
+custom_minimum_size = Vector2(136, 116)
 layout_mode = 2
 focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBox_icono_normal")
 theme_override_styles/hover = SubResource("StyleBox_icono_hover")
 theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
 
-[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoSeguridad"]
+[node name="Margen" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoSeguridad"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -743,11 +885,19 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoSeguridad/Margen"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoSeguridad/VBox"]
-custom_minimum_size = Vector2(46, 46)
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoSeguridad/Margen/VBox"]
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
@@ -755,12 +905,12 @@ texture = ExtResource("10_seg")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoSeguridad/VBox"]
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoSeguridad/Margen/VBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.929, 0.969, 0.992, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
-theme_override_constants/outline_size = 3
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.90)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 11
 text = "Centro Seguridad
 Quimera"
@@ -768,14 +918,14 @@ horizontal_alignment = 1
 
 [node name="IconoPapelera" type="Button" parent="LayoutPrincipal/AreaCentral/RejillaIconos"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(124, 112)
+custom_minimum_size = Vector2(136, 116)
 layout_mode = 2
 focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBox_icono_normal")
 theme_override_styles/hover = SubResource("StyleBox_icono_hover")
 theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
 
-[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoPapelera"]
+[node name="Margen" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoPapelera"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -783,11 +933,19 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoPapelera/Margen"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoPapelera/VBox"]
-custom_minimum_size = Vector2(46, 46)
+[node name="Ico" type="TextureRect" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoPapelera/Margen/VBox"]
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
@@ -795,12 +953,12 @@ texture = ExtResource("11_pap")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoPapelera/VBox"]
+[node name="Lbl" type="Label" parent="LayoutPrincipal/AreaCentral/RejillaIconos/IconoPapelera/Margen/VBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.929, 0.969, 0.992, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.92)
-theme_override_constants/outline_size = 3
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.08, 0.90)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 11
 text = "Papelera de
 Reciclaje"
@@ -818,12 +976,18 @@ mouse_filter = 2
 
 [node name="VentanaMoviHistoria" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas"]
 unique_name_in_owner = true
+clip_contents = true
+custom_minimum_size = Vector2(420, 260)
 layout_mode = 0
-offset_left = 562.0
-offset_top = 28.0
-offset_right = 1130.0
-offset_bottom = 516.0
+offset_left = 556.0
+offset_top = 24.0
+offset_right = 1134.0
+offset_bottom = 520.0
 theme_override_styles/panel = SubResource("StyleBox_ventana")
+script = ExtResource("19_vbase")
+id_ventana = "movihistoria"
+titulo_ventana = "[ MoviHistoria v2.0 ] — Corporación Elysium // Sector Siete"
+tamano_minimo_ventana = Vector2(420, 260)
 
 [node name="LayoutVentana" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria"]
 layout_mode = 2
@@ -857,27 +1021,43 @@ stretch_mode = 5
 [node name="TituloWin" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/BarraTituloVentana/MargenTitulo/FilaTitulo"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.890, 0.945, 0.980, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.906, 0.957, 0.988, 1)
+theme_override_font_sizes/font_size = 12
 text = "[ MoviHistoria v2.0 ] — Corporación Elysium // Sector Siete"
 horizontal_alignment = 1
+clip_text = true
 
 [node name="BtnMinimizarVentana" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/BarraTituloVentana/MargenTitulo/FilaTitulo"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
+focus_mode = 0
+tooltip_text = "Minimizar ventana"
 flat = true
 theme_override_colors/font_color = Color(0.760, 0.867, 0.925, 1)
 theme_override_font_sizes/font_size = 12
-text = "_"
+text = "—"
+
+[node name="BtnMaximizarVentana" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/BarraTituloVentana/MargenTitulo/FilaTitulo"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Maximizar ventana"
+flat = true
+theme_override_colors/font_color = Color(0.760, 0.867, 0.925, 1)
+theme_override_font_sizes/font_size = 12
+text = "□"
 
 [node name="BtnCerrarVentana" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/BarraTituloVentana/MargenTitulo/FilaTitulo"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
+focus_mode = 0
+tooltip_text = "Cerrar ventana"
 flat = true
 theme_override_colors/font_color = Color(0.957, 0.561, 0.576, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 14
 text = "×"
 
 [node name="CuerpoVentana" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana"]
@@ -886,7 +1066,8 @@ size_flags_vertical = 3
 theme_override_constants/separation = 0
 
 [node name="SidebarDias" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana"]
-custom_minimum_size = Vector2(168, 0)
+clip_contents = true
+custom_minimum_size = Vector2(148, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBox_sidebar")
 
@@ -897,20 +1078,27 @@ theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 10
 
-[node name="ListaSidebar" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar"]
+[node name="ScrollSidebar" type="ScrollContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar"]
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="ListaSidebar" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 6
 
-[node name="HeaderEval" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+[node name="HeaderEval" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.863, 0.933, 0.976, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 text = "[ EVALUACIÓN ]"
 
-[node name="BtnDia1" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+[node name="BtnDia1" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
+focus_mode = 0
 theme_override_colors/font_color = Color(0.922, 0.976, 1, 1)
 theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBox_dia_activo")
@@ -919,10 +1107,11 @@ theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
 text = "• Día 1: Inicio"
 alignment = 0
 
-[node name="BtnDia2" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+[node name="BtnDia2" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
+focus_mode = 0
 theme_override_colors/font_color = Color(0.753, 0.855, 0.914, 1)
 theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBox_dia_normal")
@@ -931,10 +1120,11 @@ theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
 text = "• Día 2: Infiltración"
 alignment = 0
 
-[node name="BtnDia3" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+[node name="BtnDia3" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
+focus_mode = 0
 theme_override_colors/font_color = Color(0.753, 0.855, 0.914, 1)
 theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBox_dia_normal")
@@ -943,10 +1133,11 @@ theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
 text = "• Día 3: Forense"
 alignment = 0
 
-[node name="BtnDia4" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+[node name="BtnDia4" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
+focus_mode = 0
 theme_override_colors/font_color = Color(0.753, 0.855, 0.914, 1)
 theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBox_dia_normal")
@@ -955,62 +1146,64 @@ theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
 text = "• Día 4: Contención"
 alignment = 0
 
-[node name="SepSidebar" type="HSeparator" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+[node name="SepSidebar" type="HSeparator" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
 layout_mode = 2
 
-[node name="LinkTelemetria" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+[node name="LinkTelemetria" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.592, 0.745, 0.827, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.608, 0.761, 0.843, 1)
+theme_override_font_sizes/font_size = 11
 text = "[ Telemetría Local ]"
 
-[node name="LinkAuditoria" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+[node name="LinkAuditoria" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.592, 0.745, 0.827, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.608, 0.761, 0.843, 1)
+theme_override_font_sizes/font_size = 11
 text = "[ Registro Auditoría ]"
 
-[node name="EspaciadorSide" type="Control" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+[node name="EspaciadorSide" type="Control" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="PanelEstadoBarras" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar"]
+[node name="PanelEstadoBarras" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="SepEstado" type="HSeparator" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar/PanelEstadoBarras"]
+[node name="SepEstado" type="HSeparator" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar/PanelEstadoBarras"]
 layout_mode = 2
 
-[node name="EtiquetaIntegridad" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar/PanelEstadoBarras"]
+[node name="EtiquetaIntegridad" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar/PanelEstadoBarras"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.514, 0.914, 0.796, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 text = "INTEGRIDAD"
 
-[node name="BarraIntegridad" type="ProgressBar" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar/PanelEstadoBarras"]
+[node name="BarraIntegridad" type="ProgressBar" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar/PanelEstadoBarras"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
 theme_override_styles/background = SubResource("StyleBox_barra_fondo")
 theme_override_styles/fill = SubResource("StyleBox_integridad_fill")
 value = 100.0
 
-[node name="EtiquetaAmenaza" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar/PanelEstadoBarras"]
+[node name="EtiquetaAmenaza" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar/PanelEstadoBarras"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.969, 0.580, 0.596, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 text = "AMENAZA"
 
-[node name="BarraAmenaza" type="ProgressBar" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ListaSidebar/PanelEstadoBarras"]
+[node name="BarraAmenaza" type="ProgressBar" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar/PanelEstadoBarras"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
 theme_override_styles/background = SubResource("StyleBox_barra_fondo")
 theme_override_styles/fill = SubResource("StyleBox_amenaza_fill")
 
@@ -1019,8 +1212,8 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/margin_left = 12
 theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
 
 [node name="ContenidoDerecho" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho"]
 layout_mode = 2
@@ -1029,9 +1222,10 @@ theme_override_constants/separation = 8
 [node name="TituloRequerimientos" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.910, 0.961, 0.992, 1)
+theme_override_colors/font_color = Color(0.918, 0.965, 0.996, 1)
 theme_override_font_sizes/font_size = 12
 text = "SECUENCIA DE EVENTOS — DÍA 1 · INTRODUCCIÓN"
+clip_text = true
 
 [node name="BannerEstado" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho"]
 layout_mode = 2
@@ -1039,274 +1233,272 @@ theme_override_styles/panel = SubResource("StyleBox_status_banner")
 
 [node name="MargenBanner" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/BannerEstado"]
 layout_mode = 2
-theme_override_constants/margin_left = 8
+theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 5
-theme_override_constants/margin_right = 8
+theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 5
 
 [node name="EstadoOperaciones" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/BannerEstado/MargenBanner"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.569, 0.922, 0.827, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 text = "ESTADO: AUDITORÍA DE SEGURIDAD EN CURSO  |  EVENTOS: 4"
+clip_text = true
 
-[node name="ListaRequerimientos" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho"]
-unique_name_in_owner = true
+[node name="ScrollTimeline" type="ScrollContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 7
+horizontal_scroll_mode = 0
 
-[node name="Evento01" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos"]
+[node name="ContenedorTimeline" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline"]
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 8
 
-[node name="Nodo01" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01"]
+[node name="LineaTimeline" type="Control" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline"]
+custom_minimum_size = Vector2(20, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.220, 0.741, 0.973, 1)
-theme_override_font_sizes/font_size = 14
-text = "●"
-vertical_alignment = 1
+mouse_filter = 2
+script = ExtResource("18_tl")
+ruta_lista = NodePath("../ListaRequerimientos")
 
-[node name="Card01" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01"]
+[node name="ListaRequerimientos" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Card01" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBox_evento_card")
 
-[node name="MC1" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01/Card01"]
+[node name="MC1" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card01"]
 layout_mode = 2
 theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 6
+theme_override_constants/margin_top = 7
 theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_bottom = 7
 
-[node name="Row1" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01/Card01/MC1"]
+[node name="Row1" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card01/MC1"]
 layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="Txt1" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01/Card01/MC1/Row1"]
+[node name="Txt1" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card01/MC1/Row1"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="T1" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01/Card01/MC1/Row1/Txt1"]
+[node name="T1" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card01/MC1/Row1/Txt1"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.875, 0.949, 0.992, 1)
+theme_override_colors/font_color = Color(0.882, 0.953, 0.996, 1)
+theme_override_fonts/font = ExtResource("17_mono")
 theme_override_font_sizes/font_size = 11
-text = "[ EVENTO 01 ] INICIO DE AUDITORÍA"
+text = "EVENTO 01 · INICIO DE AUDITORÍA"
+clip_text = true
 
-[node name="D1" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01/Card01/MC1/Row1/Txt1"]
+[node name="D1" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card01/MC1/Row1/Txt1"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.651, 0.776, 0.855, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.682, 0.800, 0.875, 1)
+theme_override_font_sizes/font_size = 11
 text = "Usuario local soporte inicia sesión en terminal"
 autowrap_mode = 2
 
-[node name="B1" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01/Card01/MC1/Row1"]
+[node name="B1" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card01/MC1/Row1"]
 layout_mode = 2
-size_flags_vertical = 0
+size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBox_badge_ok")
 
-[node name="BL1" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento01/Card01/MC1/Row1/B1"]
+[node name="BL1" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card01/MC1/Row1/B1"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.325, 0.957, 0.761, 1)
-theme_override_font_sizes/font_size = 9
-text = " OK "
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
+text = "[ OK ]"
 
-[node name="Evento02" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Nodo02" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.133, 0.827, 0.651, 1)
-theme_override_font_sizes/font_size = 14
-text = "●"
-vertical_alignment = 1
-
-[node name="Card02" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02"]
+[node name="Card02" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBox_evento_card")
 
-[node name="MC2" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02/Card02"]
+[node name="MC2" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card02"]
 layout_mode = 2
 theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 6
+theme_override_constants/margin_top = 7
 theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_bottom = 7
 
-[node name="Row2" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02/Card02/MC2"]
+[node name="Row2" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card02/MC2"]
 layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="Txt2" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02/Card02/MC2/Row2"]
+[node name="Txt2" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card02/MC2/Row2"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="T2" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02/Card02/MC2/Row2/Txt2"]
+[node name="T2" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card02/MC2/Row2/Txt2"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.875, 0.949, 0.992, 1)
+theme_override_colors/font_color = Color(0.882, 0.953, 0.996, 1)
+theme_override_fonts/font = ExtResource("17_mono")
 theme_override_font_sizes/font_size = 11
-text = "[ EVENTO 02 ] ESCANEO DE PUERTOS"
+text = "EVENTO 02 · ESCANEO DE PUERTOS"
+clip_text = true
 
-[node name="D2" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02/Card02/MC2/Row2/Txt2"]
+[node name="D2" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card02/MC2/Row2/Txt2"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.651, 0.776, 0.855, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.682, 0.800, 0.875, 1)
+theme_override_font_sizes/font_size = 11
 text = "Servicio activo detectado en puerto 23/tcp (Telnet)"
 autowrap_mode = 2
 
-[node name="B2" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02/Card02/MC2/Row2"]
+[node name="B2" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card02/MC2/Row2"]
 layout_mode = 2
-size_flags_vertical = 0
+size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBox_badge_alerta")
 
-[node name="BL2" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento02/Card02/MC2/Row2/B2"]
+[node name="BL2" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card02/MC2/Row2/B2"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.969, 0.800, 0.427, 1)
-theme_override_font_sizes/font_size = 9
-text = " ALERTA "
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
+text = "[ ALERTA ]"
 
-[node name="Evento03" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Nodo03" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.220, 0.741, 0.973, 1)
-theme_override_font_sizes/font_size = 14
-text = "●"
-vertical_alignment = 1
-
-[node name="Card03" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03"]
+[node name="Card03" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBox_evento_card")
 
-[node name="MC3" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03/Card03"]
+[node name="MC3" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card03"]
 layout_mode = 2
 theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 6
+theme_override_constants/margin_top = 7
 theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_bottom = 7
 
-[node name="Row3" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03/Card03/MC3"]
+[node name="Row3" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card03/MC3"]
 layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="Txt3" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03/Card03/MC3/Row3"]
+[node name="Txt3" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card03/MC3/Row3"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="T3" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03/Card03/MC3/Row3/Txt3"]
+[node name="T3" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card03/MC3/Row3/Txt3"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.875, 0.949, 0.992, 1)
+theme_override_colors/font_color = Color(0.882, 0.953, 0.996, 1)
+theme_override_fonts/font = ExtResource("17_mono")
 theme_override_font_sizes/font_size = 11
-text = "[ EVENTO 03 ] ACCESO NO AUTORIZADO"
+text = "EVENTO 03 · ACCESO NO AUTORIZADO"
+clip_text = true
 
-[node name="D3" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03/Card03/MC3/Row3/Txt3"]
+[node name="D3" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card03/MC3/Row3/Txt3"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.651, 0.776, 0.855, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.682, 0.800, 0.875, 1)
+theme_override_font_sizes/font_size = 11
 text = "Intento de conexión remota en puerto 2323"
 autowrap_mode = 2
 
-[node name="B3" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03/Card03/MC3/Row3"]
+[node name="B3" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card03/MC3/Row3"]
 layout_mode = 2
-size_flags_vertical = 0
+size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBox_badge_critico")
 
-[node name="BL3" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento03/Card03/MC3/Row3/B3"]
+[node name="BL3" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card03/MC3/Row3/B3"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.984, 0.561, 0.584, 1)
-theme_override_font_sizes/font_size = 9
-text = " CRÍTICO "
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
+text = "[ CRÍTICO ]"
 
-[node name="Evento04" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Nodo04" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.133, 0.827, 0.651, 1)
-theme_override_font_sizes/font_size = 14
-text = "●"
-vertical_alignment = 1
-
-[node name="Card04" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04"]
+[node name="Card04" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBox_evento_card")
 
-[node name="MC4" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04/Card04"]
+[node name="MC4" type="MarginContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card04"]
 layout_mode = 2
 theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 6
+theme_override_constants/margin_top = 7
 theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_bottom = 7
 
-[node name="Row4" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04/Card04/MC4"]
+[node name="Row4" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card04/MC4"]
 layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="Txt4" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04/Card04/MC4/Row4"]
+[node name="Txt4" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card04/MC4/Row4"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="T4" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04/Card04/MC4/Row4/Txt4"]
+[node name="T4" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card04/MC4/Row4/Txt4"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.875, 0.949, 0.992, 1)
+theme_override_colors/font_color = Color(0.882, 0.953, 0.996, 1)
+theme_override_fonts/font = ExtResource("17_mono")
 theme_override_font_sizes/font_size = 11
-text = "[ EVENTO 04 ] MITIGACIÓN INICIADA"
+text = "EVENTO 04 · MITIGACIÓN INICIADA"
+clip_text = true
 
-[node name="D4" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04/Card04/MC4/Row4/Txt4"]
+[node name="D4" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card04/MC4/Row4/Txt4"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.651, 0.776, 0.855, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.682, 0.800, 0.875, 1)
+theme_override_font_sizes/font_size = 11
 text = "Cierre de puerto 23 y reglas de firewall aplicadas"
 autowrap_mode = 2
 
-[node name="B4" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04/Card04/MC4/Row4"]
+[node name="B4" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card04/MC4/Row4"]
 layout_mode = 2
-size_flags_vertical = 0
+size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBox_badge_ok")
 
-[node name="BL4" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ListaRequerimientos/Evento04/Card04/MC4/Row4/B4"]
+[node name="BL4" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/ScrollTimeline/ContenedorTimeline/ListaRequerimientos/Card04/MC4/Row4/B4"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.325, 0.957, 0.761, 1)
-theme_override_font_sizes/font_size = 9
-text = " RESUELTO "
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
+text = "[ RESUELTO ]"
 
 [node name="FilaBotonesWin" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
 [node name="BtnExportarBitacora" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/FilaBotonesWin"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 0
 theme_override_colors/font_color = Color(0.847, 0.937, 0.988, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_hover_color = Color(0.878, 1, 0.961, 1)
+theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBox_btn_sec")
-theme_override_styles/hover = SubResource("StyleBox_icono_hover")
-theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
+theme_override_styles/hover = SubResource("StyleBox_btn_hover_esmeralda")
+theme_override_styles/pressed = SubResource("StyleBox_btn_hover_esmeralda")
 text = "[ EXPORTAR BITÁCORA ]"
+clip_text = true
 
 [node name="BtnReproducirSecuencia" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/PanelDerecho/ContenidoDerecho/FilaBotonesWin"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 0
 theme_override_colors/font_color = Color(0.859, 1, 0.949, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_hover_color = Color(0.953, 1, 0.984, 1)
+theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBox_btn_pri")
-theme_override_styles/hover = SubResource("StyleBox_icono_activo")
-theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+theme_override_styles/hover = SubResource("StyleBox_btn_hover_esmeralda")
+theme_override_styles/pressed = SubResource("StyleBox_btn_hover_esmeralda")
 text = "[ REPRODUCIR SECUENCIA ]"
+clip_text = true
 
 [node name="FooterVentana" type="PanelContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana"]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBox_footer_win")
 
@@ -1317,14 +1509,16 @@ theme_override_constants/margin_right = 12
 
 [node name="TextoFooter" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/FooterVentana/MargenFooter"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.545, 0.698, 0.784, 0.92)
-theme_override_font_sizes/font_size = 9
-text = "Base de datos: sqlite://elysium_s7.db  |  Operador: Alfa-7  |  Quimera Core v2.0"
+theme_override_colors/font_color = Color(0.569, 0.725, 0.812, 0.94)
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
+text = "sqlite://elysium_s7.db  |  Alfa-7  |  Quimera v2.0"
 horizontal_alignment = 2
 vertical_alignment = 1
+clip_text = true
 
 [node name="FranjaInferior" type="Control" parent="LayoutPrincipal"]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 
 [node name="DockInferior" type="PanelContainer" parent="LayoutPrincipal/FranjaInferior"]
@@ -1335,34 +1529,34 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -212.0
-offset_top = -50.0
-offset_right = 212.0
-offset_bottom = -6.0
+offset_left = -224.0
+offset_top = -53.0
+offset_right = 224.0
+offset_bottom = -7.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_styles/panel = SubResource("StyleBox_dock_pill")
 
 [node name="MargenDock" type="MarginContainer" parent="LayoutPrincipal/FranjaInferior/DockInferior"]
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 4
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 5
 
 [node name="ContenidoDock" type="HBoxContainer" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 alignment = 1
 
 [node name="BotonInicioE" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(38, 34)
+custom_minimum_size = Vector2(40, 34)
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "Menú Corporación Elysium"
 theme_override_styles/normal = SubResource("StyleBox_btn_sec")
-theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/hover = SubResource("StyleBox_dock_hover")
 
 [node name="Ico" type="TextureRect" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BotonInicioE"]
 layout_mode = 1
@@ -1384,10 +1578,10 @@ stretch_mode = 5
 
 [node name="BtnPager1" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(26, 30)
+custom_minimum_size = Vector2(28, 30)
 layout_mode = 2
 focus_mode = 0
-theme_override_colors/font_color = Color(0.910, 0.961, 0.992, 1)
+theme_override_colors/font_color = Color(0.918, 0.965, 0.996, 1)
 theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBox_dia_activo")
 theme_override_styles/hover = SubResource("StyleBox_dia_activo")
@@ -1395,10 +1589,10 @@ text = "1"
 
 [node name="BtnPager2" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(26, 30)
+custom_minimum_size = Vector2(28, 30)
 layout_mode = 2
 focus_mode = 0
-theme_override_colors/font_color = Color(0.643, 0.761, 0.835, 1)
+theme_override_colors/font_color = Color(0.663, 0.780, 0.855, 1)
 theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBox_dia_normal")
 theme_override_styles/hover = SubResource("StyleBox_dia_activo")
@@ -1410,16 +1604,16 @@ layout_mode = 2
 [node name="BarraTareas" type="HBoxContainer" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="DockTerminal" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(38, 34)
+custom_minimum_size = Vector2(40, 34)
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "Terminal (Konsole)"
 theme_override_styles/normal = SubResource("StyleBox_dia_normal")
-theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/hover = SubResource("StyleBox_dock_hover")
 
 [node name="Ico" type="TextureRect" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas/DockTerminal"]
 layout_mode = 1
@@ -1441,12 +1635,12 @@ stretch_mode = 5
 
 [node name="DockArchivos" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(38, 34)
+custom_minimum_size = Vector2(40, 34)
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "Archivos (Dolphin)"
 theme_override_styles/normal = SubResource("StyleBox_dia_normal")
-theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/hover = SubResource("StyleBox_dock_hover")
 
 [node name="Ico" type="TextureRect" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas/DockArchivos"]
 layout_mode = 1
@@ -1468,7 +1662,7 @@ stretch_mode = 5
 
 [node name="DockMoviHistoria" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(38, 34)
+custom_minimum_size = Vector2(40, 34)
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "MoviHistoria v2.0"
@@ -1495,12 +1689,12 @@ stretch_mode = 5
 
 [node name="DockEscaner" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(38, 34)
+custom_minimum_size = Vector2(40, 34)
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "Escáner de Red"
 theme_override_styles/normal = SubResource("StyleBox_dia_normal")
-theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/hover = SubResource("StyleBox_dock_hover")
 
 [node name="Ico" type="TextureRect" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas/DockEscaner"]
 layout_mode = 1
@@ -1522,12 +1716,12 @@ stretch_mode = 5
 
 [node name="DockSeguridad" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(38, 34)
+custom_minimum_size = Vector2(40, 34)
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "Centro Seguridad Quimera"
 theme_override_styles/normal = SubResource("StyleBox_dia_normal")
-theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/hover = SubResource("StyleBox_dock_hover")
 
 [node name="Ico" type="TextureRect" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas/DockSeguridad"]
 layout_mode = 1
@@ -1549,12 +1743,12 @@ stretch_mode = 5
 
 [node name="DockCripto" type="Button" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(38, 34)
+custom_minimum_size = Vector2(40, 34)
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "Cripto-Herramientas"
 theme_override_styles/normal = SubResource("StyleBox_dia_normal")
-theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/hover = SubResource("StyleBox_dock_hover")
 
 [node name="Ico" type="TextureRect" parent="LayoutPrincipal/FranjaInferior/DockInferior/MargenDock/ContenidoDock/BarraTareas/DockCripto"]
 layout_mode = 1
@@ -1583,17 +1777,17 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -336.0
-offset_top = -46.0
-offset_right = -16.0
-offset_bottom = -10.0
+offset_top = -49.0
+offset_right = -18.0
+offset_bottom = -11.0
 grow_horizontal = 0
 grow_vertical = 0
 theme_override_styles/panel = SubResource("StyleBox_toast")
 
 [node name="MargenToast" type="MarginContainer" parent="LayoutPrincipal/FranjaInferior/PanelToast"]
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_right = 10
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_right = 14
 
 [node name="TextoAlertaToast" type="Label" parent="LayoutPrincipal/FranjaInferior/PanelToast/MargenToast"]
 unique_name_in_owner = true
@@ -1601,4 +1795,5 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.957, 0.824, 0.490, 1)
 theme_override_font_sizes/font_size = 11
 text = "[!] Alerta: Sector Siete en modo auditoría"
+horizontal_alignment = 1
 vertical_alignment = 1
