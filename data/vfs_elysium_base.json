@@ -1,0 +1,611 @@
+{
+  "version": "2.4",
+  "sistema": "Elysium OS (Sector Siete) 2.4 LTS",
+  "nodos": {
+    "/": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
+    "/bin": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/boot": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/boot/grub.cfg": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "# GRUB2 — Corporación Elysium // NODE-S7\nset default=\"0\"\nset timeout=3\n\nmenuentry 'Elysium OS (Sector Siete) 2.4 LTS — Kernel 6.8.12-elysium-s7' {\n\tlinux /boot/vmlinuz-6.8.12-elysium-s7 root=UUID=s7-71a4-quimera ro quiet splash apparmor=1\n\tinitrd /boot/initrd.img-6.8.12-elysium-s7\n}\n\nmenuentry 'Elysium OS — Modo Recuperación Forense (solo lectura)' {\n\tlinux /boot/vmlinuz-6.8.12-elysium-s7 root=UUID=s7-71a4-quimera ro single\n}\n"
+    },
+    "/boot/banner_arranque.txt": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "============================================================\n  [E] CORPORACIÓN ELYSIUM — DSI-OS-K-7.1 (NODE-S7)\n  PROYECTO QUIMERA :: SISTEMA OPERATIVO DE SEGURIDAD\n  Acceso monitoreado. Toda actividad queda en /var/log/elysium.log\n============================================================\n"
+    },
+    "/dev": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/etc": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/etc/hostname": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "elysium-s7-node01\n"
+    },
+    "/etc/os-release": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "PRETTY_NAME=\"Elysium OS (Sector Siete) 2.4 LTS\"\nNAME=\"Elysium OS\"\nVERSION_ID=\"2.4\"\nVERSION=\"2.4 LTS (Quimera)\"\nID=elysium\nID_LIKE=debian\nHOME_URL=\"https://intranet.elysium.s7/\"\nSUPPORT_URL=\"https://mesa-ayuda.elysium.s7/\"\nBUILD_ID=\"DSI-OS-K-7.1\"\n"
+    },
+    "/etc/passwd": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nsoporte:x:1001:1001:Soporte Nivel 1:/home/soporte:/bin/bash\noperador:x:1002:1002:Operador Alfa-7:/home/operador:/bin/bash\nauditor:x:1003:1003:Auditor Forense S7:/home/auditor:/bin/bash\nsvc_backup:x:1004:1004:Respaldo Automático:/var/backups:/usr/sbin/nologin\n"
+    },
+    "/etc/hosts": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "127.0.0.1\tlocalhost\n127.0.1.1\telysium-s7-node01.elysium.local elysium-s7-node01\n10.7.0.1\tgateway-s7.elysium.local\n10.7.0.21\tdb-movihistoria.elysium.local\n10.7.0.55\tnodo-legacy-23.elysium.local\n10.7.0.99\tnucleo-quimera.elysium.local\n"
+    },
+    "/etc/fstab": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "# /etc/fstab — Elysium OS NODE-S7\nUUID=s7-71a4-quimera  /         ext4  errors=remount-ro  0 1\nUUID=s7-boot-0001     /boot     ext4  defaults,ro        0 2\nUUID=s7-logs-0002     /var/log  ext4  defaults,nosuid    0 2\nUUID=s7-vault-0007    /sector7  ext4  defaults,noexec    0 2\ntmpfs                 /tmp      tmpfs defaults,noatime   0 0\n"
+    },
+    "/etc/crontab": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "0 3 * * * root /usr/local/bin/backup_sector7.sh\n*/15 * * * * soporte /usr/local/bin/healthcheck.sh\n"
+    },
+    "/etc/ssh": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/etc/ssh/sshd_config": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "# OpenSSH — Política Corporación Elysium\nPort 22\nProtocol 2\nPermitRootLogin no\nPasswordAuthentication no\nPubkeyAuthentication yes\nMaxAuthTries 3\nAllowUsers soporte operador auditor\nBanner /boot/banner_arranque.txt\n"
+    },
+    "/etc/ufw": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/etc/ufw/user.rules": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:12",
+      "readonly": true,
+      "contenido": "# UFW user.rules — Auditoría Sector Siete\n### tuple ### allow tcp 22 0.0.0.0/0 any 10.7.0.0/24 in\n-A ufw-user-input -p tcp --dport 22 -s 10.7.0.0/24 -j ACCEPT\n\n### ALERTA AUDITORÍA: puertos heredados aún abiertos\n### tuple ### allow tcp 23 0.0.0.0/0 any 0.0.0.0/0 in\n-A ufw-user-input -p tcp --dport 23 -j ACCEPT\n### tuple ### allow tcp 2323 0.0.0.0/0 any 0.0.0.0/0 in\n-A ufw-user-input -p tcp --dport 2323 -j ACCEPT\n"
+    },
+    "/home": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
+    "/home/soporte": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 4096,
+      "fecha": "dic 21 08:05",
+      "readonly": false
+    },
+    "/home/soporte/.bashrc": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "fecha": "dic 21 08:00",
+      "readonly": false,
+      "contenido": "# ~/.bashrc — Perfil soporte Elysium OS\nexport PS1='\\u@\\h:\\w\\$ '\nexport HISTSIZE=500\nalias ll='ls -la'\nalias la='ls -a'\n"
+    },
+    "/home/soporte/.profile": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "fecha": "dic 21 08:00",
+      "readonly": false,
+      "contenido": "# ~/.profile — Entorno inicial Sector Siete\nif [ -n \"$BASH_VERSION\" ] && [ -f \"$HOME/.bashrc\" ]; then\n  . \"$HOME/.bashrc\"\nfi\nPATH=\"$HOME/bin:$PATH\"\n"
+    },
+    "/home/soporte/.elysium_history": {
+      "tipo": "file",
+      "permisos": "-rw-------",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "fecha": "dic 21 08:14",
+      "readonly": false,
+      "contenido": "whoami\ncat /etc/os-release\nls -la /home/soporte\ngrep WARN /var/log/syslog\n"
+    },
+    "/home/soporte/practica_dia1": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
+    "/home/soporte/README_bienvenida.txt": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "fecha": "dic 21 08:05",
+      "readonly": false,
+      "contenido": "BIENVENIDO A CORPORACIÓN ELYSIUM — SECTOR SIETE (DÍA 1)\n------------------------------------------------------\nOperador asignado: soporte@elysium-s7-node01\n\nObjetivos iniciales de inducción:\n1. Familiarízate con la navegación Linux (pwd, ls -la, cd, cat, grep).\n2. Revisa estado_impresoras.log y chequeo_red.log.\n3. Inspecciona /etc/ufw/user.rules y /var/log/auth.log en busca de servicios expuestos.\n4. Consulta /usr/share/doc/guia_comandos.txt si necesitas referencia rápida.\n"
+    },
+    "/home/soporte/estado_impresoras.log": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "fecha": "dic 21 08:16",
+      "readonly": false,
+      "contenido": "[08:05:12] CUPS-S7: Cola inicializada en puerto 631/IPP\n[08:10:44] HP-Laser-Piso3: En línea — 0 trabajos en cola\n[08:16:03] HP-Laser-Piso3: [WARN] Nivel de tóner bajo (14%)\n[08:18:20] Canon-Archivo-S7: En línea — mantenimiento programado 22/12\n"
+    },
+    "/home/soporte/chequeo_red.log": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "fecha": "dic 21 08:22",
+      "readonly": false,
+      "contenido": "=== Diagnóstico Rápido SEC7-LAN ===\nInterfaz: eth0 (10.7.0.14/24) — UP\nPuerta de enlace: 10.7.0.1 — latencia 0.8 ms\nPuertos locales escuchando: 22/tcp (ssh), 23/tcp (telnet-legacy), 2323/tcp (debug-s7)\nNOTA: Escalar revisión de puertos 23 y 2323 al equipo de seguridad.\n"
+    },
+    "/home/soporte/muestra_codificada.ctf": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "fecha": "dic 21 09:00",
+      "readonly": false,
+      "contenido": "# Práctica de decodificación Día 1 (Base64)\nRVlTSVVNX1M3X1BST0JF\n# Pista: prueba base64 -d sobre la cadena anterior.\n"
+    },
+    "/home/soporte/notas_turno.txt": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "fecha": "dic 21 13:15",
+      "readonly": false,
+      "contenido": "Notas de cambio de turno — Mesa de Ayuda Sector 7:\n- El supervisor pidió revisar el tráfico anómalo en 10.7.0.55.\n- No intentar acceder a /sector7 ni /root hasta recibir credenciales de Día 2.\n- Si MoviHistoria marca alertas, cruzar fecha/hora con /var/log/elysium.log.\n"
+    },
+    "/home/operador": {
+      "tipo": "dir",
+      "permisos": "drwxr-x---",
+      "propietario": "operador",
+      "grupo": "sector7",
+      "tamano": 4096,
+      "fecha": "dic 21 08:30",
+      "dia_minimo": 2,
+      "readonly": false
+    },
+    "/home/operador/.bashrc": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "operador",
+      "grupo": "sector7",
+      "fecha": "dic 21 08:30",
+      "dia_minimo": 2,
+      "readonly": false,
+      "contenido": "# ~/.bashrc — Operador Alfa-7 (Sector Siete)\nexport PS1='[S7] \\u@\\h:\\w\\$ '\nalias estado='ss -tuln && ufw status'\n"
+    },
+    "/home/operador/bitacora_operador.txt": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "operador",
+      "grupo": "sector7",
+      "fecha": "dic 21 10:12",
+      "dia_minimo": 2,
+      "readonly": false,
+      "contenido": "BITÁCORA OPERADOR ALFA-7 — SECTOR SIETE\n[09:40] Detectado barrido silencioso desde 192.168.10.55 hacia puerto 2323.\n[09:58] Correlacionado hash parcial con /sector7/registro_intrusiones.log.\n[10:12] Pendiente sellar reglas UFW antes de la ventana de respaldo de las 03:00.\n"
+    },
+    "/home/operador/herramientas_red.md": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "operador",
+      "grupo": "sector7",
+      "fecha": "dic 21 10:15",
+      "dia_minimo": 2,
+      "readonly": false,
+      "contenido": "# Guía Operativa de Red — Sector Siete\n- `nmap 10.7.0.55` : enumerar puertos abiertos en nodo legacy.\n- `ss -tuln` / `netstat -tuln` : verificar sockets activos locales.\n- `ufw deny 23` y `ufw deny 2323` : mitigar exposición Telnet.\n"
+    },
+    "/home/operador/pendientes_s7.txt": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "operador",
+      "grupo": "sector7",
+      "fecha": "dic 21 10:20",
+      "dia_minimo": 2,
+      "readonly": false,
+      "contenido": "1. Auditar /sector7/registro_intrusiones.log\n2. Verificar integridad de /etc/ufw/user.rules\n3. Preparar informe para Proyecto Quimera (Fase 2)\n"
+    },
+    "/lib": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/media": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
+    "/opt": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/opt/elysium-suite": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/opt/elysium-suite/movihistoria.txt": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "MOVIHISTORIA v2.0 — Suite Forense Corporación Elysium\nAlmacén local: sqlite://elysium_s7.db\nFunción: correlacionar eventos de terminal, red y contención en Sector Siete.\n"
+    },
+    "/proc": {
+      "tipo": "dir",
+      "permisos": "dr-xr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 0,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/proc/cpuinfo": {
+      "tipo": "file",
+      "permisos": "-r--r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "processor\t: 0\nvendor_id\t: ElysiumSilicon\nmodel name\t: Elysium Core-S7 @ 3.20GHz (NODE-S7)\ncpu cores\t: 4\ncache size\t: 8192 KB\nflags\t\t: fpu vme sse4_2 aes avx2 sec7_tpm\n"
+    },
+    "/proc/meminfo": {
+      "tipo": "file",
+      "permisos": "-r--r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "MemTotal:        8388608 kB\nMemFree:         3912448 kB\nMemAvailable:    5033164 kB\nBuffers:          245760 kB\nCached:          1024000 kB\nSwapTotal:       2097152 kB\n"
+    },
+    "/proc/version": {
+      "tipo": "file",
+      "permisos": "-r--r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "Linux version 6.8.12-elysium-s7 (build@elysium.s7) (gcc 13.2.0) #1 SMP PREEMPT_DYNAMIC dic 2026\n"
+    },
+    "/proc/uptime": {
+      "tipo": "file",
+      "permisos": "-r--r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "18422.45 71204.18\n"
+    },
+    "/root": {
+      "tipo": "dir",
+      "permisos": "drwx------",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "dia_minimo": 2,
+      "readonly": false
+    },
+    "/root/.bashrc": {
+      "tipo": "file",
+      "permisos": "-rw-------",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "dia_minimo": 2,
+      "readonly": true,
+      "contenido": "# ~/.bashrc — root@elysium-s7-node01\nexport PS1='[ROOT-S7] \\h:\\w# '\n"
+    },
+    "/root/manifiesto_s7.txt": {
+      "tipo": "file",
+      "permisos": "-rw-------",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:45",
+      "dia_minimo": 2,
+      "readonly": true,
+      "contenido": "CLASIFICADO — NIVEL 3 :: PROYECTO QUIMERA\nDirectiva Interna Sector Siete:\nEl nodo NODE-S7 actúa como pasarela de contención entre la red corporativa y la bóveda de telemetría.\nCualquier acceso no autorizado al puerto 2323 debe aislarse y reportarse con evidencia sellada.\n"
+    },
+    "/sbin": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/srv": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
+    "/tmp": {
+      "tipo": "dir",
+      "permisos": "drwxrwxrwt",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
+    "/usr": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/usr/bin": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/usr/share": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/usr/share/doc": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/usr/share/doc/manual_ufw.txt": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "MANUAL RÁPIDO UFW (Uncomplicated Firewall) — Elysium OS\n- ufw status          : muestra reglas activas.\n- ufw deny <puerto>   : bloquea tráfico entrante al puerto.\n- ufw allow <puerto>  : autoriza tráfico entrante al puerto.\nArchivo de reglas: /etc/ufw/user.rules\n"
+    },
+    "/usr/share/doc/guia_comandos.txt": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 08:00",
+      "readonly": true,
+      "contenido": "GUÍA DE COMANDOS LINUX — SECTOR SIETE\nNavegación : pwd, ls, ls -la, cd <dir>, tree\nLectura    : cat, head, tail, grep, wc, find\nRed/Seg    : ip, ping, nmap, ss, netstat, ufw, ps, kill\nCripto     : base64 -d, rot13, sha256sum\n"
+    },
+    "/usr/local": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": true
+    },
+    "/var": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
+    "/var/log": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:16",
+      "readonly": false
+    },
+    "/var/log/auth.log": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "adm",
+      "fecha": "dic 21 08:13",
+      "readonly": true,
+      "contenido": "Dec 20 03:11:04 elysium-s7-node01 sshd[1042]: Accepted publickey for soporte from 192.168.10.10 port 51234 ssh2\nDec 20 03:12:18 elysium-s7-node01 telnetd[1088]: Connection attempt on port 23 from 192.168.10.55\nDec 20 03:12:41 elysium-s7-node01 telnetd[1088]: Exposure detected on port 2323 (telnet-expuesto) from 192.168.10.55\nDec 20 03:13:02 elysium-s7-node01 sudo: soporte : TTY=pts/0 ; PWD=/home/soporte ; COMMAND=/usr/bin/nmap\nDec 21 08:02:19 elysium-s7-node01 sshd[2190]: Failed password for invalid user quimera_ext from 10.7.0.55 port 44102 ssh2\n"
+    },
+    "/var/log/syslog": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "adm",
+      "fecha": "dic 21 08:16",
+      "readonly": true,
+      "contenido": "Dec 20 08:00:01 elysium-s7-node01 systemd[1]: Started Session Manager Sector 7.\nDec 20 08:05:12 elysium-s7-node01 cupsd[3410]: Cola inicializada en puerto 631/IPP\nDec 20 08:16:03 elysium-s7-node01 kernel: [WARN] HP-Laser-Piso3 toner=14%\nDec 21 08:01:00 elysium-s7-node01 elysium-guard[904]: Integridad de arranque verificada (NODE-S7)\n"
+    },
+    "/var/log/dpkg.log": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 21 07:55",
+      "readonly": true,
+      "contenido": "2026-12-20 07:40:11 status installed openssh-server:amd64 1:9.6p1-elysium2\n2026-12-20 07:42:05 status installed ufw:amd64 0.36.2-elysium1\n2026-12-20 07:45:33 status installed nmap:amd64 7.95-elysium1\n2026-12-21 07:55:02 status installed elysium-movihistoria:amd64 2.0.4-s7\n"
+    },
+    "/var/log/elysium.log": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "sector7",
+      "fecha": "dic 21 09:10",
+      "readonly": true,
+      "contenido": "[2026-12-21 08:00:04] [INFO] DSI-OS-K-7.1 iniciado en elysium-s7-node01.\n[2026-12-21 08:14:22] [AUDIT] Sesión de inducción iniciada para usuario soporte (Día 1).\n[2026-12-21 08:47:11] [WARN] Firma anómala 'QUIMERA-ECHO' observada en segmento SEC7-LAN.\n[2026-12-21 09:10:00] [NOTICE] Evidencia preliminar archivada en /sector7/registro_intrusiones.log (requiere nivel Día 2).\n"
+    },
+    "/var/backups": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
+    "/sector7": {
+      "tipo": "dir",
+      "permisos": "drwxr-x---",
+      "propietario": "root",
+      "grupo": "sector7",
+      "tamano": 4096,
+      "fecha": "dic 21 09:10",
+      "dia_minimo": 2,
+      "readonly": false
+    },
+    "/sector7/registro_intrusiones.log": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "sector7",
+      "fecha": "dic 21 09:10",
+      "dia_minimo": 2,
+      "readonly": true,
+      "contenido": "=== REGISTRO DE INTRUSIONES — SECTOR SIETE ===\n[03:12:18] SRC=192.168.10.55 DST=10.7.0.14 DPT=23   PROTO=TCP ACCIÓN=PERMITIDO (LEGACY)\n[03:12:41] SRC=192.168.10.55 DST=10.7.0.14 DPT=2323 PROTO=TCP ACCIÓN=EXPUESTO\n[08:47:11] SRC=10.7.0.55     DST=10.7.0.99 DPT=443  TAG=QUIMERA-ECHO ESTADO=EN_INVESTIGACIÓN\n"
+    },
+    "/sector7/credenciales_auditoria.enc": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "sector7",
+      "fecha": "dic 21 09:15",
+      "dia_minimo": 2,
+      "readonly": true,
+      "contenido": "# ARCHIVO CIFRADO — PROYECTO QUIMERA (AUDITORÍA DÍA 2+)\n# Formato: Base64 -> ROT13\nVVJFQkVEX1M3X0FVRElUT1I=\n"
+    }
+  }
+}

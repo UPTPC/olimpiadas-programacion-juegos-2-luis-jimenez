@@ -12,6 +12,7 @@ signal exportar_bitacora_solicitada(dia: int)
 @export var usuario_actual: String = "ALFA-7"
 @export var rol_actual: String = "Soporte"
 @export var nivel_actual: int = 1
+@export var modo_prueba_sin_restricciones: bool = true
 
 const VentanaBaseScript = preload("res://scripts/ventana_base.gd")
 const ESCENA_VENTANA_BASE: PackedScene = preload("res://scenes/ventana_base.tscn")
@@ -441,6 +442,8 @@ func _obtener_datos_app(id_app: String) -> Dictionary:
 
 
 func es_app_permitida(id_app: String) -> bool:
+	if modo_prueba_sin_restricciones:
+		return true
 	var datos: Dictionary = _obtener_datos_app(id_app)
 	if datos.is_empty():
 		return true
@@ -612,7 +615,7 @@ func _on_dia_cambiado(nuevo_dia: int) -> void:
 func aplicar_permisos_dia(dia: int) -> void:
 	var dia_seguro: int = maxi(1, dia)
 	dia_actual = dia_seguro
-	var mostrar_estado: bool = dia_seguro >= 2
+	var mostrar_estado: bool = modo_prueba_sin_restricciones or dia_seguro >= 2
 	if is_instance_valid(panel_estado_barras):
 		panel_estado_barras.visible = mostrar_estado
 	if is_instance_valid(barra_integridad):

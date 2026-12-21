@@ -13,7 +13,11 @@ var entorno: Dictionary = {}
 var procesos: Array[Dictionary] = []
 var reglas_firewall: Array[String] = []
 var puertos_bloqueados_vfs: Array[String] = []
+var dia_actual: int = 1
+var modo_prueba_sin_restricciones: bool = true
 var _nodos: Dictionary = {}
+
+const RUTA_VFS_BASE: String = "res://data/vfs_elysium_base.json"
 
 # Callbacks opcionales del juego para leer archivos narrativos o resolver objetivos.
 var lector_archivo_externo: Callable = Callable()
@@ -84,6 +88,29 @@ const DIRECTORIOS_FHS_BASE: Array[String] = [
 ]
 
 
+func configurar_permisos_dia(dia: int, sin_restricciones: bool = true) -> void:
+	dia_actual = maxi(1, dia)
+	modo_prueba_sin_restricciones = sin_restricciones
+
+
+func _tiene_permiso_acceso(ruta_abs: String) -> bool:
+	if modo_prueba_sin_restricciones:
+		return true
+	var norm: String = normalizar_ruta(ruta_abs, "/")
+	if norm == "/":
+		return true
+	var partes: PackedStringArray = norm.split("/", false)
+	var acc: String = ""
+	for p: String in partes:
+		acc += "/" + p
+		if _nodos.has(acc):
+			var nodo: Dictionary = _nodos[acc] as Dictionary
+			var dia_min: int = int(nodo.get("dia_minimo", 1))
+			if dia_actual < dia_min:
+				return false
+	return true
+
+
 func _inicializar_vfs() -> void:
 	_nodos.clear()
 	for d: String in DIRECTORIOS_FHS_BASE:
@@ -92,20 +119,78 @@ func _inicializar_vfs() -> void:
 			permisos = "drwxrwxrwt"
 		elif d == "/root":
 			permisos = "drwx------"
+		elif d == "/sector7" or d == "/home/operador":
+			permisos = "drwxr-x---"
 		var propietario: String = "root"
+		var grupo: String = "root"
 		if d == "/home/operador":
 			propietario = "operador"
-		elif d == "/home/soporte" or d == "/home/soporte/practica_dia1" or d == "/sector7":
+			grupo = "sector7"
+		elif d == "/sector7":
+			propietario = "root"
+			grupo = "sector7"
+		elif d == "/home/soporte" or d == "/home/soporte/practica_dia1":
 			propietario = usuario
+			grupo = usuario
 		_nodos[d] = {
 			"tipo": "dir",
 			"permisos": permisos,
 			"owner": propietario,
-			"group": propietario,
+			"group": grupo,
+			"size": 4096,
 			"contenido": "",
-			"mtime": "2026-12-20 08:00",
+			"mtime": "dic 21 08:00",
+			"dia_minimo": 2 if d in ["/root", "/sector7", "/home/operador"] else 1,
 			"readonly": d in ["/etc"],
 		}
+	if not _cargar_vfs_desde_json(RUTA_VFS_BASE):
+		_poblar_archivos_respaldo()
+	_asegurar_dir(home_dir)
+
+
+func _cargar_vfs_desde_json(ruta_json: String) -> bool:
+	if not FileAccess.file_exists(ruta_json):
+		return false
+	var f: FileAccess = FileAccess.open(ruta_json, FileAccess.READ)
+	if f == null:
+		return false
+	var texto: String = f.get_as_text()
+	f.close()
+	var parsed: Variant = JSON.parse_string(texto)
+	if not (parsed is Dictionary):
+		return false
+	var nodos_json: Variant = (parsed as Dictionary).get("nodos", {})
+	if not (nodos_json is Dictionary):
+		return false
+	for clave: Variant in (nodos_json as Dictionary).keys():
+		var ruta_n: String = normalizar_ruta(str(clave), "/")
+		var item: Variant = (nodos_json as Dictionary)[clave]
+		if not (item is Dictionary):
+			continue
+		var d: Dictionary = item as Dictionary
+		var tipo_n: String = str(d.get("tipo", "file"))
+		if ruta_n != "/":
+			var padre: String = ruta_n.get_base_dir()
+			if padre.is_empty():
+				padre = "/"
+			_asegurar_dir(padre)
+		var cont: String = str(d.get("contenido", ""))
+		var tam_defecto: int = 4096 if tipo_n == "dir" else cont.length()
+		_nodos[ruta_n] = {
+			"tipo": tipo_n,
+			"permisos": str(d.get("permisos", "drwxr-xr-x" if tipo_n == "dir" else "-rw-r--r--")),
+			"owner": str(d.get("propietario", d.get("owner", "root"))),
+			"group": str(d.get("grupo", d.get("group", "root"))),
+			"size": int(d.get("tamano", tam_defecto)),
+			"contenido": cont,
+			"mtime": str(d.get("fecha", d.get("mtime", "dic 21 08:00"))),
+			"dia_minimo": int(d.get("dia_minimo", 1)),
+			"readonly": bool(d.get("readonly", false)),
+		}
+	return true
+
+
+func _poblar_archivos_respaldo() -> void:
 	_crear_archivo_interno(
 		"/var/log/auth.log",
 		"Dec 20 03:11:04 lab-soporte sshd[1042]: Accepted publickey for soporte from 192.168.10.10 port 51234 ssh2\n"
@@ -207,6 +292,8 @@ func _obtener_archivos_externos() -> Array[String]:
 
 func _leer_contenido_archivo(ruta_abs: String) -> Dictionary:
 	if _nodos.has(ruta_abs):
+		if not _tiene_permiso_acceso(ruta_abs):
+			return {"ok": false, "error": "%s: Permission denied" % ruta_abs}
 		var nodo: Dictionary = _nodos[ruta_abs] as Dictionary
 		if str(nodo["tipo"]) == "dir":
 			return {"ok": false, "error": "%s: Es un directorio" % ruta_abs}
@@ -225,8 +312,31 @@ func _listar_hijos(dir_abs: String, mostrar_ocultos: bool = false) -> Array[Dict
 	var nombres_vistos: Dictionary = {}
 	var resultado: Array[Dictionary] = []
 	if mostrar_ocultos:
-		resultado.append({"nombre": ".", "tipo": "dir", "permisos": "drwxr-xr-x", "owner": usuario, "group": usuario, "size": 4096, "mtime": "2026-12-20 08:00"})
-		resultado.append({"nombre": "..", "tipo": "dir", "permisos": "drwxr-xr-x", "owner": usuario, "group": usuario, "size": 4096, "mtime": "2026-12-20 08:00"})
+		var n_act: Dictionary = _nodos.get(dir_abs, {}) as Dictionary
+		var padre_abs: String = "/" if dir_abs == "/" else dir_abs.get_base_dir()
+		if padre_abs.is_empty():
+			padre_abs = "/"
+		var n_pad: Dictionary = _nodos.get(padre_abs, {}) as Dictionary
+		resultado.append({
+			"nombre": ".",
+			"tipo": "dir",
+			"enlaces": 2,
+			"permisos": str(n_act.get("permisos", "drwxr-xr-x")),
+			"owner": str(n_act.get("owner", usuario)),
+			"group": str(n_act.get("group", usuario)),
+			"size": int(n_act.get("size", 4096)),
+			"mtime": str(n_act.get("mtime", "dic 21 08:00")),
+		})
+		resultado.append({
+			"nombre": "..",
+			"tipo": "dir",
+			"enlaces": 2,
+			"permisos": str(n_pad.get("permisos", "drwxr-xr-x")),
+			"owner": str(n_pad.get("owner", "root")),
+			"group": str(n_pad.get("group", "root")),
+			"size": int(n_pad.get("size", 4096)),
+			"mtime": str(n_pad.get("mtime", "dic 21 08:00")),
+		})
 
 	var prefijo: String = "/" if dir_abs == "/" else (dir_abs + "/")
 	for clave: Variant in _nodos.keys():
@@ -239,14 +349,17 @@ func _listar_hijos(dir_abs: String, mostrar_ocultos: bool = false) -> Array[Dict
 		if not mostrar_ocultos and resto.begins_with("."):
 			continue
 		var nodo: Dictionary = _nodos[ruta_k] as Dictionary
+		var es_dir: bool = str(nodo["tipo"]) == "dir"
+		var tam_nodo: int = int(nodo.get("size", 4096)) if es_dir else str(nodo["contenido"]).length()
 		nombres_vistos[resto] = true
 		resultado.append({
 			"nombre": resto,
 			"tipo": str(nodo["tipo"]),
+			"enlaces": 2 if es_dir else 1,
 			"permisos": str(nodo["permisos"]),
 			"owner": str(nodo["owner"]),
 			"group": str(nodo["group"]),
-			"size": str(nodo["contenido"]).length(),
+			"size": tam_nodo,
 			"mtime": str(nodo["mtime"]),
 		})
 
@@ -264,11 +377,12 @@ func _listar_hijos(dir_abs: String, mostrar_ocultos: bool = false) -> Array[Dict
 			resultado.append({
 				"nombre": arch_ext,
 				"tipo": "file",
+				"enlaces": 1,
 				"permisos": "-rw-r--r--",
 				"owner": usuario,
 				"group": usuario,
 				"size": tam_ext,
-				"mtime": "2026-12-20 08:00",
+				"mtime": "dic 21 08:00",
 			})
 	resultado.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a["nombre"]) < str(b["nombre"])
@@ -666,6 +780,8 @@ func _cmd_cd(args: Array[String]) -> Dictionary:
 		return {"ok": false, "stdout": "", "stderr": "bash: cd: %s: No existe el fichero o el directorio\n" % destino_raw, "eventos": []}
 	if str((_nodos[destino] as Dictionary)["tipo"]) != "dir":
 		return {"ok": false, "stdout": "", "stderr": "bash: cd: %s: No es un directorio\n" % destino_raw, "eventos": []}
+	if not _tiene_permiso_acceso(destino):
+		return {"ok": false, "stdout": "", "stderr": "bash: cd: %s: Permission denied\n" % destino_raw, "eventos": []}
 	prev_cwd = cwd
 	cwd = destino
 	entorno["PWD"] = cwd
@@ -691,10 +807,24 @@ func _cmd_ls(args: Array[String]) -> Dictionary:
 	var objetivo: String = cwd if rutas.is_empty() else normalizar_ruta(rutas[0])
 	if not _nodos.has(objetivo):
 		return {"ok": false, "stdout": "", "stderr": "ls: no se puede acceder a '%s': No existe el fichero o el directorio\n" % objetivo, "eventos": []}
+	if not _tiene_permiso_acceso(objetivo):
+		return {"ok": false, "stdout": "", "stderr": "ls: cannot open directory '%s': Permission denied\n" % objetivo, "eventos": []}
 	if str((_nodos[objetivo] as Dictionary)["tipo"]) == "file":
 		var n: Dictionary = _nodos[objetivo] as Dictionary
 		if largo:
-			return {"ok": true, "stdout": "%s 1 %s %s %s %s %s\n" % [str(n["permisos"]), str(n["owner"]), str(n["group"]), _formatear_tam(str(n["contenido"]).length(), humano), str(n["mtime"]), objetivo.get_file()], "stderr": "", "eventos": []}
+			return {
+				"ok": true,
+				"stdout": "%s 1 %-8s %-8s %5s %s %s\n" % [
+					str(n["permisos"]),
+					str(n["owner"]),
+					str(n["group"]),
+					_formatear_tam(str(n["contenido"]).length(), humano),
+					str(n["mtime"]),
+					objetivo.get_file(),
+				],
+				"stderr": "",
+				"eventos": [],
+			}
 		return {"ok": true, "stdout": objetivo.get_file() + "\n", "stderr": "", "eventos": []}
 	var hijos: Array[Dictionary] = _listar_hijos(objetivo, ocultos)
 	var out: PackedStringArray = PackedStringArray()
@@ -702,8 +832,9 @@ func _cmd_ls(args: Array[String]) -> Dictionary:
 		out.append("total %d" % hijos.size())
 	for h: Dictionary in hijos:
 		if largo:
-			out.append("%s 1 %s %s %6s %s %s" % [
+			out.append("%s %d %-8s %-8s %5s %s %s" % [
 				str(h["permisos"]),
+				int(h.get("enlaces", 1)),
 				str(h["owner"]),
 				str(h["group"]),
 				_formatear_tam(int(h["size"]), humano),
