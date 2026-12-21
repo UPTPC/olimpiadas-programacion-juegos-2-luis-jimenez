@@ -25,8 +25,8 @@ func _draw() -> void:
 	if w <= 0.0 or h <= 0.0:
 		return
 
-	# Centro óptico del emblema entre la rejilla izquierda (18..302) y la ventana derecha (556..1134)
-	var centro_emblema: Vector2 = Vector2(w * 0.376, h * 0.49)
+	# Centro óptico del emblema entre la columna izquierda (20..156) y la ventana derecha (556..1134)
+	var centro_emblema: Vector2 = Vector2(w * 0.325, h * 0.49)
 	draw_circle(centro_emblema, minf(w, h) * 0.34, Color(0.086, 0.259, 0.310, 0.28))
 	draw_circle(Vector2(w * 0.82, h * 0.20), minf(w, h) * 0.28, Color(0.075, 0.212, 0.278, 0.20))
 
