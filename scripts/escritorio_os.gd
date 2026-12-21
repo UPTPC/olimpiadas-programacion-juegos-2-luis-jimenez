@@ -15,6 +15,9 @@ signal exportar_bitacora_solicitada(dia: int)
 @export var modo_prueba_sin_restricciones: bool = true
 
 const VentanaBaseScript = preload("res://scripts/ventana_base.gd")
+const ShellLinuxScript = preload("res://scripts/shell_linux.gd")
+const AppTerminalScript = preload("res://scripts/app_terminal.gd")
+const AppArchivosScript = preload("res://scripts/app_archivos.gd")
 const ESCENA_VENTANA_BASE: PackedScene = preload("res://scenes/ventana_base.tscn")
 
 const NOMBRES_DIAS_ES: Array[String] = [
@@ -143,6 +146,9 @@ var _estilo_lanzador_item: StyleBoxFlat = null
 var _estilo_lanzador_hover: StyleBoxFlat = null
 var _estilo_badge_restringido: StyleBoxFlat = null
 
+var shell_vfs: ShellLinuxScript = null
+var _app_terminal: AppTerminalScript = null
+var _app_archivos: AppArchivosScript = null
 var _ventanas_apps: Dictionary = {}
 var _estado_ventanas: Dictionary = {"movihistoria": "activa"}
 var _indicadores_dock: Dictionary = {}
@@ -151,6 +157,8 @@ var _offset_cascada: int = 0
 
 
 func _ready() -> void:
+	shell_vfs = ShellLinuxScript.new("soporte", "elysium-s7-node01", "/home/soporte")
+	shell_vfs.configurar_permisos_dia(dia_actual, modo_prueba_sin_restricciones)
 	_preparar_estilos_dinamicos()
 	_preparar_indicadores_dock()
 	if is_instance_valid(ventana_movihistoria):
@@ -498,31 +506,47 @@ func _obtener_o_crear_ventana(id_app: String, datos: Dictionary) -> VentanaBaseS
 
 	var cuerpo: Control = win.find_child("ContenidoVentana", true, false) as Control
 	if cuerpo != null:
-		var vbox: VBoxContainer = VBoxContainer.new()
-		vbox.add_theme_constant_override("separation", 8)
-		var lbl_h: Label = Label.new()
-		lbl_h.text = str(datos.get("nombre", id_app)).to_upper()
-		lbl_h.add_theme_font_size_override("font_size", 13)
-		lbl_h.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0))
-		vbox.add_child(lbl_h)
-		var lbl_d: Label = Label.new()
-		lbl_d.text = "%s\n\nMódulo listo en DSI-OS-K-7.1 (Día %d)." % [str(datos.get("descripcion", "")), dia_actual]
-		lbl_d.add_theme_font_size_override("font_size", 12)
-		lbl_d.add_theme_color_override("font_color", Color(0.80, 0.89, 0.95, 1.0))
-		lbl_d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		vbox.add_child(lbl_d)
-		cuerpo.add_child(vbox)
+		match id_app:
+			"terminal":
+				var term: AppTerminalScript = AppTerminalScript.new(shell_vfs)
+				term.vfs_modificado.connect(_on_vfs_modificado)
+				cuerpo.add_child(term)
+				_app_terminal = term
+			"archivos":
+				var arch: AppArchivosScript = AppArchivosScript.new(shell_vfs, "/home/soporte")
+				cuerpo.add_child(arch)
+				_app_archivos = arch
+			_:
+				var vbox: VBoxContainer = VBoxContainer.new()
+				vbox.add_theme_constant_override("separation", 8)
+				var lbl_h: Label = Label.new()
+				lbl_h.text = str(datos.get("nombre", id_app)).to_upper()
+				lbl_h.add_theme_font_size_override("font_size", 13)
+				lbl_h.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0))
+				vbox.add_child(lbl_h)
+				var lbl_d: Label = Label.new()
+				lbl_d.text = "%s\n\nMódulo listo en DSI-OS-K-7.1 (Día %d)." % [str(datos.get("descripcion", "")), dia_actual]
+				lbl_d.add_theme_font_size_override("font_size", 12)
+				lbl_d.add_theme_color_override("font_color", Color(0.80, 0.89, 0.95, 1.0))
+				lbl_d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				vbox.add_child(lbl_d)
+				cuerpo.add_child(vbox)
 
 	var paso: float = float((_offset_cascada % 5) * 28)
 	_offset_cascada += 1
-	win.position = Vector2(200.0 + paso, 44.0 + paso)
-	win.size = Vector2(540.0, 340.0)
+	win.position = Vector2(180.0 + paso, 36.0 + paso)
+	win.size = Vector2(640.0, 400.0) if id_app in ["terminal", "archivos"] else Vector2(540.0, 340.0)
 	win.enfocada.connect(_on_ventana_enfocada)
 	win.minimizada.connect(_on_ventana_minimizada)
 	win.cerrada.connect(_on_ventana_cerrada)
 	capa_ventanas.add_child(win)
 	_ventanas_apps[id_app] = win
 	return win
+
+
+func _on_vfs_modificado() -> void:
+	if is_instance_valid(_app_archivos):
+		_app_archivos.actualizar_vista()
 
 
 func _marcar_pager(escritorio: int) -> void:
@@ -538,6 +562,8 @@ func _on_ventana_enfocada(id_win: String) -> void:
 			_estado_ventanas[k] = "abierta"
 	_estado_ventanas[id_win] = "activa"
 	_refrescar_dock_estados()
+	if id_win == "terminal" and is_instance_valid(_app_terminal):
+		_app_terminal.call_deferred("enfocar_entrada")
 
 
 func _on_ventana_minimizada(id_win: String) -> void:
@@ -615,6 +641,8 @@ func _on_dia_cambiado(nuevo_dia: int) -> void:
 func aplicar_permisos_dia(dia: int) -> void:
 	var dia_seguro: int = maxi(1, dia)
 	dia_actual = dia_seguro
+	if shell_vfs != null:
+		shell_vfs.configurar_permisos_dia(dia_seguro, modo_prueba_sin_restricciones)
 	var mostrar_estado: bool = modo_prueba_sin_restricciones or dia_seguro >= 2
 	if is_instance_valid(panel_estado_barras):
 		panel_estado_barras.visible = mostrar_estado
