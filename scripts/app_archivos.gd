@@ -501,7 +501,7 @@ func abrir_archivo(ruta_abs: String) -> bool:
 
 func _es_archivo_multimedia(nombre: String) -> bool:
 	var ext: String = nombre.get_extension().to_lower()
-	return ext in ["png", "jpg", "jpeg", "mp3", "ogg", "wav", "mp4", "webm"]
+	return ext in ["png", "jpg", "jpeg", "mp3", "ogg", "wav", "mp4", "webm", "zip"]
 
 
 func _formatear_bytes(bytes: int) -> String:
@@ -522,10 +522,12 @@ func _construir_ficha_multimedia(ruta_abs: String, nodo: Dictionary) -> String:
 		categoria = "Audio"
 	elif ext in ["mp4", "webm"]:
 		categoria = "Vídeo"
+	elif ext == "zip":
+		categoria = "Archivo comprimido"
 	var tam: int = int(nodo.get("size_real", nodo.get("size", str(nodo.get("contenido", "")).length())))
 	var tipo_mime: String = str(nodo.get("tipo_mime", "%s (%s)" % [categoria, ext.to_upper()]))
 	var desc: String = str(nodo.get("descripcion", str(nodo.get("contenido", "")).strip_edges()))
-	return (
+	var salida: String = (
 		"══════════════════════════════════════════════════\n"
 		+ "  FICHA DE ARCHIVO MULTIMEDIA — ELYSIUM OS\n"
 		+ "══════════════════════════════════════════════════\n\n"
@@ -536,10 +538,19 @@ func _construir_ficha_multimedia(ruta_abs: String, nodo: Dictionary) -> String:
 		+ "  Permisos     : %s\n" % str(nodo.get("permisos", "-rw-r--r--"))
 		+ "  Propietario  : %s:%s\n" % [str(nodo.get("owner", "soporte")), str(nodo.get("group", "soporte"))]
 		+ "  Modificado   : %s\n\n" % str(nodo.get("mtime", "dic 21 08:00"))
-		+ "  Descripción:\n  %s\n\n" % desc
-		+ "──────────────────────────────────────────────────\n"
-		+ "  [Vista previa binaria simulada — solo lectura]\n"
+		+ "  Descripción:\n  %s\n" % desc
 	)
+	var meta_raw: Variant = nodo.get("metadata", {})
+	if meta_raw is Dictionary and not (meta_raw as Dictionary).is_empty():
+		var meta: Dictionary = meta_raw as Dictionary
+		salida += "\n──────────────────────────────────────────────────\n"
+		salida += "  METADATOS EXIF / PROPIEDADES\n"
+		salida += "──────────────────────────────────────────────────\n"
+		for clave: Variant in meta.keys():
+			salida += "  %-22s : %s\n" % [str(clave), str(meta[clave])]
+	salida += "\n──────────────────────────────────────────────────\n"
+	salida += "  [Vista previa binaria simulada — solo lectura]\n"
+	return salida
 
 
 func _cerrar_visor() -> void:

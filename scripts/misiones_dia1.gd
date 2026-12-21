@@ -43,6 +43,14 @@ const PASOS: Array[Dictionary] = [
 		"comando": "grep ALERTA /home/soporte/chequeo_red.log > /home/soporte/Documentos/reporte_dia1.txt",
 		"comando_copiar": "grep ALERTA /home/soporte/chequeo_red.log > /home/soporte/Documentos/reporte_dia1.txt",
 	},
+	{
+		"id": "paso_6",
+		"titulo": "Paso 6 — Inspecciona los metadatos de una evidencia",
+		"objetivo": "Analiza los metadatos EXIF de la imagen sospechosa para hallar la pista en Comment.",
+		"ruta": "/home/soporte/Imágenes/captura_auditoria_01.jpg",
+		"comando": "exiftool /home/soporte/Imágenes/captura_auditoria_01.jpg",
+		"comando_copiar": "exiftool /home/soporte/Imágenes/captura_auditoria_01.jpg",
+	},
 ]
 
 const RUTA_REPORTE_DIA1: String = "/home/soporte/Documentos/reporte_dia1.txt"
@@ -53,6 +61,7 @@ var estado: Dictionary = {
 	"paso_3": false,
 	"paso_4": false,
 	"paso_5": false,
+	"paso_6": false,
 }
 
 var _p1_pwd: bool = false
@@ -140,6 +149,12 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 			var tiene_log: bool = sb.contains("chequeo_red.log") or sb.contains("elysium.log")
 			if tiene_clave and tiene_log and not bool(estado["paso_4"]):
 				estado["paso_4"] = true
+				cambio = true
+
+		# Paso 6: exiftool sobre captura_auditoria_01.jpg (absoluto o relativo)
+		if ok_cmd and cmd == "exiftool" and sb.contains("captura_auditoria_01.jpg"):
+			if not bool(estado["paso_6"]):
+				estado["paso_6"] = true
 				cambio = true
 
 	# Paso 5: verificar creación efectiva de /home/soporte/Documentos/reporte_dia1.txt en VFS

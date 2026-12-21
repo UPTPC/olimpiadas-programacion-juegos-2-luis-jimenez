@@ -193,6 +193,8 @@ func _cargar_vfs_desde_json(ruta_json: String) -> bool:
 			nodo_cargado["descripcion"] = str(d["descripcion"])
 		if d.has("tipo_mime"):
 			nodo_cargado["tipo_mime"] = str(d["tipo_mime"])
+		if d.has("metadata") and d["metadata"] is Dictionary:
+			nodo_cargado["metadata"] = (d["metadata"] as Dictionary).duplicate(true)
 		_nodos[ruta_n] = nodo_cargado
 	return true
 
@@ -1549,19 +1551,37 @@ func _cmd_file(args: Array[String]) -> Dictionary:
 
 func _cmd_exiftool(args: Array[String]) -> Dictionary:
 	if args.is_empty():
-		return {"ok": false, "stdout": "", "stderr": "uso: exiftool <archivo>\n", "eventos": []}
+		return {"ok": false, "stdout": "", "stderr": "Uso: exiftool <archivo>\n", "eventos": []}
+	var ruta_raw: String = args[0]
+	var ruta_abs: String = normalizar_ruta(ruta_raw)
 	if proveedor_exif.is_valid():
-		var res: Variant = proveedor_exif.call(args[0].get_file().to_lower())
+		var res: Variant = proveedor_exif.call(ruta_raw.get_file().to_lower())
 		if res is String and not (res as String).is_empty():
-			return {"ok": true, "stdout": str(res), "stderr": "", "eventos": [{"tipo": "exiftool", "archivo": args[0].get_file().to_lower()}]}
-	var lec: Dictionary = _leer_contenido_archivo(normalizar_ruta(args[0]))
+			return {"ok": true, "stdout": str(res), "stderr": "", "eventos": [{"tipo": "exiftool", "archivo": ruta_raw.get_file().to_lower()}]}
+	var lec: Dictionary = _leer_contenido_archivo(ruta_abs)
 	if not bool(lec["ok"]):
-		return {"ok": false, "stdout": "", "stderr": "Error: %s\n" % str(lec["error"]), "eventos": []}
+		var err_txt: String = str(lec["error"])
+		if err_txt.contains("No existe"):
+			return {"ok": false, "stdout": "", "stderr": "Error: File not found - %s\n" % ruta_raw, "eventos": []}
+		return {"ok": false, "stdout": "", "stderr": "Error: %s\n" % err_txt, "eventos": []}
+	var nodo: Dictionary = lec.get("nodo", {}) as Dictionary
+	var meta_raw: Variant = nodo.get("metadata", {})
+	if meta_raw is Dictionary and not (meta_raw as Dictionary).is_empty():
+		var meta: Dictionary = meta_raw as Dictionary
+		var lineas_meta: PackedStringArray = PackedStringArray()
+		for clave: Variant in meta.keys():
+			lineas_meta.append("%-31s : %s" % [str(clave), str(meta[clave])])
+		return {
+			"ok": true,
+			"stdout": "\n".join(lineas_meta) + "\n",
+			"stderr": "",
+			"eventos": [{"tipo": "exiftool", "archivo": ruta_abs.get_file().to_lower()}],
+		}
 	return {
 		"ok": true,
-		"stdout": "File Name                       : %s\nFile Size                       : %d bytes\nMIME Type                       : text/plain\n" % [args[0].get_file(), str(lec["contenido"]).length()],
+		"stdout": "File Name                       : %s\nFile Size                       : %d bytes\nMIME Type                       : text/plain\n" % [ruta_abs.get_file(), str(lec["contenido"]).length()],
 		"stderr": "",
-		"eventos": [{"tipo": "exiftool", "archivo": args[0].get_file().to_lower()}],
+		"eventos": [{"tipo": "exiftool", "archivo": ruta_abs.get_file().to_lower()}],
 	}
 
 

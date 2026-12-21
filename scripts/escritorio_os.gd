@@ -680,10 +680,11 @@ func aplicar_permisos_dia(dia: int) -> void:
 	if is_instance_valid(estado_operaciones):
 		if es_dia1 and _misiones_dia1 != null:
 			var comp: int = _misiones_dia1.contar_completados()
+			var tot: int = MisionesDia1Script.PASOS.size()
 			estado_operaciones.text = (
-				"PROGRESO DÍA 1: 5 / 5  |  ¡INDUCCIÓN COMPLETADA!"
+				"PROGRESO DÍA 1: %d / %d  |  ¡INDUCCIÓN COMPLETADA!" % [tot, tot]
 				if _misiones_dia1.esta_completo()
-				else "PROGRESO DÍA 1: %d / 5 PASOS COMPLETADOS" % comp
+				else "PROGRESO DÍA 1: %d / %d PASOS COMPLETADOS" % [comp, tot]
 			)
 		else:
 			var modo: String = "CONTENCIÓN DE INTRUSIÓN ACTIVA" if mostrar_estado else "AUDITORÍA DE SEGURIDAD EN CURSO"
@@ -723,7 +724,7 @@ func actualizar_amenaza(valor: float) -> void:
 
 func obtener_progreso_dia1() -> Dictionary:
 	if _misiones_dia1 == null:
-		return {"completados": 0, "total": 5, "pasos": {}, "completo": false}
+		return {"completados": 0, "total": MisionesDia1Script.PASOS.size(), "pasos": {}, "completo": false}
 	return _misiones_dia1.obtener_resumen()
 
 
