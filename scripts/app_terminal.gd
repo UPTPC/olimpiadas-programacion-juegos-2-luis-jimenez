@@ -1,6 +1,7 @@
 extends VBoxContainer
 
 signal vfs_modificado
+signal comando_ejecutado(linea: String, resultado: Dictionary, cwd_actual: String)
 
 const AutocompletadoTerminalScript = preload("res://scripts/autocompletado_terminal.gd")
 const ShellLinuxScript = preload("res://scripts/shell_linux.gd")
@@ -172,6 +173,7 @@ func _ejecutar_linea(linea_raw: String) -> Dictionary:
 	_actualizar_prompt()
 	if _comando_puede_modificar_vfs(linea):
 		vfs_modificado.emit()
+	comando_ejecutado.emit(linea, res, _shell.cwd)
 	return res
 
 

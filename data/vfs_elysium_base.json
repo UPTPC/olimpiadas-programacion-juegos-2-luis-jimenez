@@ -209,6 +209,33 @@
       "fecha": "dic 21 08:00",
       "readonly": false
     },
+    "/home/soporte/Escritorio/Terminal_Konsole.desktop": {
+      "tipo": "file",
+      "permisos": "-rwxr-xr-x",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "fecha": "dic 21 08:00",
+      "readonly": false,
+      "contenido": "[Desktop Entry]\nType=Application\nName=Terminal (Konsole)\nComment=Consola Linux interactiva — Elysium OS\nExec=konsole\nIcon=terminal\nCategories=System;TerminalEmulator;\n"
+    },
+    "/home/soporte/Escritorio/Archivos_Dolphin.desktop": {
+      "tipo": "file",
+      "permisos": "-rwxr-xr-x",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "fecha": "dic 21 08:00",
+      "readonly": false,
+      "contenido": "[Desktop Entry]\nType=Application\nName=Archivos (Dolphin)\nComment=Explorador de archivos KDE — Sector Siete\nExec=dolphin /home/soporte\nIcon=archivos\nCategories=System;FileManager;\n"
+    },
+    "/home/soporte/Escritorio/Papelera.desktop": {
+      "tipo": "file",
+      "permisos": "-rwxr-xr-x",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "fecha": "dic 21 08:00",
+      "readonly": false,
+      "contenido": "[Desktop Entry]\nType=Link\nName=Papelera de Reciclaje\nComment=Elementos eliminados del usuario soporte\nURL=trash:/\nIcon=papelera\n"
+    },
     "/home/soporte/Documentos": {
       "tipo": "dir",
       "permisos": "drwxr-xr-x",
@@ -236,6 +263,42 @@
       "fecha": "dic 21 08:00",
       "readonly": false
     },
+    "/home/soporte/Música/alerta_sistema.ogg": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 148224,
+      "fecha": "dic 21 08:02",
+      "tipo_mime": "Audio Ogg Vorbis (audio/ogg)",
+      "descripcion": "Señal acústica de advertencia del núcleo DSI-OS-K-7.1 (duración 0:04, 48 kHz estéreo).",
+      "readonly": false,
+      "contenido": "[AUDIO SIMULADO] alerta_sistema.ogg — Señal acústica DSI-OS-K-7.1 (0:04, 48 kHz)\n"
+    },
+    "/home/soporte/Música/elysium_ambient.mp3": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 4281600,
+      "fecha": "dic 20 19:40",
+      "tipo_mime": "Audio MP3 (audio/mpeg)",
+      "descripcion": "Pista ambiental corporativa utilizada durante turnos de monitoreo en Sector Siete (duración 2:58, 192 kbps).",
+      "readonly": false,
+      "contenido": "[AUDIO SIMULADO] elysium_ambient.mp3 — Ambiente monitoreo Sector Siete (2:58, 192 kbps)\n"
+    },
+    "/home/soporte/Música/radio_turno_s7.wav": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 2646000,
+      "fecha": "dic 21 08:11",
+      "tipo_mime": "Audio WAV PCM (audio/wav)",
+      "descripcion": "Grabación de prueba del canal interno de soporte Sector Siete (duración 0:15, 44.1 kHz).",
+      "readonly": false,
+      "contenido": "[AUDIO SIMULADO] radio_turno_s7.wav — Prueba de canal interno soporte S7 (0:15, 44.1 kHz)\n"
+    },
     "/home/soporte/Imágenes": {
       "tipo": "dir",
       "permisos": "drwxr-xr-x",
@@ -245,6 +308,54 @@
       "fecha": "dic 21 08:00",
       "readonly": false
     },
+    "/home/soporte/Imágenes/logo_elysium.png": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 184320,
+      "fecha": "dic 20 12:00",
+      "tipo_mime": "Imagen PNG (image/png)",
+      "descripcion": "Emblema oficial de Corporación Elysium / Proyecto Quimera (1024×1024, RGBA).",
+      "readonly": false,
+      "contenido": "[IMAGEN SIMULADA] logo_elysium.png — Emblema Corporación Elysium (1024×1024, RGBA)\n"
+    },
+    "/home/soporte/Imágenes/mapa_red_s7.png": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 642048,
+      "fecha": "dic 20 18:15",
+      "tipo_mime": "Imagen PNG (image/png)",
+      "descripcion": "Diagrama topológico de subred SEC7-LAN (10.7.0.0/24): gateway, DB MoviHistoria y nodo legacy 10.7.0.55.",
+      "readonly": false,
+      "contenido": "[IMAGEN SIMULADA] mapa_red_s7.png — Topología SEC7-LAN (1920×1080)\n"
+    },
+    "/home/soporte/Imágenes/captura_auditoria_01.jpg": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 412672,
+      "fecha": "dic 21 08:23",
+      "tipo_mime": "Imagen JPEG (image/jpeg)",
+      "descripcion": "Captura de la consola mostrando la alerta de puerto 2323/tcp detectada en chequeo_red.log.",
+      "readonly": false,
+      "contenido": "[IMAGEN SIMULADA] captura_auditoria_01.jpg — Evidencia puerto 2323/tcp (1280×720)\n"
+    },
+    "/home/soporte/Imágenes/credencial_alfa7.png": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 296960,
+      "fecha": "dic 20 09:05",
+      "tipo_mime": "Imagen PNG (image/png)",
+      "descripcion": "Referencia visual de acreditación Operador ALFA-7 (Sector Siete, Nivel 1–2).",
+      "readonly": false,
+      "contenido": "[IMAGEN SIMULADA] credencial_alfa7.png — Acreditación Operador ALFA-7 (800×512)\n"
+    },
     "/home/soporte/Vídeos": {
       "tipo": "dir",
       "permisos": "drwxr-xr-x",
@@ -253,6 +364,42 @@
       "tamano": 4096,
       "fecha": "dic 21 08:00",
       "readonly": false
+    },
+    "/home/soporte/Vídeos/induccion_operador_s7.mp4": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 18432000,
+      "fecha": "dic 19 16:30",
+      "tipo_mime": "Vídeo MP4 H.264 (video/mp4)",
+      "descripcion": "Cápsula de bienvenida e inducción de seguridad para nuevos ingresos de Sector Siete (duración 3:42, 1080p).",
+      "readonly": false,
+      "contenido": "[VÍDEO SIMULADO] induccion_operador_s7.mp4 — Inducción Sector Siete (3:42, 1080p)\n"
+    },
+    "/home/soporte/Vídeos/camara_pasillo_b2.mp4": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "soporte",
+      "grupo": "sector7",
+      "tamano": 9830400,
+      "fecha": "dic 21 03:14",
+      "tipo_mime": "Vídeo MP4 H.264 (video/mp4)",
+      "descripcion": "Registro de cámara de acceso al cuarto de servidores B2 correspondiente a la ventana horaria del incidente Telnet (0:48, 720p).",
+      "readonly": false,
+      "contenido": "[VÍDEO SIMULADO] camara_pasillo_b2.mp4 — CCTV acceso B2 03:12–03:13 (0:48, 720p)\n"
+    },
+    "/home/soporte/Vídeos/demo_terminal.webm": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 5242880,
+      "fecha": "dic 20 14:20",
+      "tipo_mime": "Vídeo WebM VP9 (video/webm)",
+      "descripcion": "Demostración rápida de autocompletado Tab, tuberías y redirecciones en Konsole (1:25, 720p).",
+      "readonly": false,
+      "contenido": "[VÍDEO SIMULADO] demo_terminal.webm — Demo Konsole (1:25, 720p)\n"
     },
     "/home/soporte/practica_dia1": {
       "tipo": "dir",
@@ -306,7 +453,7 @@
       "grupo": "soporte",
       "fecha": "dic 21 08:22",
       "readonly": false,
-      "contenido": "=== Diagnóstico Rápido SEC7-LAN ===\nInterfaz: eth0 (10.7.0.14/24) — UP\nPuerta de enlace: 10.7.0.1 — latencia 0.8 ms\nPuertos locales escuchando: 22/tcp (ssh), 23/tcp (telnet-legacy), 2323/tcp (debug-s7)\nNOTA: Escalar revisión de puertos 23 y 2323 al equipo de seguridad.\n"
+      "contenido": "=== Diagnóstico Rápido SEC7-LAN ===\n[08:20:01] [INFO] Interfaz eth0 (10.7.0.14/24) — UP\n[08:20:05] [INFO] Puerta de enlace 10.7.0.1 — latencia 0.8 ms\n[08:21:14] [INFO] Puertos locales escuchando: 22/tcp (ssh), 23/tcp (telnet-legacy), 2323/tcp (debug-s7)\n[08:21:48] [ALERTA] Tráfico anómalo detectado en puerto 2323/tcp desde 10.7.0.55\n[08:22:03] [ERROR] Handshake Telnet sin cifrar rechazado parcialmente en 23/tcp (riesgo de exposición)\n[08:22:10] [NOTA] Escalar revisión de puertos 23 y 2323 al equipo de seguridad en Día 2.\n"
     },
     "/home/soporte/muestra_codificada.ctf": {
       "tipo": "file",

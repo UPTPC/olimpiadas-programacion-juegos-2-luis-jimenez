@@ -479,17 +479,67 @@ func abrir_archivo(ruta_abs: String) -> bool:
 		_mostrar_estado(str(res.get("error", "Error al leer archivo")), true)
 		return false
 	var nodo: Dictionary = res.get("nodo", {}) as Dictionary
+	var nombre: String = ruta_abs.get_file()
 	if is_instance_valid(_lbl_visor_titulo):
 		_lbl_visor_titulo.text = "%s  (%s)" % [ruta_abs, str(nodo.get("permisos", "-rw-r--r--"))]
 	if is_instance_valid(_texto_visor):
-		_texto_visor.text = str(res.get("contenido", ""))
+		if _es_archivo_multimedia(nombre):
+			_texto_visor.text = _construir_ficha_multimedia(ruta_abs, nodo)
+		else:
+			_texto_visor.text = str(res.get("contenido", ""))
 	if is_instance_valid(_lista):
 		_lista.visible = false
 	if is_instance_valid(_panel_visor):
 		_panel_visor.visible = true
-	_mostrar_estado("Visor solo lectura: %s" % ruta_abs, false)
+	_mostrar_estado(
+		("Ficha multimedia: %s" if _es_archivo_multimedia(nombre) else "Visor solo lectura: %s") % ruta_abs,
+		false
+	)
 	archivo_abierto.emit(ruta_abs)
 	return true
+
+
+func _es_archivo_multimedia(nombre: String) -> bool:
+	var ext: String = nombre.get_extension().to_lower()
+	return ext in ["png", "jpg", "jpeg", "mp3", "ogg", "wav", "mp4", "webm"]
+
+
+func _formatear_bytes(bytes: int) -> String:
+	if bytes >= 1048576:
+		return "%.2f MB (%d B)" % [float(bytes) / 1048576.0, bytes]
+	if bytes >= 1024:
+		return "%.1f KB (%d B)" % [float(bytes) / 1024.0, bytes]
+	return "%d B" % bytes
+
+
+func _construir_ficha_multimedia(ruta_abs: String, nodo: Dictionary) -> String:
+	var nombre: String = ruta_abs.get_file()
+	var ext: String = nombre.get_extension().to_lower()
+	var categoria: String = "Multimedia"
+	if ext in ["png", "jpg", "jpeg"]:
+		categoria = "Imagen"
+	elif ext in ["mp3", "ogg", "wav"]:
+		categoria = "Audio"
+	elif ext in ["mp4", "webm"]:
+		categoria = "Vídeo"
+	var tam: int = int(nodo.get("size_real", nodo.get("size", str(nodo.get("contenido", "")).length())))
+	var tipo_mime: String = str(nodo.get("tipo_mime", "%s (%s)" % [categoria, ext.to_upper()]))
+	var desc: String = str(nodo.get("descripcion", str(nodo.get("contenido", "")).strip_edges()))
+	return (
+		"══════════════════════════════════════════════════\n"
+		+ "  FICHA DE ARCHIVO MULTIMEDIA — ELYSIUM OS\n"
+		+ "══════════════════════════════════════════════════\n\n"
+		+ "  Nombre       : %s\n" % nombre
+		+ "  Ruta         : %s\n" % ruta_abs
+		+ "  Tipo         : %s\n" % tipo_mime
+		+ "  Tamaño       : %s\n" % _formatear_bytes(tam)
+		+ "  Permisos     : %s\n" % str(nodo.get("permisos", "-rw-r--r--"))
+		+ "  Propietario  : %s:%s\n" % [str(nodo.get("owner", "soporte")), str(nodo.get("group", "soporte"))]
+		+ "  Modificado   : %s\n\n" % str(nodo.get("mtime", "dic 21 08:00"))
+		+ "  Descripción:\n  %s\n\n" % desc
+		+ "──────────────────────────────────────────────────\n"
+		+ "  [Vista previa binaria simulada — solo lectura]\n"
+	)
 
 
 func _cerrar_visor() -> void:

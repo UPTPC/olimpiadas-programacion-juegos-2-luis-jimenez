@@ -176,7 +176,7 @@ func _cargar_vfs_desde_json(ruta_json: String) -> bool:
 			_asegurar_dir(padre)
 		var cont: String = str(d.get("contenido", ""))
 		var tam_defecto: int = 4096 if tipo_n == "dir" else cont.length()
-		_nodos[ruta_n] = {
+		var nodo_cargado: Dictionary = {
 			"tipo": tipo_n,
 			"permisos": str(d.get("permisos", "drwxr-xr-x" if tipo_n == "dir" else "-rw-r--r--")),
 			"owner": str(d.get("propietario", d.get("owner", "root"))),
@@ -187,6 +187,13 @@ func _cargar_vfs_desde_json(ruta_json: String) -> bool:
 			"dia_minimo": int(d.get("dia_minimo", 1)),
 			"readonly": bool(d.get("readonly", false)),
 		}
+		if d.has("tamano") and tipo_n != "dir":
+			nodo_cargado["size_real"] = int(d["tamano"])
+		if d.has("descripcion"):
+			nodo_cargado["descripcion"] = str(d["descripcion"])
+		if d.has("tipo_mime"):
+			nodo_cargado["tipo_mime"] = str(d["tipo_mime"])
+		_nodos[ruta_n] = nodo_cargado
 	return true
 
 
@@ -350,7 +357,7 @@ func _listar_hijos(dir_abs: String, mostrar_ocultos: bool = false) -> Array[Dict
 			continue
 		var nodo: Dictionary = _nodos[ruta_k] as Dictionary
 		var es_dir: bool = str(nodo["tipo"]) == "dir"
-		var tam_nodo: int = int(nodo.get("size", 4096)) if es_dir else str(nodo["contenido"]).length()
+		var tam_nodo: int = int(nodo.get("size", 4096)) if es_dir else int(nodo.get("size_real", str(nodo["contenido"]).length()))
 		nombres_vistos[resto] = true
 		resultado.append({
 			"nombre": resto,
@@ -576,6 +583,62 @@ func ejecutar_linea(linea: String) -> Dictionary:
 	if historial.size() > 200:
 		historial.pop_front()
 
+	var bloques: Array[String] = _dividir_encadenado_and(limpia)
+	if bloques.size() > 1:
+		var out_acc: String = ""
+		var err_acc: String = ""
+		var limpiar_acc: bool = false
+		var ev_acc: Array[Dictionary] = []
+		var ok_acc: bool = true
+		for bloque: String in bloques:
+			var r_b: Dictionary = _ejecutar_pipeline_simple(bloque)
+			out_acc += str(r_b.get("stdout", ""))
+			err_acc += str(r_b.get("stderr", ""))
+			if bool(r_b.get("clear", false)):
+				limpiar_acc = true
+			for ev: Variant in r_b.get("eventos", []):
+				if ev is Dictionary:
+					ev_acc.append(ev as Dictionary)
+			if not bool(r_b.get("ok", false)):
+				ok_acc = false
+				break
+		return {"ok": ok_acc, "stdout": out_acc, "stderr": err_acc, "clear": limpiar_acc, "eventos": ev_acc}
+
+	return _ejecutar_pipeline_simple(limpia)
+
+
+func _dividir_encadenado_and(linea: String) -> Array[String]:
+	var partes: Array[String] = []
+	var actual: String = ""
+	var en_comilla: String = ""
+	var i: int = 0
+	var n: int = linea.length()
+	while i < n:
+		var ch: String = linea[i]
+		if en_comilla.is_empty():
+			if ch == "\"" or ch == "'":
+				en_comilla = ch
+				actual += ch
+			elif ch == "&" and i + 1 < n and linea[i + 1] == "&":
+				var seg: String = actual.strip_edges()
+				if not seg.is_empty():
+					partes.append(seg)
+				actual = ""
+				i += 1
+			else:
+				actual += ch
+		else:
+			actual += ch
+			if ch == en_comilla:
+				en_comilla = ""
+		i += 1
+	var ultimo: String = actual.strip_edges()
+	if not ultimo.is_empty():
+		partes.append(ultimo)
+	return partes
+
+
+func _ejecutar_pipeline_simple(limpia: String) -> Dictionary:
 	var div: Dictionary = dividir_tuberias(limpia)
 	if not bool(div["ok"]):
 		return {"ok": false, "stdout": "", "stderr": str(div["error"]) + "\n", "clear": false, "eventos": []}
