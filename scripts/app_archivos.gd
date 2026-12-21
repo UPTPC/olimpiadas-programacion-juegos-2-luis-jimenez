@@ -1,22 +1,75 @@
 extends VBoxContainer
 
 signal archivo_abierto(ruta: String)
+signal ruta_cambiada(nueva_ruta: String)
 
 const ShellLinuxScript = preload("res://scripts/shell_linux.gd")
 const FUENTE_MONO: FontFile = preload("res://assets/fonts/JetBrainsMono-VariableFont_wght.ttf")
 
+const RUTA_ICO_BASE: String = "res://assets/icons/dolphin/"
+const ICONOS_CARPETA: Dictionary = {
+	"Escritorio": RUTA_ICO_BASE + "folder_desktop.svg",
+	"Documentos": RUTA_ICO_BASE + "folder_documents.svg",
+	"Descargas": RUTA_ICO_BASE + "folder_downloads.svg",
+	"Música": RUTA_ICO_BASE + "folder_music.svg",
+	"Imágenes": RUTA_ICO_BASE + "folder_pictures.svg",
+	"Vídeos": RUTA_ICO_BASE + "folder_videos.svg",
+}
+
+const SECCIONES_LUGARES: Array[Dictionary] = [
+	{
+		"titulo": "Lugares",
+		"items": [
+			{"nombre": "Carpeta personal", "ruta": "/home/soporte", "icono": RUTA_ICO_BASE + "folder_home.svg"},
+			{"nombre": "Escritorio", "ruta": "/home/soporte/Escritorio", "icono": RUTA_ICO_BASE + "folder_desktop.svg"},
+			{"nombre": "Documentos", "ruta": "/home/soporte/Documentos", "icono": RUTA_ICO_BASE + "folder_documents.svg"},
+			{"nombre": "Descargas", "ruta": "/home/soporte/Descargas", "icono": RUTA_ICO_BASE + "folder_downloads.svg"},
+			{"nombre": "Música", "ruta": "/home/soporte/Música", "icono": RUTA_ICO_BASE + "folder_music.svg"},
+			{"nombre": "Imágenes", "ruta": "/home/soporte/Imágenes", "icono": RUTA_ICO_BASE + "folder_pictures.svg"},
+			{"nombre": "Vídeos", "ruta": "/home/soporte/Vídeos", "icono": RUTA_ICO_BASE + "folder_videos.svg"},
+			{"nombre": "Papelera", "ruta": "/home/soporte/.papelera", "icono": "res://assets/icons/papelera.svg"},
+		],
+	},
+	{
+		"titulo": "Remotos",
+		"items": [
+			{"nombre": "Red", "ruta": "/srv", "icono": "res://assets/icons/escaner_red.svg"},
+		],
+	},
+	{
+		"titulo": "Dispositivos",
+		"items": [
+			{"nombre": "root (/)", "ruta": "/", "icono": RUTA_ICO_BASE + "drive_root.svg"},
+		],
+	},
+]
+
 var _shell: ShellLinuxScript = null
 var _ruta_actual: String = "/home/soporte"
 var _entradas_actuales: Array[Dictionary] = []
+var _historial_atras: Array[String] = []
+var _historial_adelante: Array[String] = []
+var _vista_cuadricula: bool = true
+var _filtro_actual: String = ""
 
+var _btn_atras: Button = null
+var _btn_adelante: Button = null
 var _btn_subir: Button = null
-var _lbl_ruta: Label = null
+var _campo_ruta: LineEdit = null
+var _btn_vista: Button = null
 var _btn_actualizar: Button = null
 var _lista: ItemList = null
 var _panel_visor: VBoxContainer = null
 var _lbl_visor_titulo: Label = null
 var _texto_visor: TextEdit = null
 var _lbl_estado: Label = null
+var _campo_filtro: LineEdit = null
+
+var _botones_lugares: Dictionary = {}
+var _cache_iconos: Dictionary = {}
+var _estilo_lugar_normal: StyleBoxFlat = null
+var _estilo_lugar_activo: StyleBoxFlat = null
+var _estilo_lugar_hover: StyleBoxFlat = null
 
 
 func _init(p_shell: ShellLinuxScript = null, ruta_inicial: String = "/home/soporte") -> void:
@@ -28,15 +81,18 @@ func _init(p_shell: ShellLinuxScript = null, ruta_inicial: String = "/home/sopor
 
 
 func _ready() -> void:
+	_estilo_lugar_normal = _crear_estilo(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 4, 8, 4)
+	_estilo_lugar_hover = _crear_estilo(Color(0.063, 0.145, 0.188, 0.85), Color(0.165, 0.345, 0.435, 0.65), 1, 4, 8, 4)
+	_estilo_lugar_activo = _crear_estilo(Color(0.078, 0.220, 0.255, 0.90), Color(0.133, 0.827, 0.651, 0.85), 1, 4, 8, 4)
 	_construir_ui()
-	navegar_a(_ruta_actual)
+	navegar_a(_ruta_actual, false)
 
 
-func _crear_estilo(bg: Color, borde: Color, radio: int = 4, pad_x: int = 8, pad_y: int = 4) -> StyleBoxFlat:
+func _crear_estilo(bg: Color, borde: Color, ancho: int = 1, radio: int = 4, pad_x: int = 8, pad_y: int = 4) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = borde
-	sb.set_border_width_all(1)
+	sb.set_border_width_all(ancho)
 	sb.set_corner_radius_all(radio)
 	sb.content_margin_left = float(pad_x)
 	sb.content_margin_right = float(pad_x)
@@ -45,71 +101,134 @@ func _crear_estilo(bg: Color, borde: Color, radio: int = 4, pad_x: int = 8, pad_
 	return sb
 
 
+func _cargar_icono(ruta: String) -> Texture2D:
+	if _cache_iconos.has(ruta):
+		return _cache_iconos[ruta] as Texture2D
+	var tex: Texture2D = load(ruta) as Texture2D
+	_cache_iconos[ruta] = tex
+	return tex
+
+
 func _construir_ui() -> void:
+	# 1. Barra superior de navegación estilo Dolphin
 	var barra: HBoxContainer = HBoxContainer.new()
-	barra.add_theme_constant_override("separation", 6)
+	barra.add_theme_constant_override("separation", 5)
 	add_child(barra)
 
-	_btn_subir = Button.new()
-	_btn_subir.text = "[ Subir ]"
-	_btn_subir.focus_mode = Control.FOCUS_NONE
-	_btn_subir.add_theme_font_size_override("font_size", 11)
-	_btn_subir.add_theme_stylebox_override("normal", _crear_estilo(Color(0.067, 0.129, 0.180, 0.92), Color(0.220, 0.447, 0.576, 0.90)))
-	_btn_subir.add_theme_stylebox_override("hover", _crear_estilo(Color(0.098, 0.275, 0.298, 0.92), Color(0.133, 0.827, 0.651, 0.96)))
+	_btn_atras = _crear_boton_toolbar("←", "Atrás")
+	_btn_atras.pressed.connect(_ir_atras)
+	barra.add_child(_btn_atras)
+
+	_btn_adelante = _crear_boton_toolbar("→", "Adelante")
+	_btn_adelante.pressed.connect(_ir_adelante)
+	barra.add_child(_btn_adelante)
+
+	_btn_subir = _crear_boton_toolbar("↑", "Subir directorio")
 	_btn_subir.pressed.connect(_subir_directorio)
 	barra.add_child(_btn_subir)
 
-	var panel_ruta: PanelContainer = PanelContainer.new()
-	panel_ruta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel_ruta.add_theme_stylebox_override("panel", _crear_estilo(Color(0.031, 0.063, 0.090, 0.96), Color(0.165, 0.310, 0.400, 0.85)))
-	barra.add_child(panel_ruta)
+	_campo_ruta = LineEdit.new()
+	_campo_ruta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_campo_ruta.add_theme_font_override("font", FUENTE_MONO)
+	_campo_ruta.add_theme_font_size_override("font_size", 11)
+	_campo_ruta.add_theme_color_override("font_color", Color(0.898, 0.961, 0.992, 1.0))
+	_campo_ruta.add_theme_stylebox_override("normal", _crear_estilo(Color(0.031, 0.067, 0.094, 0.96), Color(0.145, 0.290, 0.369, 0.85), 1, 4, 8, 4))
+	_campo_ruta.add_theme_stylebox_override("focus", _crear_estilo(Color(0.043, 0.094, 0.133, 0.98), Color(0.133, 0.827, 0.651, 0.95), 1, 4, 8, 4))
+	_campo_ruta.text_submitted.connect(func(txt: String) -> void: navegar_a(txt.strip_edges()))
+	barra.add_child(_campo_ruta)
 
-	_lbl_ruta = Label.new()
-	_lbl_ruta.add_theme_font_override("font", FUENTE_MONO)
-	_lbl_ruta.add_theme_font_size_override("font_size", 11)
-	_lbl_ruta.add_theme_color_override("font_color", Color(0.867, 0.945, 0.988, 1.0))
-	_lbl_ruta.clip_text = true
-	panel_ruta.add_child(_lbl_ruta)
+	_btn_vista = _crear_boton_toolbar("☰ Lista", "Alternar vista Cuadrícula / Lista")
+	_btn_vista.pressed.connect(_alternar_vista)
+	barra.add_child(_btn_vista)
 
-	_btn_actualizar = Button.new()
-	_btn_actualizar.text = "[ Actualizar ]"
-	_btn_actualizar.focus_mode = Control.FOCUS_NONE
-	_btn_actualizar.add_theme_font_size_override("font_size", 11)
-	_btn_actualizar.add_theme_stylebox_override("normal", _crear_estilo(Color(0.067, 0.129, 0.180, 0.92), Color(0.220, 0.447, 0.576, 0.90)))
-	_btn_actualizar.add_theme_stylebox_override("hover", _crear_estilo(Color(0.098, 0.275, 0.298, 0.92), Color(0.133, 0.827, 0.651, 0.96)))
+	_btn_actualizar = _crear_boton_toolbar("↻", "Actualizar carpeta")
 	_btn_actualizar.pressed.connect(actualizar_vista)
 	barra.add_child(_btn_actualizar)
+
+	# 2. Cuerpo principal: Panel izquierdo "Lugares" + Área de iconos/visor
+	var cuerpo: HBoxContainer = HBoxContainer.new()
+	cuerpo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cuerpo.add_theme_constant_override("separation", 6)
+	add_child(cuerpo)
+
+	var panel_izq: PanelContainer = PanelContainer.new()
+	panel_izq.custom_minimum_size = Vector2(162, 0)
+	panel_izq.add_theme_stylebox_override("panel", _crear_estilo(Color(0.035, 0.075, 0.106, 0.92), Color(0.141, 0.278, 0.353, 0.80), 1, 5, 6, 8))
+	cuerpo.add_child(panel_izq)
+
+	var scroll_lugares: ScrollContainer = ScrollContainer.new()
+	scroll_lugares.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel_izq.add_child(scroll_lugares)
+
+	var vbox_lugares: VBoxContainer = VBoxContainer.new()
+	vbox_lugares.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox_lugares.add_theme_constant_override("separation", 3)
+	scroll_lugares.add_child(vbox_lugares)
+
+	for seccion: Dictionary in SECCIONES_LUGARES:
+		var lbl_sec: Label = Label.new()
+		lbl_sec.text = str(seccion["titulo"])
+		lbl_sec.add_theme_font_size_override("font_size", 10)
+		lbl_sec.add_theme_color_override("font_color", Color(0.490, 0.659, 0.745, 0.88))
+		vbox_lugares.add_child(lbl_sec)
+
+		var items: Array = seccion["items"] as Array
+		for it: Variant in items:
+			var d: Dictionary = it as Dictionary
+			var ruta_dest: String = str(d["ruta"])
+			var btn_l: Button = Button.new()
+			btn_l.text = str(d["nombre"])
+			btn_l.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn_l.focus_mode = Control.FOCUS_NONE
+			btn_l.expand_icon = true
+			btn_l.custom_minimum_size = Vector2(0, 26)
+			btn_l.icon = _cargar_icono(str(d["icono"]))
+			btn_l.add_theme_constant_override("h_separation", 8)
+			btn_l.add_theme_font_size_override("font_size", 11)
+			btn_l.add_theme_color_override("font_color", Color(0.847, 0.925, 0.965, 1.0))
+			btn_l.add_theme_stylebox_override("normal", _estilo_lugar_normal)
+			btn_l.add_theme_stylebox_override("hover", _estilo_lugar_hover)
+			btn_l.add_theme_stylebox_override("pressed", _estilo_lugar_activo)
+			btn_l.pressed.connect(func() -> void: navegar_a(ruta_dest))
+			vbox_lugares.add_child(btn_l)
+			_botones_lugares[ruta_dest] = btn_l
+
+		var esp: Control = Control.new()
+		esp.custom_minimum_size = Vector2(0, 4)
+		vbox_lugares.add_child(esp)
+
+	var panel_der: VBoxContainer = VBoxContainer.new()
+	panel_der.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_der.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel_der.add_theme_constant_override("separation", 6)
+	cuerpo.add_child(panel_der)
 
 	_lista = ItemList.new()
 	_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_lista.allow_reselect = true
-	_lista.add_theme_font_override("font", FUENTE_MONO)
 	_lista.add_theme_font_size_override("font_size", 11)
-	_lista.add_theme_color_override("font_color", Color(0.867, 0.945, 0.988, 1.0))
+	_lista.add_theme_color_override("font_color", Color(0.882, 0.949, 0.984, 1.0))
 	_lista.add_theme_color_override("font_selected_color", Color(0.878, 1.0, 0.961, 1.0))
-	_lista.add_theme_stylebox_override("panel", _crear_estilo(Color(0.027, 0.055, 0.078, 0.95), Color(0.145, 0.290, 0.369, 0.85)))
-	_lista.add_theme_stylebox_override("selected", _crear_estilo(Color(0.086, 0.267, 0.282, 0.88), Color(0.133, 0.827, 0.651, 0.92)))
+	_lista.add_theme_stylebox_override("panel", _crear_estilo(Color(0.043, 0.082, 0.118, 0.96), Color(0.145, 0.290, 0.369, 0.85), 1, 5, 10, 10))
+	_lista.add_theme_stylebox_override("selected", _crear_estilo(Color(0.082, 0.243, 0.275, 0.90), Color(0.133, 0.827, 0.651, 0.95), 1, 6, 4, 4))
 	_lista.item_activated.connect(_on_item_activado)
-	add_child(_lista)
+	panel_der.add_child(_lista)
+	_aplicar_modo_vista()
 
 	_panel_visor = VBoxContainer.new()
 	_panel_visor.visible = false
 	_panel_visor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_panel_visor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_panel_visor.add_theme_constant_override("separation", 6)
-	add_child(_panel_visor)
+	panel_der.add_child(_panel_visor)
 
 	var barra_visor: HBoxContainer = HBoxContainer.new()
 	barra_visor.add_theme_constant_override("separation", 8)
 	_panel_visor.add_child(barra_visor)
 
-	var btn_volver: Button = Button.new()
-	btn_volver.text = "[ Volver ]"
-	btn_volver.focus_mode = Control.FOCUS_NONE
-	btn_volver.add_theme_font_size_override("font_size", 11)
-	btn_volver.add_theme_stylebox_override("normal", _crear_estilo(Color(0.067, 0.129, 0.180, 0.92), Color(0.220, 0.447, 0.576, 0.90)))
-	btn_volver.add_theme_stylebox_override("hover", _crear_estilo(Color(0.098, 0.275, 0.298, 0.92), Color(0.133, 0.827, 0.651, 0.96)))
+	var btn_volver: Button = _crear_boton_toolbar("[ Volver ]", "Volver a la carpeta")
 	btn_volver.pressed.connect(_cerrar_visor)
 	barra_visor.add_child(btn_volver)
 
@@ -126,16 +245,84 @@ func _construir_ui() -> void:
 	_texto_visor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_texto_visor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_texto_visor.add_theme_font_override("font", FUENTE_MONO)
-	_texto_visor.add_theme_font_size_override("font_size", 11)
-	_texto_visor.add_theme_color_override("font_readonly_color", Color(0.882, 0.949, 0.988, 1.0))
-	_texto_visor.add_theme_stylebox_override("normal", _crear_estilo(Color(0.027, 0.055, 0.078, 0.96), Color(0.145, 0.290, 0.369, 0.85)))
+	_texto_visor.add_theme_font_size_override("font_size", 12)
+	_texto_visor.add_theme_color_override("font_readonly_color", Color(0.890, 0.953, 0.988, 1.0))
+	_texto_visor.add_theme_stylebox_override("normal", _crear_estilo(Color(0.031, 0.063, 0.090, 0.96), Color(0.145, 0.290, 0.369, 0.85), 1, 5, 10, 8))
 	_panel_visor.add_child(_texto_visor)
 
+	# 3. Barra de estado inferior + Filtrar en tiempo real
+	var panel_estado: PanelContainer = PanelContainer.new()
+	panel_estado.add_theme_stylebox_override("panel", _crear_estilo(Color(0.035, 0.078, 0.110, 0.94), Color(0.141, 0.278, 0.353, 0.80), 1, 4, 8, 4))
+	add_child(panel_estado)
+
+	var fila_estado: HBoxContainer = HBoxContainer.new()
+	fila_estado.add_theme_constant_override("separation", 8)
+	panel_estado.add_child(fila_estado)
+
 	_lbl_estado = Label.new()
+	_lbl_estado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_estado.add_theme_font_size_override("font_size", 11)
-	_lbl_estado.add_theme_color_override("font_color", Color(0.569, 0.745, 0.835, 0.92))
+	_lbl_estado.add_theme_color_override("font_color", Color(0.608, 0.776, 0.855, 0.94))
 	_lbl_estado.clip_text = true
-	add_child(_lbl_estado)
+	fila_estado.add_child(_lbl_estado)
+
+	_campo_filtro = LineEdit.new()
+	_campo_filtro.custom_minimum_size = Vector2(180, 24)
+	_campo_filtro.placeholder_text = "Filtrar..."
+	_campo_filtro.clear_button_enabled = true
+	_campo_filtro.add_theme_font_size_override("font_size", 11)
+	_campo_filtro.add_theme_color_override("font_color", Color(0.898, 0.961, 0.992, 1.0))
+	_campo_filtro.add_theme_color_override("font_placeholder_color", Color(0.490, 0.659, 0.745, 0.82))
+	_campo_filtro.add_theme_stylebox_override("normal", _crear_estilo(Color(0.027, 0.055, 0.078, 0.96), Color(0.165, 0.310, 0.400, 0.85), 1, 4, 8, 2))
+	_campo_filtro.add_theme_stylebox_override("focus", _crear_estilo(Color(0.039, 0.082, 0.118, 0.98), Color(0.133, 0.827, 0.651, 0.95), 1, 4, 8, 2))
+	_campo_filtro.text_changed.connect(func(txt: String) -> void:
+		_filtro_actual = txt.strip_edges().to_lower()
+		actualizar_vista()
+	)
+	fila_estado.add_child(_campo_filtro)
+
+
+func _crear_boton_toolbar(texto: String, tip: String) -> Button:
+	var b: Button = Button.new()
+	b.text = texto
+	b.tooltip_text = tip
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 11)
+	b.add_theme_color_override("font_color", Color(0.867, 0.945, 0.988, 1.0))
+	b.add_theme_stylebox_override("normal", _crear_estilo(Color(0.059, 0.125, 0.173, 0.94), Color(0.184, 0.369, 0.467, 0.88), 1, 4, 8, 4))
+	b.add_theme_stylebox_override("hover", _crear_estilo(Color(0.090, 0.255, 0.282, 0.95), Color(0.133, 0.827, 0.651, 0.96), 1, 4, 8, 4))
+	return b
+
+
+func _aplicar_modo_vista() -> void:
+	if not is_instance_valid(_lista):
+		return
+	if _vista_cuadricula:
+		_lista.icon_mode = ItemList.ICON_MODE_TOP
+		_lista.max_columns = 0
+		_lista.same_column_width = true
+		_lista.fixed_column_width = 104
+		_lista.fixed_icon_size = Vector2i(48, 48)
+		_lista.max_text_lines = 2
+		_lista.remove_theme_font_override("font")
+		if is_instance_valid(_btn_vista):
+			_btn_vista.text = "☰ Lista"
+	else:
+		_lista.icon_mode = ItemList.ICON_MODE_LEFT
+		_lista.max_columns = 1
+		_lista.same_column_width = false
+		_lista.fixed_column_width = 0
+		_lista.fixed_icon_size = Vector2i(20, 20)
+		_lista.max_text_lines = 1
+		_lista.add_theme_font_override("font", FUENTE_MONO)
+		if is_instance_valid(_btn_vista):
+			_btn_vista.text = "⊞ Iconos"
+
+
+func _alternar_vista() -> void:
+	_vista_cuadricula = not _vista_cuadricula
+	_aplicar_modo_vista()
+	actualizar_vista()
 
 
 func obtener_ruta_actual() -> String:
@@ -146,7 +333,7 @@ func obtener_entradas_actuales() -> Array[Dictionary]:
 	return _entradas_actuales
 
 
-func navegar_a(ruta: String) -> bool:
+func navegar_a(ruta: String, registrar_historial: bool = true) -> bool:
 	if _shell == null:
 		return false
 	var norm: String = _shell.normalizar_ruta(ruta, _ruta_actual)
@@ -159,45 +346,31 @@ func navegar_a(ruta: String) -> bool:
 	var nodo: Dictionary = _shell._nodos[norm] as Dictionary
 	if str(nodo.get("tipo", "")) != "dir":
 		return abrir_archivo(norm)
+
+	if registrar_historial and norm != _ruta_actual:
+		_historial_atras.append(_ruta_actual)
+		_historial_adelante.clear()
 	_ruta_actual = norm
 	_cerrar_visor()
 	actualizar_vista()
+	ruta_cambiada.emit(_ruta_actual)
 	return true
 
 
-func actualizar_vista() -> void:
-	if _shell == null or not is_instance_valid(_lista):
+func _ir_atras() -> void:
+	if _historial_atras.is_empty():
 		return
-	if is_instance_valid(_lbl_ruta):
-		_lbl_ruta.text = _ruta_actual
-	if is_instance_valid(_btn_subir):
-		_btn_subir.disabled = (_ruta_actual == "/")
+	var prev: String = _historial_atras.pop_back()
+	_historial_adelante.append(_ruta_actual)
+	navegar_a(prev, false)
 
-	_lista.clear()
-	_entradas_actuales.clear()
-	if not _shell._tiene_permiso_acceso(_ruta_actual):
-		_mostrar_estado("Permission denied: %s" % _ruta_actual, true)
+
+func _ir_adelante() -> void:
+	if _historial_adelante.is_empty():
 		return
-
-	var raw_hijos: Array[Dictionary] = _shell._listar_hijos(_ruta_actual, true)
-	for h: Dictionary in raw_hijos:
-		var nombre: String = str(h.get("nombre", ""))
-		if nombre == "." or nombre == "..":
-			continue
-		var es_dir: bool = str(h.get("tipo", "")) == "dir"
-		var perms: String = str(h.get("permisos", "drwxr-xr-x" if es_dir else "-rw-r--r--"))
-		var owner: String = str(h.get("owner", "root"))
-		var group: String = str(h.get("group", "root"))
-		var tam: int = int(h.get("size", 0))
-		var fecha: String = str(h.get("mtime", ""))
-		var pref: String = "[DIR] " if es_dir else "[ARC] "
-		var etiqueta: String = "%s%-24s  %s  %-8s  %5d" % [pref, nombre + ("/" if es_dir else ""), perms, owner, tam]
-		var idx: int = _lista.add_item(etiqueta)
-		_lista.set_item_tooltip(idx, "%s  %s:%s  %d B  %s" % [perms, owner, group, tam, fecha])
-		_lista.set_item_custom_fg_color(idx, Color(0.220, 0.741, 0.973, 1.0) if es_dir else Color(0.867, 0.945, 0.988, 1.0))
-		_entradas_actuales.append(h)
-
-	_mostrar_estado("%d elementos en %s  (doble clic para abrir)" % [_entradas_actuales.size(), _ruta_actual], false)
+	var sig: String = _historial_adelante.pop_back()
+	_historial_atras.append(_ruta_actual)
+	navegar_a(sig, false)
 
 
 func _subir_directorio() -> void:
@@ -207,6 +380,83 @@ func _subir_directorio() -> void:
 	if padre.is_empty():
 		padre = "/"
 	navegar_a(padre)
+
+
+func _icono_para_entrada(nombre: String, es_dir: bool) -> Texture2D:
+	if es_dir:
+		var ruta_dir_ico: String = str(ICONOS_CARPETA.get(nombre, RUTA_ICO_BASE + "folder_default.svg"))
+		return _cargar_icono(ruta_dir_ico)
+	var bajo: String = nombre.to_lower()
+	if bajo.ends_with(".log"):
+		return _cargar_icono(RUTA_ICO_BASE + "file_log.svg")
+	if bajo.ends_with(".ctf") or bajo.ends_with(".enc"):
+		return _cargar_icono(RUTA_ICO_BASE + "file_ctf.svg")
+	if bajo.ends_with(".md") or bajo.ends_with(".zip") or bajo.ends_with(".json"):
+		return _cargar_icono(RUTA_ICO_BASE + "file_md.svg")
+	return _cargar_icono(RUTA_ICO_BASE + "file_txt.svg")
+
+
+func actualizar_vista() -> void:
+	if _shell == null or not is_instance_valid(_lista):
+		return
+	if is_instance_valid(_campo_ruta):
+		_campo_ruta.text = _ruta_actual
+	if is_instance_valid(_btn_subir):
+		_btn_subir.disabled = (_ruta_actual == "/")
+	if is_instance_valid(_btn_atras):
+		_btn_atras.disabled = _historial_atras.is_empty()
+	if is_instance_valid(_btn_adelante):
+		_btn_adelante.disabled = _historial_adelante.is_empty()
+
+	for ruta_l: String in _botones_lugares.keys():
+		var btn_l: Button = _botones_lugares[ruta_l] as Button
+		if is_instance_valid(btn_l):
+			btn_l.add_theme_stylebox_override("normal", _estilo_lugar_activo if ruta_l == _ruta_actual else _estilo_lugar_normal)
+
+	_lista.clear()
+	_entradas_actuales.clear()
+	if not _shell._tiene_permiso_acceso(_ruta_actual):
+		_mostrar_estado("Permission denied: %s" % _ruta_actual, true)
+		return
+
+	var raw_hijos: Array[Dictionary] = _shell._listar_hijos(_ruta_actual, false)
+	var dirs: Array[Dictionary] = []
+	var archivos: Array[Dictionary] = []
+	for h: Dictionary in raw_hijos:
+		var nombre: String = str(h.get("nombre", ""))
+		if not _filtro_actual.is_empty() and not nombre.to_lower().contains(_filtro_actual):
+			continue
+		if str(h.get("tipo", "")) == "dir":
+			dirs.append(h)
+		else:
+			archivos.append(h)
+
+	var ordenados: Array[Dictionary] = []
+	ordenados.append_array(dirs)
+	ordenados.append_array(archivos)
+
+	for h: Dictionary in ordenados:
+		var nombre: String = str(h.get("nombre", ""))
+		var es_dir: bool = str(h.get("tipo", "")) == "dir"
+		var perms: String = str(h.get("permisos", "drwxr-xr-x" if es_dir else "-rw-r--r--"))
+		var owner: String = str(h.get("owner", "root"))
+		var group: String = str(h.get("group", "root"))
+		var tam: int = int(h.get("size", 0))
+		var fecha: String = str(h.get("mtime", ""))
+		var tex: Texture2D = _icono_para_entrada(nombre, es_dir)
+		var etiqueta: String = (
+			nombre
+			if _vista_cuadricula
+			else "%-24s  %s  %-8s  %5d B  %s" % [nombre + ("/" if es_dir else ""), perms, owner, tam, fecha]
+		)
+		var idx: int = _lista.add_item(etiqueta, tex)
+		_lista.set_item_tooltip(idx, "%s\n%s  %s:%s  %d B  %s" % [nombre, perms, owner, group, tam, fecha])
+		_lista.set_item_custom_fg_color(idx, Color(0.835, 0.976, 0.937, 1.0) if es_dir else Color(0.867, 0.945, 0.988, 1.0))
+		_entradas_actuales.append(h)
+
+	var txt_c: String = "1 carpeta" if dirs.size() == 1 else "%d carpetas" % dirs.size()
+	var txt_a: String = "1 archivo" if archivos.size() == 1 else "%d archivos" % archivos.size()
+	_mostrar_estado("%s, %s" % [txt_c, txt_a], false)
 
 
 func _on_item_activado(index: int) -> void:
@@ -237,7 +487,7 @@ func abrir_archivo(ruta_abs: String) -> bool:
 		_lista.visible = false
 	if is_instance_valid(_panel_visor):
 		_panel_visor.visible = true
-	_mostrar_estado("Solo lectura: %s" % ruta_abs, false)
+	_mostrar_estado("Visor solo lectura: %s" % ruta_abs, false)
 	archivo_abierto.emit(ruta_abs)
 	return true
 
@@ -255,5 +505,5 @@ func _mostrar_estado(msg: String, es_error: bool) -> void:
 	_lbl_estado.text = msg
 	_lbl_estado.add_theme_color_override(
 		"font_color",
-		Color(0.984, 0.561, 0.584, 1.0) if es_error else Color(0.569, 0.745, 0.835, 0.92)
+		Color(0.984, 0.561, 0.584, 1.0) if es_error else Color(0.608, 0.776, 0.855, 0.94)
 	)

@@ -514,6 +514,10 @@ func _obtener_o_crear_ventana(id_app: String, datos: Dictionary) -> VentanaBaseS
 				_app_terminal = term
 			"archivos":
 				var arch: AppArchivosScript = AppArchivosScript.new(shell_vfs, "/home/soporte")
+				arch.ruta_cambiada.connect(func(nueva_ruta: String) -> void:
+					if lbl_t != null:
+						lbl_t.text = "Dolphin — %s — Corporación Elysium // Proyecto Quimera" % nueva_ruta
+				)
 				cuerpo.add_child(arch)
 				_app_archivos = arch
 			_:
@@ -535,7 +539,12 @@ func _obtener_o_crear_ventana(id_app: String, datos: Dictionary) -> VentanaBaseS
 	var paso: float = float((_offset_cascada % 5) * 28)
 	_offset_cascada += 1
 	win.position = Vector2(180.0 + paso, 36.0 + paso)
-	win.size = Vector2(640.0, 400.0) if id_app in ["terminal", "archivos"] else Vector2(540.0, 340.0)
+	if id_app == "archivos":
+		win.size = Vector2(760.0, 448.0)
+	elif id_app == "terminal":
+		win.size = Vector2(640.0, 400.0)
+	else:
+		win.size = Vector2(540.0, 340.0)
 	win.enfocada.connect(_on_ventana_enfocada)
 	win.minimizada.connect(_on_ventana_minimizada)
 	win.cerrada.connect(_on_ventana_cerrada)

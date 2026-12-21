@@ -200,9 +200,81 @@
       "readonly": false,
       "contenido": "whoami\ncat /etc/os-release\nls -la /home/soporte\ngrep WARN /var/log/syslog\n"
     },
+    "/home/soporte/Escritorio": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
+    "/home/soporte/Documentos": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
+    "/home/soporte/Descargas": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
+    "/home/soporte/Música": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
+    "/home/soporte/Imágenes": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
+    "/home/soporte/Vídeos": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
     "/home/soporte/practica_dia1": {
       "tipo": "dir",
       "permisos": "drwxr-xr-x",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 4096,
+      "fecha": "dic 21 08:00",
+      "readonly": false
+    },
+    "/home/soporte/notas": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "soporte",
+      "grupo": "soporte",
+      "tamano": 4096,
+      "fecha": "dic 21 08:05",
+      "readonly": false
+    },
+    "/home/soporte/.papelera": {
+      "tipo": "dir",
+      "permisos": "drwx------",
       "propietario": "soporte",
       "grupo": "soporte",
       "tamano": 4096,
@@ -255,6 +327,66 @@
       "contenido": "Notas de cambio de turno — Mesa de Ayuda Sector 7:\n- El supervisor pidió revisar el tráfico anómalo en 10.7.0.55.\n- No intentar acceder a /sector7 ni /root hasta recibir credenciales de Día 2.\n- Si MoviHistoria marca alertas, cruzar fecha/hora con /var/log/elysium.log.\n"
     },
     "/home/operador": {
+      "tipo": "dir",
+      "permisos": "drwxr-x---",
+      "propietario": "operador",
+      "grupo": "sector7",
+      "tamano": 4096,
+      "fecha": "dic 21 08:30",
+      "dia_minimo": 2,
+      "readonly": false
+    },
+    "/home/operador/Escritorio": {
+      "tipo": "dir",
+      "permisos": "drwxr-x---",
+      "propietario": "operador",
+      "grupo": "sector7",
+      "tamano": 4096,
+      "fecha": "dic 21 08:30",
+      "dia_minimo": 2,
+      "readonly": false
+    },
+    "/home/operador/Documentos": {
+      "tipo": "dir",
+      "permisos": "drwxr-x---",
+      "propietario": "operador",
+      "grupo": "sector7",
+      "tamano": 4096,
+      "fecha": "dic 21 08:30",
+      "dia_minimo": 2,
+      "readonly": false
+    },
+    "/home/operador/Descargas": {
+      "tipo": "dir",
+      "permisos": "drwxr-x---",
+      "propietario": "operador",
+      "grupo": "sector7",
+      "tamano": 4096,
+      "fecha": "dic 21 08:30",
+      "dia_minimo": 2,
+      "readonly": false
+    },
+    "/home/operador/Música": {
+      "tipo": "dir",
+      "permisos": "drwxr-x---",
+      "propietario": "operador",
+      "grupo": "sector7",
+      "tamano": 4096,
+      "fecha": "dic 21 08:30",
+      "dia_minimo": 2,
+      "readonly": false
+    },
+    "/home/operador/Imágenes": {
+      "tipo": "dir",
+      "permisos": "drwxr-x---",
+      "propietario": "operador",
+      "grupo": "sector7",
+      "tamano": 4096,
+      "fecha": "dic 21 08:30",
+      "dia_minimo": 2,
+      "readonly": false
+    },
+    "/home/operador/Vídeos": {
       "tipo": "dir",
       "permisos": "drwxr-x---",
       "propietario": "operador",
