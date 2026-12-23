@@ -9,7 +9,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Verifica tu ruta actual y lista los archivos de tu carpeta personal.",
 		"ruta": "/home/soporte",
 		"comando": "pwd && ls -la",
-		"comando_copiar": "ls -la",
+		"comando_copiar": "pwd && ls -la",
 	},
 	{
 		"id": "paso_2",
@@ -25,7 +25,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Navega hasta la carpeta de logs y comprueba qué archivos existen.",
 		"ruta": "/var/log",
 		"comando": "cd /var/log && ls -l",
-		"comando_copiar": "cd /var/log",
+		"comando_copiar": "cd /var/log && ls -l",
 	},
 	{
 		"id": "paso_4",

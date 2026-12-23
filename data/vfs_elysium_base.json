@@ -150,8 +150,9 @@
       "tipo": "file",
       "permisos": "-rw-r-----",
       "propietario": "root",
-      "grupo": "root",
+      "grupo": "operador",
       "fecha": "dic 21 08:12",
+      "dia_minimo": 2,
       "readonly": true,
       "contenido": "# UFW user.rules — Auditoría Sector Siete\n### tuple ### allow tcp 22 0.0.0.0/0 any 10.7.0.0/24 in\n-A ufw-user-input -p tcp --dport 22 -s 10.7.0.0/24 -j ACCEPT\n\n### ALERTA AUDITORÍA: puertos heredados aún abiertos\n### tuple ### allow tcp 23 0.0.0.0/0 any 0.0.0.0/0 in\n-A ufw-user-input -p tcp --dport 23 -j ACCEPT\n### tuple ### allow tcp 2323 0.0.0.0/0 any 0.0.0.0/0 in\n-A ufw-user-input -p tcp --dport 2323 -j ACCEPT\n"
     },
@@ -586,9 +587,9 @@
     },
     "/home/operador": {
       "tipo": "dir",
-      "permisos": "drwxr-x---",
+      "permisos": "drwx------",
       "propietario": "operador",
-      "grupo": "sector7",
+      "grupo": "operador",
       "tamano": 4096,
       "fecha": "dic 21 08:30",
       "dia_minimo": 2,
@@ -598,7 +599,7 @@
       "tipo": "dir",
       "permisos": "drwxr-x---",
       "propietario": "operador",
-      "grupo": "sector7",
+      "grupo": "operador",
       "tamano": 4096,
       "fecha": "dic 21 08:30",
       "dia_minimo": 2,
@@ -608,7 +609,7 @@
       "tipo": "dir",
       "permisos": "drwxr-x---",
       "propietario": "operador",
-      "grupo": "sector7",
+      "grupo": "operador",
       "tamano": 4096,
       "fecha": "dic 21 08:30",
       "dia_minimo": 2,
@@ -618,7 +619,7 @@
       "tipo": "dir",
       "permisos": "drwxr-x---",
       "propietario": "operador",
-      "grupo": "sector7",
+      "grupo": "operador",
       "tamano": 4096,
       "fecha": "dic 21 08:30",
       "dia_minimo": 2,
@@ -628,7 +629,7 @@
       "tipo": "dir",
       "permisos": "drwxr-x---",
       "propietario": "operador",
-      "grupo": "sector7",
+      "grupo": "operador",
       "tamano": 4096,
       "fecha": "dic 21 08:30",
       "dia_minimo": 2,
@@ -638,7 +639,7 @@
       "tipo": "dir",
       "permisos": "drwxr-x---",
       "propietario": "operador",
-      "grupo": "sector7",
+      "grupo": "operador",
       "tamano": 4096,
       "fecha": "dic 21 08:30",
       "dia_minimo": 2,
@@ -648,7 +649,7 @@
       "tipo": "dir",
       "permisos": "drwxr-x---",
       "propietario": "operador",
-      "grupo": "sector7",
+      "grupo": "operador",
       "tamano": 4096,
       "fecha": "dic 21 08:30",
       "dia_minimo": 2,
@@ -658,7 +659,7 @@
       "tipo": "file",
       "permisos": "-rw-r-----",
       "propietario": "operador",
-      "grupo": "sector7",
+      "grupo": "operador",
       "fecha": "dic 21 08:30",
       "dia_minimo": 2,
       "readonly": false,
@@ -668,31 +669,31 @@
       "tipo": "file",
       "permisos": "-rw-r-----",
       "propietario": "operador",
-      "grupo": "sector7",
+      "grupo": "operador",
       "fecha": "dic 21 10:12",
       "dia_minimo": 2,
       "readonly": false,
-      "contenido": "BITÁCORA OPERADOR ALFA-7 — SECTOR SIETE\n[09:40] Detectado barrido silencioso desde 192.168.10.55 hacia puerto 2323.\n[09:58] Correlacionado hash parcial con /sector7/registro_intrusiones.log.\n[10:12] Pendiente sellar reglas UFW antes de la ventana de respaldo de las 03:00.\n"
+      "contenido": "BITÁCORA OPERADOR ALFA-7 — SECTOR SIETE\n[09:40] Detectado barrido silencioso desde 10.7.0.15 y 192.168.10.55 hacia puerto 2323.\n[09:58] Correlacionado hash parcial con /sector7/registro_intrusiones.log.\n[10:12] Pendiente sellar reglas UFW antes de la ventana de respaldo de las 03:00.\n"
     },
     "/home/operador/herramientas_red.md": {
       "tipo": "file",
       "permisos": "-rw-r-----",
       "propietario": "operador",
-      "grupo": "sector7",
+      "grupo": "operador",
       "fecha": "dic 21 10:15",
       "dia_minimo": 2,
       "readonly": false,
-      "contenido": "# Guía Operativa de Red — Sector Siete\n- `nmap 10.7.0.55` : enumerar puertos abiertos en nodo legacy.\n- `ss -tuln` / `netstat -tuln` : verificar sockets activos locales.\n- `ufw deny 23` y `ufw deny 2323` : mitigar exposición Telnet.\n"
+      "contenido": "# Guía Operativa de Red — Sector Siete\n- `nmap 10.7.0.15` : enumerar puertos abiertos en nodo sospechoso.\n- `nmap 10.7.0.55` : enumerar puertos abiertos en nodo legacy.\n- `ss -tuln` / `netstat -tuln` : verificar sockets activos locales.\n- `ufw deny 23` y `ufw deny 2323` : mitigar exposición Telnet.\n"
     },
     "/home/operador/pendientes_s7.txt": {
       "tipo": "file",
       "permisos": "-rw-r-----",
       "propietario": "operador",
-      "grupo": "sector7",
+      "grupo": "operador",
       "fecha": "dic 21 10:20",
       "dia_minimo": 2,
       "readonly": false,
-      "contenido": "1. Auditar /sector7/registro_intrusiones.log\n2. Verificar integridad de /etc/ufw/user.rules\n3. Preparar informe para Proyecto Quimera (Fase 2)\n"
+      "contenido": "1. Auditar /sector7/registro_intrusiones.log (requiere grupo sector7 — Día 3+)\n2. Verificar integridad de /etc/ufw/user.rules\n3. Preparar informe para Proyecto Quimera (Fase 2)\n"
     },
     "/lib": {
       "tipo": "dir",
@@ -791,7 +792,7 @@
       "grupo": "root",
       "tamano": 4096,
       "fecha": "dic 21 08:00",
-      "dia_minimo": 2,
+      "dia_minimo": 3,
       "readonly": false
     },
     "/root/.bashrc": {
@@ -800,7 +801,7 @@
       "propietario": "root",
       "grupo": "root",
       "fecha": "dic 21 08:00",
-      "dia_minimo": 2,
+      "dia_minimo": 3,
       "readonly": true,
       "contenido": "# ~/.bashrc — root@elysium-s7-node01\nexport PS1='[ROOT-S7] \\h:\\w# '\n"
     },
@@ -810,7 +811,7 @@
       "propietario": "root",
       "grupo": "root",
       "fecha": "dic 21 08:45",
-      "dia_minimo": 2,
+      "dia_minimo": 3,
       "readonly": true,
       "contenido": "CLASIFICADO — NIVEL 3 :: PROYECTO QUIMERA\nDirectiva Interna Sector Siete:\nEl nodo NODE-S7 actúa como pasarela de contención entre la red corporativa y la bóveda de telemetría.\nCualquier acceso no autorizado al puerto 2323 debe aislarse y reportarse con evidencia sellada.\n"
     },
@@ -926,17 +927,19 @@
       "tipo": "file",
       "permisos": "-rw-r-----",
       "propietario": "root",
-      "grupo": "adm",
+      "grupo": "operador",
       "fecha": "dic 21 08:13",
+      "dia_minimo": 2,
       "readonly": true,
-      "contenido": "Dec 20 03:11:04 elysium-s7-node01 sshd[1042]: Accepted publickey for soporte from 192.168.10.10 port 51234 ssh2\nDec 20 03:12:18 elysium-s7-node01 telnetd[1088]: Connection attempt on port 23 from 192.168.10.55\nDec 20 03:12:41 elysium-s7-node01 telnetd[1088]: Exposure detected on port 2323 (telnet-expuesto) from 192.168.10.55\nDec 20 03:13:02 elysium-s7-node01 sudo: soporte : TTY=pts/0 ; PWD=/home/soporte ; COMMAND=/usr/bin/nmap\nDec 21 08:02:19 elysium-s7-node01 sshd[2190]: Failed password for invalid user quimera_ext from 10.7.0.55 port 44102 ssh2\n"
+      "contenido": "Dec 20 03:11:04 elysium-s7-node01 sshd[1042]: Accepted publickey for soporte from 192.168.10.10 port 51234 ssh2\nDec 20 03:12:18 elysium-s7-node01 telnetd[1088]: Connection attempt on port 23 from 192.168.10.55\nDec 20 03:12:41 elysium-s7-node01 telnetd[1088]: Exposure detected on port 2323 (telnet-expuesto) from 192.168.10.55\nDec 20 03:13:02 elysium-s7-node01 sudo: soporte : TTY=pts/0 ; PWD=/home/soporte ; COMMAND=/usr/bin/nmap\nDec 21 08:02:19 elysium-s7-node01 sshd[2190]: Failed password for invalid user quimera_ext from 10.7.0.55 port 44102 ssh2\nDec 21 09:44:07 elysium-s7-node01 telnetd[2411]: [ALERTA] Suspicious session probe from 10.7.0.15 port 2323 (unauthorized shell attempt)\nDec 21 09:44:12 elysium-s7-node01 sshd[2415]: Accepted publickey for operador from 10.7.0.20 port 50218 ssh2\n"
     },
     "/var/log/syslog": {
       "tipo": "file",
-      "permisos": "-rw-r-----",
+      "permisos": "-rw-r--r--",
       "propietario": "root",
       "grupo": "adm",
       "fecha": "dic 21 08:16",
+      "dia_minimo": 1,
       "readonly": true,
       "contenido": "Dec 20 08:00:01 elysium-s7-node01 systemd[1]: Started Session Manager Sector 7.\nDec 20 08:05:12 elysium-s7-node01 cupsd[3410]: Cola inicializada en puerto 631/IPP\nDec 20 08:16:03 elysium-s7-node01 kernel: [WARN] HP-Laser-Piso3 toner=14%\nDec 21 08:01:00 elysium-s7-node01 elysium-guard[904]: Integridad de arranque verificada (NODE-S7)\n"
     },
@@ -953,10 +956,11 @@
       "tipo": "file",
       "permisos": "-rw-r-----",
       "propietario": "root",
-      "grupo": "sector7",
+      "grupo": "operador",
       "fecha": "dic 21 09:10",
+      "dia_minimo": 2,
       "readonly": true,
-      "contenido": "[2026-12-21 08:00:04] [INFO] DSI-OS-K-7.1 iniciado en elysium-s7-node01.\n[2026-12-21 08:14:22] [AUDIT] Sesión de inducción iniciada para usuario soporte (Día 1).\n[2026-12-21 08:47:11] [WARN] Firma anómala 'QUIMERA-ECHO' observada en segmento SEC7-LAN.\n[2026-12-21 09:10:00] [NOTICE] Evidencia preliminar archivada en /sector7/registro_intrusiones.log (requiere nivel Día 2).\n"
+      "contenido": "[2026-12-21 08:00:04] [INFO] DSI-OS-K-7.1 iniciado en elysium-s7-node01.\n[2026-12-21 08:14:22] [AUDIT] Sesión de inducción iniciada para usuario soporte (Día 1).\n[2026-12-21 08:47:11] [WARN] Firma anómala 'QUIMERA-ECHO' observada en segmento SEC7-LAN.\n[2026-12-21 09:10:00] [NOTICE] Evidencia preliminar archivada en /sector7/registro_intrusiones.log.\n[2026-12-21 09:44:07] [CRITICAL] Intrusión lateral detectada desde 10.7.0.15 hacia puerto 2323.\n"
     },
     "/var/backups": {
       "tipo": "dir",
@@ -971,21 +975,31 @@
       "tipo": "dir",
       "permisos": "drwxr-x---",
       "propietario": "root",
-      "grupo": "sector7",
+      "grupo": "operador",
       "tamano": 4096,
       "fecha": "dic 21 09:10",
       "dia_minimo": 2,
       "readonly": false
     },
-    "/sector7/registro_intrusiones.log": {
+    "/sector7/manifiesto_s7.txt": {
       "tipo": "file",
       "permisos": "-rw-r-----",
       "propietario": "root",
       "grupo": "sector7",
+      "fecha": "dic 21 09:05",
+      "dia_minimo": 3,
+      "readonly": true,
+      "contenido": "CLASIFICADO — NIVEL 3 :: PROYECTO QUIMERA (SECTOR SIETE)\nDirectiva Interna Sector Siete:\nEl nodo NODE-S7 actúa como pasarela de contención entre la red corporativa y la bóveda de telemetría.\nOrigen sospechoso confirmado: 10.7.0.15 (puerto 2323/tcp).\nAislar tráfico inmediatamente y preservar /sector7/registro_intrusiones.log.\n"
+    },
+    "/sector7/registro_intrusiones.log": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "operador",
       "fecha": "dic 21 09:10",
       "dia_minimo": 2,
       "readonly": true,
-      "contenido": "=== REGISTRO DE INTRUSIONES — SECTOR SIETE ===\n[03:12:18] SRC=192.168.10.55 DST=10.7.0.14 DPT=23   PROTO=TCP ACCIÓN=PERMITIDO (LEGACY)\n[03:12:41] SRC=192.168.10.55 DST=10.7.0.14 DPT=2323 PROTO=TCP ACCIÓN=EXPUESTO\n[08:47:11] SRC=10.7.0.55     DST=10.7.0.99 DPT=443  TAG=QUIMERA-ECHO ESTADO=EN_INVESTIGACIÓN\n"
+      "contenido": "=== REGISTRO DE INTRUSIONES — SECTOR SIETE ===\n[03:12:18] SRC=192.168.10.55 DST=10.7.0.14 DPT=23   PROTO=TCP ACCIÓN=PERMITIDO (LEGACY)\n[03:12:41] SRC=192.168.10.55 DST=10.7.0.14 DPT=2323 PROTO=TCP ACCIÓN=EXPUESTO\n[08:47:11] SRC=10.7.0.55     DST=10.7.0.99 DPT=443  TAG=QUIMERA-ECHO ESTADO=EN_INVESTIGACIÓN\n[09:44:07] SRC=10.7.0.15     DST=10.7.0.14 DPT=2323 PROTO=TCP ACCIÓN=INTRUSIÓN_DETECTADA\n"
     },
     "/sector7/credenciales_auditoria.enc": {
       "tipo": "file",
@@ -993,9 +1007,9 @@
       "propietario": "root",
       "grupo": "sector7",
       "fecha": "dic 21 09:15",
-      "dia_minimo": 2,
+      "dia_minimo": 3,
       "readonly": true,
-      "contenido": "# ARCHIVO CIFRADO — PROYECTO QUIMERA (AUDITORÍA DÍA 2+)\n# Formato: Base64 -> ROT13\nVVJFQkVEX1M3X0FVRElUT1I=\n"
+      "contenido": "# ARCHIVO CIFRADO — PROYECTO QUIMERA (AUDITORÍA DÍA 3+)\n# Formato: Base64 -> ROT13\nVVJFQkVEX1M3X0FVRElUT1I=\n"
     }
   }
 }

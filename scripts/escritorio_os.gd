@@ -19,8 +19,11 @@ const ShellLinuxScript = preload("res://scripts/shell_linux.gd")
 const AppTerminalScript = preload("res://scripts/app_terminal.gd")
 const AppArchivosScript = preload("res://scripts/app_archivos.gd")
 const MisionesDia1Script = preload("res://scripts/misiones_dia1.gd")
+const MisionesDia2Script = preload("res://scripts/misiones_dia2.gd")
 const FUENTE_MONO: FontFile = preload("res://assets/fonts/JetBrainsMono-VariableFont_wght.ttf")
 const ESCENA_VENTANA_BASE: PackedScene = preload("res://scenes/ventana_base.tscn")
+const ESCENA_CIERRE_DIA: String = "res://scenes/cierre_dia.tscn"
+const RUTA_AUDIO_ALERTA_INTRUSO: String = "res://assets/audio/alerta_intruso.wav"
 
 const NOMBRES_DIAS_ES: Array[String] = [
 	"Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"
@@ -112,6 +115,7 @@ const CATALOGO_APPS: Array[Dictionary] = [
 @onready var barra_tareas: HBoxContainer = %BarraTareas
 @onready var toast_alerta: Label = %TextoAlertaToast
 @onready var timer_reloj: Timer = %TimerReloj
+@onready var audio_alerta_intruso: AudioStreamPlayer = %AudioAlertaIntruso
 
 @onready var panel_lanzador: PanelContainer = %PanelLanzador
 @onready var campo_buscar_apps: LineEdit = %CampoBuscarApps
@@ -150,9 +154,20 @@ var _estilo_badge_restringido: StyleBoxFlat = null
 
 var shell_vfs: ShellLinuxScript = null
 var _misiones_dia1: MisionesDia1Script = null
+var _misiones_dia2: MisionesDia2Script = null
 var _tarjetas_eventos_orig: Array[Control] = []
 var _tarjetas_dia1: Dictionary = {}
+var _tarjetas_dia2: Dictionary = {}
 var _banner_dia1_completo: PanelContainer = null
+var _btn_finalizar_dia1: Button = null
+var _banner_alerta_dia2: PanelContainer = null
+var _banner_dia2_completo: PanelContainer = null
+var _btn_finalizar_dia2: Button = null
+var _overlay_modal_intrusion: ColorRect = null
+var _panel_modal_intrusion: PanelContainer = null
+var _estilo_borde_modal_intrusion: StyleBoxFlat = null
+var _btn_iniciar_contencion: Button = null
+var _tween_pulso_alerta: Tween = null
 var _app_terminal: AppTerminalScript = null
 var _app_archivos: AppArchivosScript = null
 var _ventanas_apps: Dictionary = {}
@@ -166,9 +181,12 @@ func _ready() -> void:
 	shell_vfs = ShellLinuxScript.new("soporte", "elysium-s7-node01", "/home/soporte")
 	shell_vfs.configurar_permisos_dia(dia_actual, modo_prueba_sin_restricciones)
 	_misiones_dia1 = MisionesDia1Script.new()
+	_misiones_dia2 = MisionesDia2Script.new()
 	_preparar_estilos_dinamicos()
 	_preparar_indicadores_dock()
 	_preparar_misiones_dia1_ui()
+	_preparar_misiones_dia2_ui()
+	_preparar_modal_intrusion_ui()
 	if is_instance_valid(ventana_movihistoria):
 		_ventanas_apps["movihistoria"] = ventana_movihistoria
 	dia_cambiado.connect(_on_dia_cambiado)
@@ -188,6 +206,12 @@ func _ready() -> void:
 	_actualizar_reloj()
 	if get_tree() != null and get_tree().has_meta("dia_campana"):
 		dia_actual = maxi(1, int(get_tree().get_meta("dia_campana")))
+	elif has_node("/root/GestorProgreso"):
+		dia_actual = maxi(1, int(GestorProgreso.dia_actual))
+	if has_node("/root/GestorProgreso"):
+		GestorProgreso.establecer_dia(dia_actual)
+	if get_tree() != null:
+		get_tree().set_meta("dia_campana", dia_actual)
 	aplicar_permisos_dia(dia_actual)
 
 
@@ -649,7 +673,20 @@ func _actualizar_reloj() -> void:
 func establecer_dia(nuevo_dia: int) -> void:
 	var dia_seguro: int = maxi(1, nuevo_dia)
 	dia_actual = dia_seguro
+	if has_node("/root/GestorProgreso"):
+		GestorProgreso.establecer_dia(dia_seguro)
+	if get_tree() != null:
+		get_tree().set_meta("dia_campana", dia_seguro)
 	dia_cambiado.emit(dia_seguro)
+
+
+func finalizar_dia_actual() -> void:
+	if has_node("/root/GestorProgreso"):
+		GestorProgreso.establecer_dia(dia_actual)
+	if get_tree() != null:
+		get_tree().set_meta("dia_completado", dia_actual)
+		get_tree().set_meta("dia_campana", dia_actual)
+		get_tree().change_scene_to_file(ESCENA_CIERRE_DIA)
 
 
 func _on_dia_cambiado(nuevo_dia: int) -> void:
@@ -661,22 +698,46 @@ func aplicar_permisos_dia(dia: int) -> void:
 	dia_actual = dia_seguro
 	if shell_vfs != null:
 		shell_vfs.configurar_permisos_dia(dia_seguro, modo_prueba_sin_restricciones)
-	var mostrar_estado: bool = modo_prueba_sin_restricciones or dia_seguro >= 2
+		usuario_actual = shell_vfs.usuario_actual
+	if dia_seguro <= 1:
+		nivel_actual = 1
+		rol_actual = "Soporte"
+	elif dia_seguro == 2:
+		nivel_actual = 2
+		rol_actual = "Operador"
+	else:
+		nivel_actual = mini(dia_seguro, 4)
+		rol_actual = "Operador · sector7"
+	if is_instance_valid(_app_terminal):
+		_app_terminal._actualizar_prompt()
+	if is_instance_valid(_app_archivos):
+		_app_archivos.actualizar_vista()
+	var es_dia1: bool = (dia_seguro == 1)
+	var es_dia2: bool = (dia_seguro == 2)
+	var fase2_dia2: bool = (_misiones_dia2 != null and _misiones_dia2.fase2_desbloqueada)
+	var mostrar_estado: bool = (modo_prueba_sin_restricciones or fase2_dia2) if es_dia2 else (modo_prueba_sin_restricciones or dia_seguro >= 2)
 	if is_instance_valid(panel_estado_barras):
 		panel_estado_barras.visible = mostrar_estado
 	if is_instance_valid(barra_integridad):
 		barra_integridad.visible = mostrar_estado
 	if is_instance_valid(barra_amenaza):
 		barra_amenaza.visible = mostrar_estado
+	if es_dia2 and fase2_dia2 and _misiones_dia2 != null:
+		actualizar_integridad(_misiones_dia2.integridad)
+		actualizar_amenaza(_misiones_dia2.amenaza)
 
 	var desc_dia: String = str(DESCRIPCIONES_DIA.get(dia_seguro, "Operación Activa"))
-	var es_dia1: bool = (dia_seguro == 1)
 	if is_instance_valid(titulo_requerimientos):
-		titulo_requerimientos.text = (
-			"INDUCCIÓN GUIADA — DÍA 1 · TERMINAL LINUX"
-			if es_dia1
-			else "SECUENCIA DE EVENTOS — DÍA %d · %s" % [dia_seguro, desc_dia.to_upper()]
-		)
+		if es_dia1:
+			titulo_requerimientos.text = "INDUCCIÓN GUIADA — DÍA 1 · TERMINAL LINUX"
+		elif es_dia2:
+			titulo_requerimientos.text = (
+				"OPERACIÓN DÍA 2 — FASE 2: CONTENCIÓN DEL HACKER"
+				if fase2_dia2
+				else "OPERACIÓN DÍA 2 — FASE 1: RUTINA DE OPERADOR"
+			)
+		else:
+			titulo_requerimientos.text = "SECUENCIA DE EVENTOS — DÍA %d · %s" % [dia_seguro, desc_dia.to_upper()]
 	if is_instance_valid(estado_operaciones):
 		if es_dia1 and _misiones_dia1 != null:
 			var comp: int = _misiones_dia1.contar_completados()
@@ -686,6 +747,14 @@ func aplicar_permisos_dia(dia: int) -> void:
 				if _misiones_dia1.esta_completo()
 				else "PROGRESO DÍA 1: %d / %d PASOS COMPLETADOS" % [comp, tot]
 			)
+		elif es_dia2 and _misiones_dia2 != null:
+			var tot2: int = MisionesDia2Script.PASOS.size()
+			if _misiones_dia2.esta_completo():
+				estado_operaciones.text = "Progreso Día 2: %d / %d  |  ¡CONTENCIÓN COMPLETADA!" % [tot2, tot2]
+			elif fase2_dia2:
+				estado_operaciones.text = "Progreso Día 2: %d / %d  |  Fase 2: Contención" % [_misiones_dia2.contar_completados(), tot2]
+			else:
+				estado_operaciones.text = "Progreso Día 2: %d / %d  |  Fase 1: Rutina inicial" % [_misiones_dia2.contar_completados_fase1(), MisionesDia2Script.TOTAL_FASE1]
 		else:
 			var modo: String = "CONTENCIÓN DE INTRUSIÓN ACTIVA" if mostrar_estado else "AUDITORÍA DE SEGURIDAD EN CURSO"
 			estado_operaciones.text = "ESTADO DE OPERACIONES: %s  |  EVENTOS: 4" % modo
@@ -697,16 +766,23 @@ func aplicar_permisos_dia(dia: int) -> void:
 		var ram: float = clampf(3.2 + float(dia_seguro - 1) * 0.9, 1.8, 7.6)
 		telemetria_barra.text = "CPU: %d%%  |  RAM: %.1f GB / 8.0 GB  |  RED: SEC7-LAN (CIFRADO)" % [cpu, ram]
 	if is_instance_valid(toast_alerta):
-		toast_alerta.text = (
-			"[!] Alerta: Amenaza activa detectada — Día %d" % dia_seguro
-			if mostrar_estado
-			else "[!] Alerta: Sector Siete en modo auditoría"
-		)
+		if es_dia2 and fase2_dia2:
+			toast_alerta.text = "[!] Intrusión activa en NODE-S7 — Contención en curso"
+		elif es_dia2:
+			toast_alerta.text = "[INFO] Día 2 — Rutina de Operador Nivel 2 en curso"
+		else:
+			toast_alerta.text = (
+				"[!] Alerta: Amenaza activa detectada — Día %d" % dia_seguro
+				if mostrar_estado
+				else "[!] Alerta: Sector Siete en modo auditoría"
+			)
 	var dias_btns: Array[Button] = [btn_dia_1, btn_dia_2, btn_dia_3, btn_dia_4]
 	for idx: int in range(dias_btns.size()):
 		var btn: Button = dias_btns[idx]
 		if is_instance_valid(btn):
-			btn.add_theme_stylebox_override("normal", _estilo_dia_activo if (idx + 1) == dia_seguro else _estilo_dia_normal)
+			var es_actual: bool = (idx + 1) == dia_seguro
+			btn.visible = es_actual
+			btn.add_theme_stylebox_override("normal", _estilo_dia_activo if es_actual else _estilo_dia_normal)
 	_refrescar_dock_estados()
 	if is_instance_valid(campo_buscar_apps):
 		_poblar_lanzador(campo_buscar_apps.text)
@@ -728,7 +804,56 @@ func obtener_progreso_dia1() -> Dictionary:
 	return _misiones_dia1.obtener_resumen()
 
 
+func obtener_progreso_dia2() -> Dictionary:
+	if _misiones_dia2 == null:
+		return {
+			"completados": 0,
+			"completados_fase1": 0,
+			"total_fase1": MisionesDia2Script.TOTAL_FASE1,
+			"total": MisionesDia2Script.PASOS.size(),
+			"fase2_desbloqueada": false,
+			"pasos": {},
+			"completo": false,
+		}
+	return _misiones_dia2.obtener_resumen()
+
+
 func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual: String) -> void:
+	for ev_raw: Variant in resultado.get("eventos", []):
+		if ev_raw is Dictionary:
+			var ev: Dictionary = ev_raw as Dictionary
+			var tipo_ev: String = str(ev.get("tipo", ""))
+			if tipo_ev == "test_dia":
+				var dia_dest: int = maxi(1, int(ev.get("dia", dia_actual)))
+				establecer_dia(dia_dest)
+				if is_instance_valid(toast_alerta):
+					toast_alerta.text = "[DEV] Día %d activo — Usuario: %s" % [dia_dest, usuario_actual]
+				return
+			elif tipo_ev == "test_fin_dia":
+				var dia_fin: int = maxi(1, int(ev.get("dia", dia_actual)))
+				if dia_fin != dia_actual:
+					establecer_dia(dia_fin)
+				if dia_fin == 1 and _misiones_dia1 != null:
+					for paso: Dictionary in MisionesDia1Script.PASOS:
+						_misiones_dia1.estado[str(paso["id"])] = true
+				elif dia_fin == 2 and _misiones_dia2 != null:
+					_misiones_dia2.completar_todos()
+				aplicar_permisos_dia(dia_fin)
+				if is_instance_valid(toast_alerta):
+					toast_alerta.text = "[DEV] Día %d completado — Listo para pasar al Día %d" % [dia_fin, mini(dia_fin + 1, 4)]
+				return
+
+	if dia_actual == 2 and _misiones_dia2 != null:
+		var res_d2: Dictionary = _misiones_dia2.evaluar_comando(linea, resultado, cwd_actual, shell_vfs)
+		if not bool(res_d2.get("cambio", false)):
+			return
+		aplicar_permisos_dia(2)
+		if bool(res_d2.get("alerta_activada", false)):
+			mostrar_modal_intrusion_dia2()
+		elif _misiones_dia2.esta_completo() and is_instance_valid(toast_alerta):
+			toast_alerta.text = "[OK] Contención Día 2 completada — Listo para finalizar"
+		return
+
 	if _misiones_dia1 == null:
 		return
 	var cambio: bool = _misiones_dia1.evaluar_comando(linea, resultado, cwd_actual, shell_vfs)
@@ -738,6 +863,136 @@ func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual
 		aplicar_permisos_dia(1)
 	if _misiones_dia1.esta_completo() and is_instance_valid(toast_alerta):
 		toast_alerta.text = "[OK] Inducción Día 1 completada — Listo para Nivel 2"
+
+
+func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: StyleBoxFlat, sb_copiar: StyleBoxFlat, sb_copiar_h: StyleBoxFlat) -> Dictionary:
+	var card: PanelContainer = PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", sb_card)
+
+	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+	card.add_child(vbox)
+
+	var cabecera: HBoxContainer = HBoxContainer.new()
+	cabecera.add_theme_constant_override("separation", 6)
+	vbox.add_child(cabecera)
+
+	var lbl_tit: Label = Label.new()
+	lbl_tit.text = str(paso["titulo"])
+	lbl_tit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl_tit.add_theme_font_size_override("font_size", 11)
+	lbl_tit.add_theme_color_override("font_color", Color(0.910, 0.965, 0.996, 1.0))
+	lbl_tit.clip_text = true
+	cabecera.add_child(lbl_tit)
+
+	var badge: PanelContainer = PanelContainer.new()
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var lbl_est: Label = Label.new()
+	lbl_est.add_theme_font_override("font", FUENTE_MONO)
+	lbl_est.add_theme_font_size_override("font_size", 10)
+	badge.add_child(lbl_est)
+	cabecera.add_child(badge)
+
+	var lbl_obj: Label = Label.new()
+	lbl_obj.text = str(paso["objetivo"])
+	lbl_obj.add_theme_font_size_override("font_size", 11)
+	lbl_obj.add_theme_color_override("font_color", Color(0.710, 0.827, 0.894, 1.0))
+	lbl_obj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(lbl_obj)
+
+	var lbl_ruta: Label = Label.new()
+	lbl_ruta.text = "Ruta: %s" % str(paso["ruta"])
+	lbl_ruta.add_theme_font_override("font", FUENTE_MONO)
+	lbl_ruta.add_theme_font_size_override("font_size", 10)
+	lbl_ruta.add_theme_color_override("font_color", Color(0.353, 0.776, 0.961, 0.96))
+	lbl_ruta.clip_text = true
+	vbox.add_child(lbl_ruta)
+
+	var fila_cmd: HBoxContainer = HBoxContainer.new()
+	fila_cmd.add_theme_constant_override("separation", 6)
+	vbox.add_child(fila_cmd)
+
+	var cmd_exacto: String = str(paso["comando"])
+	var pill_cmd: PanelContainer = PanelContainer.new()
+	pill_cmd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pill_cmd.add_theme_stylebox_override("panel", sb_cmd)
+	var lbl_cmd: Label = Label.new()
+	lbl_cmd.text = "$ " + cmd_exacto
+	lbl_cmd.add_theme_font_override("font", FUENTE_MONO)
+	lbl_cmd.add_theme_font_size_override("font_size", 10)
+	lbl_cmd.add_theme_color_override("font_color", Color(0.451, 0.945, 0.800, 1.0))
+	lbl_cmd.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	lbl_cmd.clip_text = false
+	lbl_cmd.tooltip_text = cmd_exacto
+	pill_cmd.add_child(lbl_cmd)
+	fila_cmd.add_child(pill_cmd)
+
+	var btn_cop: Button = Button.new()
+	btn_cop.text = "[ COPIAR ]"
+	btn_cop.focus_mode = Control.FOCUS_NONE
+	btn_cop.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn_cop.add_theme_font_override("font", FUENTE_MONO)
+	btn_cop.add_theme_font_size_override("font_size", 10)
+	btn_cop.add_theme_stylebox_override("normal", sb_copiar)
+	btn_cop.add_theme_stylebox_override("hover", sb_copiar_h)
+	btn_cop.pressed.connect(func() -> void:
+		DisplayServer.clipboard_set(cmd_exacto)
+		btn_cop.text = "[ COPIADO ]"
+		if is_instance_valid(toast_alerta):
+			toast_alerta.text = "[OK] Comando copiado: %s" % cmd_exacto
+		var tree: SceneTree = get_tree()
+		if tree != null:
+			var t: SceneTreeTimer = tree.create_timer(1.2)
+			t.timeout.connect(func() -> void:
+				if is_instance_valid(btn_cop):
+					btn_cop.text = "[ COPIAR ]"
+			)
+	)
+	fila_cmd.add_child(btn_cop)
+
+	return {
+		"card": card,
+		"badge": badge,
+		"lbl_est": lbl_est,
+		"btn_cop": btn_cop,
+		"cmd": cmd_exacto,
+		"fase": int(paso.get("fase", 1)),
+	}
+
+
+func _crear_banner_finalizar(texto: String, texto_boton: String) -> Dictionary:
+	var banner: PanelContainer = PanelContainer.new()
+	banner.visible = false
+	banner.add_theme_stylebox_override(
+		"panel",
+		_crear_box(Color(0.059, 0.255, 0.204, 0.94), Color(0.133, 0.827, 0.651, 0.98), 1, 5, 10, 8)
+	)
+	var vbox_fin: VBoxContainer = VBoxContainer.new()
+	vbox_fin.add_theme_constant_override("separation", 6)
+	var lbl_fin: Label = Label.new()
+	lbl_fin.text = texto
+	lbl_fin.add_theme_font_size_override("font_size", 11)
+	lbl_fin.add_theme_color_override("font_color", Color(0.843, 1.0, 0.945, 1.0))
+	lbl_fin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_fin.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox_fin.add_child(lbl_fin)
+	var btn_fin: Button = Button.new()
+	btn_fin.text = texto_boton
+	btn_fin.visible = false
+	btn_fin.disabled = true
+	btn_fin.focus_mode = Control.FOCUS_NONE
+	btn_fin.add_theme_font_override("font", FUENTE_MONO)
+	btn_fin.add_theme_font_size_override("font_size", 11)
+	btn_fin.add_theme_color_override("font_color", Color(0.02, 0.09, 0.07, 1.0))
+	btn_fin.add_theme_color_override("font_hover_color", Color(0.01, 0.06, 0.05, 1.0))
+	btn_fin.add_theme_stylebox_override("normal", _crear_box(Color(0.133, 0.827, 0.651, 0.95), Color(0.32, 0.98, 0.82, 1.0), 1, 4, 14, 6))
+	btn_fin.add_theme_stylebox_override("hover", _crear_box(Color(0.20, 0.92, 0.74, 1.0), Color(0.60, 1.0, 0.90, 1.0), 1, 4, 14, 6))
+	btn_fin.add_theme_stylebox_override("pressed", _crear_box(Color(0.10, 0.72, 0.56, 1.0), Color(0.32, 0.98, 0.82, 1.0), 1, 4, 14, 6))
+	btn_fin.pressed.connect(finalizar_dia_actual)
+	vbox_fin.add_child(btn_fin)
+	banner.add_child(vbox_fin)
+	return {"banner": banner, "btn": btn_fin}
 
 
 func _preparar_misiones_dia1_ui() -> void:
@@ -757,112 +1012,81 @@ func _preparar_misiones_dia1_ui() -> void:
 	_tarjetas_dia1.clear()
 	for paso: Dictionary in MisionesDia1Script.PASOS:
 		var id_p: String = str(paso["id"])
-		var card: PanelContainer = PanelContainer.new()
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_theme_stylebox_override("panel", sb_card)
+		var info: Dictionary = _crear_tarjeta_mision(paso, sb_card, sb_cmd, sb_copiar, sb_copiar_h)
+		lista_requerimientos.add_child(info["card"] as Control)
+		_tarjetas_dia1[id_p] = info
 
-		var vbox: VBoxContainer = VBoxContainer.new()
-		vbox.add_theme_constant_override("separation", 4)
-		card.add_child(vbox)
-
-		var cabecera: HBoxContainer = HBoxContainer.new()
-		cabecera.add_theme_constant_override("separation", 6)
-		vbox.add_child(cabecera)
-
-		var lbl_tit: Label = Label.new()
-		lbl_tit.text = str(paso["titulo"])
-		lbl_tit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl_tit.add_theme_font_size_override("font_size", 11)
-		lbl_tit.add_theme_color_override("font_color", Color(0.910, 0.965, 0.996, 1.0))
-		lbl_tit.clip_text = true
-		cabecera.add_child(lbl_tit)
-
-		var badge: PanelContainer = PanelContainer.new()
-		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var lbl_est: Label = Label.new()
-		lbl_est.add_theme_font_override("font", FUENTE_MONO)
-		lbl_est.add_theme_font_size_override("font_size", 10)
-		badge.add_child(lbl_est)
-		cabecera.add_child(badge)
-
-		var lbl_obj: Label = Label.new()
-		lbl_obj.text = str(paso["objetivo"])
-		lbl_obj.add_theme_font_size_override("font_size", 11)
-		lbl_obj.add_theme_color_override("font_color", Color(0.710, 0.827, 0.894, 1.0))
-		lbl_obj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		vbox.add_child(lbl_obj)
-
-		var lbl_ruta: Label = Label.new()
-		lbl_ruta.text = "Ruta: %s" % str(paso["ruta"])
-		lbl_ruta.add_theme_font_override("font", FUENTE_MONO)
-		lbl_ruta.add_theme_font_size_override("font_size", 10)
-		lbl_ruta.add_theme_color_override("font_color", Color(0.353, 0.776, 0.961, 0.96))
-		lbl_ruta.clip_text = true
-		vbox.add_child(lbl_ruta)
-
-		var fila_cmd: HBoxContainer = HBoxContainer.new()
-		fila_cmd.add_theme_constant_override("separation", 6)
-		vbox.add_child(fila_cmd)
-
-		var pill_cmd: PanelContainer = PanelContainer.new()
-		pill_cmd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pill_cmd.add_theme_stylebox_override("panel", sb_cmd)
-		var lbl_cmd: Label = Label.new()
-		lbl_cmd.text = "$ " + str(paso["comando"])
-		lbl_cmd.add_theme_font_override("font", FUENTE_MONO)
-		lbl_cmd.add_theme_font_size_override("font_size", 10)
-		lbl_cmd.add_theme_color_override("font_color", Color(0.451, 0.945, 0.800, 1.0))
-		lbl_cmd.clip_text = true
-		lbl_cmd.tooltip_text = str(paso["comando"])
-		pill_cmd.add_child(lbl_cmd)
-		fila_cmd.add_child(pill_cmd)
-
-		var cmd_copiar: String = str(paso.get("comando_copiar", paso["comando"]))
-		var btn_cop: Button = Button.new()
-		btn_cop.text = "[ COPIAR ]"
-		btn_cop.focus_mode = Control.FOCUS_NONE
-		btn_cop.add_theme_font_override("font", FUENTE_MONO)
-		btn_cop.add_theme_font_size_override("font_size", 10)
-		btn_cop.add_theme_stylebox_override("normal", sb_copiar)
-		btn_cop.add_theme_stylebox_override("hover", sb_copiar_h)
-		btn_cop.pressed.connect(func() -> void:
-			DisplayServer.clipboard_set(cmd_copiar)
-			if is_instance_valid(toast_alerta):
-				toast_alerta.text = "[OK] Comando copiado: %s" % cmd_copiar
-		)
-		fila_cmd.add_child(btn_cop)
-
-		lista_requerimientos.add_child(card)
-		_tarjetas_dia1[id_p] = {"card": card, "badge": badge, "lbl_est": lbl_est}
-
-	# Banner final de inducción completada (fuera del scroll para máxima visibilidad)
 	var cont_der: Control = lista_requerimientos.get_parent().get_parent().get_parent() as Control
 	if cont_der != null:
-		_banner_dia1_completo = PanelContainer.new()
-		_banner_dia1_completo.visible = false
-		_banner_dia1_completo.add_theme_stylebox_override(
-			"panel",
-			_crear_box(Color(0.059, 0.255, 0.204, 0.94), Color(0.133, 0.827, 0.651, 0.98), 1, 5, 10, 7)
+		var fin1: Dictionary = _crear_banner_finalizar(
+			"Inducción del Día 1 completada. Listo para ascender a Nivel 2 (Operador).",
+			"[ FINALIZAR DÍA 1 ]"
 		)
-		var lbl_fin: Label = Label.new()
-		lbl_fin.text = "Inducción del Día 1 completada. Listo para ascender a Nivel 2 (Operador)."
-		lbl_fin.add_theme_font_size_override("font_size", 11)
-		lbl_fin.add_theme_color_override("font_color", Color(0.843, 1.0, 0.945, 1.0))
-		lbl_fin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl_fin.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_banner_dia1_completo.add_child(lbl_fin)
+		_banner_dia1_completo = fin1["banner"] as PanelContainer
+		_btn_finalizar_dia1 = fin1["btn"] as Button
 		cont_der.add_child(_banner_dia1_completo)
 		cont_der.move_child(_banner_dia1_completo, mini(2, cont_der.get_child_count() - 1))
 
 
+func _preparar_misiones_dia2_ui() -> void:
+	if not is_instance_valid(lista_requerimientos) or _misiones_dia2 == null:
+		return
+
+	_banner_alerta_dia2 = PanelContainer.new()
+	_banner_alerta_dia2.visible = false
+	_banner_alerta_dia2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_banner_alerta_dia2.add_theme_stylebox_override(
+		"panel",
+		_crear_box(Color(0.320, 0.082, 0.102, 0.94), Color(0.957, 0.345, 0.388, 0.98), 1, 5, 10, 7)
+	)
+	var lbl_alerta_d2: Label = Label.new()
+	lbl_alerta_d2.text = "[!] ALERTA CRÍTICA: Acceso no autorizado detectado en NODE-S7"
+	lbl_alerta_d2.add_theme_font_override("font", FUENTE_MONO)
+	lbl_alerta_d2.add_theme_font_size_override("font_size", 10)
+	lbl_alerta_d2.add_theme_color_override("font_color", Color(1.0, 0.80, 0.82, 1.0))
+	lbl_alerta_d2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_alerta_d2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner_alerta_dia2.add_child(lbl_alerta_d2)
+	lista_requerimientos.add_child(_banner_alerta_dia2)
+
+	var sb_card_f1: StyleBoxFlat = _crear_box(Color(0.067, 0.133, 0.184, 0.92), Color(0.184, 0.365, 0.467, 0.85), 1, 6, 10, 8)
+	var sb_card_f2: StyleBoxFlat = _crear_box(Color(0.145, 0.090, 0.118, 0.92), Color(0.760, 0.290, 0.340, 0.88), 1, 6, 10, 8)
+	var sb_cmd: StyleBoxFlat = _crear_box(Color(0.031, 0.063, 0.090, 0.96), Color(0.145, 0.298, 0.384, 0.85), 1, 4, 8, 4)
+	var sb_copiar: StyleBoxFlat = _crear_box(Color(0.067, 0.153, 0.204, 0.92), Color(0.220, 0.569, 0.725, 0.85), 1, 4, 8, 3)
+	var sb_copiar_h: StyleBoxFlat = _crear_box(Color(0.094, 0.278, 0.290, 0.96), Color(0.133, 0.827, 0.651, 0.98), 1, 4, 8, 3)
+
+	_tarjetas_dia2.clear()
+	for paso: Dictionary in MisionesDia2Script.PASOS:
+		var id_p: String = str(paso["id"])
+		var sb_c: StyleBoxFlat = sb_card_f2 if int(paso.get("fase", 1)) == 2 else sb_card_f1
+		var info: Dictionary = _crear_tarjeta_mision(paso, sb_c, sb_cmd, sb_copiar, sb_copiar_h)
+		lista_requerimientos.add_child(info["card"] as Control)
+		_tarjetas_dia2[id_p] = info
+
+	var cont_der: Control = lista_requerimientos.get_parent().get_parent().get_parent() as Control
+	if cont_der != null:
+		var fin2: Dictionary = _crear_banner_finalizar(
+			"Contención del Día 2 completada. Evidencia sellada en /home/operador/contencion_dia2.txt.",
+			"[ FINALIZAR DÍA 2 ]"
+		)
+		_banner_dia2_completo = fin2["banner"] as PanelContainer
+		_btn_finalizar_dia2 = fin2["btn"] as Button
+		cont_der.add_child(_banner_dia2_completo)
+		cont_der.move_child(_banner_dia2_completo, mini(2, cont_der.get_child_count() - 1))
+
+
 func _actualizar_misiones_dia1_ui() -> void:
 	var es_dia1: bool = (dia_actual == 1)
+	var es_dia2: bool = (dia_actual == 2)
+	var fase2_dia2: bool = (_misiones_dia2 != null and _misiones_dia2.fase2_desbloqueada)
+
 	for ctrl: Control in _tarjetas_eventos_orig:
 		if is_instance_valid(ctrl):
-			ctrl.visible = not es_dia1
+			ctrl.visible = (not es_dia1 and not es_dia2)
 
 	var sb_pend: StyleBoxFlat = _crear_box(Color(0.286, 0.212, 0.075, 0.92), Color(0.941, 0.722, 0.286, 0.92), 1, 3, 6, 2)
 	var sb_hecho: StyleBoxFlat = _crear_box(Color(0.067, 0.255, 0.196, 0.95), Color(0.133, 0.827, 0.651, 0.98), 1, 3, 6, 2)
+
 	for id_p: String in _tarjetas_dia1.keys():
 		var info: Dictionary = _tarjetas_dia1[id_p] as Dictionary
 		var card: Control = info.get("card") as Control
@@ -877,7 +1101,153 @@ func _actualizar_misiones_dia1_ui() -> void:
 		lbl_est.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho else Color(0.969, 0.800, 0.427, 1.0))
 		badge.add_theme_stylebox_override("panel", sb_hecho if hecho else sb_pend)
 
-	if is_instance_valid(_banner_dia1_completo) and _misiones_dia1 != null:
-		_banner_dia1_completo.visible = es_dia1 and _misiones_dia1.esta_completo()
+	if is_instance_valid(_banner_alerta_dia2):
+		_banner_alerta_dia2.visible = (es_dia2 and fase2_dia2)
+
+	for id_p2: String in _tarjetas_dia2.keys():
+		var info2: Dictionary = _tarjetas_dia2[id_p2] as Dictionary
+		var card2: Control = info2.get("card") as Control
+		var badge2: PanelContainer = info2.get("badge") as PanelContainer
+		var lbl_est2: Label = info2.get("lbl_est") as Label
+		var fase_p: int = int(info2.get("fase", 1))
+		if is_instance_valid(card2):
+			card2.visible = es_dia2 and (fase_p == 1 or fase2_dia2)
+		if _misiones_dia2 == null or not is_instance_valid(badge2) or not is_instance_valid(lbl_est2):
+			continue
+		var hecho2: bool = bool(_misiones_dia2.estado.get(id_p2, false))
+		lbl_est2.text = "[ HECHO ]" if hecho2 else "[ PENDIENTE ]"
+		lbl_est2.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho2 else Color(0.969, 0.800, 0.427, 1.0))
+		badge2.add_theme_stylebox_override("panel", sb_hecho if hecho2 else sb_pend)
+
+	var completo_dia1: bool = es_dia1 and _misiones_dia1 != null and _misiones_dia1.esta_completo()
+	if is_instance_valid(_banner_dia1_completo):
+		_banner_dia1_completo.visible = completo_dia1
+	if is_instance_valid(_btn_finalizar_dia1):
+		_btn_finalizar_dia1.visible = completo_dia1
+		_btn_finalizar_dia1.disabled = not completo_dia1
+
+	var completo_dia2: bool = es_dia2 and _misiones_dia2 != null and _misiones_dia2.esta_completo()
+	if is_instance_valid(_banner_dia2_completo):
+		_banner_dia2_completo.visible = completo_dia2
+	if is_instance_valid(_btn_finalizar_dia2):
+		_btn_finalizar_dia2.visible = completo_dia2
+		_btn_finalizar_dia2.disabled = not completo_dia2
+
 	if is_instance_valid(lista_requerimientos):
 		lista_requerimientos.queue_sort()
+
+
+func _preparar_modal_intrusion_ui() -> void:
+	if is_instance_valid(_overlay_modal_intrusion):
+		return
+	_overlay_modal_intrusion = ColorRect.new()
+	_overlay_modal_intrusion.name = "OverlayModalIntrusion"
+	_overlay_modal_intrusion.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay_modal_intrusion.color = Color(0.03, 0.01, 0.02, 0.78)
+	_overlay_modal_intrusion.mouse_filter = Control.MOUSE_FILTER_STOP
+	_overlay_modal_intrusion.visible = false
+	_overlay_modal_intrusion.z_index = 100
+
+	var centro: CenterContainer = CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay_modal_intrusion.add_child(centro)
+
+	_estilo_borde_modal_intrusion = _crear_box(Color(0.110, 0.039, 0.055, 0.98), Color(0.937, 0.267, 0.267, 1.0), 2, 8, 26, 22)
+	_panel_modal_intrusion = PanelContainer.new()
+	_panel_modal_intrusion.custom_minimum_size = Vector2(560, 0)
+	_panel_modal_intrusion.add_theme_stylebox_override("panel", _estilo_borde_modal_intrusion)
+	centro.add_child(_panel_modal_intrusion)
+
+	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	_panel_modal_intrusion.add_child(vbox)
+
+	var banner_sup: PanelContainer = PanelContainer.new()
+	banner_sup.add_theme_stylebox_override(
+		"panel",
+		_crear_box(Color(0.320, 0.070, 0.090, 0.95), Color(0.961, 0.620, 0.043, 0.95), 1, 5, 12, 8)
+	)
+	var lbl_tit: Label = Label.new()
+	lbl_tit.text = "[!] ALERTA CRÍTICA — INTRUSIÓN DETECTADA"
+	lbl_tit.add_theme_font_override("font", FUENTE_MONO)
+	lbl_tit.add_theme_font_size_override("font_size", 14)
+	lbl_tit.add_theme_color_override("font_color", Color(1.0, 0.88, 0.82, 1.0))
+	lbl_tit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_tit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	banner_sup.add_child(lbl_tit)
+	vbox.add_child(banner_sup)
+
+	var lbl_cuerpo: Label = Label.new()
+	lbl_cuerpo.text = "Se ha detectado una conexión no autorizada desde la IP 10.7.0.15 hacia el puerto 2323/tcp en NODE-S7. El protocolo de contención ha sido activado. Revisa tus nuevos objetivos en MoviHistoria."
+	lbl_cuerpo.add_theme_font_size_override("font_size", 13)
+	lbl_cuerpo.add_theme_color_override("font_color", Color(0.95, 0.91, 0.92, 1.0))
+	lbl_cuerpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_cuerpo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(lbl_cuerpo)
+
+	var fila_btn: HBoxContainer = HBoxContainer.new()
+	fila_btn.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_child(fila_btn)
+
+	_btn_iniciar_contencion = Button.new()
+	_btn_iniciar_contencion.name = "BtnIniciarContencion"
+	_btn_iniciar_contencion.text = "[ INICIAR CONTENCIÓN ]"
+	_btn_iniciar_contencion.focus_mode = Control.FOCUS_NONE
+	_btn_iniciar_contencion.add_theme_font_override("font", FUENTE_MONO)
+	_btn_iniciar_contencion.add_theme_font_size_override("font_size", 12)
+	_btn_iniciar_contencion.add_theme_color_override("font_color", Color(0.08, 0.02, 0.02, 1.0))
+	_btn_iniciar_contencion.add_theme_color_override("font_hover_color", Color(0.05, 0.01, 0.01, 1.0))
+	_btn_iniciar_contencion.add_theme_stylebox_override("normal", _crear_box(Color(0.937, 0.267, 0.267, 0.96), Color(0.961, 0.620, 0.043, 1.0), 1, 5, 18, 8))
+	_btn_iniciar_contencion.add_theme_stylebox_override("hover", _crear_box(Color(0.961, 0.620, 0.043, 1.0), Color(1.0, 0.85, 0.45, 1.0), 1, 5, 18, 8))
+	_btn_iniciar_contencion.add_theme_stylebox_override("pressed", _crear_box(Color(0.80, 0.20, 0.20, 1.0), Color(0.961, 0.620, 0.043, 1.0), 1, 5, 18, 8))
+	_btn_iniciar_contencion.pressed.connect(confirmar_contencion_dia2)
+	fila_btn.add_child(_btn_iniciar_contencion)
+
+	add_child(_overlay_modal_intrusion)
+
+
+func _reproducir_audio_alerta_intruso() -> void:
+	if not is_instance_valid(audio_alerta_intruso):
+		return
+	var stream: AudioStream = null
+	if ResourceLoader.exists(RUTA_AUDIO_ALERTA_INTRUSO):
+		stream = load(RUTA_AUDIO_ALERTA_INTRUSO) as AudioStream
+	if stream == null and FileAccess.file_exists(RUTA_AUDIO_ALERTA_INTRUSO):
+		stream = AudioStreamWAV.load_from_file(RUTA_AUDIO_ALERTA_INTRUSO)
+	if stream == null:
+		return
+	audio_alerta_intruso.stop()
+	audio_alerta_intruso.stream = stream
+	audio_alerta_intruso.play()
+
+
+func mostrar_modal_intrusion_dia2() -> void:
+	_preparar_modal_intrusion_ui()
+	if is_instance_valid(toast_alerta):
+		toast_alerta.text = "[!] ALERTA CRÍTICA: Acceso no autorizado detectado en NODE-S7"
+	_reproducir_audio_alerta_intruso()
+	if is_instance_valid(_overlay_modal_intrusion):
+		_overlay_modal_intrusion.visible = true
+		_overlay_modal_intrusion.move_to_front()
+	if _tween_pulso_alerta != null and _tween_pulso_alerta.is_valid():
+		_tween_pulso_alerta.kill()
+	if _estilo_borde_modal_intrusion != null:
+		var rojo: Color = Color(0.937, 0.267, 0.267, 1.0)
+		var ambar: Color = Color(0.961, 0.620, 0.043, 1.0)
+		_tween_pulso_alerta = create_tween()
+		_tween_pulso_alerta.set_loops()
+		_tween_pulso_alerta.tween_property(_estilo_borde_modal_intrusion, "border_color", ambar, 0.45)
+		_tween_pulso_alerta.tween_property(_estilo_borde_modal_intrusion, "border_color", rojo, 0.45)
+
+
+func confirmar_contencion_dia2() -> void:
+	if _tween_pulso_alerta != null and _tween_pulso_alerta.is_valid():
+		_tween_pulso_alerta.kill()
+		_tween_pulso_alerta = null
+	if is_instance_valid(_overlay_modal_intrusion):
+		_overlay_modal_intrusion.visible = false
+	if _misiones_dia2 != null:
+		_misiones_dia2.confirmar_inicio_contencion()
+	aplicar_permisos_dia(2)
+	if is_instance_valid(toast_alerta):
+		toast_alerta.text = "[!] Intrusión activa en NODE-S7 — Contención en curso"

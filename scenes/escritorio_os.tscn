@@ -1653,3 +1653,6 @@ theme_override_font_sizes/font_size = 11
 text = "[!] Alerta: Sector Siete en modo auditoría"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="AudioAlertaIntruso" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
