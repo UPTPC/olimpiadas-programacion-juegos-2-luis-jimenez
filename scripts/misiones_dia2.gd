@@ -49,7 +49,7 @@ const PASOS: Array[Dictionary] = [
 		"id": "d2_paso_6",
 		"fase": 2,
 		"titulo": "Paso 6 — Rastrea la IP y puerto comprometido",
-		"objetivo": "Localiza la conexión sospechosa por el puerto 2323 en auth.log.",
+		"objetivo": "El intruso sigue conectado por el puerto 2323. Rastrea su rastro en auth.log.",
 		"ruta": "/var/log/auth.log",
 		"comando": "grep 2323 /var/log/auth.log",
 	},
@@ -57,7 +57,7 @@ const PASOS: Array[Dictionary] = [
 		"id": "d2_paso_7",
 		"fase": 2,
 		"titulo": "Paso 7 — Revisa el registro interno de Elysium",
-		"objetivo": "Busca rastro de la IP 10.7.0.15 en el registro principal de Elysium.",
+		"objetivo": "Alguien dejó huellas bajo la IP 10.7.0.15 antes de este turno. Cruza el dato en elysium.log.",
 		"ruta": "/var/log/elysium.log",
 		"comando": "grep 10.7.0.15 /var/log/elysium.log",
 	},
@@ -65,7 +65,7 @@ const PASOS: Array[Dictionary] = [
 		"id": "d2_paso_8",
 		"fase": 2,
 		"titulo": "Paso 8 — Inspecciona Sector Siete",
-		"objetivo": "Lista el contenido del directorio /sector7.",
+		"objetivo": "El canal abierto apunta a un área restringida. Asómate al contenido de /sector7.",
 		"ruta": "/sector7",
 		"comando": "ls -la /sector7",
 	},
@@ -73,7 +73,7 @@ const PASOS: Array[Dictionary] = [
 		"id": "d2_paso_9",
 		"fase": 2,
 		"titulo": "Paso 9 — Analiza el archivo de intrusión",
-		"objetivo": "Lee el registro de intrusiones encontrado en /sector7.",
+		"objetivo": "Alguien manipuló este registro antes de que llegaras. Lee qué quedó en el buffer.",
 		"ruta": "/sector7/registro_intrusiones.log",
 		"comando": "cat /sector7/registro_intrusiones.log",
 	},
@@ -81,7 +81,7 @@ const PASOS: Array[Dictionary] = [
 		"id": "d2_paso_10",
 		"fase": 2,
 		"titulo": "Paso 10 — Genera el reporte de contención",
-		"objetivo": "Guarda las coincidencias del puerto 2323 en tu carpeta de operador.",
+		"objetivo": "Antes de que borren el rastro, guarda las líneas del puerto 2323 en tu carpeta de operador.",
 		"ruta": "/home/operador/contencion_dia2.txt",
 		"comando": "grep 2323 /var/log/auth.log > /home/operador/contencion_dia2.txt",
 	},
@@ -105,6 +105,8 @@ var estado: Dictionary = {
 
 var fase2_desbloqueada: bool = false
 var alerta_pendiente: bool = false
+var _msg_elysium_enviado: bool = false
+var _msg_intrusiones_enviado: bool = false
 var integridad: float = 100.0
 var amenaza: float = 45.0
 
@@ -114,6 +116,8 @@ func reiniciar() -> void:
 		estado[str(p["id"])] = false
 	fase2_desbloqueada = false
 	alerta_pendiente = false
+	_msg_elysium_enviado = false
+	_msg_intrusiones_enviado = false
 	integridad = 100.0
 	amenaza = 45.0
 
@@ -171,6 +175,7 @@ func obtener_resumen() -> Dictionary:
 func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: String, shell: Object = null) -> Dictionary:
 	var cambio: bool = false
 	var alerta_activada: bool = false
+	var mensajes_hacker: Array[Dictionary] = []
 	var ok_cmd: bool = bool(resultado.get("ok", false))
 	var linea: String = linea_raw.strip_edges()
 
@@ -240,6 +245,12 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				if sb.contains("10.7.0.15") and en_ely and not bool(estado["d2_paso_7"]):
 					estado["d2_paso_7"] = true
 					cambio = true
+					if not _msg_elysium_enviado:
+						_msg_elysium_enviado = true
+						mensajes_hacker.append({
+							"tipo": "pts",
+							"texto": "\"Deja de perseguir mi IP. Lo que buscan no entró desde afuera.\"\n\"Revisa la basura que alguien olvidó en /tmp/ o sigue jugando a ser soporte.\"",
+						})
 
 			# Paso 8: ls -la /sector7
 			if ok_cmd and cmd == "ls":
@@ -253,6 +264,12 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				if en_reg and not bool(estado["d2_paso_9"]):
 					estado["d2_paso_9"] = true
 					cambio = true
+					if not _msg_intrusiones_enviado:
+						_msg_intrusiones_enviado = true
+						mensajes_hacker.append({
+							"tipo": "pts",
+							"texto": "\"Q-01... Q-02... ¿Ya te suena el prefijo? Tranquilo, aún no estás listo para la Q.\"\n\"Nos vemos en el siguiente turno. No borres los fragmentos.\"",
+						})
 
 	# Paso 10: verificar creación efectiva de /home/operador/contencion_dia2.txt en VFS
 	if fase2_desbloqueada and shell != null:
@@ -266,7 +283,7 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 						estado["d2_paso_10"] = true
 						cambio = true
 
-	return {"cambio": cambio, "alerta_activada": alerta_activada}
+	return {"cambio": cambio, "alerta_activada": alerta_activada, "mensajes_hacker": mensajes_hacker}
 
 
 func _dividir_subcomandos(linea: String) -> Array[String]:

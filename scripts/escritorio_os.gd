@@ -168,6 +168,8 @@ var _panel_modal_intrusion: PanelContainer = null
 var _estilo_borde_modal_intrusion: StyleBoxFlat = null
 var _btn_iniciar_contencion: Button = null
 var _tween_pulso_alerta: Tween = null
+var _cola_mensajes_hacker: Array[Dictionary] = []
+var _historial_mensajes_hacker: Array[Dictionary] = []
 var _app_terminal: AppTerminalScript = null
 var _app_archivos: AppArchivosScript = null
 var _ventanas_apps: Dictionary = {}
@@ -545,6 +547,7 @@ func _obtener_o_crear_ventana(id_app: String, datos: Dictionary) -> VentanaBaseS
 				term.comando_ejecutado.connect(registrar_comando_terminal)
 				cuerpo.add_child(term)
 				_app_terminal = term
+				_vaciar_cola_mensajes_hacker()
 			"archivos":
 				var arch: AppArchivosScript = AppArchivosScript.new(shell_vfs, "/home/soporte")
 				arch.ruta_cambiada.connect(func(nueva_ruta: String) -> void:
@@ -850,8 +853,15 @@ func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual
 		aplicar_permisos_dia(2)
 		if bool(res_d2.get("alerta_activada", false)):
 			mostrar_modal_intrusion_dia2()
-		elif _misiones_dia2.esta_completo() and is_instance_valid(toast_alerta):
-			toast_alerta.text = "[OK] Contención Día 2 completada — Listo para finalizar"
+		else:
+			var msgs_raw: Variant = res_d2.get("mensajes_hacker", [])
+			if msgs_raw is Array:
+				for item_m: Variant in (msgs_raw as Array):
+					if item_m is Dictionary:
+						var md: Dictionary = item_m as Dictionary
+						inyectar_mensaje_hacker(str(md.get("texto", "")), str(md.get("tipo", "pts")))
+			if _misiones_dia2.esta_completo() and is_instance_valid(toast_alerta):
+				toast_alerta.text = "[OK] Contención Día 2 completada — Listo para finalizar"
 		return
 
 	if _misiones_dia1 == null:
@@ -1251,3 +1261,24 @@ func confirmar_contencion_dia2() -> void:
 	aplicar_permisos_dia(2)
 	if is_instance_valid(toast_alerta):
 		toast_alerta.text = "[!] Intrusión activa en NODE-S7 — Contención en curso"
+	inyectar_mensaje_hacker(
+		"\"Buen intento, operador. Creí que nadie miraba los logs en este turno.\"\n\"...¿Por qué creen que el puerto 2323 seguía abierto? Pregúntale a quien firmó el despliegue.\"",
+		"broadcast"
+	)
+
+
+func inyectar_mensaje_hacker(texto: String, tipo: String = "broadcast") -> void:
+	var registro: Dictionary = {"texto": texto, "tipo": tipo}
+	_historial_mensajes_hacker.append(registro)
+	if is_instance_valid(_app_terminal):
+		_app_terminal.imprimir_mensaje_hacker(texto, tipo)
+	else:
+		_cola_mensajes_hacker.append(registro)
+
+
+func _vaciar_cola_mensajes_hacker() -> void:
+	if not is_instance_valid(_app_terminal) or _cola_mensajes_hacker.is_empty():
+		return
+	for item: Dictionary in _cola_mensajes_hacker:
+		_app_terminal.imprimir_mensaje_hacker(str(item.get("texto", "")), str(item.get("tipo", "broadcast")))
+	_cola_mensajes_hacker.clear()

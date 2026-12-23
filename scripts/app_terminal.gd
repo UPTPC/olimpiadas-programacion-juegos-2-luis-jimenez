@@ -109,6 +109,22 @@ func _imprimir_bienvenida() -> void:
 	_salida.append_text("[color=#7da1b5]Terminal Konsole conectada al VFS. Usa [b]Tab[/b] para autocompletar y [b]↑/↓[/b] para historial.[/color]\n\n")
 
 
+func imprimir_mensaje_hacker(texto: String, tipo: String = "broadcast") -> void:
+	if not is_instance_valid(_salida):
+		return
+	var color_hex: String = "#f59e0b"
+	var cabecera: String = "Broadcast message from ???@10.7.0.15 (pts/2):"
+	if tipo == "pts" or tipo == "whisper":
+		color_hex = "#38bdf8"
+		cabecera = "[pts/2 — ???@10.7.0.15]"
+	elif tipo == "critico":
+		color_hex = "#ef4444"
+		cabecera = "Broadcast message from ???@10.7.0.15 (pts/2) [CRÍTICO]:"
+	var limpio: String = texto.replace("[", "[lb]")
+	_salida.append_text("\n[color=%s][b]%s[/b][/color]\n" % [color_hex, cabecera])
+	_salida.append_text("[color=%s]%s[/color]\n\n" % [color_hex, limpio])
+
+
 func _formatear_prompt() -> String:
 	if _shell == null:
 		return "soporte@elysium-s7:~$ "

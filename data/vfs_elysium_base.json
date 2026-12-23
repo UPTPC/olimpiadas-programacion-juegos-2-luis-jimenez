@@ -842,6 +842,26 @@
       "fecha": "dic 21 08:00",
       "readonly": false
     },
+    "/tmp/.cache_q0": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "operador",
+      "grupo": "operador",
+      "fecha": "dic 21 09:41",
+      "dia_minimo": 2,
+      "readonly": false,
+      "contenido": "# CACHE LOCAL [NO BORRAR]\nREF=Q-01::proyecto heredado\nTOKEN=51 55 49 4D 00 ?? ?? [CORTADO]\nESTADO: autorizacion previa al incidente -- firmante=[REDACTADO]\n"
+    },
+    "/tmp/volcado_parcial.tmp": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "operador",
+      "grupo": "operador",
+      "fecha": "dic 21 09:42",
+      "dia_minimo": 2,
+      "readonly": false,
+      "contenido": "00000000: 71 75 69 6d 5f 74 65 73 74 3a 3a 32 33 32 33  q.._test::2323\n00000010: -- nota huerfana: canal vinculado a proyecto heredado\n00000020: -- registro de autorizacion previa al incidente: 03:09 UTC\n[EOF TRUNCADO]\n"
+    },
     "/usr": {
       "tipo": "dir",
       "permisos": "drwxr-xr-x",
@@ -960,7 +980,7 @@
       "fecha": "dic 21 09:10",
       "dia_minimo": 2,
       "readonly": true,
-      "contenido": "[2026-12-21 08:00:04] [INFO] DSI-OS-K-7.1 iniciado en elysium-s7-node01.\n[2026-12-21 08:14:22] [AUDIT] Sesión de inducción iniciada para usuario soporte (Día 1).\n[2026-12-21 08:47:11] [WARN] Firma anómala 'QUIMERA-ECHO' observada en segmento SEC7-LAN.\n[2026-12-21 09:10:00] [NOTICE] Evidencia preliminar archivada en /sector7/registro_intrusiones.log.\n[2026-12-21 09:44:07] [CRITICAL] Intrusión lateral detectada desde 10.7.0.15 hacia puerto 2323.\n"
+      "contenido": "[2026-12-21 08:00:04] [INFO] DSI-OS-K-7.1 iniciado en elysium-s7-node01.\n[2026-12-21 08:14:22] [AUDIT] Sesión de inducción iniciada para usuario soporte (Día 1).\n[2026-12-21 08:31:05] [WARN] proc_id=0x71: referencia huérfana \"Q_SEED\" descartada\n[2026-12-21 08:47:11] [DEBUG] alias temporal \"quim_test\" eliminado por usuario interno\n[2026-12-21 09:02:18] [ERR] firma truncada en bloque 04 -- responsable: [REDACTADO]\n[2026-12-21 09:10:00] [NOTICE] Evidencia preliminar archivada en /sector7/registro_intrusiones.log.\n[2026-12-21 09:44:07] [CRITICAL] Intrusión lateral detectada desde 10.7.0.15 hacia puerto 2323.\n"
     },
     "/var/backups": {
       "tipo": "dir",
@@ -999,7 +1019,7 @@
       "fecha": "dic 21 09:10",
       "dia_minimo": 2,
       "readonly": true,
-      "contenido": "=== REGISTRO DE INTRUSIONES — SECTOR SIETE ===\n[03:12:18] SRC=192.168.10.55 DST=10.7.0.14 DPT=23   PROTO=TCP ACCIÓN=PERMITIDO (LEGACY)\n[03:12:41] SRC=192.168.10.55 DST=10.7.0.14 DPT=2323 PROTO=TCP ACCIÓN=EXPUESTO\n[08:47:11] SRC=10.7.0.55     DST=10.7.0.99 DPT=443  TAG=QUIMERA-ECHO ESTADO=EN_INVESTIGACIÓN\n[09:44:07] SRC=10.7.0.15     DST=10.7.0.14 DPT=2323 PROTO=TCP ACCIÓN=INTRUSIÓN_DETECTADA\n"
+      "contenido": "=== REGISTRO DE INTRUSIONES — SECTOR SIETE [PARCIAL] ===\n[03:09:54] SESIÓN PREEXISTENTE detectada antes de tu inicio de turno (origen: ???)\n[03:12:18] SRC=192.168.10.55 DST=10.7.0.14 DPT=23   PROTO=TCP ACCIÓN=PERMITIDO (LEGACY)\n[03:12:41] SRC=192.168.10.55 DST=10.7.0.14 DPT=2323 PROTO=TCP ACCIÓN=CANAL_ABIERTO\n[09:44:07] SRC=10.7.0.15     DST=10.7.0.14 DPT=2323 PROTO=TCP ACCIÓN=INTRUSIÓN_DETECTADA\n\n-- [NOTA PARCIAL EN EL BUFFER] --\n\"No fui el primero en abrir el canal. Si ves esto, no confíes en el reporte de cierre.\"\nFRAG-2A: 51-55-49-4D-... [TRUNCADO]\n"
     },
     "/sector7/credenciales_auditoria.enc": {
       "tipo": "file",

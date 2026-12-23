@@ -7,6 +7,8 @@ var cwd: String = "/home/soporte/practica_dia1"
 var prev_cwd: String = "/home/soporte/practica_dia1"
 var home_dir: String = "/home/soporte/practica_dia1"
 var usuario: String = "soporte"
+var usuario_actual: String = "soporte"
+var grupos_actuales: Array[String] = ["soporte"]
 var host: String = "lab-soporte"
 var historial: Array[String] = []
 var entorno: Dictionary = {}
@@ -28,6 +30,8 @@ var proveedor_exif: Callable = Callable()
 
 func _init(p_usuario: String = "soporte", p_host: String = "lab-soporte", p_home: String = "/home/soporte/practica_dia1") -> void:
 	usuario = p_usuario
+	usuario_actual = p_usuario
+	grupos_actuales = [p_usuario]
 	host = p_host
 	home_dir = p_home
 	cwd = p_home
@@ -91,9 +95,75 @@ const DIRECTORIOS_FHS_BASE: Array[String] = [
 func configurar_permisos_dia(dia: int, sin_restricciones: bool = true) -> void:
 	dia_actual = maxi(1, dia)
 	modo_prueba_sin_restricciones = sin_restricciones
+	if dia_actual <= 1:
+		usuario_actual = "soporte"
+		grupos_actuales = ["soporte"]
+	elif dia_actual == 2:
+		usuario_actual = "operador"
+		grupos_actuales = ["operador", "soporte"]
+	else:
+		usuario_actual = "operador"
+		grupos_actuales = ["operador", "soporte", "sector7"]
+	usuario = usuario_actual
+	entorno["USER"] = usuario_actual
+	for p: Dictionary in procesos:
+		if int(p.get("pid", 0)) == 4201:
+			p["user"] = usuario_actual
 
 
-func _tiene_permiso_acceso(ruta_abs: String) -> bool:
+func obtener_grupos_texto() -> String:
+	return ", ".join(PackedStringArray(grupos_actuales))
+
+
+func _obtener_uid_gid(nombre: String) -> int:
+	match nombre:
+		"root":
+			return 0
+		"soporte":
+			return 1001
+		"operador":
+			return 1002
+		"auditor":
+			return 1003
+		"adm":
+			return 4
+		"sector7":
+			return 1007
+		_:
+			return 1001
+
+
+func _tiene_permiso_posix(nodo: Dictionary, modo_req: String) -> bool:
+	if modo_prueba_sin_restricciones:
+		return true
+	if usuario_actual == "root":
+		return true
+	var tipo_n: String = str(nodo.get("tipo", "file"))
+	var permisos: String = str(nodo.get("permisos", "drwxr-xr-x" if tipo_n == "dir" else "-rw-r--r--"))
+	if permisos.length() < 10:
+		return true
+	var owner_n: String = str(nodo.get("owner", "root"))
+	var group_n: String = str(nodo.get("group", "root"))
+	var offset: int = 7
+	if usuario_actual == owner_n:
+		offset = 1
+	elif grupos_actuales.has(group_n):
+		offset = 4
+	match modo_req:
+		"w":
+			return permisos[offset + 1] == "w"
+		"x":
+			var ch_x: String = permisos[offset + 2]
+			return ch_x == "x" or ch_x == "t" or ch_x == "s"
+		_:
+			return permisos[offset] == "r"
+
+
+func tiene_permiso_ruta(ruta_abs: String, modo_req: String = "r") -> bool:
+	return _tiene_permiso_acceso(ruta_abs, modo_req)
+
+
+func _tiene_permiso_acceso(ruta_abs: String, modo_req: String = "r") -> bool:
 	if modo_prueba_sin_restricciones:
 		return true
 	var norm: String = normalizar_ruta(ruta_abs, "/")
@@ -101,12 +171,16 @@ func _tiene_permiso_acceso(ruta_abs: String) -> bool:
 		return true
 	var partes: PackedStringArray = norm.split("/", false)
 	var acc: String = ""
-	for p: String in partes:
-		acc += "/" + p
+	for i: int in range(partes.size()):
+		acc += "/" + partes[i]
 		if _nodos.has(acc):
 			var nodo: Dictionary = _nodos[acc] as Dictionary
 			var dia_min: int = int(nodo.get("dia_minimo", 1))
 			if dia_actual < dia_min:
+				return false
+			var es_ultimo: bool = (i == partes.size() - 1)
+			var req: String = modo_req if es_ultimo else "x"
+			if not _tiene_permiso_posix(nodo, req):
 				return false
 	return true
 
@@ -117,18 +191,23 @@ func _inicializar_vfs() -> void:
 		var permisos: String = "drwxr-xr-x"
 		if d == "/tmp":
 			permisos = "drwxrwxrwt"
-		elif d == "/root":
+		elif d == "/root" or d == "/home/operador":
 			permisos = "drwx------"
-		elif d == "/sector7" or d == "/home/operador":
+		elif d == "/sector7":
 			permisos = "drwxr-x---"
 		var propietario: String = "root"
 		var grupo: String = "root"
+		var dia_min_d: int = 1
 		if d == "/home/operador":
 			propietario = "operador"
-			grupo = "sector7"
+			grupo = "operador"
+			dia_min_d = 2
 		elif d == "/sector7":
 			propietario = "root"
 			grupo = "sector7"
+			dia_min_d = 3
+		elif d == "/root":
+			dia_min_d = 3
 		elif d == "/home/soporte" or d == "/home/soporte/practica_dia1":
 			propietario = usuario
 			grupo = usuario
@@ -140,7 +219,7 @@ func _inicializar_vfs() -> void:
 			"size": 4096,
 			"contenido": "",
 			"mtime": "dic 21 08:00",
-			"dia_minimo": 2 if d in ["/root", "/sector7", "/home/operador"] else 1,
+			"dia_minimo": dia_min_d,
 			"readonly": d in ["/etc"],
 		}
 	if not _cargar_vfs_desde_json(RUTA_VFS_BASE):
@@ -761,11 +840,15 @@ func _ejecutar_comando_simple(cmd_str: String, stdin: String, viene_de_pipe: boo
 		"exiftool":
 			return _cmd_exiftool(args)
 		"whoami":
-			return {"ok": true, "stdout": ("root" if es_sudo else usuario) + "\n", "stderr": "", "eventos": []}
+			return {"ok": true, "stdout": ("root" if es_sudo else usuario_actual) + "\n", "stderr": "", "eventos": []}
 		"id":
 			if es_sudo:
 				return {"ok": true, "stdout": "uid=0(root) gid=0(root) grupos=0(root)\n", "stderr": "", "eventos": []}
-			return {"ok": true, "stdout": "uid=1001(%s) gid=1001(%s) grupos=1001(%s),27(sudo)\n" % [usuario, usuario, usuario], "stderr": "", "eventos": []}
+			var uid_act: int = _obtener_uid_gid(usuario_actual)
+			var partes_g: PackedStringArray = PackedStringArray()
+			for g: String in grupos_actuales:
+				partes_g.append("%d(%s)" % [_obtener_uid_gid(g), g])
+			return {"ok": true, "stdout": "uid=%d(%s) gid=%d(%s) grupos=%s\n" % [uid_act, usuario_actual, uid_act, usuario_actual, ",".join(partes_g)], "stderr": "", "eventos": []}
 		"hostname":
 			return {"ok": true, "stdout": host + "\n", "stderr": "", "eventos": []}
 		"uname":
@@ -808,6 +891,10 @@ func _ejecutar_comando_simple(cmd_str: String, stdin: String, viene_de_pipe: boo
 			return _cmd_chmod(args, es_sudo)
 		"chown":
 			return _cmd_chown(args, es_sudo)
+		"test_dia":
+			return _cmd_test_dia(args)
+		"test_fin_dia", "test_maestro":
+			return _cmd_test_fin_dia(args)
 		_:
 			return {"ok": false, "stdout": "", "stderr": "bash: %s: orden no encontrada\n" % cmd, "eventos": []}
 
@@ -845,7 +932,7 @@ func _cmd_cd(args: Array[String]) -> Dictionary:
 		return {"ok": false, "stdout": "", "stderr": "bash: cd: %s: No existe el fichero o el directorio\n" % destino_raw, "eventos": []}
 	if str((_nodos[destino] as Dictionary)["tipo"]) != "dir":
 		return {"ok": false, "stdout": "", "stderr": "bash: cd: %s: No es un directorio\n" % destino_raw, "eventos": []}
-	if not _tiene_permiso_acceso(destino):
+	if not _tiene_permiso_acceso(destino, "x"):
 		return {"ok": false, "stdout": "", "stderr": "bash: cd: %s: Permission denied\n" % destino_raw, "eventos": []}
 	prev_cwd = cwd
 	cwd = destino
@@ -872,7 +959,7 @@ func _cmd_ls(args: Array[String]) -> Dictionary:
 	var objetivo: String = cwd if rutas.is_empty() else normalizar_ruta(rutas[0])
 	if not _nodos.has(objetivo):
 		return {"ok": false, "stdout": "", "stderr": "ls: no se puede acceder a '%s': No existe el fichero o el directorio\n" % objetivo, "eventos": []}
-	if not _tiene_permiso_acceso(objetivo):
+	if not _tiene_permiso_acceso(objetivo, "r"):
 		return {"ok": false, "stdout": "", "stderr": "ls: cannot open directory '%s': Permission denied\n" % objetivo, "eventos": []}
 	if str((_nodos[objetivo] as Dictionary)["tipo"]) == "file":
 		var n: Dictionary = _nodos[objetivo] as Dictionary
@@ -1211,10 +1298,14 @@ func _cmd_grep(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dicti
 		for r: String in rutas:
 			var abs_r: String = normalizar_ruta(r)
 			if recursivo and _nodos.has(abs_r) and str((_nodos[abs_r] as Dictionary)["tipo"]) == "dir":
+				if not _tiene_permiso_acceso(abs_r, "r"):
+					return {"ok": false, "stdout": "", "stderr": "grep: %s: Permission denied\n" % abs_r, "eventos": []}
 				var pref: String = "/" if abs_r == "/" else (abs_r + "/")
 				for k: Variant in _nodos.keys():
 					var rk: String = str(k)
 					if rk.begins_with(pref) and str((_nodos[rk] as Dictionary)["tipo"]) == "file":
+						if not _tiene_permiso_acceso(rk, "r"):
+							continue
 						fuentes.append({"nombre": rk, "contenido": str((_nodos[rk] as Dictionary)["contenido"])})
 				if abs_r == home_dir:
 					for ext: String in _obtener_archivos_externos():
@@ -1554,6 +1645,8 @@ func _cmd_exiftool(args: Array[String]) -> Dictionary:
 		return {"ok": false, "stdout": "", "stderr": "Uso: exiftool <archivo>\n", "eventos": []}
 	var ruta_raw: String = args[0]
 	var ruta_abs: String = normalizar_ruta(ruta_raw)
+	if _nodos.has(ruta_abs) and not _tiene_permiso_acceso(ruta_abs, "r"):
+		return {"ok": false, "stdout": "", "stderr": "Error: %s: Permission denied\n" % ruta_abs, "eventos": []}
 	if proveedor_exif.is_valid():
 		var res: Variant = proveedor_exif.call(ruta_raw.get_file().to_lower())
 		if res is String and not (res as String).is_empty():
@@ -1754,3 +1847,28 @@ func _cmd_chown(args: Array[String], es_sudo: bool) -> Dictionary:
 		n["group"] = partes[1]
 	_nodos[abs_r] = n
 	return {"ok": true, "stdout": "", "stderr": "", "eventos": []}
+
+
+func _cmd_test_dia(args: Array[String]) -> Dictionary:
+	var dia_obj: int = dia_actual
+	if not args.is_empty() and args[0].is_valid_int():
+		dia_obj = clampi(args[0].to_int(), 1, 4)
+	configurar_permisos_dia(dia_obj, modo_prueba_sin_restricciones)
+	return {
+		"ok": true,
+		"stdout": "[DEV] Día cambiado a %d | usuario=%s | grupos=%s\n" % [dia_obj, usuario_actual, obtener_grupos_texto()],
+		"stderr": "",
+		"eventos": [{"tipo": "test_dia", "dia": dia_obj}],
+	}
+
+
+func _cmd_test_fin_dia(args: Array[String]) -> Dictionary:
+	var dia_obj: int = dia_actual
+	if not args.is_empty() and args[0].is_valid_int():
+		dia_obj = clampi(args[0].to_int(), 1, 4)
+	return {
+		"ok": true,
+		"stdout": "[DEV] Fin de Día %d ejecutado. Usuario actual: %s (%s)\n" % [dia_obj, usuario_actual, obtener_grupos_texto()],
+		"stderr": "",
+		"eventos": [{"tipo": "test_fin_dia", "dia": dia_obj}],
+	}
