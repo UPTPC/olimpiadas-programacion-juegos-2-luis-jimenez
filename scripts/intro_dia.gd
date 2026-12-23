@@ -21,6 +21,36 @@ const DATOS_INTRO: Dictionary = {
 				"texto": "Antes de cerrar el turno, revisa la anomalía registrada en chequeo_red.log y analiza los metadatos de captura_auditoria_01.jpg. Abre MoviHistoria en el escritorio para seguir tu guía paso a paso."
 			}
 		]
+	},
+	2: {
+		"encabezado": "TURNO — DÍA 2 · OPERADOR ALFA-7 (NIVEL 2)",
+		"bloques": [
+			{
+				"etiqueta": "01 / 02 · ASCENSO DE PERMISOS",
+				"texto": "Ascenso confirmado: tu cuenta ha sido promovida a operador (operador@elysium-s7) con grupos operador y soporte. Ya tienes acceso a /home/operador, /var/log/auth.log y /etc/ufw/user.rules."
+			},
+			{
+				"etiqueta": "02 / 02 · OBJETIVO DEL DÍA 2",
+				"texto": "Se detectó actividad anómala desde 10.7.0.15 hacia el puerto 2323. Abre Konsole y MoviHistoria para iniciar la Fase 1 de auditoría e infiltración."
+			}
+		]
+	},
+	3: {
+		"encabezado": "TURNO — DÍA 3 · FORENSE Y ARCHIVOS OCULTOS",
+		"bloques": [
+			{
+				"etiqueta": "01 / 03 · ACCESO ELEVADO: GRUPO SECTOR7",
+				"texto": "Tu cuenta operador ha sido incorporada al grupo sector7 (grupos: operador, soporte, sector7). Ya tienes lectura sobre los archivos de evidencia en /sector7/, mientras que /root/ continúa restringido para niveles superiores."
+			},
+			{
+				"etiqueta": "02 / 03 · ARCHIVOS OCULTOS Y RASTROS",
+				"texto": "La auditoría detectó archivos ocultos y rastros borrados a medias en /sector7 y /tmp. Tendrás que usar herramientas forenses (find, head, tail, wc, file y strings) para reconstruir lo ocurrido antes del turno."
+			},
+			{
+				"etiqueta": "03 / 03 · ADVERTENCIA DEL TURNO",
+				"texto": "El intruso sabe que lo estás buscando y mantiene presión directa sobre NODE-S7. Espera interrupciones en vivo dentro de Konsole que afectarán la Integridad y el nivel de Amenaza."
+			}
+		]
 	}
 }
 
@@ -45,6 +75,10 @@ var _transicion_en_curso: bool = false
 func _ready() -> void:
 	if get_tree() != null and get_tree().has_meta("dia_campana"):
 		_dia_actual = maxi(1, int(get_tree().get_meta("dia_campana")))
+	elif has_node("/root/GestorProgreso"):
+		_dia_actual = maxi(1, int(GestorProgreso.dia_actual))
+	if has_node("/root/GestorProgreso"):
+		GestorProgreso.establecer_dia(_dia_actual)
 
 	var datos_dia: Dictionary = DATOS_INTRO.get(_dia_actual, DATOS_INTRO[1]) as Dictionary
 	if is_instance_valid(label_encabezado):
@@ -188,6 +222,8 @@ func _ir_al_escritorio() -> void:
 		tween.tween_property(capa_transicion, "modulate:a", 1.0, DURACION_FADE).set_trans(Tween.TRANS_SINE)
 		await tween.finished
 
+	if has_node("/root/GestorProgreso"):
+		GestorProgreso.establecer_dia(_dia_actual)
 	if get_tree() != null:
 		get_tree().set_meta("dia_campana", _dia_actual)
 		get_tree().change_scene_to_file(ESCENA_ESCRITORIO)

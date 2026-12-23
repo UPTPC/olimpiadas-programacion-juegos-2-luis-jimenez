@@ -14,6 +14,12 @@ const RESUMEN_DIAS: Dictionary = {
 		"subtitulo": "INFILTRACIÓN Y VECTORES · AUDITORÍA CERRADA",
 		"resumen": "Has identificado la intrusión lateral y sellado los hallazgos del Día 2.\n\nAscenso autorizado:\n• Nuevo grupo asignado: sector7\n• Acceso desbloqueado: /sector7/ y /var/log/elysium.log",
 	},
+	3: {
+		"titulo": "CIERRE DE TURNO — DÍA 3 COMPLETADO",
+		"subtitulo": "FORENSE Y ARCHIVOS OCULTOS · 10 / 10 PASOS FINALIZADOS",
+		"resumen": "Has preservado la evidencia forense del Día 3 pese a las interrupciones del intruso en NODE-S7.\n\nEvidencia recolectada:\n• /home/operador/evidencia_dia3.txt (cadenas extraídas de dump_memoria.bin)\n• /sector7/manifiesto_s7.txt y /sector7/.oculto_q3 (fragmento FRAG-3B)\n• /tmp/.rastros_d3/sesion_fantasma.log localizado en directorio oculto\n\nHallazgo parcial:\n• Se detectó una autorización previa vinculada a un protocolo interno [REDACTADO] anterior al despliegue (referencia Q_STAGE=03 / no_es_externo). El alcance real de ese protocolo sigue pendiente para el Día 4.",
+		"boton": "[ CONTINUAR AL DÍA 4 ]",
+	},
 }
 
 @onready var label_encabezado: Label = %LabelEncabezado
@@ -52,7 +58,7 @@ func _ready() -> void:
 			resumen_final += "\n\nEstado final del sistema:\n• Integridad: %d%%\n• Amenaza: %d%%" % [int_f, ame_f]
 		texto_resumen.text = resumen_final
 	if is_instance_valid(boton_continuar):
-		boton_continuar.text = "[ CONTINUAR AL DÍA SIGUIENTE ]"
+		boton_continuar.text = str(info.get("boton", "[ CONTINUAR AL DÍA SIGUIENTE ]"))
 		boton_continuar.pressed.connect(_on_continuar_pressed)
 		boton_continuar.grab_focus()
 

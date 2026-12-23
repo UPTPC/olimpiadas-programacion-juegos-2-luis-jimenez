@@ -207,7 +207,7 @@ func _inicializar_vfs() -> void:
 			grupo = "sector7"
 			dia_min_d = 3
 		elif d == "/root":
-			dia_min_d = 3
+			dia_min_d = 4
 		elif d == "/home/soporte" or d == "/home/soporte/practica_dia1":
 			propietario = usuario
 			grupo = usuario
@@ -272,6 +272,13 @@ func _cargar_vfs_desde_json(ruta_json: String) -> bool:
 			nodo_cargado["descripcion"] = str(d["descripcion"])
 		if d.has("tipo_mime"):
 			nodo_cargado["tipo_mime"] = str(d["tipo_mime"])
+		if d.has("tipo_file"):
+			nodo_cargado["tipo_file"] = str(d["tipo_file"])
+		if d.has("strings"):
+			if d["strings"] is Array:
+				nodo_cargado["strings"] = (d["strings"] as Array).duplicate(true)
+			elif d["strings"] is String:
+				nodo_cargado["strings"] = str(d["strings"])
 		if d.has("metadata") and d["metadata"] is Dictionary:
 			nodo_cargado["metadata"] = (d["metadata"] as Dictionary).duplicate(true)
 		_nodos[ruta_n] = nodo_cargado
@@ -1052,6 +1059,10 @@ func _cmd_head_tail(args: Array[String], stdin: String, viene_de_pipe: bool, es_
 			n = clampi(args[i + 1].to_int(), 1, 500)
 			i += 2
 			continue
+		if a.begins_with("-n") and a.length() > 2 and a.substr(2).is_valid_int():
+			n = clampi(a.substr(2).to_int(), 1, 500)
+			i += 1
+			continue
 		if a.begins_with("-") and a.substr(1).is_valid_int():
 			n = clampi(a.substr(1).to_int(), 1, 500)
 			i += 1
@@ -1095,11 +1106,15 @@ func _cmd_find(args: Array[String]) -> Dictionary:
 			i += 1
 	if not _nodos.has(base):
 		return {"ok": false, "stdout": "", "stderr": "find: '%s': No existe el fichero o el directorio\n" % base, "eventos": []}
+	if not _tiene_permiso_acceso(base, "r"):
+		return {"ok": false, "stdout": "", "stderr": "find: '%s': Permission denied\n" % base, "eventos": []}
 	var prefijo: String = "/" if base == "/" else (base + "/")
 	var hits: Array[String] = []
 	for k: Variant in _nodos.keys():
 		var r: String = str(k)
 		if r != base and not r.begins_with(prefijo):
+			continue
+		if not _tiene_permiso_acceso(r, "r"):
 			continue
 		var tipo_n: String = str((_nodos[r] as Dictionary)["tipo"])
 		if tipo_filtro == "f" and tipo_n != "file":
@@ -1478,17 +1493,30 @@ func _cmd_strings(args: Array[String], stdin: String, viene_de_pipe: bool) -> Di
 			rutas.append(args[i])
 			i += 1
 	var contenido: String = stdin if (rutas.is_empty() and viene_de_pipe) else ""
+	var lineas_fuente: PackedStringArray = PackedStringArray()
 	if not rutas.is_empty():
 		var lec: Dictionary = _leer_contenido_archivo(normalizar_ruta(rutas[0]))
 		if not bool(lec["ok"]):
 			return {"ok": false, "stdout": "", "stderr": "strings: %s\n" % str(lec["error"]), "eventos": []}
-		contenido = str(lec["contenido"])
+		var nodo: Dictionary = lec.get("nodo", {}) as Dictionary
+		if nodo.has("strings"):
+			var raw_s: Variant = nodo["strings"]
+			if raw_s is Array:
+				for item: Variant in (raw_s as Array):
+					lineas_fuente.append(str(item))
+			elif raw_s is String:
+				lineas_fuente = str(raw_s).split("\n")
+		else:
+			contenido = str(lec["contenido"])
+			lineas_fuente = contenido.split("\n")
+	else:
+		lineas_fuente = contenido.split("\n")
 	var out: PackedStringArray = PackedStringArray()
-	for ln: String in contenido.split("\n"):
+	for ln: String in lineas_fuente:
 		var limpio: String = ln.strip_edges()
 		if limpio.length() >= min_len:
 			out.append(limpio)
-	return {"ok": true, "stdout": ("\n".join(out) + "\n") if not out.is_empty() else "", "stderr": "", "eventos": []}
+	return {"ok": true, "stdout": ("\n".join(out) + "\n") if not out.is_empty() else "", "stderr": "", "eventos": [{"tipo": "strings", "archivo": rutas[0].get_file() if not rutas.is_empty() else ""}]}
 
 
 func _cmd_base64(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dictionary:
@@ -1629,14 +1657,49 @@ func _cmd_file(args: Array[String]) -> Dictionary:
 	var lec: Dictionary = _leer_contenido_archivo(abs_r)
 	if not bool(lec["ok"]):
 		return {"ok": false, "stdout": "", "stderr": "%s: cannot open (%s)\n" % [r, str(lec["error"])], "eventos": []}
-	var ext: String = r.get_extension().to_lower()
+	var nodo: Dictionary = lec.get("nodo", {}) as Dictionary
 	var desc: String = "UTF-8 Unicode text"
-	if ext in ["jpg", "jpeg"]:
-		desc = "JPEG image data, Exif standard"
-	elif ext == "png":
-		desc = "PNG image data"
-	elif ext == "log":
-		desc = "ASCII text, log data"
+	if nodo.has("tipo_file") and not str(nodo["tipo_file"]).is_empty():
+		desc = str(nodo["tipo_file"])
+	else:
+		var nombre_arch: String = r.get_file()
+		var ext: String = "" if (nombre_arch.begins_with(".") and nombre_arch.count(".") == 1) else nombre_arch.get_extension().to_lower()
+		match ext:
+			"bin":
+				desc = "ELF 64-bit LSB data, binary memory dump (application/octet-stream)"
+			"enc":
+				desc = "data (encoded / encrypted archive)"
+			"tmp":
+				desc = "data, partial temporary dump"
+			"jpg", "jpeg":
+				desc = "JPEG image data, Exif standard"
+			"png":
+				desc = "PNG image data"
+			"log":
+				desc = "ASCII text, log data"
+			"md":
+				desc = "UTF-8 Unicode text, Markdown"
+			"sh":
+				desc = "Bourne-Again shell script, ASCII text executable"
+			"zip":
+				desc = "Zip archive data"
+			"mp3":
+				desc = "Audio file with ID3, MPEG ADTS, layer III"
+			"ogg":
+				desc = "Ogg data, Vorbis audio"
+			"wav":
+				desc = "RIFF (little-endian) data, WAVE audio"
+			"mp4":
+				desc = "ISO Media, MP4 Base Media v1"
+			"webm":
+				desc = "WebM"
+			"desktop":
+				desc = "ASCII text, Desktop Entry"
+			"cfg", "rules", "conf":
+				desc = "ASCII text, configuration file"
+			_:
+				if nodo.has("tipo_mime") and not str(nodo["tipo_mime"]).is_empty():
+					desc = str(nodo["tipo_mime"])
 	return {"ok": true, "stdout": "%s: %s\n" % [r, desc], "stderr": "", "eventos": [{"tipo": "file", "archivo": r.get_file()}]}
 
 
