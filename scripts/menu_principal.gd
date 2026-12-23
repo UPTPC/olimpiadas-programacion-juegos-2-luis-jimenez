@@ -16,6 +16,7 @@ extends Control
 @onready var boton_volver_modo: Button = %BotonVolverModo
 
 const ESCENA_TERMINAL: String = "res://scenes/escritorio_os.tscn"
+const ESCENA_INTRO_DIA: String = "res://scenes/intro_dia.tscn"
 const ESCENA_OPCIONES: PackedScene = preload("res://scenes/opciones.tscn")
 const ESCENA_TROFEOS: String = "res://scenes/trofeos.tscn"
 const ESCENA_CIBERARENA: String = "res://scenes/ciberarena.tscn"
@@ -256,7 +257,8 @@ func _iniciar_nueva_partida(modo_auditor: bool) -> void:
 	get_tree().set_meta("modo_incidente", false)
 	get_tree().set_meta("incidente_id", "")
 	get_tree().set_meta("cargar_partida", false)
-	get_tree().change_scene_to_file(ESCENA_TERMINAL)
+	get_tree().set_meta("dia_campana", 1)
+	get_tree().change_scene_to_file(ESCENA_INTRO_DIA)
 
 func _on_boton_continuar_pressed() -> void:
 	if transicion_en_curso or boton_continuar.disabled:
