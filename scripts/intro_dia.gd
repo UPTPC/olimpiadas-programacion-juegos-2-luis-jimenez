@@ -51,6 +51,23 @@ const DATOS_INTRO: Dictionary = {
 				"texto": "El intruso sabe que lo estás buscando y mantiene presión directa sobre NODE-S7. Espera interrupciones en vivo dentro de Konsole que afectarán la Integridad y el nivel de Amenaza."
 			}
 		]
+	},
+	4: {
+		"encabezado": "TURNO — DÍA 4 · CRIPTOGRAFÍA Y OFUSCACIÓN",
+		"bloques": [
+			{
+				"etiqueta": "01 / 03 · ASCENSO A AUDITOR NIVEL 3",
+				"texto": "Ascenso confirmado: tu sesión ahora opera como auditor (grupos: auditor, sector7, operador, soporte). El directorio /root/ permanece restringido para los días finales de la semana."
+			},
+			{
+				"etiqueta": "02 / 03 · CANALES CIFRADOS EN /sector7/cripto/",
+				"texto": "La auditoría localizó tráfico y notas codificadas dentro de /sector7/cripto/. Necesitarás combinar base64, tr (ROT13), sort | uniq y diff para reconstruir la comunicación oculta."
+			},
+			{
+				"etiqueta": "03 / 03 · OFUSCACIÓN DEL PROYECTO INTERNO",
+				"texto": "Advertencia: el intruso no solo oculta comandos; está ofuscando los nombres reales del proyecto interno para impedir que rastrees su origen. Mantén bajo control la Amenaza y protege la Integridad."
+			}
+		]
 	}
 }
 

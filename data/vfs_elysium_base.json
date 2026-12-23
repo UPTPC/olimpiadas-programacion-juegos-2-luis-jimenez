@@ -587,7 +587,7 @@
     },
     "/home/operador": {
       "tipo": "dir",
-      "permisos": "drwx------",
+      "permisos": "drwxrwx---",
       "propietario": "operador",
       "grupo": "operador",
       "tamano": 4096,
@@ -792,7 +792,7 @@
       "grupo": "root",
       "tamano": 4096,
       "fecha": "dic 21 08:00",
-      "dia_minimo": 4,
+      "dia_minimo": 6,
       "readonly": false
     },
     "/root/.bashrc": {
@@ -801,7 +801,7 @@
       "propietario": "root",
       "grupo": "root",
       "fecha": "dic 21 08:00",
-      "dia_minimo": 4,
+      "dia_minimo": 6,
       "readonly": true,
       "contenido": "# ~/.bashrc — root@elysium-s7-node01\nexport PS1='[ROOT-S7] \\h:\\w# '\n"
     },
@@ -811,7 +811,7 @@
       "propietario": "root",
       "grupo": "root",
       "fecha": "dic 21 08:45",
-      "dia_minimo": 4,
+      "dia_minimo": 6,
       "readonly": true,
       "contenido": "CLASIFICADO — NIVEL 3 :: PROYECTO QUIMERA\nDirectiva Interna Sector Siete:\nEl nodo NODE-S7 actúa como pasarela de contención entre la red corporativa y la bóveda de telemetría.\nCualquier acceso no autorizado al puerto 2323 debe aislarse y reportarse con evidencia sellada.\n"
     },
@@ -1086,6 +1086,66 @@
       "dia_minimo": 3,
       "readonly": true,
       "contenido": "# ARCHIVO CIFRADO — PROYECTO QUIMERA (AUDITORÍA DÍA 3+)\n# Formato: Base64 -> ROT13\nVVJFQkVEX1M3X0FVRElUT1I=\n"
+    },
+    "/sector7/cripto": {
+      "tipo": "dir",
+      "permisos": "drwxr-x---",
+      "propietario": "root",
+      "grupo": "auditor",
+      "tamano": 4096,
+      "fecha": "dic 22 08:10",
+      "dia_minimo": 4,
+      "readonly": true
+    },
+    "/sector7/cripto/nota_b64.txt": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "auditor",
+      "fecha": "dic 22 08:12",
+      "dia_minimo": 4,
+      "readonly": true,
+      "contenido": "QXV0b3JpemFjaW9uIGNvbmZpcm1hZGE6IG5vZG8gMTAuNy4wLjE1IHBlcnRlbmVjZSBhIGxhIHJlZCBpbnRlcm5hIGRlIEVseXNpdW0uIFJldmlzYXIgbWVuc2FqZV9yb3QxMy50eHQ=\n"
+    },
+    "/sector7/cripto/mensaje_rot13.txt": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "auditor",
+      "fecha": "dic 22 08:14",
+      "dia_minimo": 4,
+      "readonly": true,
+      "contenido": "Pnany qboyr npgvib. Yn pynir qry oybdhr 4 rfgn ra qboyr_pncn.o64 (Onfr64 + EBG13).\n"
+    },
+    "/sector7/cripto/doble_capa.b64": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "auditor",
+      "fecha": "dic 22 08:16",
+      "dia_minimo": 4,
+      "readonly": true,
+      "contenido": "RC0wNCAvLyBDRUJHQlBCWUIgQUIgUktHUkVBQjogbnl0aHZyYSBxcmFnZWIgcXJ5IHBienZnciBvYmVlYiByeSBlcnR2ZmdlYiBxciBuaGdiZXZtbnB2YmEgYmV2dHZhbnkuIEVyczogRC1DRUJXUlBHLg==\n"
+    },
+    "/sector7/cripto/conexiones_v1.log": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "auditor",
+      "fecha": "dic 22 08:18",
+      "dia_minimo": 4,
+      "readonly": true,
+      "contenido": "10.7.0.1\n10.7.0.14\n10.7.0.14\n10.7.0.15\n10.7.0.21\n10.7.0.21\n10.7.0.55\n"
+    },
+    "/sector7/cripto/conexiones_v2.log": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "auditor",
+      "fecha": "dic 22 08:20",
+      "dia_minimo": 4,
+      "readonly": true,
+      "contenido": "10.7.0.1\n10.7.0.14\n10.7.0.14\n10.7.0.15\n10.7.0.21\n10.7.0.21\n10.7.0.55\n10.7.0.99\n"
     }
   }
 }

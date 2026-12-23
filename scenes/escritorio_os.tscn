@@ -896,7 +896,7 @@ theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBox_dia_normal")
 theme_override_styles/hover = SubResource("StyleBox_dia_activo")
 theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
-text = "• Día 4: Contención"
+text = "• Día 4: Criptografía"
 alignment = 0
 
 [node name="SepSidebar" type="HSeparator" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]

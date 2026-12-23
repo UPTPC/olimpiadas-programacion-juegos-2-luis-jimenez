@@ -77,8 +77,8 @@ const PASOS: Array[Dictionary] = [
 ]
 
 const RUTA_EVIDENCIA_DIA3: String = "/home/operador/evidencia_dia3.txt"
-const INTEGRIDAD_INICIAL: int = 88
-const AMENAZA_INICIAL: int = 50
+const INTEGRIDAD_INICIAL: int = 92
+const AMENAZA_INICIAL: int = 32
 const MITIGACION_AMENAZA_PASO_8: int = 5
 const MITIGACION_AMENAZA_PASO_10: int = 8
 
@@ -172,8 +172,8 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				cambio = true
 				if not bool(_msg_enviados["p2"]):
 					_msg_enviados["p2"] = true
-					delta_amenaza += 4
-					delta_integridad -= 2
+					delta_amenaza += 2
+					delta_integridad -= 1
 					mensajes_hacker.append({
 						"tipo": "broadcast",
 						"texto": "¿Crees que un grupo de Linux te protege? Sigo dentro de tu /sector7.",
@@ -201,8 +201,8 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				cambio = true
 				if not bool(_msg_enviados["p5"]):
 					_msg_enviados["p5"] = true
-					delta_amenaza += 5
-					delta_integridad -= 3
+					delta_amenaza += 3
+					delta_integridad -= 2
 					mensajes_hacker.append({
 						"tipo": "broadcast",
 						"texto": "Deja de leer el final de ese manifiesto. Hay firmas ahí que no quieres conocer.",
@@ -223,8 +223,8 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				cambio = true
 				if not bool(_msg_enviados["p7"]):
 					_msg_enviados["p7"] = true
-					delta_amenaza += 6
-					delta_integridad -= 3
+					delta_amenaza += 3
+					delta_integridad -= 2
 					mensajes_hacker.append({
 						"tipo": "critico",
 						"texto": "Encontraste .oculto_q3... Qué curioso. Alguien en tu propia corporación lo dejó ahí.",
@@ -246,8 +246,8 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				cambio = true
 				if not bool(_msg_enviados["p9"]):
 					_msg_enviados["p9"] = true
-					delta_amenaza += 4
-					delta_integridad -= 4
+					delta_amenaza += 2
+					delta_integridad -= 2
 					mensajes_hacker.append({
 						"tipo": "critico",
 						"texto": "[ALERTA] Intento de desconexión forzada detectado — El intruso está subiendo la presión en NODE-S7.",

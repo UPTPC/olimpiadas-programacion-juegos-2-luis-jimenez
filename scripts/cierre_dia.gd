@@ -20,6 +20,12 @@ const RESUMEN_DIAS: Dictionary = {
 		"resumen": "Has preservado la evidencia forense del Día 3 pese a las interrupciones del intruso en NODE-S7.\n\nEvidencia recolectada:\n• /home/operador/evidencia_dia3.txt (cadenas extraídas de dump_memoria.bin)\n• /sector7/manifiesto_s7.txt y /sector7/.oculto_q3 (fragmento FRAG-3B)\n• /tmp/.rastros_d3/sesion_fantasma.log localizado en directorio oculto\n\nHallazgo parcial:\n• Se detectó una autorización previa vinculada a un protocolo interno [REDACTADO] anterior al despliegue (referencia Q_STAGE=03 / no_es_externo). El alcance real de ese protocolo sigue pendiente para el Día 4.",
 		"boton": "[ CONTINUAR AL DÍA 4 ]",
 	},
+	4: {
+		"titulo": "CIERRE DE TURNO — DÍA 4 COMPLETADO",
+		"subtitulo": "CRIPTOGRAFÍA Y OFUSCACIÓN · 11 / 11 PASOS FINALIZADOS",
+		"resumen": "Has roto las capas Base64 y ROT13 en /sector7/cripto/ y asegurado el reporte cifrado del Día 4.\n\nEvidencia asegurada:\n• /home/operador/reporte_dia4.txt (mensaje descifrado de doble_capa.b64)\n• /home/operador/reporte_dia4.b64 (reporte codificado para canal seguro)\n• Nodo no registrado detectado al comparar conexiones_v1.log y conexiones_v2.log\n\nPista revelada:\n• El mensaje Q-04 apunta a un protocolo interno oculto llamado Q-PROJECT y confirma que alguien dentro del comité borró la autorización original. El propósito real de Quimera sigue sin revelarse — prepárate para el Día 5.",
+		"boton": "[ CONTINUAR AL DÍA 5 ]",
+	},
 }
 
 @onready var label_encabezado: Label = %LabelEncabezado
@@ -81,7 +87,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func avanzar_al_siguiente_dia() -> int:
-	var nuevo_dia: int = clampi(dia_completado + 1, 1, 4)
+	var nuevo_dia: int = clampi(dia_completado + 1, 1, 7)
 	if has_node("/root/GestorProgreso"):
 		GestorProgreso.establecer_dia(nuevo_dia)
 	if get_tree() != null:

@@ -21,6 +21,7 @@ const AppArchivosScript = preload("res://scripts/app_archivos.gd")
 const MisionesDia1Script = preload("res://scripts/misiones_dia1.gd")
 const MisionesDia2Script = preload("res://scripts/misiones_dia2.gd")
 const MisionesDia3Script = preload("res://scripts/misiones_dia3.gd")
+const MisionesDia4Script = preload("res://scripts/misiones_dia4.gd")
 const FUENTE_MONO: FontFile = preload("res://assets/fonts/JetBrainsMono-VariableFont_wght.ttf")
 const ESCENA_VENTANA_BASE: PackedScene = preload("res://scenes/ventana_base.tscn")
 const ESCENA_CIERRE_DIA: String = "res://scenes/cierre_dia.tscn"
@@ -37,14 +38,17 @@ const DESCRIPCIONES_DIA: Dictionary = {
 	1: "Introducción y Diagnóstico",
 	2: "Infiltración y Vectores",
 	3: "Análisis Forense",
-	4: "Contención de Amenazas",
+	4: "Criptografía y Ofuscación",
 }
-# Velocidad base (%/seg) a la que sube Amenaza y baja Integridad en simultáneo por día.
+# Velocidad base (%/seg) a la que sube Amenaza y baja Integridad en simultáneo por día (curva de 7 días).
 const VELOCIDAD_AMENAZA_POR_DIA: Dictionary = {
 	1: 0.0,
-	2: 0.35,
-	3: 0.65,
-	4: 1.10,
+	2: 0.08,
+	3: 0.12,
+	4: 0.18,
+	5: 0.25,
+	6: 0.35,
+	7: 0.48,
 }
 
 const CATALOGO_APPS: Array[Dictionary] = [
@@ -166,10 +170,12 @@ var shell_vfs: ShellLinuxScript = null
 var _misiones_dia1: MisionesDia1Script = null
 var _misiones_dia2: MisionesDia2Script = null
 var _misiones_dia3: MisionesDia3Script = null
+var _misiones_dia4: MisionesDia4Script = null
 var _tarjetas_eventos_orig: Array[Control] = []
 var _tarjetas_dia1: Dictionary = {}
 var _tarjetas_dia2: Dictionary = {}
 var _tarjetas_dia3: Dictionary = {}
+var _tarjetas_dia4: Dictionary = {}
 var _banner_dia1_completo: PanelContainer = null
 var _btn_finalizar_dia1: Button = null
 var _banner_alerta_dia2: PanelContainer = null
@@ -177,7 +183,10 @@ var _banner_dia2_completo: PanelContainer = null
 var _btn_finalizar_dia2: Button = null
 var _banner_dia3_completo: PanelContainer = null
 var _btn_finalizar_dia3: Button = null
+var _banner_dia4_completo: PanelContainer = null
+var _btn_finalizar_dia4: Button = null
 var _dia3_inicializado: bool = false
+var _dia4_inicializado: bool = false
 var _overlay_modal_intrusion: ColorRect = null
 var _panel_modal_intrusion: PanelContainer = null
 var _estilo_borde_modal_intrusion: StyleBoxFlat = null
@@ -206,11 +215,13 @@ func _ready() -> void:
 	_misiones_dia1 = MisionesDia1Script.new()
 	_misiones_dia2 = MisionesDia2Script.new()
 	_misiones_dia3 = MisionesDia3Script.new()
+	_misiones_dia4 = MisionesDia4Script.new()
 	_preparar_estilos_dinamicos()
 	_preparar_indicadores_dock()
 	_preparar_misiones_dia1_ui()
 	_preparar_misiones_dia2_ui()
 	_preparar_misiones_dia3_ui()
+	_preparar_misiones_dia4_ui()
 	_preparar_modal_intrusion_ui()
 	if is_instance_valid(ventana_movihistoria):
 		_ventanas_apps["movihistoria"] = ventana_movihistoria
@@ -739,9 +750,12 @@ func aplicar_permisos_dia(dia: int) -> void:
 	elif dia_seguro == 2:
 		nivel_actual = 2
 		rol_actual = "Operador"
-	else:
-		nivel_actual = mini(dia_seguro, 4)
+	elif dia_seguro == 3:
+		nivel_actual = 2
 		rol_actual = "Operador · sector7"
+	else:
+		nivel_actual = mini(dia_seguro - 1, 7)
+		rol_actual = "Auditor · sector7"
 	if is_instance_valid(_app_terminal):
 		_app_terminal._actualizar_prompt()
 	if is_instance_valid(_app_archivos):
@@ -749,6 +763,7 @@ func aplicar_permisos_dia(dia: int) -> void:
 	var es_dia1: bool = (dia_seguro == 1)
 	var es_dia2: bool = (dia_seguro == 2)
 	var es_dia3: bool = (dia_seguro == 3)
+	var es_dia4: bool = (dia_seguro == 4)
 	var fase2_dia2: bool = (_misiones_dia2 != null and _misiones_dia2.fase2_desbloqueada)
 	var mostrar_estado: bool = (modo_prueba_sin_restricciones or fase2_dia2) if es_dia2 else (modo_prueba_sin_restricciones or dia_seguro >= 2)
 	if is_instance_valid(panel_estado_barras):
@@ -764,6 +779,10 @@ func aplicar_permisos_dia(dia: int) -> void:
 		_dia3_inicializado = true
 		integridad_actual = MisionesDia3Script.INTEGRIDAD_INICIAL
 		amenaza_actual = MisionesDia3Script.AMENAZA_INICIAL
+	elif es_dia4 and not _dia4_inicializado:
+		_dia4_inicializado = true
+		integridad_actual = MisionesDia4Script.INTEGRIDAD_INICIAL
+		amenaza_actual = MisionesDia4Script.AMENAZA_INICIAL
 	actualizar_barras_estado(integridad_actual, amenaza_actual)
 
 	var desc_dia: String = str(DESCRIPCIONES_DIA.get(dia_seguro, "Operación Activa"))
@@ -778,6 +797,8 @@ func aplicar_permisos_dia(dia: int) -> void:
 			)
 		elif es_dia3:
 			titulo_requerimientos.text = "OPERACIÓN DÍA 3 — FORENSE Y ARCHIVOS OCULTOS"
+		elif es_dia4:
+			titulo_requerimientos.text = "OPERACIÓN DÍA 4 — CRIPTOGRAFÍA Y OFUSCACIÓN"
 		else:
 			titulo_requerimientos.text = "SECUENCIA DE EVENTOS — DÍA %d · %s" % [dia_seguro, desc_dia.to_upper()]
 	if is_instance_valid(estado_operaciones):
@@ -805,6 +826,14 @@ func aplicar_permisos_dia(dia: int) -> void:
 				if _misiones_dia3.esta_completo()
 				else "PROGRESO DÍA 3: %d / %d PASOS COMPLETADOS" % [comp3, tot3]
 			)
+		elif es_dia4 and _misiones_dia4 != null:
+			var comp4: int = _misiones_dia4.contar_completados()
+			var tot4: int = MisionesDia4Script.PASOS.size()
+			estado_operaciones.text = (
+				"PROGRESO DÍA 4: %d / %d  |  ¡CANALES CIFRADOS DESCIFRADOS!" % [tot4, tot4]
+				if _misiones_dia4.esta_completo()
+				else "PROGRESO DÍA 4: %d / %d PASOS COMPLETADOS" % [comp4, tot4]
+			)
 		else:
 			var modo: String = "CONTENCIÓN DE INTRUSIÓN ACTIVA" if mostrar_estado else "AUDITORÍA DE SEGURIDAD EN CURSO"
 			estado_operaciones.text = "ESTADO DE OPERACIONES: %s  |  EVENTOS: 4" % modo
@@ -822,6 +851,8 @@ func aplicar_permisos_dia(dia: int) -> void:
 			toast_alerta.text = "[INFO] Día 2 — Rutina de Operador Nivel 2 en curso"
 		elif es_dia3:
 			toast_alerta.text = "[!] Día 3 — Forense activo en /sector7 (grupo sector7 asignado)"
+		elif es_dia4:
+			toast_alerta.text = "[!] Día 4 — Auditoría criptográfica activa en /sector7/cripto (auditor)"
 		else:
 			toast_alerta.text = (
 				"[!] Alerta: Amenaza activa detectada — Día %d" % dia_seguro
@@ -849,7 +880,7 @@ func obtener_velocidad_amenaza_dia(dia: int = -1) -> float:
 		return 0.0
 	if VELOCIDAD_AMENAZA_POR_DIA.has(d):
 		return float(VELOCIDAD_AMENAZA_POR_DIA[d])
-	return float(VELOCIDAD_AMENAZA_POR_DIA[4]) + (float(d - 4) * 0.35)
+	return float(VELOCIDAD_AMENAZA_POR_DIA[7]) + (float(d - 7) * 0.12)
 
 
 func _debe_avanzar_amenaza_en_vivo() -> bool:
@@ -861,6 +892,8 @@ func _debe_avanzar_amenaza_en_vivo() -> bool:
 		return _misiones_dia2 != null and _misiones_dia2.fase2_desbloqueada and not _misiones_dia2.esta_completo()
 	if dia_actual == 3:
 		return _misiones_dia3 != null and not _misiones_dia3.esta_completo()
+	if dia_actual == 4:
+		return _misiones_dia4 != null and not _misiones_dia4.esta_completo()
 	return true
 
 
@@ -965,6 +998,17 @@ func obtener_progreso_dia3() -> Dictionary:
 	return _misiones_dia3.obtener_resumen()
 
 
+func obtener_progreso_dia4() -> Dictionary:
+	if _misiones_dia4 == null:
+		return {
+			"completados": 0,
+			"total": MisionesDia4Script.PASOS.size(),
+			"pasos": {},
+			"completo": false,
+		}
+	return _misiones_dia4.obtener_resumen()
+
+
 func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual: String) -> void:
 	for ev_raw: Variant in resultado.get("eventos", []):
 		if ev_raw is Dictionary:
@@ -987,9 +1031,11 @@ func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual
 					_misiones_dia2.completar_todos()
 				elif dia_fin == 3 and _misiones_dia3 != null:
 					_misiones_dia3.completar_todos()
+				elif dia_fin == 4 and _misiones_dia4 != null:
+					_misiones_dia4.completar_todos()
 				aplicar_permisos_dia(dia_fin)
 				if is_instance_valid(toast_alerta):
-					toast_alerta.text = "[DEV] Día %d completado — Listo para pasar al Día %d" % [dia_fin, mini(dia_fin + 1, 4)]
+					toast_alerta.text = "[DEV] Día %d completado — Listo para pasar al Día %d" % [dia_fin, mini(dia_fin + 1, 7)]
 				return
 
 	if dia_actual == 2 and _misiones_dia2 != null:
@@ -1044,6 +1090,30 @@ func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual
 			toast_alerta.text = "[OK] Evidencia forense Día 3 asegurada — Listo para finalizar"
 		elif not hubo_alerta_d3 and d_ame < 0 and is_instance_valid(toast_alerta):
 			toast_alerta.text = "[OK] Amenaza mitigada parcialmente (%d%%) — Sigue el rastro" % amenaza_actual
+		return
+
+	if dia_actual == 4 and _misiones_dia4 != null:
+		var res_d4: Dictionary = _misiones_dia4.evaluar_comando(linea, resultado, cwd_actual, shell_vfs)
+		if not bool(res_d4.get("cambio", false)):
+			return
+		var d_int4: int = int(res_d4.get("delta_integridad", 0))
+		var d_ame4: int = int(res_d4.get("delta_amenaza", 0))
+		if d_int4 != 0 or d_ame4 != 0:
+			actualizar_barras_estado(clampi(integridad_actual + d_int4, 0, 100), clampi(amenaza_actual + d_ame4, 0, 100))
+		aplicar_permisos_dia(4)
+		var msgs_d4_raw: Variant = res_d4.get("mensajes_hacker", [])
+		if msgs_d4_raw is Array:
+			for item_m4: Variant in (msgs_d4_raw as Array):
+				if item_m4 is Dictionary:
+					var md4: Dictionary = item_m4 as Dictionary
+					var tipo_m4: String = str(md4.get("tipo", "broadcast"))
+					inyectar_mensaje_hacker(str(md4.get("texto", "")), tipo_m4, false)
+					if bool(md4.get("alerta_audio", false)):
+						_reproducir_audio_alerta_intruso()
+					if is_instance_valid(toast_alerta):
+						toast_alerta.text = "[!] Interrupción del intruso en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)" % [amenaza_actual, integridad_actual]
+		if _misiones_dia4.esta_completo() and is_instance_valid(toast_alerta):
+			toast_alerta.text = "[OK] Auditoría criptográfica Día 4 completada — Listo para finalizar"
 		return
 
 	if _misiones_dia1 == null:
@@ -1295,15 +1365,44 @@ func _preparar_misiones_dia3_ui() -> void:
 		cont_der.move_child(_banner_dia3_completo, mini(2, cont_der.get_child_count() - 1))
 
 
+func _preparar_misiones_dia4_ui() -> void:
+	if not is_instance_valid(lista_requerimientos) or _misiones_dia4 == null:
+		return
+
+	var sb_card: StyleBoxFlat = _crear_box(Color(0.067, 0.133, 0.184, 0.92), Color(0.220, 0.569, 0.725, 0.85), 1, 6, 10, 8)
+	var sb_cmd: StyleBoxFlat = _crear_box(Color(0.031, 0.063, 0.090, 0.96), Color(0.145, 0.298, 0.384, 0.85), 1, 4, 8, 4)
+	var sb_copiar: StyleBoxFlat = _crear_box(Color(0.067, 0.153, 0.204, 0.92), Color(0.220, 0.569, 0.725, 0.85), 1, 4, 8, 3)
+	var sb_copiar_h: StyleBoxFlat = _crear_box(Color(0.094, 0.278, 0.290, 0.96), Color(0.133, 0.827, 0.651, 0.98), 1, 4, 8, 3)
+
+	_tarjetas_dia4.clear()
+	for paso: Dictionary in MisionesDia4Script.PASOS:
+		var id_p: String = str(paso["id"])
+		var info: Dictionary = _crear_tarjeta_mision(paso, sb_card, sb_cmd, sb_copiar, sb_copiar_h)
+		lista_requerimientos.add_child(info["card"] as Control)
+		_tarjetas_dia4[id_p] = info
+
+	var cont_der: Control = lista_requerimientos.get_parent().get_parent().get_parent() as Control
+	if cont_der != null:
+		var fin4: Dictionary = _crear_banner_finalizar(
+			"Criptografía y ofuscación del Día 4 completadas. Reporte cifrado en /home/operador/reporte_dia4.b64.",
+			"[ FINALIZAR DÍA 4 ]"
+		)
+		_banner_dia4_completo = fin4["banner"] as PanelContainer
+		_btn_finalizar_dia4 = fin4["btn"] as Button
+		cont_der.add_child(_banner_dia4_completo)
+		cont_der.move_child(_banner_dia4_completo, mini(2, cont_der.get_child_count() - 1))
+
+
 func _actualizar_misiones_dia1_ui() -> void:
 	var es_dia1: bool = (dia_actual == 1)
 	var es_dia2: bool = (dia_actual == 2)
 	var es_dia3: bool = (dia_actual == 3)
+	var es_dia4: bool = (dia_actual == 4)
 	var fase2_dia2: bool = (_misiones_dia2 != null and _misiones_dia2.fase2_desbloqueada)
 
 	for ctrl: Control in _tarjetas_eventos_orig:
 		if is_instance_valid(ctrl):
-			ctrl.visible = (not es_dia1 and not es_dia2 and not es_dia3)
+			ctrl.visible = (not es_dia1 and not es_dia2 and not es_dia3 and not es_dia4)
 
 	var sb_pend: StyleBoxFlat = _crear_box(Color(0.286, 0.212, 0.075, 0.92), Color(0.941, 0.722, 0.286, 0.92), 1, 3, 6, 2)
 	var sb_hecho: StyleBoxFlat = _crear_box(Color(0.067, 0.255, 0.196, 0.95), Color(0.133, 0.827, 0.651, 0.98), 1, 3, 6, 2)
@@ -1374,6 +1473,27 @@ func _actualizar_misiones_dia1_ui() -> void:
 	if is_instance_valid(_btn_finalizar_dia3):
 		_btn_finalizar_dia3.visible = completo_dia3
 		_btn_finalizar_dia3.disabled = not completo_dia3
+
+	for id_p4: String in _tarjetas_dia4.keys():
+		var info4: Dictionary = _tarjetas_dia4[id_p4] as Dictionary
+		var card4: Control = info4.get("card") as Control
+		var badge4: PanelContainer = info4.get("badge") as PanelContainer
+		var lbl_est4: Label = info4.get("lbl_est") as Label
+		if is_instance_valid(card4):
+			card4.visible = es_dia4
+		if _misiones_dia4 == null or not is_instance_valid(badge4) or not is_instance_valid(lbl_est4):
+			continue
+		var hecho4: bool = bool(_misiones_dia4.estado.get(id_p4, false))
+		lbl_est4.text = "[ HECHO ]" if hecho4 else "[ PENDIENTE ]"
+		lbl_est4.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho4 else Color(0.969, 0.800, 0.427, 1.0))
+		badge4.add_theme_stylebox_override("panel", sb_hecho if hecho4 else sb_pend)
+
+	var completo_dia4: bool = es_dia4 and _misiones_dia4 != null and _misiones_dia4.esta_completo()
+	if is_instance_valid(_banner_dia4_completo):
+		_banner_dia4_completo.visible = completo_dia4
+	if is_instance_valid(_btn_finalizar_dia4):
+		_btn_finalizar_dia4.visible = completo_dia4
+		_btn_finalizar_dia4.disabled = not completo_dia4
 
 	if is_instance_valid(lista_requerimientos):
 		lista_requerimientos.queue_sort()
