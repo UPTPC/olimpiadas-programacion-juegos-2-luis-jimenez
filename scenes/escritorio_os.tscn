@@ -928,10 +928,11 @@ theme_override_constants/separation = 5
 layout_mode = 2
 
 [node name="EtiquetaIntegridad" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar/PanelEstadoBarras"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.514, 0.914, 0.796, 1)
 theme_override_font_sizes/font_size = 11
-text = "INTEGRIDAD"
+text = "INTEGRIDAD · 100%"
 
 [node name="BarraIntegridad" type="ProgressBar" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar/PanelEstadoBarras"]
 unique_name_in_owner = true
@@ -945,10 +946,11 @@ theme_override_styles/fill = SubResource("StyleBox_integridad_fill")
 value = 100.0
 
 [node name="EtiquetaAmenaza" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar/PanelEstadoBarras"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.969, 0.580, 0.596, 1)
 theme_override_font_sizes/font_size = 11
-text = "AMENAZA"
+text = "AMENAZA · 0%"
 
 [node name="BarraAmenaza" type="ProgressBar" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar/PanelEstadoBarras"]
 unique_name_in_owner = true

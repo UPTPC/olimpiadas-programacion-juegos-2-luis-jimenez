@@ -1,0 +1,102 @@
+extends Control
+
+const ESCENA_INTRO: String = "res://scenes/intro_dia.tscn"
+const DURACION_FADE: float = 0.28
+
+const RESUMEN_DIAS: Dictionary = {
+	1: {
+		"titulo": "CIERRE DE TURNO — DÍA 1 COMPLETADO",
+		"subtitulo": "INDUCCIÓN LINUX · 6 / 6 PASOS FINALIZADOS",
+		"resumen": "Has completado la inducción del turno Nivel 1 (Soporte).\n\nAscenso autorizado:\n• Nuevo usuario: operador@elysium-s7 (Nivel 2 · Operador)\n• Grupos: operador, soporte\n• Acceso desbloqueado: /home/operador, /var/log/auth.log y /etc/ufw/user.rules",
+	},
+	2: {
+		"titulo": "CIERRE DE TURNO — DÍA 2 COMPLETADO",
+		"subtitulo": "INFILTRACIÓN Y VECTORES · AUDITORÍA CERRADA",
+		"resumen": "Has identificado la intrusión lateral y sellado los hallazgos del Día 2.\n\nAscenso autorizado:\n• Nuevo grupo asignado: sector7\n• Acceso desbloqueado: /sector7/ y /var/log/elysium.log",
+	},
+}
+
+@onready var label_encabezado: Label = %LabelEncabezado
+@onready var label_subtitulo: Label = %LabelSubtitulo
+@onready var texto_resumen: RichTextLabel = %TextoResumen
+@onready var boton_continuar: Button = %BotonContinuar
+@onready var capa_transicion: ColorRect = %CapaTransicion
+
+var dia_completado: int = 1
+var _transicion_en_curso: bool = false
+
+
+func _ready() -> void:
+	if get_tree() != null and get_tree().has_meta("dia_completado"):
+		dia_completado = maxi(1, int(get_tree().get_meta("dia_completado")))
+	elif get_tree() != null and get_tree().has_meta("dia_campana"):
+		dia_completado = maxi(1, int(get_tree().get_meta("dia_campana")))
+	elif has_node("/root/GestorProgreso"):
+		dia_completado = maxi(1, int(GestorProgreso.dia_actual))
+
+	var info: Dictionary = RESUMEN_DIAS.get(dia_completado, {
+		"titulo": "CIERRE DE TURNO — DÍA %d COMPLETADO" % dia_completado,
+		"subtitulo": "OPERACIÓN SECTOR SIETE · REPORTE REGISTRADO",
+		"resumen": "Has finalizado el turno del Día %d. Prepárate para iniciar el siguiente día." % dia_completado,
+	}) as Dictionary
+
+	if is_instance_valid(label_encabezado):
+		label_encabezado.text = str(info.get("titulo", "CIERRE DE TURNO"))
+	if is_instance_valid(label_subtitulo):
+		label_subtitulo.text = str(info.get("subtitulo", ""))
+	if is_instance_valid(texto_resumen):
+		var resumen_final: String = str(info.get("resumen", ""))
+		if get_tree() != null and get_tree().has_meta("integridad_final") and get_tree().has_meta("amenaza_final"):
+			var int_f: int = clampi(int(get_tree().get_meta("integridad_final")), 0, 100)
+			var ame_f: int = clampi(int(get_tree().get_meta("amenaza_final")), 0, 100)
+			resumen_final += "\n\nEstado final del sistema:\n• Integridad: %d%%\n• Amenaza: %d%%" % [int_f, ame_f]
+		texto_resumen.text = resumen_final
+	if is_instance_valid(boton_continuar):
+		boton_continuar.text = "[ CONTINUAR AL DÍA SIGUIENTE ]"
+		boton_continuar.pressed.connect(_on_continuar_pressed)
+		boton_continuar.grab_focus()
+
+	if is_instance_valid(capa_transicion):
+		capa_transicion.visible = true
+		capa_transicion.modulate.a = 1.0
+		var tween: Tween = create_tween()
+		tween.tween_property(capa_transicion, "modulate:a", 0.0, DURACION_FADE).set_trans(Tween.TRANS_SINE)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _transicion_en_curso:
+		return
+	if event is InputEventKey:
+		var ev_key: InputEventKey = event as InputEventKey
+		if ev_key.pressed and not ev_key.echo:
+			if ev_key.keycode == KEY_SPACE or ev_key.keycode == KEY_ENTER or ev_key.keycode == KEY_KP_ENTER:
+				get_viewport().set_input_as_handled()
+				_on_continuar_pressed()
+
+
+func avanzar_al_siguiente_dia() -> int:
+	var nuevo_dia: int = clampi(dia_completado + 1, 1, 4)
+	if has_node("/root/GestorProgreso"):
+		GestorProgreso.establecer_dia(nuevo_dia)
+	if get_tree() != null:
+		get_tree().set_meta("dia_campana", nuevo_dia)
+	return nuevo_dia
+
+
+func _on_continuar_pressed() -> void:
+	if _transicion_en_curso:
+		return
+	_transicion_en_curso = true
+	if is_instance_valid(boton_continuar):
+		boton_continuar.disabled = true
+
+	avanzar_al_siguiente_dia()
+
+	if is_instance_valid(capa_transicion):
+		capa_transicion.visible = true
+		var tween: Tween = create_tween()
+		tween.tween_property(capa_transicion, "modulate:a", 1.0, DURACION_FADE).set_trans(Tween.TRANS_SINE)
+		await tween.finished
+
+	if get_tree() != null:
+		get_tree().change_scene_to_file(ESCENA_INTRO)

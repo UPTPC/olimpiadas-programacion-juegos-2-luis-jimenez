@@ -109,7 +109,9 @@ const CATALOGO_APPS: Array[Dictionary] = [
 @onready var estado_operaciones: Label = %EstadoOperaciones
 @onready var lista_requerimientos: VBoxContainer = %ListaRequerimientos
 @onready var panel_estado_barras: VBoxContainer = %PanelEstadoBarras
+@onready var etiqueta_integridad: Label = %EtiquetaIntegridad
 @onready var barra_integridad: ProgressBar = %BarraIntegridad
+@onready var etiqueta_amenaza: Label = %EtiquetaAmenaza
 @onready var barra_amenaza: ProgressBar = %BarraAmenaza
 @onready var boton_inicio_e: Button = %BotonInicioE
 @onready var barra_tareas: HBoxContainer = %BarraTareas
@@ -170,6 +172,10 @@ var _btn_iniciar_contencion: Button = null
 var _tween_pulso_alerta: Tween = null
 var _cola_mensajes_hacker: Array[Dictionary] = []
 var _historial_mensajes_hacker: Array[Dictionary] = []
+var integridad_actual: int = 100
+var amenaza_actual: int = 0
+var _estilo_integridad_fill: StyleBoxFlat = null
+var _estilo_amenaza_fill: StyleBoxFlat = null
 var _app_terminal: AppTerminalScript = null
 var _app_archivos: AppArchivosScript = null
 var _ventanas_apps: Dictionary = {}
@@ -249,6 +255,12 @@ func _preparar_estilos_dinamicos() -> void:
 	_estilo_lanzador_item = _crear_box(Color(0.071, 0.133, 0.184, 0.76), Color(0.165, 0.310, 0.400, 0.60), 1, 6, 10, 7)
 	_estilo_lanzador_hover = _crear_box(Color(0.098, 0.275, 0.298, 0.90), Color(0.133, 0.827, 0.651, 0.95), 1, 6, 10, 7)
 	_estilo_badge_restringido = _crear_box(Color(0.310, 0.102, 0.125, 0.90), Color(0.937, 0.373, 0.404, 0.92), 1, 3, 6, 2)
+	_estilo_integridad_fill = _crear_box(Color(0.133, 0.827, 0.651, 0.95), Color(0.133, 0.827, 0.651, 1.0), 0, 3, 0, 0)
+	_estilo_amenaza_fill = _crear_box(Color(0.133, 0.827, 0.651, 0.95), Color(0.133, 0.827, 0.651, 1.0), 0, 3, 0, 0)
+	if is_instance_valid(barra_integridad):
+		barra_integridad.add_theme_stylebox_override("fill", _estilo_integridad_fill)
+	if is_instance_valid(barra_amenaza):
+		barra_amenaza.add_theme_stylebox_override("fill", _estilo_amenaza_fill)
 
 
 func _preparar_indicadores_dock() -> void:
@@ -689,6 +701,8 @@ func finalizar_dia_actual() -> void:
 	if get_tree() != null:
 		get_tree().set_meta("dia_completado", dia_actual)
 		get_tree().set_meta("dia_campana", dia_actual)
+		get_tree().set_meta("integridad_final", integridad_actual)
+		get_tree().set_meta("amenaza_final", amenaza_actual)
 		get_tree().change_scene_to_file(ESCENA_CIERRE_DIA)
 
 
@@ -725,9 +739,10 @@ func aplicar_permisos_dia(dia: int) -> void:
 		barra_integridad.visible = mostrar_estado
 	if is_instance_valid(barra_amenaza):
 		barra_amenaza.visible = mostrar_estado
-	if es_dia2 and fase2_dia2 and _misiones_dia2 != null:
-		actualizar_integridad(_misiones_dia2.integridad)
-		actualizar_amenaza(_misiones_dia2.amenaza)
+	if es_dia2 and not fase2_dia2 and _misiones_dia2 != null and not _misiones_dia2.alerta_pendiente:
+		integridad_actual = 100
+		amenaza_actual = 0
+	actualizar_barras_estado(integridad_actual, amenaza_actual)
 
 	var desc_dia: String = str(DESCRIPCIONES_DIA.get(dia_seguro, "Operación Activa"))
 	if is_instance_valid(titulo_requerimientos):
@@ -791,14 +806,45 @@ func aplicar_permisos_dia(dia: int) -> void:
 		_poblar_lanzador(campo_buscar_apps.text)
 
 
-func actualizar_integridad(valor: float) -> void:
+func actualizar_barras_estado(integridad: int, amenaza: int) -> void:
+	integridad_actual = clampi(integridad, 0, 100)
+	amenaza_actual = clampi(amenaza, 0, 100)
+	if _misiones_dia2 != null:
+		_misiones_dia2.integridad = float(integridad_actual)
+		_misiones_dia2.amenaza = float(amenaza_actual)
+
+	var col_esmeralda: Color = Color(0.133, 0.827, 0.651, 1.0)
+	var col_ambar: Color = Color(0.961, 0.620, 0.043, 1.0)
+	var col_rojo: Color = Color(0.937, 0.267, 0.267, 1.0)
+
+	var col_int: Color = col_esmeralda if integridad_actual > 60 else (col_ambar if integridad_actual >= 30 else col_rojo)
+	var col_ame: Color = col_esmeralda if amenaza_actual < 25 else (col_ambar if amenaza_actual < 60 else col_rojo)
+
 	if is_instance_valid(barra_integridad):
-		barra_integridad.value = clampf(valor, 0.0, 100.0)
+		barra_integridad.value = float(integridad_actual)
+	if _estilo_integridad_fill != null:
+		_estilo_integridad_fill.bg_color = Color(col_int.r, col_int.g, col_int.b, 0.92)
+		_estilo_integridad_fill.border_color = col_int
+	if is_instance_valid(etiqueta_integridad):
+		etiqueta_integridad.text = "INTEGRIDAD · %d%%" % integridad_actual
+		etiqueta_integridad.add_theme_color_override("font_color", col_int.lightened(0.15))
+
+	if is_instance_valid(barra_amenaza):
+		barra_amenaza.value = float(amenaza_actual)
+	if _estilo_amenaza_fill != null:
+		_estilo_amenaza_fill.bg_color = Color(col_ame.r, col_ame.g, col_ame.b, 0.92)
+		_estilo_amenaza_fill.border_color = col_ame
+	if is_instance_valid(etiqueta_amenaza):
+		etiqueta_amenaza.text = "AMENAZA · %d%%" % amenaza_actual
+		etiqueta_amenaza.add_theme_color_override("font_color", col_ame.lightened(0.15))
+
+
+func actualizar_integridad(valor: float) -> void:
+	actualizar_barras_estado(int(round(valor)), amenaza_actual)
 
 
 func actualizar_amenaza(valor: float) -> void:
-	if is_instance_valid(barra_amenaza):
-		barra_amenaza.value = clampf(valor, 0.0, 100.0)
+	actualizar_barras_estado(integridad_actual, int(round(valor)))
 
 
 func obtener_progreso_dia1() -> Dictionary:
@@ -847,9 +893,17 @@ func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual
 				return
 
 	if dia_actual == 2 and _misiones_dia2 != null:
+		var comp_antes: int = _misiones_dia2.contar_completados()
+		var en_contencion: bool = _misiones_dia2.fase2_desbloqueada and not _misiones_dia2.esta_completo()
 		var res_d2: Dictionary = _misiones_dia2.evaluar_comando(linea, resultado, cwd_actual, shell_vfs)
 		if not bool(res_d2.get("cambio", false)):
+			if en_contencion and not bool(resultado.get("ok", true)):
+				actualizar_barras_estado(maxi(20, integridad_actual - 1), mini(95, amenaza_actual + 2))
 			return
+		var comp_despues: int = _misiones_dia2.contar_completados()
+		if en_contencion and comp_despues > comp_antes:
+			var pasos_nuevos: int = comp_despues - comp_antes
+			actualizar_barras_estado(integridad_actual + pasos_nuevos, maxi(5, amenaza_actual - (8 * pasos_nuevos)))
 		aplicar_permisos_dia(2)
 		if bool(res_d2.get("alerta_activada", false)):
 			mostrar_modal_intrusion_dia2()
@@ -859,7 +913,7 @@ func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual
 				for item_m: Variant in (msgs_raw as Array):
 					if item_m is Dictionary:
 						var md: Dictionary = item_m as Dictionary
-						inyectar_mensaje_hacker(str(md.get("texto", "")), str(md.get("tipo", "pts")))
+						inyectar_mensaje_hacker(str(md.get("texto", "")), str(md.get("tipo", "pts")), true)
 			if _misiones_dia2.esta_completo() and is_instance_valid(toast_alerta):
 				toast_alerta.text = "[OK] Contención Día 2 completada — Listo para finalizar"
 		return
@@ -1233,6 +1287,7 @@ func _reproducir_audio_alerta_intruso() -> void:
 
 func mostrar_modal_intrusion_dia2() -> void:
 	_preparar_modal_intrusion_ui()
+	actualizar_barras_estado(92, 45)
 	if is_instance_valid(toast_alerta):
 		toast_alerta.text = "[!] ALERTA CRÍTICA: Acceso no autorizado detectado en NODE-S7"
 	_reproducir_audio_alerta_intruso()
@@ -1258,18 +1313,22 @@ func confirmar_contencion_dia2() -> void:
 		_overlay_modal_intrusion.visible = false
 	if _misiones_dia2 != null:
 		_misiones_dia2.confirmar_inicio_contencion()
+	actualizar_barras_estado(92, 45)
 	aplicar_permisos_dia(2)
 	if is_instance_valid(toast_alerta):
 		toast_alerta.text = "[!] Intrusión activa en NODE-S7 — Contención en curso"
 	inyectar_mensaje_hacker(
 		"\"Buen intento, operador. Creí que nadie miraba los logs en este turno.\"\n\"...¿Por qué creen que el puerto 2323 seguía abierto? Pregúntale a quien firmó el despliegue.\"",
-		"broadcast"
+		"broadcast",
+		false
 	)
 
 
-func inyectar_mensaje_hacker(texto: String, tipo: String = "broadcast") -> void:
+func inyectar_mensaje_hacker(texto: String, tipo: String = "broadcast", aplicar_tension: bool = false) -> void:
 	var registro: Dictionary = {"texto": texto, "tipo": tipo}
 	_historial_mensajes_hacker.append(registro)
+	if aplicar_tension and _misiones_dia2 != null and _misiones_dia2.fase2_desbloqueada and not _misiones_dia2.esta_completo():
+		actualizar_barras_estado(maxi(20, integridad_actual - 2), mini(95, amenaza_actual + 4))
 	if is_instance_valid(_app_terminal):
 		_app_terminal.imprimir_mensaje_hacker(texto, tipo)
 	else:
