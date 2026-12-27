@@ -1,7 +1,7 @@
 extends Control
 
 const ESCENA_MENU: String = "res://scenes/menu_principal.tscn"
-const ESCENA_TERMINAL: String = "res://scenes/main_terminal.tscn"
+const ESCENA_TERMINAL: String = "res://scenes/escritorio_os.tscn"
 const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
 
 @onready var etiqueta_resumen: Label = %EstadoResumen
