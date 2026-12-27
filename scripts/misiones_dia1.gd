@@ -10,14 +10,16 @@ const PASOS: Array[Dictionary] = [
 		"ruta": "/home/soporte",
 		"comando": "pwd && ls -la",
 		"comando_copiar": "pwd && ls -la",
+		"hallazgo": "Confirmada tu carpeta personal (/home/soporte) y los archivos disponibles de tu turno.",
 	},
 	{
 		"id": "paso_2",
 		"titulo": "Paso 2 — Lee tu nota de bienvenida",
-		"objetivo": "Abre el archivo de inducción del turno.",
+		"objetivo": "Abre el archivo de inducción del turno. El comando cat muestra el contenido de un archivo de texto en pantalla.",
 		"ruta": "/home/soporte/README_bienvenida.txt",
 		"comando": "cat README_bienvenida.txt",
 		"comando_copiar": "cat README_bienvenida.txt",
+		"hallazgo": "Leíste las instrucciones iniciales de soporte Nivel 1 en Elysium.",
 	},
 	{
 		"id": "paso_3",
@@ -26,6 +28,7 @@ const PASOS: Array[Dictionary] = [
 		"ruta": "/var/log",
 		"comando": "cd /var/log && ls -l",
 		"comando_copiar": "cd /var/log && ls -l",
+		"hallazgo": "Ubicados los registros del sistema dentro de /var/log.",
 	},
 	{
 		"id": "paso_4",
@@ -34,6 +37,7 @@ const PASOS: Array[Dictionary] = [
 		"ruta": "/home/soporte/chequeo_red.log",
 		"comando": "grep ALERTA /home/soporte/chequeo_red.log",
 		"comando_copiar": "grep ALERTA /home/soporte/chequeo_red.log",
+		"hallazgo": "Encontradas líneas con ALERTA en chequeo_red.log: hay actividad inusual en la red.",
 	},
 	{
 		"id": "paso_5",
@@ -42,6 +46,7 @@ const PASOS: Array[Dictionary] = [
 		"ruta": "/home/soporte/Documentos/reporte_dia1.txt",
 		"comando": "grep ALERTA /home/soporte/chequeo_red.log > /home/soporte/Documentos/reporte_dia1.txt",
 		"comando_copiar": "grep ALERTA /home/soporte/chequeo_red.log > /home/soporte/Documentos/reporte_dia1.txt",
+		"hallazgo": "Reporte del Día 1 guardado en /home/soporte/Documentos/reporte_dia1.txt.",
 	},
 	{
 		"id": "paso_6",
@@ -50,6 +55,7 @@ const PASOS: Array[Dictionary] = [
 		"ruta": "/home/soporte/Imágenes/captura_auditoria_01.jpg",
 		"comando": "exiftool /home/soporte/Imágenes/captura_auditoria_01.jpg",
 		"comando_copiar": "exiftool /home/soporte/Imágenes/captura_auditoria_01.jpg",
+		"hallazgo": "Los metadatos EXIF de captura_auditoria_01.jpg revelan una pista oculta en el campo Comment.",
 	},
 ]
 

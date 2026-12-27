@@ -10,6 +10,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Hoy subiste de nivel y necesitas comprobar que ya tienes acceso al área restringida de sector7. El comando id muestra tu usuario y los grupos a los que perteneces.",
 		"ruta": "Sesión actual",
 		"comando": "id",
+		"hallazgo": "Confirmado: ya perteneces al grupo sector7 y puedes explorar sus archivos.",
 	},
 	{
 		"id": "d3_paso_2",
@@ -17,6 +18,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Alguien escondió notas en /sector7 usando nombres que empiezan con punto. El comando ls -la lista todos los archivos, incluidos los ocultos.",
 		"ruta": "/sector7",
 		"comando": "ls -la /sector7",
+		"hallazgo": "Detectados archivos ocultos (como .oculto_q3) y dump_memoria.bin en /sector7.",
 	},
 	{
 		"id": "d3_paso_3",
@@ -32,6 +34,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Revisa cómo arranca el registro de turno para comprobar que parece normal. El comando head lee solo el principio de un archivo (aquí, las primeras 8 líneas).",
 		"ruta": "/sector7/manifiesto_s7.txt",
 		"comando": "head -n 8 /sector7/manifiesto_s7.txt",
+		"hallazgo": "El inicio del manifiesto parece rutinario: la anomalía no está en la cabecera.",
 	},
 	{
 		"id": "d3_paso_5",
@@ -47,6 +50,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Anota el tamaño del registro para que nadie pueda recortarlo después sin que se note. El comando wc -l (-l de lines/líneas) cuenta cuántas líneas tiene un archivo.",
 		"ruta": "/sector7/manifiesto_s7.txt",
 		"comando": "wc -l /sector7/manifiesto_s7.txt",
+		"hallazgo": "Conteo de líneas registrado como referencia para detectar si alguien recorta el archivo.",
 	},
 	{
 		"id": "d3_paso_7",
@@ -62,6 +66,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Antes de abrir un archivo desconocido, conviene confirmar su formato real. El comando file te dice qué tipo de archivo es sin dañarlo ni llenarte la pantalla de símbolos.",
 		"ruta": "/sector7/dump_memoria.bin",
 		"comando": "file /sector7/dump_memoria.bin",
+		"hallazgo": "Confirmado que dump_memoria.bin es un archivo binario; conviene inspeccionarlo con strings.",
 	},
 	{
 		"id": "d3_paso_9",
@@ -77,6 +82,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Resguarda las frases que rescataste de dump_memoria.bin antes de que intenten borrarlas. El símbolo > guarda la salida de un comando dentro de un archivo.",
 		"ruta": "/home/operador/evidencia_dia3.txt",
 		"comando": "strings /sector7/dump_memoria.bin > /home/operador/evidencia_dia3.txt",
+		"hallazgo": "Evidencia forense guardada en /home/operador/evidencia_dia3.txt.",
 	},
 ]
 

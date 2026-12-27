@@ -31,7 +31,7 @@ const PASOS: Array[Dictionary] = [
 	{
 		"id": "d5_paso_4",
 		"titulo": "Paso 4 — Calcula el hash oficial de respaldo_oficial.txt",
-		"objetivo": "Obtén la huella SHA-256 de la copia de respaldo para usarla como referencia de integridad.",
+		"objetivo": "Obtén la huella SHA-256 (un resumen único del archivo que cambia por completo si alguien modifica un solo carácter) de la copia de respaldo para usarla como referencia.",
 		"ruta": "/sector7/respaldo_oficial.txt",
 		"comando": "sha256sum /sector7/respaldo_oficial.txt",
 		"hallazgo": "Hash oficial SHA-256 registrado como línea base de comparación.",

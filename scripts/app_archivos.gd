@@ -340,11 +340,12 @@ func navegar_a(ruta: String, registrar_historial: bool = true) -> bool:
 	if not _shell._nodos.has(norm):
 		_mostrar_estado("No existe el directorio: %s" % norm, true)
 		return false
-	if not _shell._tiene_permiso_acceso(norm):
-		_mostrar_estado("Permission denied: %s (requiere Día 2+)" % norm, true)
-		return false
 	var nodo: Dictionary = _shell._nodos[norm] as Dictionary
-	if str(nodo.get("tipo", "")) != "dir":
+	var es_dir_dest: bool = str(nodo.get("tipo", "")) == "dir"
+	if not _shell.tiene_permiso_ruta(norm, "x" if es_dir_dest else "r"):
+		_mostrar_estado("Permiso denegado: no tienes acceso con el usuario actual (%s)" % _shell.usuario_actual, true)
+		return false
+	if not es_dir_dest:
 		return abrir_archivo(norm)
 
 	if registrar_historial and norm != _ruta_actual:
@@ -415,8 +416,8 @@ func actualizar_vista() -> void:
 
 	_lista.clear()
 	_entradas_actuales.clear()
-	if not _shell._tiene_permiso_acceso(_ruta_actual):
-		_mostrar_estado("Permission denied: %s" % _ruta_actual, true)
+	if not _shell.tiene_permiso_ruta(_ruta_actual, "r"):
+		_mostrar_estado("Permiso denegado: no tienes acceso con el usuario actual (%s)" % _shell.usuario_actual, true)
 		return
 
 	var raw_hijos: Array[Dictionary] = _shell._listar_hijos(_ruta_actual, false)
@@ -444,14 +445,25 @@ func actualizar_vista() -> void:
 		var tam: int = int(h.get("size", 0))
 		var fecha: String = str(h.get("mtime", ""))
 		var tex: Texture2D = _icono_para_entrada(nombre, es_dir)
+		var ruta_item: String = ("/" + nombre) if _ruta_actual == "/" else (_ruta_actual + "/" + nombre)
+		var sin_permiso: bool = (not _shell.modo_prueba_sin_restricciones) and (not _shell.tiene_permiso_ruta(ruta_item, "x" if es_dir else "r"))
+		var nombre_vis: String = ("🔒 " + nombre) if sin_permiso else nombre
 		var etiqueta: String = (
-			nombre
+			nombre_vis
 			if _vista_cuadricula
-			else "%-24s  %s  %-8s  %5d B  %s" % [nombre + ("/" if es_dir else ""), perms, owner, tam, fecha]
+			else "%-24s  %s  %-8s  %5d B  %s" % [nombre_vis + ("/" if es_dir else ""), perms, owner, tam, fecha]
 		)
 		var idx: int = _lista.add_item(etiqueta, tex)
-		_lista.set_item_tooltip(idx, "%s\n%s  %s:%s  %d B  %s" % [nombre, perms, owner, group, tam, fecha])
-		_lista.set_item_custom_fg_color(idx, Color(0.835, 0.976, 0.937, 1.0) if es_dir else Color(0.867, 0.945, 0.988, 1.0))
+		var tip: String = "%s\n%s  %s:%s  %d B  %s" % [nombre, perms, owner, group, tam, fecha]
+		if sin_permiso:
+			tip += "\n[Permiso denegado para %s]" % _shell.usuario_actual
+		_lista.set_item_tooltip(idx, tip)
+		var color_item: Color = (
+			Color(0.545, 0.620, 0.678, 0.65)
+			if sin_permiso
+			else (Color(0.835, 0.976, 0.937, 1.0) if es_dir else Color(0.867, 0.945, 0.988, 1.0))
+		)
+		_lista.set_item_custom_fg_color(idx, color_item)
 		_entradas_actuales.append(h)
 
 	var txt_c: String = "1 carpeta" if dirs.size() == 1 else "%d carpetas" % dirs.size()
@@ -476,7 +488,11 @@ func abrir_archivo(ruta_abs: String) -> bool:
 		return false
 	var res: Dictionary = _shell._leer_contenido_archivo(ruta_abs)
 	if not bool(res.get("ok", false)):
-		_mostrar_estado(str(res.get("error", "Error al leer archivo")), true)
+		var err_msg: String = str(res.get("error", "Error al leer archivo"))
+		if err_msg.contains("Permission denied"):
+			_mostrar_estado("Permiso denegado: no tienes acceso con el usuario actual (%s)" % _shell.usuario_actual, true)
+		else:
+			_mostrar_estado(err_msg, true)
 		return false
 	var nodo: Dictionary = res.get("nodo", {}) as Dictionary
 	var nombre: String = ruta_abs.get_file()
