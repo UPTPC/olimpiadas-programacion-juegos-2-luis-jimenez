@@ -1422,7 +1422,23 @@ func _on_terminal_gui_input(event: InputEvent) -> void:
 	if not (event is InputEventKey):
 		return
 	var key_event: InputEventKey = event as InputEventKey
-	if not key_event.pressed or _historial_comandos.is_empty():
+	if not key_event.pressed:
+		return
+	if key_event.keycode == KEY_TAB:
+		var comp: Dictionary = _fs.autocompletar(_entrada_terminal.text, _entrada_terminal.caret_column)
+		if bool(comp.get("modificado", false)):
+			_entrada_terminal.text = str(comp["nuevo_texto"])
+			_entrada_terminal.caret_column = int(comp["nuevo_caret"])
+		elif bool(comp.get("mostrar_sugerencias", false)) and is_instance_valid(_salida_terminal):
+			var sugs: Array = comp.get("sugerencias", [])
+			if not sugs.is_empty():
+				_salida_terminal.append_text("[color=#92a8ff]%s[/color]\n" % "  ".join(PackedStringArray(sugs)))
+		get_viewport().set_input_as_handled()
+		return
+	if key_event.keycode != KEY_UP and key_event.keycode != KEY_DOWN:
+		_fs.reiniciar_autocompletado()
+		return
+	if _historial_comandos.is_empty():
 		return
 	if key_event.keycode == KEY_UP:
 		_indice_historial = maxi(_indice_historial - 1, 0)

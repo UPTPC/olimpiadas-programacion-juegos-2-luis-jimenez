@@ -27,6 +27,18 @@ var _archivos_protegidos: Array[String] = [
 	"hashes_oficiales.sha256",
 	"guia_comandos.txt"
 ]
+var _shell: ShellLinux = null
+var _autocompletado: AutocompletadoTerminal = AutocompletadoTerminal.new()
+var _ev_abrir_archivo: String = ""
+var _ev_incidente_resuelto: bool = false
+var _ev_audio: String = ""
+var _ev_fs_cambiado: bool = false
+const COMANDOS_AUTOCOMPLETADO: Array[String] = [
+	"help", "ayuda", "clear", "limpiar", "pwd", "whoami", "id", "hostname", "uname", "date", "env", "history",
+	"ls", "cd", "tree", "cat", "head", "tail", "abrir", "open", "grep", "find", "echo", "awk", "cut", "sort", "uniq", "wc",
+	"sha256sum", "md5sum", "diff", "papelera", "trash", "restaurar", "mv", "cp", "rm", "purgar", "aislar",
+	"mkdir", "touch", "verificar_integridad", "verificar", "estado",
+]
 
 
 func _init() -> void:
@@ -89,6 +101,64 @@ func reiniciar() -> void:
 		RUTA_PAPELERA + "/borrador_acta_directorio.txt": _contenido_borrador_acta(),
 		RUTA_PAPELERA + "/export_prueba_2025.tmp": _contenido_export_prueba(),
 	}
+	_shell = ShellLinux.new("analista", "andina-fin12", RUTA_HOME)
+	_shell.comandos_extra_handler = Callable(self, "_manejar_comando_extra_shell")
+	_sincronizar_hacia_shell()
+	_autocompletado.reiniciar_estado()
+
+
+func _mapa_protegidos_shell() -> Dictionary:
+	var m: Dictionary = {}
+	for k: Variant in _archivos.keys():
+		var rk: String = str(k)
+		if _archivos_protegidos.has(rk.get_file()):
+			m[rk] = true
+	return m
+
+
+func _sincronizar_hacia_shell() -> void:
+	if _shell == null:
+		return
+	var dirs_arr: Array[String] = []
+	for d: Variant in _directorios.keys():
+		dirs_arr.append(str(d))
+	_shell.reiniciar_vfs_aislado(dirs_arr, _archivos, "analista", "andina-fin12", RUTA_HOME, _mapa_protegidos_shell())
+	_shell.cwd = ruta_actual
+	_shell.entorno["PWD"] = ruta_actual
+
+
+func _sincronizar_desde_shell() -> void:
+	if _shell == null:
+		return
+	_directorios.clear()
+	_archivos.clear()
+	for k: Variant in _shell._nodos.keys():
+		var rk: String = str(k)
+		var nodo: Dictionary = _shell._nodos[k] as Dictionary
+		if str(nodo.get("tipo", "file")) == "dir":
+			_directorios[rk] = true
+		else:
+			_archivos[rk] = str(nodo.get("contenido", ""))
+	if not _directorios.has(RUTA_HOME):
+		_directorios[RUTA_HOME] = true
+	ruta_actual = _shell.cwd
+
+
+func autocompletar(texto: String, caret: int) -> Dictionary:
+	var cmds: Array[String] = COMANDOS_AUTOCOMPLETADO.duplicate()
+	return _autocompletado.completar(
+		texto,
+		caret,
+		cmds,
+		func(dir_abs: String, mostrar_ocultos: bool) -> Array[Dictionary]:
+			return _shell.listar_hijos(dir_abs, mostrar_ocultos) if _shell != null else [],
+		ruta_actual,
+		RUTA_HOME
+	)
+
+
+func reiniciar_autocompletado() -> void:
+	_autocompletado.reiniciar_estado()
 
 
 func obtener_ruta_corta(ruta: String = "") -> String:
@@ -102,8 +172,10 @@ func obtener_ruta_corta(ruta: String = "") -> String:
 
 func resolver_ruta(ruta_raw: String) -> String:
 	var entrada: String = ruta_raw.strip_edges()
-	if entrada.is_empty() or entrada == "~" or entrada == "/":
+	if entrada.is_empty() or entrada == "~":
 		return RUTA_HOME
+	if entrada == "/":
+		return "/"
 	var base: String = RUTA_HOME if entrada.begins_with("~/") or entrada.begins_with("/") else ruta_actual
 	if entrada.begins_with("~/"):
 		entrada = entrada.substr(2)
@@ -180,85 +252,110 @@ func obtener_estado_objetivos() -> Dictionary:
 	}
 
 
-func ejecutar_comando(linea: String) -> Dictionary:
-	var tokens: Array[String] = _tokenizar(linea.strip_edges())
-	if tokens.is_empty():
-		return _res(true, "", "")
+func _convertir_res_a_shell(res: Dictionary) -> Dictionary:
+	var ok_r: bool = bool(res.get("ok", false))
+	var sal: String = str(res.get("salida", ""))
+	if bool(res.get("incidente_resuelto", false)):
+		_ev_incidente_resuelto = true
+	var abrir: String = str(res.get("abrir_archivo", ""))
+	if not abrir.is_empty():
+		_ev_abrir_archivo = abrir
+	if bool(res.get("fs_cambiado", false)):
+		_ev_fs_cambiado = true
+	var aud: String = str(res.get("audio", ""))
+	if not aud.is_empty():
+		_ev_audio = aud
+	return {
+		"ok": ok_r,
+		"stdout": sal if ok_r else "",
+		"stderr": "" if ok_r else sal,
+		"clear": bool(res.get("limpiar", false)),
+		"eventos": [],
+	}
 
-	var cmd: String = tokens[0].to_lower()
-	var args: Array[String] = tokens.slice(1)
 
+func _manejar_comando_extra_shell(cmd: String, args: Array[String], _stdin: String, _viene_de_pipe: bool, _es_sudo: bool) -> Dictionary:
 	match cmd:
 		"help", "ayuda":
-			return _cmd_help()
-		"clear", "limpiar":
-			return _res(true, "", "", true)
-		"pwd":
-			return _res(true, "[color=#dce4f4]%s[/color]\n" % ruta_actual, "tecleo")
-		"whoami":
-			return _res(true, "[color=#dce4f4]analista (e.vega // Estación FIN-12 - Grupo Andina S.A.)[/color]\n", "tecleo")
-		"uname":
-			return _cmd_uname(args)
-		"ls":
-			return _cmd_ls(args)
-		"cd":
-			return _cmd_cd(args)
-		"tree":
-			return _cmd_tree(args)
-		"cat":
-			return _cmd_cat(args)
-		"head":
-			return _cmd_head_tail(args, true)
-		"tail":
-			return _cmd_head_tail(args, false)
+			return _convertir_res_a_shell(_cmd_help())
+		"limpiar":
+			return {"ok": true, "stdout": "", "stderr": "", "clear": true, "eventos": []}
 		"abrir", "open":
-			return _cmd_abrir(args)
-		"grep":
-			return _cmd_grep(args)
-		"find":
-			return _cmd_find(args)
-		"sha256sum":
-			return _cmd_sha256sum(args)
-		"diff":
-			return _cmd_diff(args)
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_abrir(args))
 		"papelera", "trash":
-			return _cmd_papelera()
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_papelera())
 		"restaurar":
-			return _cmd_restaurar(args)
-		"mv":
-			return _cmd_mv(args)
-		"cp":
-			return _cmd_cp(args)
-		"rm":
-			return _cmd_rm(args)
+			_sincronizar_desde_shell()
+			var r_rest: Dictionary = _cmd_restaurar(args)
+			_sincronizar_hacia_shell()
+			return _convertir_res_a_shell(r_rest)
 		"purgar":
-			return _cmd_purgar(args)
-		"aislar":
-			return _cmd_aislar(args)
-		"mkdir":
-			return _cmd_mkdir(args)
-		"touch":
-			return _cmd_touch(args)
+			_sincronizar_desde_shell()
+			var r_purg: Dictionary = _cmd_purgar(args)
+			_sincronizar_hacia_shell()
+			return _convertir_res_a_shell(r_purg)
+		"aislar", "cuarentena":
+			_sincronizar_desde_shell()
+			var r_ais: Dictionary = _cmd_aislar(args)
+			_sincronizar_hacia_shell()
+			return _convertir_res_a_shell(r_ais)
 		"verificar_integridad", "verificar", "estado":
-			return _cmd_verificar_integridad()
-		"validar", "desbloquear", "base64", "rot13", "decodificar", "desencriptar":
-			return _res(
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_verificar_integridad())
+		"validar", "desbloquear", "rot13", "decodificar", "desencriptar":
+			return _convertir_res_a_shell(_res(
 				false,
 				"[color=#ffd166]andina-os: este incidente no utiliza tokens ni decodificación manual.[/color] Verifica integridad con [color=#92a8ff]sha256sum[/color], [color=#92a8ff]diff[/color], [color=#92a8ff]restaurar[/color], [color=#92a8ff]cp[/color], [color=#92a8ff]purgar[/color]/[color=#92a8ff]aislar[/color] y [color=#92a8ff]verificar_integridad[/color].\n",
 				"error"
-			)
-		"nmap", "ssh", "ping", "curl", "wget", "bloquear", "cortar", "netstat", "iptables", "sudo", "su", "apt", "systemctl":
-			return _res(
-				false,
-				"[color=#ffd166]andina-os: '%s' está restringido en esta estación de auditoría local.[/color] Usa comandos de análisis de archivos e integridad.\n" % _esc(cmd),
-				"error"
-			)
+			))
 		_:
-			return _res(
-				false,
-				"[color=#f57375]andina-os: '%s' no es un comando válido.[/color] Escribe [color=#92a8ff]help[/color] o abre [color=#92a8ff]escritorio/guia_comandos.txt[/color].\n" % _esc(cmd),
-				"error"
-			)
+			return {}
+
+
+func ejecutar_comando(linea: String) -> Dictionary:
+	var limpia: String = linea.strip_edges()
+	if limpia.is_empty():
+		return _res(true, "", "")
+	if _shell == null:
+		_sincronizar_hacia_shell()
+
+	_ev_abrir_archivo = ""
+	_ev_incidente_resuelto = false
+	_ev_audio = ""
+	_ev_fs_cambiado = false
+	var cwd_prev: String = _shell.cwd
+	var cant_prev: int = _shell._nodos.size()
+	var bal_prev: String = str(_archivos.get(RUTA_BALANCE, ""))
+
+	var r_sh: Dictionary = _shell.ejecutar_linea(limpia)
+	_sincronizar_desde_shell()
+
+	var est_obj: Dictionary = obtener_estado_objetivos()
+	if bool(est_obj.get("completado", false)):
+		incidente_resuelto = true
+		_ev_incidente_resuelto = true
+
+	var fs_cambio: bool = _ev_fs_cambiado or (_shell.cwd != cwd_prev) or (_shell._nodos.size() != cant_prev) or (str(_archivos.get(RUTA_BALANCE, "")) != bal_prev)
+	var ok_r: bool = bool(r_sh.get("ok", false))
+	var out_s: String = str(r_sh.get("stdout", ""))
+	var err_s: String = str(r_sh.get("stderr", ""))
+	var texto_final: String = ""
+	if not out_s.is_empty():
+		texto_final += out_s if out_s.contains("[color=") else ("[color=#dce4f4]%s[/color]" % _esc(out_s))
+	if not err_s.is_empty():
+		texto_final += err_s if err_s.contains("[color=") else ("[color=#f57375]%s[/color]" % _esc(err_s))
+	var audio_final: String = _ev_audio if not _ev_audio.is_empty() else ("exito" if _ev_incidente_resuelto else ("tecleo" if ok_r else "error"))
+	return _res(
+		ok_r,
+		texto_final,
+		audio_final,
+		bool(r_sh.get("clear", false)),
+		_ev_abrir_archivo,
+		_ev_incidente_resuelto,
+		fs_cambio
+	)
 
 
 func _cmd_help() -> Dictionary:
@@ -1054,10 +1151,10 @@ func _contenido_auditoria_oculta() -> String:
 
 func _contenido_hashes_oficiales(h_bal: String, h_nom: String, h_pre: String, h_prov: String) -> String:
 	return """# REGISTRO OFICIAL DE INTEGRIDAD SHA-256 (FINANZAS Q4)
-%s  balance_q4_oficial.csv
-%s  nomina_enero.csv
-%s  presupuesto_ti_2026.csv
-%s  proveedores_nacionales.csv
+%s  /home/analista/finanzas/balance_q4_oficial.csv
+%s  /home/analista/finanzas/nomina_enero.csv
+%s  /home/analista/finanzas/presupuesto_ti_2026.csv
+%s  /home/analista/finanzas/proveedores_nacionales.csv
 """ % [h_bal, h_nom, h_pre, h_prov]
 
 

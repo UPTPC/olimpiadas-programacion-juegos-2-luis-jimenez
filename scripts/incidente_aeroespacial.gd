@@ -1508,7 +1508,23 @@ func _on_consola_gui_input(event: InputEvent) -> void:
 	if not (event is InputEventKey):
 		return
 	var k: InputEventKey = event as InputEventKey
-	if not k.pressed or _historial_comandos.is_empty():
+	if not k.pressed:
+		return
+	if k.keycode == KEY_TAB:
+		var comp: Dictionary = _fs.autocompletar(_entrada_consola.text, _entrada_consola.caret_column)
+		if bool(comp.get("modificado", false)):
+			_entrada_consola.text = str(comp["nuevo_texto"])
+			_entrada_consola.caret_column = int(comp["nuevo_caret"])
+		elif bool(comp.get("mostrar_sugerencias", false)) and is_instance_valid(_salida_consola):
+			var sugs: Array = comp.get("sugerencias", [])
+			if not sugs.is_empty():
+				_salida_consola.append_text("[color=#66e3ff]%s[/color]\n" % "  ".join(PackedStringArray(sugs)))
+		get_viewport().set_input_as_handled()
+		return
+	if k.keycode != KEY_UP and k.keycode != KEY_DOWN:
+		_fs.reiniciar_autocompletado()
+		return
+	if _historial_comandos.is_empty():
 		return
 	if k.keycode == KEY_UP:
 		_indice_historial = maxi(_indice_historial - 1, 0)

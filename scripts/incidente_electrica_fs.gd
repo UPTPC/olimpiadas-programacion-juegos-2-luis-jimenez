@@ -56,6 +56,18 @@ var _archivos_protegidos: Array[String] = [
 var _demanda_total_mw: int = 0
 var _generacion_total_mw: int = 0
 var _frecuencia_hz: float = FRECUENCIA_NOMINAL
+var _shell: ShellLinux = null
+var _autocompletado: AutocompletadoTerminal = AutocompletadoTerminal.new()
+var _ev_abrir_archivo: String = ""
+var _ev_incidente_resuelto: bool = false
+var _ev_audio: String = ""
+var _ev_fs_cambiado: bool = false
+const COMANDOS_AUTOCOMPLETADO: Array[String] = [
+	"help", "ayuda", "clear", "cls", "pwd", "whoami", "id", "hostname", "uname", "date", "env", "history",
+	"ls", "cd", "tree", "cat", "head", "tail", "abrir", "grep", "find", "echo", "awk", "cut", "sort", "uniq", "wc",
+	"diff", "sha256sum", "md5sum", "mv", "cp", "rm", "mkdir", "touch",
+	"papelera", "restaurar", "aislar", "cuarentena", "estado", "verificar_despacho",
+]
 
 
 func _init() -> void:
@@ -189,6 +201,64 @@ func reiniciar() -> void:
 	]
 
 	_recalcular_telemetria(false)
+	_shell = ShellLinux.new("despachador", "sin-01", RUTA_HOME)
+	_shell.comandos_extra_handler = Callable(self, "_manejar_comando_extra_shell")
+	_sincronizar_hacia_shell()
+	_autocompletado.reiniciar_estado()
+
+
+func _mapa_protegidos_shell() -> Dictionary:
+	var m: Dictionary = {}
+	for k: Variant in _archivos.keys():
+		var rk: String = str(k)
+		if _archivos_protegidos.has(rk.get_file()):
+			m[rk] = true
+	return m
+
+
+func _sincronizar_hacia_shell() -> void:
+	if _shell == null:
+		return
+	var dirs_arr: Array[String] = []
+	for d: Variant in _directorios.keys():
+		dirs_arr.append(str(d))
+	_shell.reiniciar_vfs_aislado(dirs_arr, _archivos, "despachador", "sin-01", RUTA_HOME, _mapa_protegidos_shell())
+	_shell.cwd = ruta_actual
+	_shell.entorno["PWD"] = ruta_actual
+
+
+func _sincronizar_desde_shell() -> void:
+	if _shell == null:
+		return
+	_directorios.clear()
+	_archivos.clear()
+	for k: Variant in _shell._nodos.keys():
+		var rk: String = str(k)
+		var nodo: Dictionary = _shell._nodos[k] as Dictionary
+		if str(nodo.get("tipo", "file")) == "dir":
+			_directorios[rk] = true
+		else:
+			_archivos[rk] = str(nodo.get("contenido", ""))
+	if not _directorios.has(RUTA_HOME):
+		_directorios[RUTA_HOME] = true
+	ruta_actual = _shell.cwd
+
+
+func autocompletar(texto: String, caret: int) -> Dictionary:
+	var cmds: Array[String] = COMANDOS_AUTOCOMPLETADO.duplicate()
+	return _autocompletado.completar(
+		texto,
+		caret,
+		cmds,
+		func(dir_abs: String, mostrar_ocultos: bool) -> Array[Dictionary]:
+			return _shell.listar_hijos(dir_abs, mostrar_ocultos) if _shell != null else [],
+		ruta_actual,
+		RUTA_HOME
+	)
+
+
+func reiniciar_autocompletado() -> void:
+	_autocompletado.reiniciar_estado()
 
 
 func obtener_ruta_corta(ruta: String = "") -> String:
@@ -202,8 +272,10 @@ func obtener_ruta_corta(ruta: String = "") -> String:
 
 func resolver_ruta(ruta_raw: String) -> String:
 	var entrada: String = ruta_raw.strip_edges()
-	if entrada.is_empty() or entrada == "~" or entrada == "/":
+	if entrada.is_empty() or entrada == "~":
 		return RUTA_HOME
+	if entrada == "/":
+		return "/"
 	if entrada.begins_with("~/"):
 		return _normalizar_ruta(RUTA_HOME + "/" + entrada.substr(2))
 	if entrada.begins_with("/"):
@@ -285,6 +357,7 @@ func aislar_desvio_fisico() -> Dictionary:
 	if _archivos.has(RUTA_REGLA_DESVIO):
 		_log_alertas.append("[ALERTA REINYECCIÓN] Intento de aislar DESVÍO-AUX fallido: ~/despacho/%s sigue activa y reconecta el desvío." % NOMBRE_REGLA_DESVIO)
 		_recalcular_telemetria(false)
+		_sincronizar_hacia_shell()
 		return {
 			"ok": false,
 			"mensaje": "No se pudo sostener el corte: elimina o mueve ~/despacho/%s primero." % NOMBRE_REGLA_DESVIO,
@@ -342,69 +415,109 @@ func obtener_estado_despacho() -> Dictionary:
 	}
 
 
+func _convertir_res_a_shell(res: Dictionary) -> Dictionary:
+	var ok_r: bool = bool(res.get("ok", false))
+	var sal: String = str(res.get("salida", ""))
+	if bool(res.get("incidente_resuelto", false)):
+		_ev_incidente_resuelto = true
+	var abrir: String = str(res.get("abrir_archivo", ""))
+	if not abrir.is_empty():
+		_ev_abrir_archivo = abrir
+	if bool(res.get("fs_cambiado", false)):
+		_ev_fs_cambiado = true
+	var aud: String = str(res.get("audio", ""))
+	if not aud.is_empty():
+		_ev_audio = aud
+	return {
+		"ok": ok_r,
+		"stdout": sal if ok_r else "",
+		"stderr": "" if ok_r else sal,
+		"clear": bool(res.get("limpiar", false)),
+		"eventos": [],
+	}
+
+
+func _manejar_comando_extra_shell(cmd: String, args: Array[String], _stdin: String, _viene_de_pipe: bool, _es_sudo: bool) -> Dictionary:
+	match cmd:
+		"help", "ayuda":
+			return _convertir_res_a_shell(_cmd_help())
+		"cls":
+			return {"ok": true, "stdout": "", "stderr": "", "clear": true, "eventos": []}
+		"abrir", "open":
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_abrir(args))
+		"papelera", "trash":
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_ls([RUTA_PAPELERA]))
+		"restaurar":
+			_sincronizar_desde_shell()
+			var r_rest: Dictionary = _cmd_restaurar(args)
+			_sincronizar_hacia_shell()
+			return _convertir_res_a_shell(r_rest)
+		"aislar", "cuarentena":
+			_sincronizar_desde_shell()
+			var r_ais: Dictionary = _cmd_aislar(args)
+			_sincronizar_hacia_shell()
+			return _convertir_res_a_shell(r_ais)
+		"estado":
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_estado())
+		"verificar_despacho":
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_verificar_despacho())
+		_:
+			return {}
+
+
 func ejecutar_comando(linea_raw: String) -> Dictionary:
 	var limpia: String = linea_raw.strip_edges()
 	if limpia.is_empty():
 		return _res(true, "", "tecleo")
+	if _shell == null:
+		_sincronizar_hacia_shell()
 
-	var tokens: Array[String] = _tokenizar(limpia)
-	if tokens.is_empty():
-		return _res(true, "", "tecleo")
+	_ev_abrir_archivo = ""
+	_ev_incidente_resuelto = false
+	_ev_audio = ""
+	_ev_fs_cambiado = false
+	var cwd_prev: String = _shell.cwd
+	var cant_prev: int = _shell._nodos.size()
+	var perfil_prev: String = str(_archivos.get(RUTA_PERFIL_ACTIVO, ""))
+	var regla_prev: bool = _archivos.has(RUTA_REGLA_DESVIO)
 
-	var cmd: String = tokens[0].to_lower()
-	var args: Array[String] = tokens.slice(1)
+	var r_sh: Dictionary = _shell.ejecutar_linea(limpia)
+	_sincronizar_desde_shell()
 
-	match cmd:
-		"help", "ayuda":
-			return _cmd_help()
-		"clear", "cls":
-			return _res(true, "", "tecleo", true)
-		"pwd":
-			return _res(true, "[color=#9bdbf0]%s[/color]" % _esc(obtener_ruta_corta()), "tecleo")
-		"ls":
-			return _cmd_ls(args)
-		"cd":
-			return _cmd_cd(args)
-		"tree":
-			return _cmd_tree(args)
-		"cat":
-			return _cmd_cat(args)
-		"head":
-			return _cmd_head_tail(args, true)
-		"tail":
-			return _cmd_head_tail(args, false)
-		"abrir":
-			return _cmd_abrir(args)
-		"grep":
-			return _cmd_grep(args)
-		"find":
-			return _cmd_find(args)
-		"diff":
-			return _cmd_diff(args)
-		"sha256sum":
-			return _cmd_sha256sum(args)
-		"mv":
-			return _cmd_mv(args)
-		"cp":
-			return _cmd_cp(args)
-		"rm":
-			return _cmd_rm(args)
-		"papelera":
-			return _cmd_ls([RUTA_PAPELERA])
-		"restaurar":
-			return _cmd_restaurar(args)
-		"aislar":
-			return _cmd_aislar(args)
-		"estado":
-			return _cmd_estado()
-		"verificar_despacho":
-			return _cmd_verificar_despacho()
-		_:
-			return _res(
-				false,
-				"[color=#ef4444]scada-red: comando no reconocido '%s'.[/color] Usa [color=#38bdf8]help[/color] para ver los comandos disponibles." % _esc(cmd),
-				"error"
-			)
+	var perfil_act: String = str(_archivos.get(RUTA_PERFIL_ACTIVO, ""))
+	var regla_act: bool = _archivos.has(RUTA_REGLA_DESVIO)
+	if perfil_act != perfil_prev or regla_act != regla_prev:
+		_recalcular_telemetria(true)
+		_sincronizar_hacia_shell()
+
+	var est_obj: Dictionary = obtener_estado_despacho()
+	if bool(est_obj.get("completado", false)):
+		incidente_resuelto = true
+		_ev_incidente_resuelto = true
+
+	var fs_cambio: bool = _ev_fs_cambiado or (_shell.cwd != cwd_prev) or (_shell._nodos.size() != cant_prev) or (perfil_act != perfil_prev) or (regla_act != regla_prev)
+	var ok_r: bool = bool(r_sh.get("ok", false))
+	var out_s: String = str(r_sh.get("stdout", ""))
+	var err_s: String = str(r_sh.get("stderr", ""))
+	var texto_final: String = ""
+	if not out_s.is_empty():
+		texto_final += out_s if out_s.contains("[color=") else ("[color=#9bdbf0]%s[/color]" % _esc(out_s))
+	if not err_s.is_empty():
+		texto_final += err_s if err_s.contains("[color=") else ("[color=#ef4444]%s[/color]" % _esc(err_s))
+	var audio_final: String = _ev_audio if not _ev_audio.is_empty() else ("exito" if _ev_incidente_resuelto else ("tecleo" if ok_r else "error"))
+	return _res(
+		ok_r,
+		texto_final,
+		audio_final,
+		bool(r_sh.get("clear", false)),
+		_ev_abrir_archivo,
+		_ev_incidente_resuelto,
+		fs_cambio
+	)
 
 
 func _cmd_help() -> Dictionary:
@@ -761,6 +874,7 @@ func _cmd_rm(args: Array[String]) -> Dictionary:
 	if orig == RUTA_REGLA_DESVIO:
 		_log_alertas.append("[CONTENCIÓN] Regla no autorizada eliminada de ~/despacho/. Falta aislar ramal DESVÍO-AUX en el simulador si sigue activo.")
 		_recalcular_telemetria(false)
+		_sincronizar_hacia_shell()
 		return _res(
 			true,
 			"[color=#34d399]Eliminado: %s.[/color]\n[color=#f5a623]Siguiente paso: usa 'aislar desvio' o el botón [AISLAR DESVÍO] en el Simulador de Subestaciones.[/color]" % _esc(obtener_ruta_corta(orig)),
@@ -772,6 +886,7 @@ func _cmd_rm(args: Array[String]) -> Dictionary:
 		)
 
 	_recalcular_telemetria(false)
+	_sincronizar_hacia_shell()
 	return _res(true, "[color=#34d399]Eliminado: %s[/color]" % _esc(obtener_ruta_corta(orig)), "tecleo", false, "", false, true)
 
 
@@ -812,6 +927,8 @@ func _cmd_aislar(args: Array[String]) -> Dictionary:
 	var orig: String = resolver_ruta(args[0])
 	if not _archivos.has(orig):
 		return _res(false, "[color=#ef4444]aislar: no existe '%s'.[/color]" % _esc(args[0]), "error")
+	if _archivos_protegidos.has(orig.get_file()):
+		return _res(false, "[color=#f5a623]aislar: '%s' es un archivo crítico protegido y no puede moverse a cuarentena.[/color]" % _esc(orig.get_file()), "error")
 	if not _directorios.has(RUTA_CUARENTENA):
 		_directorios[RUTA_CUARENTENA] = true
 	var dest: String = RUTA_CUARENTENA + "/" + orig.get_file()
@@ -858,6 +975,7 @@ func _cmd_verificar_despacho() -> Dictionary:
 			int(est["demanda_total_mw"]),
 		])
 		_recalcular_telemetria(false)
+		_sincronizar_hacia_shell()
 		return _res(
 			true,
 			"[color=#34d399][OK] DESPACHO NACIONAL ESTABILIZADO Y VERIFICADO.[/color]\nCarga equilibrada, desvío aislado y perfil hora pico íntegro (SHA-256 validado).",
@@ -1178,11 +1296,11 @@ func _crear_log_transformadores() -> String:
 
 func _crear_hashes_oficiales(h_pico: String, h_norte: String, h_centro: String, h_occ: String, h_sur: String) -> String:
 	return (
-		"%s  ~/despacho/perfil_balanceo.cfg\n" % h_pico +
-		"%s  ~/subestaciones/norte.cfg\n" % h_norte +
-		"%s  ~/subestaciones/centro.cfg\n" % h_centro +
-		"%s  ~/subestaciones/occidente.cfg\n" % h_occ +
-		"%s  ~/subestaciones/sur.cfg\n" % h_sur
+		"%s  /home/despachador/despacho/perfil_balanceo.cfg\n" % h_pico +
+		"%s  /home/despachador/subestaciones/norte.cfg\n" % h_norte +
+		"%s  /home/despachador/subestaciones/centro.cfg\n" % h_centro +
+		"%s  /home/despachador/subestaciones/occidente.cfg\n" % h_occ +
+		"%s  /home/despachador/subestaciones/sur.cfg\n" % h_sur
 	)
 
 

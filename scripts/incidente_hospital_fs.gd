@@ -17,6 +17,18 @@ var sistema_desbloqueado: bool = false
 var _directorios: Dictionary = {}
 var _archivos: Dictionary = {}
 var _origen_papelera: Dictionary = {}
+var _shell: ShellLinux = null
+var _autocompletado: AutocompletadoTerminal = AutocompletadoTerminal.new()
+var _ev_abrir_archivo: String = ""
+var _ev_token_valido: bool = false
+var _ev_audio: String = ""
+var _ev_fs_cambiado: bool = false
+const COMANDOS_AUTOCOMPLETADO: Array[String] = [
+	"help", "ayuda", "clear", "limpiar", "pwd", "whoami", "id", "hostname", "uname", "date", "env", "history",
+	"ls", "cd", "tree", "cat", "head", "tail", "abrir", "open", "grep", "find", "echo", "awk", "cut", "sort", "uniq", "wc",
+	"papelera", "trash", "restaurar", "mv", "cp", "rm", "mkdir", "touch",
+	"base64", "decodificar", "desencriptar", "rot13", "sha256sum", "md5sum", "diff", "validar", "desbloquear",
+]
 
 
 func _init() -> void:
@@ -47,6 +59,55 @@ func reiniciar() -> void:
 		RUTA_PAPELERA + "/borrador_turnos.txt": _contenido_borrador_turnos(),
 		RUTA_PAPELERA + "/token_respaldo.b64": _contenido_token_respaldo(),
 	}
+	_shell = ShellLinux.new("medico", "estacion-04", RUTA_HOME)
+	_shell.comandos_extra_handler = Callable(self, "_manejar_comando_extra_shell")
+	_sincronizar_hacia_shell()
+	_autocompletado.reiniciar_estado()
+
+
+func _sincronizar_hacia_shell() -> void:
+	if _shell == null:
+		return
+	var dirs_arr: Array[String] = []
+	for d: Variant in _directorios.keys():
+		dirs_arr.append(str(d))
+	_shell.reiniciar_vfs_aislado(dirs_arr, _archivos, "medico", "estacion-04", RUTA_HOME)
+	_shell.cwd = ruta_actual
+	_shell.entorno["PWD"] = ruta_actual
+
+
+func _sincronizar_desde_shell() -> void:
+	if _shell == null:
+		return
+	_directorios.clear()
+	_archivos.clear()
+	for k: Variant in _shell._nodos.keys():
+		var rk: String = str(k)
+		var nodo: Dictionary = _shell._nodos[k] as Dictionary
+		if str(nodo.get("tipo", "file")) == "dir":
+			_directorios[rk] = true
+		else:
+			_archivos[rk] = str(nodo.get("contenido", ""))
+	if not _directorios.has(RUTA_HOME):
+		_directorios[RUTA_HOME] = true
+	ruta_actual = _shell.cwd
+
+
+func autocompletar(texto: String, caret: int) -> Dictionary:
+	var cmds: Array[String] = COMANDOS_AUTOCOMPLETADO.duplicate()
+	return _autocompletado.completar(
+		texto,
+		caret,
+		cmds,
+		func(dir_abs: String, mostrar_ocultos: bool) -> Array[Dictionary]:
+			return _shell.listar_hijos(dir_abs, mostrar_ocultos) if _shell != null else [],
+		ruta_actual,
+		RUTA_HOME
+	)
+
+
+func reiniciar_autocompletado() -> void:
+	_autocompletado.reiniciar_estado()
 
 
 func obtener_ruta_corta(ruta: String = "") -> String:
@@ -63,7 +124,7 @@ func resolver_ruta(ruta_raw: String) -> String:
 	if entrada.is_empty() or entrada == "~":
 		return RUTA_HOME
 	if entrada == "/":
-		return RUTA_HOME
+		return "/"
 	var base: String = RUTA_HOME if entrada.begins_with("~/") or entrada.begins_with("/") else ruta_actual
 	if entrada.begins_with("~/"):
 		entrada = entrada.substr(2)
@@ -110,83 +171,112 @@ func leer_archivo(ruta_raw: String) -> Dictionary:
 	return {"ok": true, "ruta": ruta, "contenido": str(_archivos[ruta]), "error": ""}
 
 
-func ejecutar_comando(linea: String) -> Dictionary:
-	var tokens: Array[String] = _tokenizar(linea.strip_edges())
-	if tokens.is_empty():
-		return _res(true, "", "")
+func _bbcode_a_texto_plano(texto: String) -> String:
+	var re: RegEx = RegEx.new()
+	re.compile("\\[/?(color|b|i|u|code|url)[^\\]]*\\]")
+	return re.sub(texto, "", true).replace("[lb]", "[")
 
-	var cmd: String = tokens[0].to_lower()
-	var args: Array[String] = tokens.slice(1)
 
+func _convertir_res_a_shell(res: Dictionary) -> Dictionary:
+	var ok_r: bool = bool(res.get("ok", false))
+	var sal: String = str(res.get("salida", ""))
+	if bool(res.get("token_valido", false)):
+		_ev_token_valido = true
+	var abrir: String = str(res.get("abrir_archivo", ""))
+	if not abrir.is_empty():
+		_ev_abrir_archivo = abrir
+	if bool(res.get("fs_cambiado", false)):
+		_ev_fs_cambiado = true
+	var aud: String = str(res.get("audio", ""))
+	if not aud.is_empty():
+		_ev_audio = aud
+	return {
+		"ok": ok_r,
+		"stdout": sal if ok_r else "",
+		"stderr": "" if ok_r else sal,
+		"clear": bool(res.get("limpiar", false)),
+		"eventos": [],
+		"ya_bbcode": true,
+	}
+
+
+func _manejar_comando_extra_shell(cmd: String, args: Array[String], _stdin: String, viene_de_pipe: bool, _es_sudo: bool) -> Dictionary:
 	match cmd:
 		"help", "ayuda":
-			return _cmd_help()
-		"clear", "limpiar":
-			return _res(true, "", "", true)
-		"pwd":
-			return _res(true, "[color=#c9d8e6]%s[/color]\n" % ruta_actual, "tecleo")
-		"whoami":
-			return _res(true, "[color=#c9d8e6]medico (Estación Clínica 04 - Hospital San Lucas)[/color]\n", "tecleo")
-		"uname":
-			return _cmd_uname(args)
-		"ls":
-			return _cmd_ls(args)
-		"cd":
-			return _cmd_cd(args)
-		"tree":
-			return _cmd_tree(args)
-		"cat":
-			return _cmd_cat(args)
-		"head":
-			return _cmd_head_tail(args, true)
-		"tail":
-			return _cmd_head_tail(args, false)
+			return _convertir_res_a_shell(_cmd_help())
+		"limpiar":
+			return {"ok": true, "stdout": "", "stderr": "", "clear": true, "eventos": []}
 		"abrir", "open":
-			return _cmd_abrir(args)
-		"grep":
-			return _cmd_grep(args)
-		"find":
-			return _cmd_find(args)
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_abrir(args))
 		"papelera", "trash":
-			return _cmd_papelera()
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_papelera())
 		"restaurar":
-			return _cmd_restaurar(args)
-		"mv":
-			return _cmd_mv(args)
-		"cp":
-			return _cmd_cp(args)
-		"rm":
-			return _cmd_rm(args)
-		"mkdir":
-			return _cmd_mkdir(args)
-		"touch":
-			return _cmd_touch(args)
-		"base64":
-			return _cmd_base64(args)
+			_sincronizar_desde_shell()
+			var r_rest: Dictionary = _cmd_restaurar(args)
+			_sincronizar_hacia_shell()
+			return _convertir_res_a_shell(r_rest)
 		"decodificar", "desencriptar":
-			return _cmd_decodificar(args)
-		"rot13":
-			return _cmd_rot13(args)
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_decodificar(args))
 		"validar", "desbloquear":
-			return _cmd_validar(args)
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_validar(args))
+		"base64":
+			if not viene_de_pipe and args.size() >= 2 and (args[0] == "-d" or args[0] == "--decode"):
+				var obj_b64: String = args[1]
+				var ruta_b64: String = _shell.normalizar_ruta(obj_b64)
+				if ruta_b64.ends_with("token_respaldo.b64") and _archivos.has(ruta_b64):
+					_sincronizar_desde_shell()
+					return _convertir_res_a_shell(_cmd_base64(args))
+			return {}
 		"nmap", "ssh", "ping", "curl", "wget", "bloquear", "cortar", "aislar", "netstat", "iptables":
-			return _res(
+			return _convertir_res_a_shell(_res(
 				false,
 				"[color=#ffd166]med-os: '%s' no aplica en esta estación clínica aislada.[/color] Usa [color=#7ee7ff]help[/color] o abre [color=#7ee7ff]lista_comandos.txt[/color].\n" % _esc(cmd),
 				"error"
-			)
-		"sudo", "su", "apt", "systemctl", "chmod", "chown", "kill", "ps":
-			return _res(
-				false,
-				"[color=#ffd166]med-os: '%s' está restringido por la política de bloqueo clínico.[/color] No necesitas privilegios de red ni servicios para recuperar el token.\n" % _esc(cmd),
-				"error"
-			)
+			))
 		_:
-			return _res(
-				false,
-				"[color=#ff7b72]med-os: '%s' no es un comando válido.[/color] Escribe [color=#7ee7ff]help[/color] o revisa [color=#7ee7ff]escritorio/lista_comandos.txt[/color].\n" % _esc(cmd),
-				"error"
-			)
+			return {}
+
+
+func ejecutar_comando(linea: String) -> Dictionary:
+	var limpia: String = linea.strip_edges()
+	if limpia.is_empty():
+		return _res(true, "", "")
+	if _shell == null:
+		_sincronizar_hacia_shell()
+
+	_ev_abrir_archivo = ""
+	_ev_token_valido = false
+	_ev_audio = ""
+	_ev_fs_cambiado = false
+	var cwd_prev: String = _shell.cwd
+	var cant_prev: int = _shell._nodos.size()
+
+	var r_sh: Dictionary = _shell.ejecutar_linea(limpia)
+	_sincronizar_desde_shell()
+
+	var fs_cambio: bool = _ev_fs_cambiado or (_shell.cwd != cwd_prev) or (_shell._nodos.size() != cant_prev)
+	var ok_r: bool = bool(r_sh.get("ok", false))
+	var out_s: String = str(r_sh.get("stdout", ""))
+	var err_s: String = str(r_sh.get("stderr", ""))
+	var texto_final: String = ""
+	if not out_s.is_empty():
+		texto_final += out_s if out_s.contains("[color=") else ("[color=#c9d8e6]%s[/color]" % _esc(out_s))
+	if not err_s.is_empty():
+		texto_final += err_s if err_s.contains("[color=") else ("[color=#ff7b72]%s[/color]" % _esc(err_s))
+	var audio_final: String = _ev_audio if not _ev_audio.is_empty() else ("exito" if _ev_token_valido else ("tecleo" if ok_r else "error"))
+	return _res(
+		ok_r,
+		texto_final,
+		audio_final,
+		bool(r_sh.get("clear", false)),
+		_ev_abrir_archivo,
+		_ev_token_valido,
+		fs_cambio
+	)
 
 
 func _cmd_help() -> Dictionary:
