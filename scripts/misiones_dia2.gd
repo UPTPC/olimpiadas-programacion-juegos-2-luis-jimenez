@@ -12,6 +12,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Verifica tu identidad y nuevos grupos tras el ascenso a Nivel 2 (Operador).",
 		"ruta": "Sesión actual",
 		"comando": "id",
+		"hallazgo": "Identidad confirmada: ahora operas como operador con acceso a registros del sistema.",
 	},
 	{
 		"id": "d2_paso_2",
@@ -20,6 +21,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Filtra los accesos aceptados en el registro de autenticación.",
 		"ruta": "/var/log/auth.log",
 		"comando": "grep Accepted /var/log/auth.log",
+		"hallazgo": "Se detectaron inicios de sesión aceptados recientes fuera del horario habitual.",
 	},
 	{
 		"id": "d2_paso_3",
@@ -34,7 +36,7 @@ const PASOS: Array[Dictionary] = [
 		"id": "d2_paso_4",
 		"fase": 1,
 		"titulo": "Paso 4 — Revisa la configuración SSH",
-		"objetivo": "Comprueba los parámetros de acceso remoto fuera de /home en /etc/ssh/sshd_config.",
+		"objetivo": "Comprueba los parámetros de acceso remoto por SSH (conexión remota segura a otro equipo por terminal) en /etc/ssh/sshd_config.",
 		"ruta": "/etc/ssh/sshd_config",
 		"comando": "cat /etc/ssh/sshd_config",
 		"hallazgo": "Acceso remoto revisado: confirma por qué alguien pudo entrar antes de tu turno.",
@@ -46,6 +48,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Consulta las direcciones internas de Sector Siete en /etc/hosts.",
 		"ruta": "/etc/hosts",
 		"comando": "cat /etc/hosts",
+		"hallazgo": "Mapa de red interno localizado: el nodo crítico apunta hacia Sector Siete.",
 	},
 	{
 		"id": "d2_paso_6",
@@ -54,6 +57,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "El intruso sigue conectado por el puerto 2323. Rastrea su rastro en auth.log.",
 		"ruta": "/var/log/auth.log",
 		"comando": "grep 2323 /var/log/auth.log",
+		"hallazgo": "Conexión activa confirmada en el puerto 2323 con rastros repetidos en auth.log.",
 	},
 	{
 		"id": "d2_paso_7",
@@ -62,14 +66,16 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Alguien dejó huellas bajo la IP 10.7.0.15 antes de este turno. Cruza el dato en elysium.log.",
 		"ruta": "/var/log/elysium.log",
 		"comando": "grep 10.7.0.15 /var/log/elysium.log",
+		"hallazgo": "La IP 10.7.0.15 aparece vinculada a movimientos internos previos en Elysium.",
 	},
 	{
 		"id": "d2_paso_8",
 		"fase": 2,
 		"titulo": "Paso 8 — Inspecciona Sector Siete",
-		"objetivo": "El canal abierto apunta a un área restringida. Asómate al contenido de /sector7.",
+		"objetivo": "El canal abierto apunta a un área restringida. Usa ls -la (detalles y archivos ocultos con punto) para revisar /sector7.",
 		"ruta": "/sector7",
 		"comando": "ls -la /sector7",
+		"hallazgo": "Localizado /sector7/registro_intrusiones.log dentro del área restringida.",
 	},
 	{
 		"id": "d2_paso_9",
@@ -78,14 +84,16 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Alguien manipuló este registro antes de que llegaras. Lee qué quedó en el buffer.",
 		"ruta": "/sector7/registro_intrusiones.log",
 		"comando": "cat /sector7/registro_intrusiones.log",
+		"hallazgo": "El registro fue manipulado y deja pistas del patrón interno Q-01 / Q-02.",
 	},
 	{
 		"id": "d2_paso_10",
 		"fase": 2,
 		"titulo": "Paso 10 — Genera el reporte de contención",
-		"objetivo": "Antes de que borren el rastro, guarda las líneas del puerto 2323 en tu carpeta de operador.",
+		"objetivo": "Antes de que borren el rastro, guarda las líneas del puerto 2323 en tu carpeta de operador. Ojo: > guarda en silencio.",
 		"ruta": "/home/operador/contencion_dia2.txt",
 		"comando": "grep 2323 /var/log/auth.log > /home/operador/contencion_dia2.txt",
+		"hallazgo": "Reporte asegurado en /home/operador/contencion_dia2.txt. Compruébalo con cat.",
 	},
 ]
 

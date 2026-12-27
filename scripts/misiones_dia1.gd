@@ -6,7 +6,7 @@ const PASOS: Array[Dictionary] = [
 	{
 		"id": "paso_1",
 		"titulo": "Paso 1 — Ubícate en tu estación",
-		"objetivo": "Verifica tu ruta actual y lista los archivos de tu carpeta personal.",
+		"objetivo": "Verifica tu ruta actual y lista los archivos de tu carpeta personal. El símbolo && ejecuta el segundo comando solo si el primero funciona; -la en ls muestra detalles y archivos ocultos (que empiezan con punto).",
 		"ruta": "/home/soporte",
 		"comando": "pwd && ls -la",
 		"comando_copiar": "pwd && ls -la",
@@ -38,7 +38,7 @@ const PASOS: Array[Dictionary] = [
 	{
 		"id": "paso_5",
 		"titulo": "Paso 5 — Genera tu reporte de Día 1",
-		"objetivo": "Guarda la búsqueda redirigiendo la salida a tus Documentos.",
+		"objetivo": "Guarda la búsqueda redirigiendo la salida a tus Documentos. Ojo: el operador > guarda en silencio (no imprime nada en pantalla); puedes leerlo después con cat.",
 		"ruta": "/home/soporte/Documentos/reporte_dia1.txt",
 		"comando": "grep ALERTA /home/soporte/chequeo_red.log > /home/soporte/Documentos/reporte_dia1.txt",
 		"comando_copiar": "grep ALERTA /home/soporte/chequeo_red.log > /home/soporte/Documentos/reporte_dia1.txt",
@@ -46,7 +46,7 @@ const PASOS: Array[Dictionary] = [
 	{
 		"id": "paso_6",
 		"titulo": "Paso 6 — Inspecciona los metadatos de una evidencia",
-		"objetivo": "Analiza los metadatos EXIF de la imagen sospechosa para hallar la pista en Comment.",
+		"objetivo": "Analiza los metadatos EXIF (datos ocultos dentro de una foto, como cámara, fecha o autor) de la imagen sospechosa para hallar la pista en Comment.",
 		"ruta": "/home/soporte/Imágenes/captura_auditoria_01.jpg",
 		"comando": "exiftool /home/soporte/Imágenes/captura_auditoria_01.jpg",
 		"comando_copiar": "exiftool /home/soporte/Imágenes/captura_auditoria_01.jpg",

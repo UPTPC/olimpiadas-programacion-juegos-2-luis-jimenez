@@ -21,7 +21,7 @@ const PASOS: Array[Dictionary] = [
 	{
 		"id": "d3_paso_3",
 		"titulo": "Paso 3 — Localiza logs ocultos en /tmp",
-		"objetivo": "Revisa si dejaron registros escondidos dentro de la carpeta temporal /tmp. El comando find busca archivos por nombre dentro de un directorio y sus subcarpetas.",
+		"objetivo": "Revisa si dejaron registros escondidos dentro de la carpeta temporal /tmp. El comando find busca archivos por nombre; las comillas y el comodín * en \"*.log\" significan \"cualquier archivo que termine en .log\".",
 		"ruta": "/tmp",
 		"comando": "find /tmp -name \"*.log\"",
 		"hallazgo": "Apareció /tmp/.rastros_d3/sesion_fantasma.log — una charla secreta entre interno_04 y 10.7.0.15.",
@@ -44,7 +44,7 @@ const PASOS: Array[Dictionary] = [
 	{
 		"id": "d3_paso_6",
 		"titulo": "Paso 6 — Cuenta las líneas del manifiesto",
-		"objetivo": "Anota el tamaño del registro para que nadie pueda recortarlo después sin que se note. El comando wc -l cuenta cuántas líneas tiene un archivo.",
+		"objetivo": "Anota el tamaño del registro para que nadie pueda recortarlo después sin que se note. El comando wc -l (-l de lines/líneas) cuenta cuántas líneas tiene un archivo.",
 		"ruta": "/sector7/manifiesto_s7.txt",
 		"comando": "wc -l /sector7/manifiesto_s7.txt",
 	},

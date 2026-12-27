@@ -15,7 +15,7 @@ const PASOS: Array[Dictionary] = [
 	{
 		"id": "d6_paso_2",
 		"titulo": "Paso 2 — Lista los procesos activos del sistema",
-		"objetivo": "Ejecuta ps aux para inspeccionar todos los procesos que están corriendo actualmente en NODE-S7.",
+		"objetivo": "Ejecuta ps aux (lista de todos los procesos activos con usuario, PID y comando) para inspeccionar qué está corriendo en NODE-S7.",
 		"ruta": "NODE-S7 (procesos)",
 		"comando": "ps aux",
 		"hallazgo": "Tabla de procesos obtenida: systemd, sshd, elysium-ui, postgres y un script activo.",
@@ -47,7 +47,7 @@ const PASOS: Array[Dictionary] = [
 	{
 		"id": "d6_paso_6",
 		"titulo": "Paso 6 — Detén el proceso activo del limpiador",
-		"objetivo": "Usa kill -9 4127 para terminar de inmediato el proceso limpiador identificado en el Paso 3.",
+		"objetivo": "Usa kill -9 4127 (-9 envía SIGKILL: cierre forzado inmediato) usando el PID (número de identificación del proceso) del Paso 3.",
 		"ruta": "PID 4127",
 		"comando": "kill -9 4127",
 		"hallazgo": "Proceso limpiador (PID 4127) terminado en memoria.",
@@ -87,7 +87,7 @@ const PASOS: Array[Dictionary] = [
 	{
 		"id": "d6_paso_11",
 		"titulo": "Paso 11 — Protege la evidencia en solo lectura",
-		"objetivo": "Aplica chmod 400 para dejar evidencia_critica_d6.log únicamente con lectura para tu usuario (-r--------).",
+		"objetivo": "Aplica chmod 400 (4 = solo lectura para el dueño, 00 = sin permisos para grupo ni otros) para dejar evidencia_critica_d6.log en -r--------.",
 		"ruta": "/home/operador/boveda_d6/evidencia_critica_d6.log",
 		"comando": "chmod 400 /home/operador/boveda_d6/evidencia_critica_d6.log",
 		"hallazgo": "Permisos actualizados a solo lectura para tu usuario (-r--------).",

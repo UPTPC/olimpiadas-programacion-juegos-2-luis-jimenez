@@ -7,7 +7,7 @@ const PASOS: Array[Dictionary] = [
 	{
 		"id": "d5_paso_1",
 		"titulo": "Paso 1 — Revisa qué usuarios existen en el sistema",
-		"objetivo": "Usa cut -d':' -f1 para extraer únicamente la primera columna (usuario) de /etc/passwd.",
+		"objetivo": "Usa cut -d':' -f1 (-d = delimitador/separador, -f = número de columna/field) para extraer solo la primera columna (usuario) de /etc/passwd.",
 		"ruta": "/etc/passwd",
 		"comando": "cut -d':' -f1 /etc/passwd",
 		"hallazgo": "Lista de cuentas locales obtenida (incluye soporte, operador, auditor y svc_backup).",
@@ -55,7 +55,7 @@ const PASOS: Array[Dictionary] = [
 	{
 		"id": "d5_paso_7",
 		"titulo": "Paso 7 — Extrae usuario y acción del comité",
-		"objetivo": "Usa cut -d',' -f1,4 sobre /sector7/accesos_comite.csv para leer solo las columnas clave.",
+		"objetivo": "Usa cut -d',' -f1,4 (-d',' separa por coma y -f1,4 elige las columnas 1 y 4) sobre /sector7/accesos_comite.csv.",
 		"ruta": "/sector7/accesos_comite.csv",
 		"comando": "cut -d',' -f1,4 /sector7/accesos_comite.csv",
 		"hallazgo": "Columnas filtradas: se observan acciones de lectura, modificación y borrado.",
