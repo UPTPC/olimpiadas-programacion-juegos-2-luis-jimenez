@@ -937,7 +937,7 @@ func _construir_ventana_terminal() -> void:
 
 
 func _construir_ventana_explorador() -> void:
-	var cont: VBoxContainer = _crear_ventana_os("explorador", "Explorador de Archivos - ~/finanzas/", Rect2(142, 322, 438, 206), true)
+	var cont: VBoxContainer = _crear_ventana_os("explorador", "Explorador de Archivos - ~/finanzas/", Rect2(232, 322, 438, 206), true)
 
 	var cabecera_tabla: HBoxContainer = HBoxContainer.new()
 	cabecera_tabla.add_theme_constant_override("separation", 8)

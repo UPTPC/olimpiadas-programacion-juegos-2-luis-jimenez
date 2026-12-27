@@ -507,12 +507,12 @@ func ejecutar_comando(linea_raw: String) -> Dictionary:
 
 	var perfil_act: String = str(_archivos.get(RUTA_PERFIL_ACTIVO, ""))
 	var regla_act: bool = _archivos.has(RUTA_REGLA_DESVIO)
-	if perfil_act != perfil_prev or regla_act != regla_prev:
-		_recalcular_telemetria(true)
+	if perfil_act != perfil_prev or regla_act != regla_prev or _shell._nodos.size() != cant_prev:
+		_procesar_efectos_archivo(RUTA_REGLA_DESVIO if (regla_prev and not regla_act) else "", RUTA_PERFIL_ACTIVO if (perfil_act != perfil_prev) else "")
 		_sincronizar_hacia_shell()
 
 	var est_obj: Dictionary = obtener_estado_despacho()
-	if bool(est_obj.get("completado", false)):
+	if bool(est_obj.get("incidente_resuelto", false)):
 		incidente_resuelto = true
 		_ev_incidente_resuelto = true
 

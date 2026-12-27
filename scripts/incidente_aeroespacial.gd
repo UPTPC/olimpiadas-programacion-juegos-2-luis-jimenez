@@ -140,9 +140,9 @@ class RadarAzimutOrbital extends Control:
 			draw_string(fuente, Vector2(x_info + 4.0, 42.0), "%+.1f dB SNR" % snr_db, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.04, 0.06, 0.12, 1.0) if senal > 45 else Color(0.95, 0.97, 1.0, 1.0))
 
 			draw_string(fuente, Vector2(x_info, 66.0), "Objetivo SAT-ANDES 4: %.1f°" % az_obj, HORIZONTAL_ALIGNMENT_LEFT, w_info, 11, Color(0.20, 0.83, 0.60, 1.0))
-			draw_string(fuente, Vector2(x_info, 84.0), "Antena T-09 actual:   %.1f°" % az_act, HORIZONTAL_ALIGNMENT_LEFT, w_info, 10, col_ant)
+			draw_string(fuente, Vector2(x_info, 84.0), "Antena T-09 actual:   %.1f°" % az_act, HORIZONTAL_ALIGNMENT_LEFT, w_info, 11, col_ant)
 			var txt_sync: String = "ENLACE: ENGANCHADO" if sync_ok else ("ENLACE: LISTO PARA RESINC" if az_ok else "ENLACE: FUERA DE VENTANA")
-			draw_string(fuente, Vector2(x_info, 104.0), txt_sync, HORIZONTAL_ALIGNMENT_LEFT, w_info, 10, col_ant)
+			draw_string(fuente, Vector2(x_info, 104.0), txt_sync, HORIZONTAL_ALIGNMENT_LEFT, w_info, 11, col_ant)
 
 
 class TiradorEsquinaOrbital extends Control:
@@ -305,7 +305,7 @@ func _crear_sb_cabecera(expandida: bool) -> StyleBoxFlat:
 	return sb
 
 
-func _estilizar_boton(btn: Button, borde: Color = COLOR_BORDE, tam_f: int = 10, pad_x: int = 8, pad_y: int = 3) -> void:
+func _estilizar_boton(btn: Button, borde: Color = COLOR_BORDE, tam_f: int = 11, pad_x: int = 8, pad_y: int = 3) -> void:
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_stylebox_override("normal", _crear_sb(COLOR_BTN_BG, borde, 1, 4, pad_x, pad_y))
 	btn.add_theme_stylebox_override("hover", _crear_sb(Color(0.16, 0.21, 0.37, 1.0), COLOR_CIAN, 1, 4, pad_x, pad_y))
@@ -988,7 +988,7 @@ func _construir_ventana_explorador() -> void:
 	_texto_visor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_texto_visor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_texto_visor.add_theme_stylebox_override("normal", _crear_sb(COLOR_PANEL_INT, COLOR_BORDE, 1, 4, 7, 5))
-	_texto_visor.add_theme_font_size_override("normal_font_size", 10)
+	_texto_visor.add_theme_font_size_override("normal_font_size", 11)
 	_texto_visor.add_theme_color_override("default_color", COLOR_TEXTO)
 	_texto_visor.add_theme_constant_override("line_separation", 2)
 	v_visor.add_child(_texto_visor)
@@ -1340,24 +1340,21 @@ func _actualizar_explorador() -> void:
 		var badge: String = ""
 		var col_b: Color = COLOR_TEXTO_SUAVE
 		if f == IncidenteAeroespacialFSScript.NOMBRE_SPOOF:
-			badge = "SUPLANTACIÓN!"
-			col_b = COLOR_CORAL
+			badge = "SCRIPT"
+			col_b = COLOR_TEXTO_SUAVE
 		elif ruta_f == IncidenteAeroespacialFSScript.RUTA_EFEMERIDE_ACTIVA:
 			if bool(est["efemerides_integras"]):
-				badge = "FIRMADO OK"
+				badge = "SHA-256 OK"
 				col_b = COLOR_VERDE
-			elif bool(est["efemerides_desfasadas"]):
-				badge = "DESFASADO!"
-				col_b = COLOR_AMBAR
 			else:
-				badge = "ALTERADO!"
-				col_b = COLOR_CORAL
+				badge = "DATOS"
+				col_b = COLOR_TEXTO_SUAVE
 		elif f == IncidenteAeroespacialFSScript.NOMBRE_BLOQUE_DESFASADO:
-			badge = "DESFASADO"
-			col_b = COLOR_AMBAR
+			badge = "DATOS"
+			col_b = COLOR_TEXTO_SUAVE
 		elif f == IncidenteAeroespacialFSScript.NOMBRE_BLOQUE_FIRMADO_BAK:
-			badge = "BLOQUE OFICIAL"
-			col_b = COLOR_VERDE
+			badge = "RESPALDO"
+			col_b = COLOR_TEXTO_SUAVE
 		elif f.ends_with(".log"):
 			badge = "LOG RF"
 			col_b = COLOR_CIAN
@@ -1374,7 +1371,7 @@ func _actualizar_explorador() -> void:
 func _agregar_fila_explorador(nombre: String, badge: String, col_badge: Color, accion: Callable) -> void:
 	var btn: Button = Button.new()
 	btn.custom_minimum_size = Vector2(0, 24)
-	_estilizar_boton(btn, Color(0.22, 0.28, 0.48, 0.55), 10, 6, 2)
+	_estilizar_boton(btn, Color(0.22, 0.28, 0.48, 0.55), 11, 6, 2)
 	btn.pressed.connect(accion)
 
 	var h: HBoxContainer = HBoxContainer.new()
@@ -1449,7 +1446,7 @@ func _actualizar_todo_estado() -> void:
 			_lbl_check_efem,
 			efem_ok,
 			false,
-			"[ OK ] 2. Efemérides firmadas 2026-Q4 restauradas (SHA-256 oficial).",
+			"[ OK ] 2. Efemérides 2026-Q4 restauradas (integridad SHA-256 verificada).",
 			"[ PENDIENTE ] 2. Restaurar bloque_orbital_firmado_2026.eph.bak en ~/efemerides/."
 		)
 	_pintar_check(

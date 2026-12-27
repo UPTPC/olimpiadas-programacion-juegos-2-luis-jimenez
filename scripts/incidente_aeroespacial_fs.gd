@@ -130,7 +130,7 @@ func reiniciar() -> void:
 		"[02:07 UTC] PORTADORA=INESTABLE ruido=+18.4dB desplazamiento_doppler=ALTO",
 	]
 	_log_ventana = [
-		"[02:00 UTC] VENTANA_ACTUAL=SAT-ANDES4 ELEV=51.2° AZ_OBJ=142.5°",
+		"[02:00 UTC] VENTANA_ACTUAL=SAT-ANDES 4 ELEV=51.2° AZ_OBJ=142.5°",
 		"[02:10 UTC] TOLERANCIA_ENGANCHE=±1.5° BANDA=X",
 	]
 
@@ -260,7 +260,7 @@ func ajustar_azimut(delta_deg: float) -> Dictionary:
 	_recalcular_telemetria_rf(true)
 	return {
 		"ok": true,
-		"mensaje": "Antena orientada a %.1f° (deriva %.1f° | señal %d%%)." % [azimut_actual, deriva_deg, senal_pct],
+		"mensaje": "Antena orientada a %.1f° (deriva %.1f° | SNR %+.1f dB)." % [azimut_actual, deriva_deg, _senal_a_snr_db(senal_pct)],
 		"audio": "tecleo",
 	}
 
@@ -272,7 +272,7 @@ func fijar_azimut(valor_deg: float) -> Dictionary:
 	_recalcular_telemetria_rf(true)
 	return {
 		"ok": true,
-		"mensaje": "Azimut ajustado a %.1f° (deriva %.1f° | señal %d%%)." % [azimut_actual, deriva_deg, senal_pct],
+		"mensaje": "Azimut ajustado a %.1f° (deriva %.1f° | SNR %+.1f dB)." % [azimut_actual, deriva_deg, _senal_a_snr_db(senal_pct)],
 		"audio": "tecleo",
 	}
 
@@ -285,7 +285,7 @@ func alinear_con_efemerides() -> Dictionary:
 		_recalcular_telemetria_rf(true)
 		return {
 			"ok": true,
-			"mensaje": "Antena alineada al bloque oficial (%.1f° | señal %d%%)." % [azimut_actual, senal_pct],
+			"mensaje": "Antena alineada al bloque oficial (%.1f° | SNR %+.1f dB)." % [azimut_actual, _senal_a_snr_db(senal_pct)],
 			"audio": "tecleo",
 		}
 	elif tipo == "desfasado":
@@ -370,11 +370,11 @@ func resincronizar_enlace() -> Dictionary:
 		}
 
 	enlace_resincronizado = true
-	_log_deriva.append("[RESINC OK] Enlace RF Band-X sincronizado en %.1f° | señal=%d%%." % [azimut_actual, senal_pct])
+	_log_deriva.append("[RESINC OK] Enlace RF Band-X sincronizado en %.1f° | SNR=%+.1f dB." % [azimut_actual, _senal_a_snr_db(senal_pct)])
 	_recalcular_telemetria_rf(true)
 	return {
 		"ok": true,
-		"mensaje": "Enlace RF resincronizado correctamente en %.1f° (señal %d%%)." % [azimut_actual, senal_pct],
+		"mensaje": "Enlace RF resincronizado correctamente en %.1f° (SNR %+.1f dB)." % [azimut_actual, _senal_a_snr_db(senal_pct)],
 		"audio": "exito",
 	}
 
@@ -491,12 +491,12 @@ func ejecutar_comando(linea_raw: String) -> Dictionary:
 
 	var eph_act: String = str(_archivos.get(RUTA_EFEMERIDE_ACTIVA, ""))
 	var spoof_act: bool = _archivos.has(RUTA_SPOOF)
-	if eph_act != eph_prev or spoof_act != spoof_prev:
-		_recalcular_telemetria_rf(true)
+	if eph_act != eph_prev or spoof_act != spoof_prev or _shell._nodos.size() != cant_prev:
+		_procesar_efectos_archivo(RUTA_SPOOF if (spoof_prev and not spoof_act) else "", RUTA_EFEMERIDE_ACTIVA if (eph_act != eph_prev) else "")
 		_sincronizar_hacia_shell()
 
 	var est_obj: Dictionary = obtener_estado_orbital()
-	if bool(est_obj.get("completado", false)):
+	if bool(est_obj.get("incidente_resuelto", false)):
 		incidente_resuelto = true
 		_ev_incidente_resuelto = true
 
@@ -973,7 +973,7 @@ func _cmd_verificar_enlace() -> Dictionary:
 
 	if ok_spoof and ok_efem and ok_sync:
 		incidente_resuelto = true
-		_log_deriva.append("[RESUELTO] Telemetría orbital SAT-ANDES 4 verificada: %.1f° | señal=%d%%." % [azimut_actual, senal_pct])
+		_log_deriva.append("[RESUELTO] Telemetría orbital SAT-ANDES 4 verificada: %.1f° | SNR=%+.1f dB." % [azimut_actual, _senal_a_snr_db(senal_pct)])
 		_recalcular_telemetria_rf(false)
 		return _res(
 			true,
@@ -1053,11 +1053,11 @@ func _recalcular_telemetria_rf(registrar_muestra: bool) -> void:
 
 	if registrar_muestra:
 		var est_tag: String = "ENGANCHADO" if enlace_resincronizado else "DERIVA"
-		_log_ventana.append("[02:14 UTC] AZ=%.1f° OBJ=%.1f° DERIVA=%.1f° RF=%d%% [%s]" % [azimut_actual, AZIMUT_OBJETIVO, deriva_deg, senal_pct, est_tag])
+		_log_ventana.append("[02:14 UTC] AZ=%.1f° OBJ=%.1f° DERIVA=%.1f° SNR=%+.1f dB [%s]" % [azimut_actual, AZIMUT_OBJETIVO, deriva_deg, _senal_a_snr_db(senal_pct), est_tag])
 		if _log_ventana.size() > 10:
 			_log_ventana.pop_front()
 		var eco_tag: String = "PORTADORA_SUPLANTADA" if spoof_activo else "PORTADORA_LIMPIA"
-		_log_ecos.append("[02:14 UTC] RF=%d%% ESTADO=%s BLOQUE=%s" % [senal_pct, eco_tag, tipo.to_upper()])
+		_log_ecos.append("[02:14 UTC] SNR=%+.1f dB ESTADO=%s BLOQUE=%s" % [_senal_a_snr_db(senal_pct), eco_tag, tipo.to_upper()])
 		if _log_ecos.size() > 10:
 			_log_ecos.pop_front()
 
@@ -1073,7 +1073,7 @@ func _recalcular_telemetria_rf(registrar_muestra: bool) -> void:
 	_archivos[RUTA_LOG_VENTANA] = (
 		"=== VENTANA DE ENLACE SAT-ANDES 4 ===\n" +
 		"\n".join(_log_ventana) + "\n" +
-		"ACTUAL: AZ=%.1f° / OBJ=%.1f° ±%.1f° | SEÑAL=%d%%\n" % [azimut_actual, AZIMUT_OBJETIVO, TOLERANCIA_AZIMUT, senal_pct]
+		"ACTUAL: AZ=%.1f° / OBJ=%.1f° ±%.1f° | SNR=%+.1f dB\n" % [azimut_actual, AZIMUT_OBJETIVO, TOLERANCIA_AZIMUT, _senal_a_snr_db(senal_pct)]
 	)
 
 
@@ -1197,7 +1197,7 @@ epoca=2026-Q4
 azimut_objetivo_deg=142.5
 elevacion_deg=51.2
 frecuencia_mhz=8421.5
-firma_estado=CERTIFICADA_CTRL_VUELO
+integridad_estado=VERIFICADA_CTRL_VUELO
 """
 
 
@@ -1208,7 +1208,7 @@ epoca=ALTERADA
 azimut_objetivo_deg=214.0
 elevacion_deg=19.8
 frecuencia_mhz=8421.5
-firma_estado=NO_VALIDA
+integridad_estado=NO_VALIDA
 """
 
 

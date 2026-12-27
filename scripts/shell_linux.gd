@@ -1570,6 +1570,8 @@ func _cmd_mv(args: Array[String]) -> Dictionary:
 	var orig: String = normalizar_ruta(rutas[0])
 	if not _nodos.has(orig):
 		return {"ok": false, "stdout": "", "stderr": "mv: no se puede efectuar `stat' sobre '%s': No existe el fichero o el directorio\n" % rutas[0], "eventos": []}
+	if rutas_protegidas.has(orig):
+		return {"ok": false, "stdout": "", "stderr": "mv: '%s': archivo crítico protegido contra traslado o renombre\n" % rutas[0], "eventos": []}
 	var nodo_orig: Dictionary = (_nodos[orig] as Dictionary).duplicate(true)
 	if bool(nodo_orig.get("readonly", false)) or not _tiene_permiso_acceso(orig, "w"):
 		return {"ok": false, "stdout": "", "stderr": "mv: '%s': Permiso denegado\n" % rutas[0], "eventos": []}
@@ -1593,6 +1595,8 @@ func _cmd_mv(args: Array[String]) -> Dictionary:
 		for k: Variant in _nodos.keys():
 			var ks: String = str(k)
 			if ks == orig or ks.begins_with(pref_orig):
+				if rutas_protegidas.has(ks):
+					return {"ok": false, "stdout": "", "stderr": "mv: '%s': contiene un archivo crítico protegido\n" % rutas[0], "eventos": []}
 				a_mover.append(ks)
 		var copia_nodos: Dictionary = {}
 		for km: String in a_mover:

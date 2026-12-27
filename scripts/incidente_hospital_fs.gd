@@ -217,6 +217,11 @@ func _manejar_comando_extra_shell(cmd: String, args: Array[String], _stdin: Stri
 			var r_rest: Dictionary = _cmd_restaurar(args)
 			_sincronizar_hacia_shell()
 			return _convertir_res_a_shell(r_rest)
+		"rm":
+			_sincronizar_desde_shell()
+			var r_rm: Dictionary = _cmd_rm(args)
+			_sincronizar_hacia_shell()
+			return _convertir_res_a_shell(r_rm)
 		"decodificar", "desencriptar":
 			_sincronizar_desde_shell()
 			return _convertir_res_a_shell(_cmd_decodificar(args))
@@ -633,25 +638,49 @@ func _cmd_cp(args: Array[String]) -> Dictionary:
 
 
 func _cmd_rm(args: Array[String]) -> Dictionary:
-	if args.is_empty():
-		return _res(false, "[color=#ffd166]Uso: rm <archivo>[/color]\n", "error")
-	var objetivo: String = resolver_ruta(args[0])
-	if _directorios.has(objetivo):
-		return _res(false, "[color=#ff7b72]rm: '%s' es una carpeta; esta estación solo permite mover archivos a papelera.[/color]\n" % _esc(args[0]), "error")
-	if not _archivos.has(objetivo):
-		return _res(false, "[color=#ff7b72]rm: no existe el archivo '%s'.[/color]\n" % _esc(args[0]), "error")
-	if objetivo.get_base_dir() == RUTA_PAPELERA:
-		return _res(
-			false,
-			"[color=#ffd166]Política de auditoría clínica: los archivos en papelera no pueden eliminarse de forma permanente durante el bloqueo.[/color]\n",
-			"error"
-		)
+	var force: bool = false
+	var rutas: Array[String] = []
+	for a: String in args:
+		if a == "--force" or a == "--recursive" or a == "--verbose" or a == "--interactive":
+			if a == "--force":
+				force = true
+			continue
+		if a.begins_with("-") and a.length() > 1 and not a.begins_with("--"):
+			if a.contains("f"):
+				force = true
+			continue
+		rutas.append(a)
+	if rutas.is_empty():
+		return _res(false, "[color=#ffd166]Uso: rm [-f|-r|-rf|-v] <archivo...>[/color]\n", "error")
 
-	var nombre: String = objetivo.get_file()
-	_origen_papelera[nombre] = objetivo.get_base_dir()
-	_archivos[RUTA_PAPELERA + "/" + nombre] = _archivos[objetivo]
-	_archivos.erase(objetivo)
-	return _res(true, "[color=#ffd166]Archivo enviado a ~/papelera/%s[/color]\n" % _esc(nombre), "tecleo", false, "", false, true)
+	var salidas: PackedStringArray = PackedStringArray()
+	var protegidos: Array[String] = ["token_respaldo.b64", "lista_comandos.txt"]
+	for r_raw: String in rutas:
+		var objetivo: String = resolver_ruta(r_raw)
+		if _directorios.has(objetivo):
+			return _res(false, "[color=#ff7b72]rm: '%s' es una carpeta; esta estación clínica solo permite mover archivos a papelera.[/color]\n" % _esc(r_raw), "error")
+		if not _archivos.has(objetivo):
+			if force:
+				continue
+			return _res(false, "[color=#ff7b72]rm: no existe el archivo '%s'.[/color]\n" % _esc(r_raw), "error")
+		var nombre: String = objetivo.get_file()
+		if protegidos.has(nombre):
+			return _res(
+				false,
+				"[color=#ffd166]Política de auditoría clínica: '%s' es un archivo protegido y no puede eliminarse.[/color]\n" % _esc(nombre),
+				"error"
+			)
+		if objetivo.get_base_dir() == RUTA_PAPELERA:
+			return _res(
+				false,
+				"[color=#ffd166]Política de auditoría clínica: los archivos en papelera no pueden eliminarse de forma permanente durante el bloqueo.[/color]\n",
+				"error"
+			)
+		_origen_papelera[nombre] = objetivo.get_base_dir()
+		_archivos[RUTA_PAPELERA + "/" + nombre] = _archivos[objetivo]
+		_archivos.erase(objetivo)
+		salidas.append("[color=#ffd166]Archivo enviado a ~/papelera/%s[/color]" % _esc(nombre))
+	return _res(true, ("\n".join(salidas) + "\n") if not salidas.is_empty() else "", "tecleo", false, "", false, not salidas.is_empty())
 
 
 func _cmd_mkdir(args: Array[String]) -> Dictionary:

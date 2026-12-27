@@ -296,6 +296,11 @@ func _manejar_comando_extra_shell(cmd: String, args: Array[String], _stdin: Stri
 			var r_rest: Dictionary = _cmd_restaurar(args)
 			_sincronizar_hacia_shell()
 			return _convertir_res_a_shell(r_rest)
+		"rm":
+			_sincronizar_desde_shell()
+			var r_rm: Dictionary = _cmd_rm(args)
+			_sincronizar_hacia_shell()
+			return _convertir_res_a_shell(r_rm)
 		"purgar":
 			_sincronizar_desde_shell()
 			var r_purg: Dictionary = _cmd_purgar(args)
@@ -338,7 +343,7 @@ func ejecutar_comando(linea: String) -> Dictionary:
 	_sincronizar_desde_shell()
 
 	var est_obj: Dictionary = obtener_estado_objetivos()
-	if bool(est_obj.get("completado", false)):
+	if bool(est_obj.get("resuelto", false)):
 		incidente_resuelto = true
 		_ev_incidente_resuelto = true
 
@@ -760,44 +765,62 @@ func _cmd_cp(args: Array[String]) -> Dictionary:
 
 func _cmd_rm(args: Array[String]) -> Dictionary:
 	var forzado: bool = false
-	var ruta_arg: String = ""
+	var rutas: Array[String] = []
 	for a: String in args:
-		if a in ["-f", "--force"]:
-			forzado = true
-		elif a.begins_with("-"):
-			return _res(false, "[color=#ffd166]Uso: rm [-f] <archivo>[/color]\n", "error")
-		elif ruta_arg.is_empty():
-			ruta_arg = a
+		if a == "--force" or a == "--recursive" or a == "--verbose" or a == "--interactive":
+			if a == "--force":
+				forzado = true
+			continue
+		if a.begins_with("-") and a.length() > 1 and not a.begins_with("--"):
+			if a.contains("f"):
+				forzado = true
+			continue
+		rutas.append(a)
 
-	if ruta_arg.is_empty():
-		return _res(false, "[color=#ffd166]Uso: rm [-f] <archivo>[/color]\n", "error")
-	if forzado:
-		return _cmd_purgar([ruta_arg])
+	if rutas.is_empty():
+		return _res(false, "[color=#ffd166]Uso: rm [-f|-r|-rf|-v] <archivo...>[/color]\n", "error")
 
-	var objetivo: String = resolver_ruta(ruta_arg)
-	if _directorios.has(objetivo):
-		return _res(false, "[color=#f57375]rm: '%s' es una carpeta.[/color]\n" % _esc(ruta_arg), "error")
-	if not _archivos.has(objetivo):
-		return _res(false, "[color=#f57375]rm: no existe el archivo '%s'.[/color]\n" % _esc(ruta_arg), "error")
-	if objetivo.get_base_dir() == RUTA_PAPELERA:
-		return _res(
-			false,
-			"[color=#ffd166]El archivo ya está en ~/papelera.[/color] Si deseas destruirlo definitivamente usa [color=#92a8ff]purgar %s[/color] o [color=#92a8ff]rm -f %s[/color].\n" % [_esc(objetivo.get_file()), _esc(ruta_arg)],
-			"error"
-		)
+	var salidas: PackedStringArray = PackedStringArray()
+	for ruta_arg: String in rutas:
+		var objetivo: String = resolver_ruta(ruta_arg)
+		if not _archivos.has(objetivo):
+			if _directorios.has(objetivo):
+				return _res(false, "[color=#f57375]rm: '%s' es una carpeta.[/color]\n" % _esc(ruta_arg), "error")
+			if forzado:
+				continue
+			return _res(false, "[color=#f57375]rm: no existe el archivo '%s'.[/color]\n" % _esc(ruta_arg), "error")
+		var nombre: String = objetivo.get_file()
+		if _archivos_protegidos.has(nombre):
+			return _res(
+				false,
+				"[color=#ffd166]Protección de auditoría: '%s' es un respaldo o guía protegida y no puede eliminarse.[/color]\n" % _esc(nombre),
+				"error"
+			)
+		if objetivo.get_base_dir() == RUTA_PAPELERA:
+			if forzado:
+				var r_p: Dictionary = _cmd_purgar([ruta_arg])
+				if not bool(r_p.get("ok", false)):
+					return r_p
+				salidas.append(str(r_p.get("salida", "")).strip_edges())
+				continue
+			return _res(
+				false,
+				"[color=#ffd166]El archivo ya está en ~/papelera.[/color] Si deseas destruirlo definitivamente usa [color=#92a8ff]purgar %s[/color] o [color=#92a8ff]rm -f %s[/color].\n" % [_esc(nombre), _esc(ruta_arg)],
+				"error"
+			)
+		_origen_papelera[nombre] = objetivo.get_base_dir()
+		_archivos[RUTA_PAPELERA + "/" + nombre] = _archivos[objetivo]
+		_archivos.erase(objetivo)
+		salidas.append("[color=#ffd166]Enviado a ~/papelera/%s[/color] [color=#8c98b5](para borrado definitivo usa 'purgar' o 'rm -f').[/color]" % _esc(nombre))
 
-	var nombre: String = objetivo.get_file()
-	_origen_papelera[nombre] = objetivo.get_base_dir()
-	_archivos[RUTA_PAPELERA + "/" + nombre] = _archivos[objetivo]
-	_archivos.erase(objetivo)
 	return _res(
 		true,
-		"[color=#ffd166]Enviado a ~/papelera/%s[/color] [color=#8c98b5](para borrado definitivo usa 'purgar' o 'rm -f').[/color]\n" % _esc(nombre),
+		("\n".join(salidas) + "\n") if not salidas.is_empty() else "",
 		"tecleo",
 		false,
 		"",
 		false,
-		true
+		not salidas.is_empty()
 	)
 
 
@@ -837,8 +860,14 @@ func _cmd_aislar(args: Array[String]) -> Dictionary:
 	if not _archivos.has(objetivo):
 		return _res(false, "[color=#f57375]aislar: no existe el archivo '%s'.[/color]\n" % _esc(args[0]), "error")
 
-	_directorios[RUTA_CUARENTENA] = true
 	var nombre: String = objetivo.get_file()
+	if _archivos_protegidos.has(nombre):
+		return _res(
+			false,
+			"[color=#ffd166]Protección de auditoría: '%s' es un respaldo o guía protegida y no puede moverse a cuarentena.[/color]\n" % _esc(nombre),
+			"error"
+		)
+	_directorios[RUTA_CUARENTENA] = true
 	var destino: String = RUTA_CUARENTENA + "/" + nombre
 	_archivos[destino] = _archivos[objetivo]
 	_archivos.erase(objetivo)

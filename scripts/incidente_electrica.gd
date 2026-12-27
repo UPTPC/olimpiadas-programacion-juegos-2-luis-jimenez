@@ -163,7 +163,7 @@ class DiagramaRedElectrica extends Control:
 			draw_rect(caja, col_n, false, 1.6)
 			if fuente != null:
 				draw_string(fuente, Vector2(caja.position.x, caja.position.y + 11.0), id_s.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, caja.size.x, 11, Color(0.92, 0.95, 0.98, 1.0))
-				draw_string(fuente, Vector2(caja.position.x, caja.position.y + 22.0), "%d/%d MW" % [carga, cap], HORIZONTAL_ALIGNMENT_CENTER, caja.size.x, 8, col_n)
+				draw_string(fuente, Vector2(caja.position.x, caja.position.y + 22.0), "%d/%d MW" % [carga, cap], HORIZONTAL_ALIGNMENT_CENTER, caja.size.x, 11, col_n)
 
 			# Ramal DESVIO-AUX saliendo de Occidente
 			if id_s == "occidente":
@@ -172,7 +172,7 @@ class DiagramaRedElectrica extends Control:
 				draw_circle(Vector2(nx + 60.0, 49.0), 3.0, col_d)
 				if fuente != null:
 					var tag_d: String = "+240" if desvio_on else "OFF"
-					draw_string(fuente, Vector2(nx + 42.0, 68.0), tag_d, HORIZONTAL_ALIGNMENT_CENTER, 32.0, 8, col_d)
+					draw_string(fuente, Vector2(nx + 42.0, 68.0), tag_d, HORIZONTAL_ALIGNMENT_CENTER, 36.0, 11, col_d)
 
 
 class TiradorEsquinaSCADA extends Control:
@@ -1126,7 +1126,7 @@ func _construir_ventana_explorador() -> void:
 	_texto_visor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_texto_visor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_texto_visor.add_theme_stylebox_override("normal", _crear_sb(COLOR_PANEL_INTERNO, COLOR_ACERO, 1, 4, 7, 5))
-	_texto_visor.add_theme_font_size_override("normal_font_size", 10)
+	_texto_visor.add_theme_font_size_override("normal_font_size", 11)
 	_texto_visor.add_theme_color_override("default_color", COLOR_TEXTO)
 	_texto_visor.add_theme_constant_override("line_separation", 2)
 	panel_visor.add_child(_texto_visor)
@@ -1467,8 +1467,8 @@ func _actualizar_explorador() -> void:
 				badge = "DÉFICIT!"
 				col_b = COLOR_AMBAR
 			else:
-				badge = "ALTERADO!"
-				col_b = COLOR_ROJO
+				badge = "CFG"
+				col_b = COLOR_TEXTO_SUAVE
 		elif f == IncidenteElectricaFSScript.NOMBRE_PERFIL_BAJA:
 			badge = "TEMP. BAJA"
 			col_b = COLOR_AMBAR
@@ -1491,7 +1491,7 @@ func _actualizar_explorador() -> void:
 func _agregar_fila_explorador(nombre: String, badge: String, col_badge: Color, accion: Callable) -> void:
 	var btn: Button = Button.new()
 	btn.custom_minimum_size = Vector2(0, 24)
-	_estilizar_boton(btn, Color(0.22, 0.27, 0.33, 0.5), 10, 6, 2)
+	_estilizar_boton(btn, Color(0.22, 0.27, 0.33, 0.5), 11, 6, 2)
 	btn.pressed.connect(accion)
 
 	var h: HBoxContainer = HBoxContainer.new()
