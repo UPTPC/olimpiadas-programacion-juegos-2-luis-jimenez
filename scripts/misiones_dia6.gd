@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://scripts/mision_dia_base.gd"
 
 # Lógica pura de seguimiento para el Día 6 (Contención avanzada — 12 pasos).
 # Usuario: auditor | Grupos: auditor, sector7, operador, soporte.
@@ -127,42 +127,10 @@ var estado: Dictionary = {
 
 var _msg_enviados: Dictionary = {
 	"p3": false,
+	"p5": false,
 	"p6": false,
 	"p10": false,
 }
-
-
-func reiniciar() -> void:
-	for p: Dictionary in PASOS:
-		estado[str(p["id"])] = false
-	for k: String in _msg_enviados.keys():
-		_msg_enviados[k] = false
-
-
-func completar_todos() -> void:
-	for p: Dictionary in PASOS:
-		estado[str(p["id"])] = true
-
-
-func contar_completados() -> int:
-	var total: int = 0
-	for p: Dictionary in PASOS:
-		if bool(estado.get(str(p["id"]), false)):
-			total += 1
-	return total
-
-
-func esta_completo() -> bool:
-	return contar_completados() == PASOS.size()
-
-
-func obtener_resumen() -> Dictionary:
-	return {
-		"completados": contar_completados(),
-		"total": PASOS.size(),
-		"pasos": estado.duplicate(),
-		"completo": esta_completo(),
-	}
 
 
 func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: String, shell: Object = null) -> Dictionary:
@@ -237,6 +205,12 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 			if apunta_script_ch and sin_x:
 				estado["d6_paso_5"] = true
 				cambio = true
+				if not bool(_msg_enviados["p5"]):
+					_msg_enviados["p5"] = true
+					mensajes_hacker.append({
+						"tipo": "broadcast",
+						"texto": "[pts/2] ¡¿Le quitaste permisos al limpiador?! ¡Espera — todavía tengo el proceso vivo en memoria!",
+					})
 
 		# Paso 6: kill -9 4127
 		if ok_cmd and cmd == "kill" and sb.contains("4127") and not bool(estado["d6_paso_6"]):
@@ -318,13 +292,3 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 		"delta_integridad": delta_integridad,
 		"delta_amenaza": delta_amenaza,
 	}
-
-
-func _dividir_subcomandos(linea: String) -> Array[String]:
-	var salida: Array[String] = []
-	for bloque_and: String in linea.split("&&", false):
-		for bloque_pc: String in bloque_and.split(";", false):
-			var limpio: String = bloque_pc.strip_edges()
-			if not limpio.is_empty():
-				salida.append(limpio)
-	return salida

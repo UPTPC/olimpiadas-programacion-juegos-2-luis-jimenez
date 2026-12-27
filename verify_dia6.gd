@@ -103,7 +103,7 @@ func _ejecutar_pruebas() -> void:
 			_assert(ls_out.contains("reporte_dia5.bak") and ls_out.contains("evidencia_critica_d6.log") and ls_out.contains("-r--------"), "ls -la boveda_d6 muestra ambos archivos y modo 400 (-r--------)")
 
 	_assert(m6.esta_completo() and m6.contar_completados() == 12, "12/12 pasos del Día 6 completados")
-	_assert(total_msgs == 3, "3 interrupciones del hacker disparadas")
+	_assert(total_msgs == 4, "4 interrupciones del hacker disparadas")
 	_assert(hubo_audio_critico, "Interrupción del Paso 6 incluye alerta_audio=true")
 	_assert(integridad == 72 and amenaza == 65, "Barras respaldo tras 3 interrupciones: integridad=72, amenaza=65 (obtenido %d/%d)" % [integridad, amenaza])
 

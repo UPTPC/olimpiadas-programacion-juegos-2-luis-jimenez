@@ -54,7 +54,7 @@ const VELOCIDAD_AMENAZA_POR_DIA: Dictionary = {
 	4: 0.18,
 	5: 0.25,
 	6: 0.35,
-	7: 0.48,
+	7: 0.25,
 }
 
 const CATALOGO_APPS: Array[Dictionary] = [
@@ -172,8 +172,38 @@ var _estilo_dock_normal: StyleBoxFlat = null
 var _estilo_dock_minimizada: StyleBoxFlat = null
 var _estilo_dock_activo: StyleBoxFlat = null
 var _estilo_lanzador_item: StyleBoxFlat = null
+const CONFIG_DIAS: Dictionary = {
+	3: {
+		"tipo_msg_default": "broadcast",
+		"toast_alerta": "[!] Interrupción del intruso en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)",
+		"toast_completo": "[OK] Evidencia forense Día 3 asegurada — Listo para finalizar",
+	},
+	4: {
+		"tipo_msg_default": "broadcast",
+		"toast_alerta": "[!] Interrupción del intruso en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)",
+		"toast_completo": "[OK] Auditoría criptográfica Día 4 completada — Listo para finalizar",
+	},
+	5: {
+		"tipo_msg_default": "pts",
+		"toast_alerta": "[!] Interrupción del intruso en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)",
+		"toast_completo": "[OK] Expediente interno Día 5 completado — Listo para finalizar",
+	},
+	6: {
+		"tipo_msg_default": "pts",
+		"toast_alerta": "[!] Interrupción del intruso en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)",
+		"toast_completo": "[OK] Contención Día 6 completada — Listo para finalizar",
+	},
+	7: {
+		"tipo_msg_default": "pts",
+		"toast_alerta": "[!] Interrupción en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)",
+		"toast_completo": "[OK] Expediente maestro del Día 7 completado — Listo para sellar la semana",
+	},
+}
+
 var _estilo_lanzador_hover: StyleBoxFlat = null
 var _estilo_badge_restringido: StyleBoxFlat = null
+var _estilo_badge_pend: StyleBoxFlat = null
+var _estilo_badge_hecho: StyleBoxFlat = null
 
 var shell_vfs: ShellLinuxScript = null
 var _misiones_dia1: MisionesDia1Script = null
@@ -646,12 +676,14 @@ func _obtener_o_crear_ventana(id_app: String, datos: Dictionary) -> VentanaBaseS
 
 	var paso: float = float((_offset_cascada % 5) * 28)
 	_offset_cascada += 1
-	win.position = Vector2(180.0 + paso, 36.0 + paso)
-	if id_app == "archivos":
+	if id_app == "terminal":
+		win.position = Vector2(18.0, 24.0)
+		win.size = Vector2(560.0, 460.0)
+	elif id_app == "archivos":
+		win.position = Vector2(100.0 + paso, 36.0 + paso)
 		win.size = Vector2(760.0, 448.0)
-	elif id_app == "terminal":
-		win.size = Vector2(640.0, 400.0)
 	else:
+		win.position = Vector2(180.0 + paso, 36.0 + paso)
 		win.size = Vector2(540.0, 340.0)
 	win.enfocada.connect(_on_ventana_enfocada)
 	win.minimizada.connect(_on_ventana_minimizada)
@@ -772,12 +804,7 @@ func _on_dia_cambiado(nuevo_dia: int) -> void:
 	aplicar_permisos_dia(nuevo_dia)
 
 
-func aplicar_permisos_dia(dia: int) -> void:
-	var dia_seguro: int = maxi(1, dia)
-	dia_actual = dia_seguro
-	if shell_vfs != null:
-		shell_vfs.configurar_permisos_dia(dia_seguro, modo_prueba_sin_restricciones)
-		usuario_actual = shell_vfs.usuario_actual
+func _actualizar_rol_y_nivel(dia_seguro: int) -> void:
 	if dia_seguro <= 1:
 		nivel_actual = 1
 		rol_actual = "Soporte"
@@ -793,8 +820,17 @@ func aplicar_permisos_dia(dia: int) -> void:
 	else:
 		nivel_actual = mini(dia_seguro - 1, 7)
 		rol_actual = "Auditor · sector7"
+
+
+func aplicar_permisos_dia(dia: int) -> void:
+	var dia_seguro: int = maxi(1, dia)
+	dia_actual = dia_seguro
+	if shell_vfs != null:
+		shell_vfs.configurar_permisos_dia(dia_seguro, modo_prueba_sin_restricciones)
+		usuario_actual = shell_vfs.usuario_actual
+	_actualizar_rol_y_nivel(dia_seguro)
 	if is_instance_valid(_app_terminal):
-		_app_terminal._actualizar_prompt()
+		_app_terminal.actualizar_prompt()
 	if is_instance_valid(_app_archivos):
 		_app_archivos.actualizar_vista()
 	var es_dia1: bool = (dia_seguro == 1)
@@ -949,7 +985,7 @@ func aplicar_permisos_dia(dia: int) -> void:
 		else:
 			var modo: String = "CONTENCIÓN DE INTRUSIÓN ACTIVA" if mostrar_estado else "AUDITORÍA DE SEGURIDAD EN CURSO"
 			estado_operaciones.text = "ESTADO DE OPERACIONES: %s  |  EVENTOS: 4" % modo
-	_actualizar_misiones_dia1_ui()
+	_actualizar_misiones_ui()
 	if is_instance_valid(usuario_nivel):
 		usuario_nivel.text = "OPERADOR: %s\n[Nivel %d · %s]" % [usuario_actual, nivel_actual, rol_actual]
 	if is_instance_valid(telemetria_barra):
@@ -972,10 +1008,11 @@ func aplicar_permisos_dia(dia: int) -> void:
 		elif es_dia7:
 			toast_alerta.text = "[!] Día 7 — Acceso root liberado en /root/ — Auditoría final de Quimera"
 		else:
+			var vel_actual_toast: float = obtener_velocidad_amenaza_dia(dia_seguro)
 			toast_alerta.text = (
 				"[!] Alerta: Amenaza activa detectada — Día %d" % dia_seguro
-				if mostrar_estado
-				else "[!] Alerta: Sector Siete en modo auditoría"
+				if (mostrar_estado and not modo_prueba_sin_restricciones and vel_actual_toast > 0.0)
+				else "[INFO] Día %d — Sector Siete en modo práctica / auditoría" % dia_seguro
 			)
 	var dias_btns: Array[Button] = [btn_dia_1, btn_dia_2, btn_dia_3, btn_dia_4, btn_dia_5, btn_dia_6, btn_dia_7]
 	for idx: int in range(dias_btns.size()):
@@ -1111,59 +1148,35 @@ func obtener_progreso_dia2() -> Dictionary:
 	return _misiones_dia2.obtener_resumen()
 
 
-func obtener_progreso_dia3() -> Dictionary:
-	if _misiones_dia3 == null:
+func _obtener_progreso_dia(mision: Object, total_fallback: int) -> Dictionary:
+	if mision == null:
 		return {
 			"completados": 0,
-			"total": MisionesDia3Script.PASOS.size(),
+			"total": total_fallback,
 			"pasos": {},
 			"completo": false,
 		}
-	return _misiones_dia3.obtener_resumen()
+	return mision.call("obtener_resumen") as Dictionary
+
+
+func obtener_progreso_dia3() -> Dictionary:
+	return _obtener_progreso_dia(_misiones_dia3, MisionesDia3Script.PASOS.size())
 
 
 func obtener_progreso_dia4() -> Dictionary:
-	if _misiones_dia4 == null:
-		return {
-			"completados": 0,
-			"total": MisionesDia4Script.PASOS.size(),
-			"pasos": {},
-			"completo": false,
-		}
-	return _misiones_dia4.obtener_resumen()
+	return _obtener_progreso_dia(_misiones_dia4, MisionesDia4Script.PASOS.size())
 
 
 func obtener_progreso_dia5() -> Dictionary:
-	if _misiones_dia5 == null:
-		return {
-			"completados": 0,
-			"total": MisionesDia5Script.PASOS.size(),
-			"pasos": {},
-			"completo": false,
-		}
-	return _misiones_dia5.obtener_resumen()
+	return _obtener_progreso_dia(_misiones_dia5, MisionesDia5Script.PASOS.size())
 
 
 func obtener_progreso_dia6() -> Dictionary:
-	if _misiones_dia6 == null:
-		return {
-			"completados": 0,
-			"total": MisionesDia6Script.PASOS.size(),
-			"pasos": {},
-			"completo": false,
-		}
-	return _misiones_dia6.obtener_resumen()
+	return _obtener_progreso_dia(_misiones_dia6, MisionesDia6Script.PASOS.size())
 
 
 func obtener_progreso_dia7() -> Dictionary:
-	if _misiones_dia7 == null:
-		return {
-			"completados": 0,
-			"total": MisionesDia7Script.PASOS.size(),
-			"pasos": {},
-			"completo": false,
-		}
-	return _misiones_dia7.obtener_resumen()
+	return _obtener_progreso_dia(_misiones_dia7, MisionesDia7Script.PASOS.size())
 
 
 func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual: String) -> void:
@@ -1227,128 +1240,15 @@ func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual
 				toast_alerta.text = "[OK] Contención Día 2 completada — Listo para finalizar"
 		return
 
-	if dia_actual == 3 and _misiones_dia3 != null:
-		var res_d3: Dictionary = _misiones_dia3.evaluar_comando(linea, resultado, cwd_actual, shell_vfs)
-		if not bool(res_d3.get("cambio", false)):
-			return
-		var d_int: int = int(res_d3.get("delta_integridad", 0))
-		var d_ame: int = int(res_d3.get("delta_amenaza", 0))
-		if d_int != 0 or d_ame != 0:
-			actualizar_barras_estado(clampi(integridad_actual + d_int, 0, 100), clampi(amenaza_actual + d_ame, 0, 100))
-		aplicar_permisos_dia(3)
-		var msgs_d3_raw: Variant = res_d3.get("mensajes_hacker", [])
-		var hubo_alerta_d3: bool = false
-		if msgs_d3_raw is Array:
-			for item_m3: Variant in (msgs_d3_raw as Array):
-				if item_m3 is Dictionary:
-					var md3: Dictionary = item_m3 as Dictionary
-					var tipo_m3: String = str(md3.get("tipo", "broadcast"))
-					inyectar_mensaje_hacker(str(md3.get("texto", "")), tipo_m3, false)
-					if bool(md3.get("alerta_audio", false)):
-						_reproducir_audio_alerta_intruso()
-					hubo_alerta_d3 = true
-					if is_instance_valid(toast_alerta):
-						toast_alerta.text = "[!] Interrupción del intruso en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)" % [amenaza_actual, integridad_actual]
-		if _misiones_dia3.esta_completo() and is_instance_valid(toast_alerta):
-			toast_alerta.text = "[OK] Evidencia forense Día 3 asegurada — Listo para finalizar"
-		elif not hubo_alerta_d3 and d_ame < 0 and is_instance_valid(toast_alerta):
-			toast_alerta.text = "[OK] Amenaza mitigada parcialmente (%d%%) — Sigue el rastro" % amenaza_actual
-		return
-
-	if dia_actual == 4 and _misiones_dia4 != null:
-		var res_d4: Dictionary = _misiones_dia4.evaluar_comando(linea, resultado, cwd_actual, shell_vfs)
-		if not bool(res_d4.get("cambio", false)):
-			return
-		var d_int4: int = int(res_d4.get("delta_integridad", 0))
-		var d_ame4: int = int(res_d4.get("delta_amenaza", 0))
-		if d_int4 != 0 or d_ame4 != 0:
-			actualizar_barras_estado(clampi(integridad_actual + d_int4, 0, 100), clampi(amenaza_actual + d_ame4, 0, 100))
-		aplicar_permisos_dia(4)
-		var msgs_d4_raw: Variant = res_d4.get("mensajes_hacker", [])
-		if msgs_d4_raw is Array:
-			for item_m4: Variant in (msgs_d4_raw as Array):
-				if item_m4 is Dictionary:
-					var md4: Dictionary = item_m4 as Dictionary
-					var tipo_m4: String = str(md4.get("tipo", "broadcast"))
-					inyectar_mensaje_hacker(str(md4.get("texto", "")), tipo_m4, false)
-					if bool(md4.get("alerta_audio", false)):
-						_reproducir_audio_alerta_intruso()
-					if is_instance_valid(toast_alerta):
-						toast_alerta.text = "[!] Interrupción del intruso en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)" % [amenaza_actual, integridad_actual]
-		if _misiones_dia4.esta_completo() and is_instance_valid(toast_alerta):
-			toast_alerta.text = "[OK] Auditoría criptográfica Día 4 completada — Listo para finalizar"
-		return
-
-	if dia_actual == 5 and _misiones_dia5 != null:
-		var res_d5: Dictionary = _misiones_dia5.evaluar_comando(linea, resultado, cwd_actual, shell_vfs)
-		if not bool(res_d5.get("cambio", false)):
-			return
-		var d_int5: int = int(res_d5.get("delta_integridad", 0))
-		var d_ame5: int = int(res_d5.get("delta_amenaza", 0))
-		if d_int5 != 0 or d_ame5 != 0:
-			actualizar_barras_estado(clampi(integridad_actual + d_int5, 0, 100), clampi(amenaza_actual + d_ame5, 0, 100))
-		aplicar_permisos_dia(5)
-		var msgs_d5_raw: Variant = res_d5.get("mensajes_hacker", [])
-		if msgs_d5_raw is Array:
-			for item_m5: Variant in (msgs_d5_raw as Array):
-				if item_m5 is Dictionary:
-					var md5: Dictionary = item_m5 as Dictionary
-					var tipo_m5: String = str(md5.get("tipo", "pts"))
-					inyectar_mensaje_hacker(str(md5.get("texto", "")), tipo_m5, false)
-					if bool(md5.get("alerta_audio", false)):
-						_reproducir_audio_alerta_intruso()
-					if is_instance_valid(toast_alerta):
-						toast_alerta.text = "[!] Interrupción del intruso en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)" % [amenaza_actual, integridad_actual]
-		if _misiones_dia5.esta_completo() and is_instance_valid(toast_alerta):
-			toast_alerta.text = "[OK] Expediente interno Día 5 completado — Listo para finalizar"
-		return
-
-	if dia_actual == 6 and _misiones_dia6 != null:
-		var res_d6: Dictionary = _misiones_dia6.evaluar_comando(linea, resultado, cwd_actual, shell_vfs)
-		if not bool(res_d6.get("cambio", false)):
-			return
-		var d_int6: int = int(res_d6.get("delta_integridad", 0))
-		var d_ame6: int = int(res_d6.get("delta_amenaza", 0))
-		if d_int6 != 0 or d_ame6 != 0:
-			actualizar_barras_estado(clampi(integridad_actual + d_int6, 0, 100), clampi(amenaza_actual + d_ame6, 0, 100))
-		aplicar_permisos_dia(6)
-		var msgs_d6_raw: Variant = res_d6.get("mensajes_hacker", [])
-		if msgs_d6_raw is Array:
-			for item_m6: Variant in (msgs_d6_raw as Array):
-				if item_m6 is Dictionary:
-					var md6: Dictionary = item_m6 as Dictionary
-					var tipo_m6: String = str(md6.get("tipo", "pts"))
-					inyectar_mensaje_hacker(str(md6.get("texto", "")), tipo_m6, false)
-					if bool(md6.get("alerta_audio", false)):
-						_reproducir_audio_alerta_intruso()
-					if is_instance_valid(toast_alerta):
-						toast_alerta.text = "[!] Interrupción del intruso en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)" % [amenaza_actual, integridad_actual]
-		if _misiones_dia6.esta_completo() and is_instance_valid(toast_alerta):
-			toast_alerta.text = "[OK] Contención Día 6 completada — Listo para finalizar"
-		return
-
-	if dia_actual == 7 and _misiones_dia7 != null:
-		var res_d7: Dictionary = _misiones_dia7.evaluar_comando(linea, resultado, cwd_actual, shell_vfs)
-		if not bool(res_d7.get("cambio", false)):
-			return
-		var d_int7: int = int(res_d7.get("delta_integridad", 0))
-		var d_ame7: int = int(res_d7.get("delta_amenaza", 0))
-		if d_int7 != 0 or d_ame7 != 0:
-			actualizar_barras_estado(clampi(integridad_actual + d_int7, 0, 100), clampi(amenaza_actual + d_ame7, 0, 100))
-		aplicar_permisos_dia(7)
-		var msgs_d7_raw: Variant = res_d7.get("mensajes_hacker", [])
-		if msgs_d7_raw is Array:
-			for item_m7: Variant in (msgs_d7_raw as Array):
-				if item_m7 is Dictionary:
-					var md7: Dictionary = item_m7 as Dictionary
-					var tipo_m7: String = str(md7.get("tipo", "pts"))
-					inyectar_mensaje_hacker(str(md7.get("texto", "")), tipo_m7, false)
-					if bool(md7.get("alerta_audio", false)):
-						_reproducir_audio_alerta_intruso()
-					if is_instance_valid(toast_alerta):
-						toast_alerta.text = "[!] Interrupción en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)" % [amenaza_actual, integridad_actual]
-		if _misiones_dia7.esta_completo() and is_instance_valid(toast_alerta):
-			toast_alerta.text = "[OK] Expediente maestro del Día 7 completado — Listo para sellar la semana"
+	var mision_por_dia: Dictionary = {
+		3: _misiones_dia3,
+		4: _misiones_dia4,
+		5: _misiones_dia5,
+		6: _misiones_dia6,
+		7: _misiones_dia7,
+	}
+	if mision_por_dia.has(dia_actual) and mision_por_dia[dia_actual] != null:
+		_procesar_resultado_dia(dia_actual, mision_por_dia[dia_actual] as Object, linea, resultado, cwd_actual)
 		return
 
 	if _misiones_dia1 == null:
@@ -1378,9 +1278,10 @@ func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: Styl
 	var lbl_tit: Label = Label.new()
 	lbl_tit.text = str(paso["titulo"])
 	lbl_tit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl_tit.add_theme_font_size_override("font_size", 11)
+	lbl_tit.add_theme_font_size_override("font_size", 12)
 	lbl_tit.add_theme_color_override("font_color", Color(0.910, 0.965, 0.996, 1.0))
 	lbl_tit.clip_text = true
+	lbl_tit.tooltip_text = str(paso["titulo"])
 	cabecera.add_child(lbl_tit)
 
 	var badge: PanelContainer = PanelContainer.new()
@@ -1393,7 +1294,7 @@ func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: Styl
 
 	var lbl_obj: Label = Label.new()
 	lbl_obj.text = str(paso["objetivo"])
-	lbl_obj.add_theme_font_size_override("font_size", 11)
+	lbl_obj.add_theme_font_size_override("font_size", 12)
 	lbl_obj.add_theme_color_override("font_color", Color(0.710, 0.827, 0.894, 1.0))
 	lbl_obj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(lbl_obj)
@@ -1401,9 +1302,10 @@ func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: Styl
 	var lbl_ruta: Label = Label.new()
 	lbl_ruta.text = "Ruta: %s" % str(paso["ruta"])
 	lbl_ruta.add_theme_font_override("font", FUENTE_MONO)
-	lbl_ruta.add_theme_font_size_override("font_size", 10)
+	lbl_ruta.add_theme_font_size_override("font_size", 11)
 	lbl_ruta.add_theme_color_override("font_color", Color(0.353, 0.776, 0.961, 0.96))
 	lbl_ruta.clip_text = true
+	lbl_ruta.tooltip_text = str(paso["ruta"])
 	vbox.add_child(lbl_ruta)
 
 	var fila_cmd: HBoxContainer = HBoxContainer.new()
@@ -1417,9 +1319,9 @@ func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: Styl
 	var lbl_cmd: Label = Label.new()
 	lbl_cmd.text = "$ " + cmd_exacto
 	lbl_cmd.add_theme_font_override("font", FUENTE_MONO)
-	lbl_cmd.add_theme_font_size_override("font_size", 10)
+	lbl_cmd.add_theme_font_size_override("font_size", 11)
 	lbl_cmd.add_theme_color_override("font_color", Color(0.451, 0.945, 0.800, 1.0))
-	lbl_cmd.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	lbl_cmd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_cmd.clip_text = false
 	lbl_cmd.tooltip_text = cmd_exacto
 	pill_cmd.add_child(lbl_cmd)
@@ -1437,7 +1339,7 @@ func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: Styl
 		DisplayServer.clipboard_set(cmd_exacto)
 		btn_cop.text = "[ COPIADO ]"
 		if is_instance_valid(toast_alerta):
-			toast_alerta.text = "[OK] Comando copiado: %s" % cmd_exacto
+			toast_alerta.text = "[OK] Copiado — Pega en Konsole con Ctrl+V"
 		var tree: SceneTree = get_tree()
 		if tree != null:
 			var t: SceneTreeTimer = tree.create_timer(1.2)
@@ -1454,7 +1356,7 @@ func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: Styl
 		lbl_hallazgo = Label.new()
 		lbl_hallazgo.text = "Hallazgo: " + hallazgo_txt
 		lbl_hallazgo.visible = false
-		lbl_hallazgo.add_theme_font_size_override("font_size", 10)
+		lbl_hallazgo.add_theme_font_size_override("font_size", 11)
 		lbl_hallazgo.add_theme_color_override("font_color", Color(0.451, 0.945, 0.800, 0.96))
 		lbl_hallazgo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vbox.add_child(lbl_hallazgo)
@@ -1724,7 +1626,37 @@ func _preparar_misiones_dia7_ui() -> void:
 		cont_der.move_child(_banner_dia7_completo, mini(2, cont_der.get_child_count() - 1))
 
 
-func _actualizar_misiones_dia1_ui() -> void:
+func _procesar_resultado_dia(dia: int, mision: Object, linea: String, resultado: Dictionary, cwd_actual: String) -> void:
+	var res: Dictionary = mision.call("evaluar_comando", linea, resultado, cwd_actual, shell_vfs) as Dictionary
+	if not bool(res.get("cambio", false)):
+		return
+	var d_int: int = int(res.get("delta_integridad", 0))
+	var d_ame: int = int(res.get("delta_amenaza", 0))
+	if d_int != 0 or d_ame != 0:
+		actualizar_barras_estado(clampi(integridad_actual + d_int, 0, 100), clampi(amenaza_actual + d_ame, 0, 100))
+	aplicar_permisos_dia(dia)
+	var cfg: Dictionary = CONFIG_DIAS.get(dia, {}) as Dictionary
+	var tipo_default: String = str(cfg.get("tipo_msg_default", "pts"))
+	var fmt_alerta: String = str(cfg.get("toast_alerta", "[!] Interrupción del intruso en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)"))
+	var msgs_raw: Variant = res.get("mensajes_hacker", [])
+	var hubo_alerta: bool = false
+	if msgs_raw is Array:
+		for item_m: Variant in (msgs_raw as Array):
+			if item_m is Dictionary:
+				var md: Dictionary = item_m as Dictionary
+				inyectar_mensaje_hacker(str(md.get("texto", "")), str(md.get("tipo", tipo_default)), false)
+				if bool(md.get("alerta_audio", false)):
+					_reproducir_audio_alerta_intruso()
+				hubo_alerta = true
+				if is_instance_valid(toast_alerta):
+					toast_alerta.text = fmt_alerta % [amenaza_actual, integridad_actual]
+	if bool(mision.call("esta_completo")) and is_instance_valid(toast_alerta):
+		toast_alerta.text = str(cfg.get("toast_completo", "[OK] Día %d completado — Listo para finalizar" % dia))
+	elif dia == 3 and not hubo_alerta and d_ame < 0 and is_instance_valid(toast_alerta):
+		toast_alerta.text = "[OK] Amenaza mitigada parcialmente (%d%%) — Sigue el rastro" % amenaza_actual
+
+
+func _actualizar_misiones_ui() -> void:
 	var es_dia1: bool = (dia_actual == 1)
 	var es_dia2: bool = (dia_actual == 2)
 	var es_dia3: bool = (dia_actual == 3)
@@ -1738,8 +1670,12 @@ func _actualizar_misiones_dia1_ui() -> void:
 		if is_instance_valid(ctrl):
 			ctrl.visible = (not es_dia1 and not es_dia2 and not es_dia3 and not es_dia4 and not es_dia5 and not es_dia6 and not es_dia7)
 
-	var sb_pend: StyleBoxFlat = _crear_box(Color(0.286, 0.212, 0.075, 0.92), Color(0.941, 0.722, 0.286, 0.92), 1, 3, 6, 2)
-	var sb_hecho: StyleBoxFlat = _crear_box(Color(0.067, 0.255, 0.196, 0.95), Color(0.133, 0.827, 0.651, 0.98), 1, 3, 6, 2)
+	if _estilo_badge_pend == null:
+		_estilo_badge_pend = _crear_box(Color(0.286, 0.212, 0.075, 0.92), Color(0.941, 0.722, 0.286, 0.92), 1, 3, 6, 2)
+	if _estilo_badge_hecho == null:
+		_estilo_badge_hecho = _crear_box(Color(0.067, 0.255, 0.196, 0.95), Color(0.133, 0.827, 0.651, 0.98), 1, 3, 6, 2)
+	var sb_pend: StyleBoxFlat = _estilo_badge_pend
+	var sb_hecho: StyleBoxFlat = _estilo_badge_hecho
 
 	for id_p: String in _tarjetas_dia1.keys():
 		var info: Dictionary = _tarjetas_dia1[id_p] as Dictionary

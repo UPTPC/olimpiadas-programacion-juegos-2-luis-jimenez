@@ -732,9 +732,9 @@ unique_name_in_owner = true
 clip_contents = true
 custom_minimum_size = Vector2(420, 260)
 layout_mode = 0
-offset_left = 556.0
+offset_left = 594.0
 offset_top = 24.0
-offset_right = 1134.0
+offset_right = 1252.0
 offset_bottom = 520.0
 theme_override_styles/panel = SubResource("StyleBox_ventana")
 script = ExtResource("19_vbase")
@@ -831,23 +831,28 @@ theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 10
 
-[node name="ScrollSidebar" type="ScrollContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar"]
+[node name="VBoxSidebar" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ScrollSidebar" type="ScrollContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar"]
+layout_mode = 2
+size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="ListaSidebar" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar"]
+[node name="ListaSidebar" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/ScrollSidebar"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 6
 
-[node name="HeaderEval" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
+[node name="HeaderEval" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/ScrollSidebar/ListaSidebar"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.863, 0.933, 0.976, 1)
 theme_override_font_sizes/font_size = 11
 text = "[ EVALUACIÓN ]"
 
-[node name="BtnDia1" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
+[node name="BtnDia1" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/ScrollSidebar/ListaSidebar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
@@ -860,7 +865,7 @@ theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
 text = "• Día 1: Inicio"
 alignment = 0
 
-[node name="BtnDia2" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
+[node name="BtnDia2" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/ScrollSidebar/ListaSidebar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
@@ -873,7 +878,7 @@ theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
 text = "• Día 2: Infiltración"
 alignment = 0
 
-[node name="BtnDia3" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
+[node name="BtnDia3" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/ScrollSidebar/ListaSidebar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
@@ -886,7 +891,7 @@ theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
 text = "• Día 3: Forense"
 alignment = 0
 
-[node name="BtnDia4" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
+[node name="BtnDia4" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/ScrollSidebar/ListaSidebar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
@@ -899,7 +904,7 @@ theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
 text = "• Día 4: Criptografía"
 alignment = 0
 
-[node name="BtnDia5" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
+[node name="BtnDia5" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/ScrollSidebar/ListaSidebar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
@@ -912,7 +917,7 @@ theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
 text = "• Día 5: El traidor"
 alignment = 0
 
-[node name="BtnDia6" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
+[node name="BtnDia6" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/ScrollSidebar/ListaSidebar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
@@ -925,7 +930,7 @@ theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
 text = "• Día 6: Contención"
 alignment = 0
 
-[node name="BtnDia7" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
+[node name="BtnDia7" type="Button" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/ScrollSidebar/ListaSidebar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
@@ -938,42 +943,42 @@ theme_override_styles/pressed = SubResource("StyleBox_dia_activo")
 text = "• Día 7: Quimera"
 alignment = 0
 
-[node name="SepSidebar" type="HSeparator" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
+[node name="SepSidebar" type="HSeparator" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/ScrollSidebar/ListaSidebar"]
 layout_mode = 2
 
-[node name="LinkTelemetria" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
+[node name="LinkTelemetria" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/ScrollSidebar/ListaSidebar"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.608, 0.761, 0.843, 1)
 theme_override_font_sizes/font_size = 11
 text = "[ Telemetría Local ]"
 
-[node name="LinkAuditoria" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
+[node name="LinkAuditoria" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/ScrollSidebar/ListaSidebar"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.608, 0.761, 0.843, 1)
 theme_override_font_sizes/font_size = 11
 text = "[ Registro Auditoría ]"
 
-[node name="EspaciadorSide" type="Control" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
+[node name="EspaciadorSide" type="Control" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/ScrollSidebar/ListaSidebar"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="PanelEstadoBarras" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar"]
+[node name="PanelEstadoBarras" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="SepEstado" type="HSeparator" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar/PanelEstadoBarras"]
+[node name="SepEstado" type="HSeparator" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/PanelEstadoBarras"]
 layout_mode = 2
 
-[node name="EtiquetaIntegridad" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar/PanelEstadoBarras"]
+[node name="EtiquetaIntegridad" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/PanelEstadoBarras"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.514, 0.914, 0.796, 1)
 theme_override_font_sizes/font_size = 11
 text = "INTEGRIDAD · 100%"
 
-[node name="BarraIntegridad" type="ProgressBar" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar/PanelEstadoBarras"]
+[node name="BarraIntegridad" type="ProgressBar" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/PanelEstadoBarras"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 18)
@@ -984,14 +989,14 @@ theme_override_styles/background = SubResource("StyleBox_barra_fondo")
 theme_override_styles/fill = SubResource("StyleBox_integridad_fill")
 value = 100.0
 
-[node name="EtiquetaAmenaza" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar/PanelEstadoBarras"]
+[node name="EtiquetaAmenaza" type="Label" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/PanelEstadoBarras"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.969, 0.580, 0.596, 1)
 theme_override_font_sizes/font_size = 11
 text = "AMENAZA · 0%"
 
-[node name="BarraAmenaza" type="ProgressBar" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/ScrollSidebar/ListaSidebar/PanelEstadoBarras"]
+[node name="BarraAmenaza" type="ProgressBar" parent="LayoutPrincipal/AreaCentral/CapaVentanas/VentanaMoviHistoria/LayoutVentana/CuerpoVentana/SidebarDias/MargenSidebar/VBoxSidebar/PanelEstadoBarras"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 18)
@@ -1694,6 +1699,7 @@ theme_override_font_sizes/font_size = 11
 text = "[!] Alerta: Sector Siete en modo auditoría"
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="AudioAlertaIntruso" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true

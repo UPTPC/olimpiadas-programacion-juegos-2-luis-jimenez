@@ -9,11 +9,13 @@ const RESUMEN_DIAS: Dictionary = {
 		"titulo": "CIERRE DE TURNO — DÍA 1 COMPLETADO",
 		"subtitulo": "INDUCCIÓN LINUX · 6 / 6 PASOS FINALIZADOS",
 		"resumen": "Has completado la inducción del turno Nivel 1 (Soporte).\n\nAscenso autorizado:\n• Nuevo usuario: operador@elysium-s7 (Nivel 2 · Operador)\n• Grupos: operador, soporte\n• Acceso desbloqueado: /home/operador, /var/log/auth.log y /etc/ufw/user.rules",
+		"boton": "[ CONTINUAR AL DÍA 2 ]",
 	},
 	2: {
 		"titulo": "CIERRE DE TURNO — DÍA 2 COMPLETADO",
-		"subtitulo": "INFILTRACIÓN Y VECTORES · AUDITORÍA CERRADA",
+		"subtitulo": "INFILTRACIÓN Y VECTORES · 10 / 10 PASOS FINALIZADOS",
 		"resumen": "Has identificado la intrusión lateral y sellado los hallazgos del Día 2.\n\nAscenso autorizado:\n• Nuevo grupo asignado: sector7\n• Acceso desbloqueado: /sector7/ y /var/log/elysium.log",
+		"boton": "[ CONTINUAR AL DÍA 3 ]",
 	},
 	3: {
 		"titulo": "CIERRE DE TURNO — DÍA 3 COMPLETADO",
@@ -55,9 +57,17 @@ const RESUMEN_DIAS: Dictionary = {
 
 var dia_completado: int = 1
 var _transicion_en_curso: bool = false
+var _entrada_habilitada: bool = false
 
 
 func _ready() -> void:
+	var tree_act: SceneTree = get_tree()
+	if tree_act != null:
+		tree_act.create_timer(0.4).timeout.connect(func() -> void:
+			_entrada_habilitada = true
+		)
+	else:
+		_entrada_habilitada = true
 	if get_tree() != null and get_tree().has_meta("dia_completado"):
 		dia_completado = maxi(1, int(get_tree().get_meta("dia_completado")))
 	elif get_tree() != null and get_tree().has_meta("dia_campana"):
@@ -97,7 +107,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _transicion_en_curso:
+	if _transicion_en_curso or not _entrada_habilitada:
 		return
 	if event is InputEventKey:
 		var ev_key: InputEventKey = event as InputEventKey
@@ -108,7 +118,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func avanzar_al_siguiente_dia() -> int:
-	var nuevo_dia: int = clampi(dia_completado + 1, 1, 7)
+	var dia_max: int = GestorProgreso.DIA_MAXIMO if has_node("/root/GestorProgreso") else 7
+	var nuevo_dia: int = clampi(dia_completado + 1, 1, dia_max)
 	if has_node("/root/GestorProgreso"):
 		GestorProgreso.establecer_dia(nuevo_dia)
 	if get_tree() != null:
@@ -123,8 +134,9 @@ func _on_continuar_pressed() -> void:
 	if is_instance_valid(boton_continuar):
 		boton_continuar.disabled = true
 
-	var escena_destino: String = ESCENA_MENU_PRINCIPAL if dia_completado >= 7 else ESCENA_INTRO
-	if dia_completado < 7:
+	var dia_max_c: int = GestorProgreso.DIA_MAXIMO if has_node("/root/GestorProgreso") else 7
+	var escena_destino: String = ESCENA_MENU_PRINCIPAL if dia_completado >= dia_max_c else ESCENA_INTRO
+	if dia_completado < dia_max_c:
 		avanzar_al_siguiente_dia()
 
 	if is_instance_valid(capa_transicion):

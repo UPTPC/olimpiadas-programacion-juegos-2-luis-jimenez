@@ -201,6 +201,25 @@ func tiene_permiso_ruta(ruta_abs: String, modo_req: String = "r") -> bool:
 	return _tiene_permiso_acceso(ruta_abs, modo_req)
 
 
+func obtener_nodo(ruta_abs: String) -> Dictionary:
+	var norm: String = normalizar_ruta(ruta_abs)
+	if _nodos.has(norm):
+		return (_nodos[norm] as Dictionary).duplicate(true)
+	return {}
+
+
+func archivo_no_vacio(ruta_abs: String) -> bool:
+	var norm: String = normalizar_ruta(ruta_abs)
+	if not _nodos.has(norm):
+		return false
+	var n: Dictionary = _nodos[norm] as Dictionary
+	return str(n.get("tipo", "")) == "file" and not str(n.get("contenido", "")).strip_edges().is_empty()
+
+
+func listar_hijos(dir_abs: String, mostrar_ocultos: bool = false) -> Array[Dictionary]:
+	return _listar_hijos(dir_abs, mostrar_ocultos)
+
+
 func _tiene_permiso_acceso(ruta_abs: String, modo_req: String = "r") -> bool:
 	if modo_prueba_sin_restricciones:
 		return true

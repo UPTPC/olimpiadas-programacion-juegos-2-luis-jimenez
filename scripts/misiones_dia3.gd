@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://scripts/mision_dia_base.gd"
 
 # Lógica pura de seguimiento para el Día 3 (Forense y archivos ocultos — 10 pasos).
 # Usuario: operador | Grupos: operador, soporte, sector7.
@@ -39,7 +39,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Sospechamos que alguien dejó una advertencia escondida al cierre del registro. El comando tail lee solo el final de un archivo (aquí, las últimas 6 líneas).",
 		"ruta": "/sector7/manifiesto_s7.txt",
 		"comando": "tail -n 6 /sector7/manifiesto_s7.txt",
-		"hallazgo": "Una orden [REDACTADO] prohibe buscar en /tmp/.rastros_d3 para silenciar un proyecto heredado.",
+		"hallazgo": "Una orden [REDACTADO] prohíbe buscar en /tmp/.rastros_d3 para silenciar un proyecto heredado.",
 	},
 	{
 		"id": "d3_paso_6",
@@ -106,39 +106,6 @@ var _msg_enviados: Dictionary = {
 	"p7": false,
 	"p9": false,
 }
-
-
-func reiniciar() -> void:
-	for p: Dictionary in PASOS:
-		estado[str(p["id"])] = false
-	for k: String in _msg_enviados.keys():
-		_msg_enviados[k] = false
-
-
-func completar_todos() -> void:
-	for p: Dictionary in PASOS:
-		estado[str(p["id"])] = true
-
-
-func contar_completados() -> int:
-	var total: int = 0
-	for p: Dictionary in PASOS:
-		if bool(estado.get(str(p["id"]), false)):
-			total += 1
-	return total
-
-
-func esta_completo() -> bool:
-	return contar_completados() == PASOS.size()
-
-
-func obtener_resumen() -> Dictionary:
-	return {
-		"completados": contar_completados(),
-		"total": PASOS.size(),
-		"pasos": estado.duplicate(),
-		"completo": esta_completo(),
-	}
 
 
 func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: String, shell: Object = null) -> Dictionary:
@@ -284,13 +251,3 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 		"delta_integridad": delta_integridad,
 		"delta_amenaza": delta_amenaza,
 	}
-
-
-func _dividir_subcomandos(linea: String) -> Array[String]:
-	var salida: Array[String] = []
-	for bloque_and: String in linea.split("&&", false):
-		for bloque_pc: String in bloque_and.split(";", false):
-			var limpio: String = bloque_pc.strip_edges()
-			if not limpio.is_empty():
-				salida.append(limpio)
-	return salida

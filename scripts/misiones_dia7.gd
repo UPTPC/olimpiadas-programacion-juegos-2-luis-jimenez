@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://scripts/mision_dia_base.gd"
 
 # Lógica pura de seguimiento para el Día 7 (La verdad de Quimera — 20 pasos).
 # Usuario: root | Grupos: root, auditor, sector7, operador, soporte.
@@ -101,7 +101,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Usa strings /root/nucleo_q.bin para revelar etiquetas internas compiladas en el núcleo.",
 		"ruta": "/root/nucleo_q.bin",
 		"comando": "strings /root/nucleo_q.bin",
-		"hallazgo": "Confirmado: Q_STAGE=FINAL, COMITE_ELYSYIUM_AUTORIZADO y 10.7.0.15=SEÑUELO_INTERNO.",
+		"hallazgo": "Confirmado: Q_STAGE=FINAL, COMITE_ELYSIUM_AUTORIZADO y 10.7.0.15=SEÑUELO_INTERNO.",
 	},
 	{
 		"id": "d7_paso_13",
@@ -203,41 +203,9 @@ var _msg_enviados: Dictionary = {
 	"p6": false,
 	"p9": false,
 	"p12": false,
+	"p14": false,
 	"p18": false,
 }
-
-
-func reiniciar() -> void:
-	for p: Dictionary in PASOS:
-		estado[str(p["id"])] = false
-	for k: String in _msg_enviados.keys():
-		_msg_enviados[k] = false
-
-
-func completar_todos() -> void:
-	for p: Dictionary in PASOS:
-		estado[str(p["id"])] = true
-
-
-func contar_completados() -> int:
-	var total: int = 0
-	for p: Dictionary in PASOS:
-		if bool(estado.get(str(p["id"]), false)):
-			total += 1
-	return total
-
-
-func esta_completo() -> bool:
-	return contar_completados() == PASOS.size()
-
-
-func obtener_resumen() -> Dictionary:
-	return {
-		"completados": contar_completados(),
-		"total": PASOS.size(),
-		"pasos": estado.duplicate(),
-		"completo": esta_completo(),
-	}
 
 
 func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: String, shell: Object = null) -> Dictionary:
@@ -380,6 +348,12 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 			if sb.contains("-f1,4") or sb.contains("-f 1,4"):
 				estado["d7_paso_14"] = true
 				cambio = true
+				if not bool(_msg_enviados["p14"]):
+					_msg_enviados["p14"] = true
+					mensajes_hacker.append({
+						"tipo": "pts",
+						"texto": "[pts/2] d_castellanos... ya tienes el nombre y la firma. No te detengas antes de sellar el manifiesto.",
+					})
 
 		# Paso 15: cat /root/auditoria_v2.log | sort | uniq
 		if ok_cmd and sb.contains("auditoria_v2.log") and sb.contains("sort") and sb.contains("uniq") and not bool(estado["d7_paso_15"]):
@@ -450,13 +424,3 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 		"delta_integridad": delta_integridad,
 		"delta_amenaza": delta_amenaza,
 	}
-
-
-func _dividir_subcomandos(linea: String) -> Array[String]:
-	var salida: Array[String] = []
-	for bloque_and: String in linea.split("&&", false):
-		for bloque_pc: String in bloque_and.split(";", false):
-			var limpio: String = bloque_pc.strip_edges()
-			if not limpio.is_empty():
-				salida.append(limpio)
-	return salida

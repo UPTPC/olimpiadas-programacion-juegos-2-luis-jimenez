@@ -81,7 +81,7 @@ func _ejecutar_pruebas() -> void:
 		elif i == 10:
 			_assert(out.contains("Author") and out.contains("Comment") and out.contains("d_castellanos"), "Paso 11 exiftool muestra Author y Comment")
 		elif i == 11:
-			_assert(out.contains("Q_STAGE=FINAL") and out.contains("COMITE_ELYSYIUM_AUTORIZADO") and out.contains("10.7.0.15=SEÑUELO_INTERNO"), "Paso 12 strings muestra etiquetas clave de nucleo_q.bin")
+			_assert(out.contains("Q_STAGE=FINAL") and out.contains("COMITE_ELYSIUM_AUTORIZADO") and out.contains("10.7.0.15=SEÑUELO_INTERNO"), "Paso 12 strings muestra etiquetas clave de nucleo_q.bin")
 		elif i == 12:
 			_assert(out.contains("[DÍA 7]") and out.contains("[DÍA 6]"), "Paso 13 tail muestra cierre de evidencia_final.log")
 		elif i == 13:
@@ -100,7 +100,7 @@ func _ejecutar_pruebas() -> void:
 			_assert(out.contains("manifiesto_quimera.txt") and out.contains("-r--------"), "Paso 20 ls -la muestra manifiesto_quimera.txt en modo -r--------")
 
 	_assert(m7.esta_completo() and m7.contar_completados() == 20, "20/20 pasos del Día 7 completados")
-	_assert(total_msgs == 5, "5 interrupciones del hacker disparadas")
+	_assert(total_msgs == 6, "6 interrupciones del hacker disparadas")
 	_assert(hubo_audio_p9, "Paso 9 dispara alerta_audio=true")
 	_assert(integridad == 71 and amenaza == 67, "Barras respaldo tras 5 interrupciones: integridad=71, amenaza=67 (obtenido %d/%d)" % [integridad, amenaza])
 

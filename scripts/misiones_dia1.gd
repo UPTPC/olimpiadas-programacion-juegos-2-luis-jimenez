@@ -1,6 +1,6 @@
-extends RefCounted
+extends "res://scripts/mision_dia_base.gd"
 
-# Lógica pura de seguimiento para la inducción guiada del Día 1 (5 pasos).
+# Lógica pura de seguimiento para la inducción guiada del Día 1 (6 pasos).
 
 const PASOS: Array[Dictionary] = [
 	{
@@ -71,33 +71,11 @@ var _p3_ls: bool = false
 
 
 func reiniciar() -> void:
-	for p: Dictionary in PASOS:
-		estado[str(p["id"])] = false
+	super.reiniciar()
 	_p1_pwd = false
 	_p1_ls = false
 	_p3_cd = false
 	_p3_ls = false
-
-
-func contar_completados() -> int:
-	var total: int = 0
-	for p: Dictionary in PASOS:
-		if bool(estado.get(str(p["id"]), false)):
-			total += 1
-	return total
-
-
-func esta_completo() -> bool:
-	return contar_completados() == PASOS.size()
-
-
-func obtener_resumen() -> Dictionary:
-	return {
-		"completados": contar_completados(),
-		"total": PASOS.size(),
-		"pasos": estado.duplicate(),
-		"completo": esta_completo(),
-	}
 
 
 func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: String, shell: Object = null) -> bool:
@@ -158,24 +136,8 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				cambio = true
 
 	# Paso 5: verificar creación efectiva de /home/soporte/Documentos/reporte_dia1.txt en VFS
-	if shell != null:
-		var nodos_raw: Variant = shell.get("_nodos")
-		if nodos_raw is Dictionary:
-			var nodos: Dictionary = nodos_raw as Dictionary
-			if nodos.has(RUTA_REPORTE_DIA1):
-				var nodo_rep: Dictionary = nodos[RUTA_REPORTE_DIA1] as Dictionary
-				if str(nodo_rep.get("tipo", "")) == "file" and not str(nodo_rep.get("contenido", "")).strip_edges().is_empty():
-					if not bool(estado["paso_5"]):
-						estado["paso_5"] = true
-						cambio = true
+	if _archivo_no_vacio_en_shell(shell, RUTA_REPORTE_DIA1):
+		if not bool(estado["paso_5"]):
+			estado["paso_5"] = true
+			cambio = true
 	return cambio
-
-
-func _dividir_subcomandos(linea: String) -> Array[String]:
-	var salida: Array[String] = []
-	for bloque_and: String in linea.split("&&", false):
-		for bloque_pc: String in bloque_and.split(";", false):
-			var limpio: String = bloque_pc.strip_edges()
-			if not limpio.is_empty():
-				salida.append(limpio)
-	return salida

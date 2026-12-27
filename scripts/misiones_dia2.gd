@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://scripts/mision_dia_base.gd"
 
 # Lógica pura de seguimiento para el Día 2 (Operador) en 2 fases:
 # Fase 1: Rutina inicial (5 pasos)
@@ -28,6 +28,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Inspecciona las reglas actuales de UFW para revisar puertos expuestos.",
 		"ruta": "/etc/ufw/user.rules",
 		"comando": "cat /etc/ufw/user.rules",
+		"hallazgo": "El puerto 2323 figura abierto en el firewall pese a no ser estándar.",
 	},
 	{
 		"id": "d2_paso_4",
@@ -36,6 +37,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Comprueba los parámetros de acceso remoto fuera de /home en /etc/ssh/sshd_config.",
 		"ruta": "/etc/ssh/sshd_config",
 		"comando": "cat /etc/ssh/sshd_config",
+		"hallazgo": "Acceso remoto revisado: confirma por qué alguien pudo entrar antes de tu turno.",
 	},
 	{
 		"id": "d2_paso_5",
@@ -112,8 +114,7 @@ var amenaza: float = 45.0
 
 
 func reiniciar() -> void:
-	for p: Dictionary in PASOS:
-		estado[str(p["id"])] = false
+	super.reiniciar()
 	fase2_desbloqueada = false
 	alerta_pendiente = false
 	_msg_elysium_enviado = false
@@ -125,13 +126,12 @@ func reiniciar() -> void:
 func confirmar_inicio_contencion() -> void:
 	alerta_pendiente = false
 	fase2_desbloqueada = true
-	integridad = 100.0
+	integridad = 92.0
 	amenaza = 45.0
 
 
 func completar_todos() -> void:
-	for p: Dictionary in PASOS:
-		estado[str(p["id"])] = true
+	super.completar_todos()
 	alerta_pendiente = false
 	fase2_desbloqueada = true
 
@@ -144,32 +144,16 @@ func contar_completados_fase1() -> int:
 	return total
 
 
-func contar_completados() -> int:
-	var total: int = 0
-	for p: Dictionary in PASOS:
-		if bool(estado.get(str(p["id"]), false)):
-			total += 1
-	return total
-
-
 func fase1_completa() -> bool:
 	return contar_completados_fase1() == TOTAL_FASE1
 
 
-func esta_completo() -> bool:
-	return contar_completados() == PASOS.size()
-
-
 func obtener_resumen() -> Dictionary:
-	return {
-		"completados": contar_completados(),
-		"completados_fase1": contar_completados_fase1(),
-		"total_fase1": TOTAL_FASE1,
-		"total": PASOS.size(),
-		"fase2_desbloqueada": fase2_desbloqueada,
-		"pasos": estado.duplicate(),
-		"completo": esta_completo(),
-	}
+	var base: Dictionary = super.obtener_resumen()
+	base["completados_fase1"] = contar_completados_fase1()
+	base["total_fase1"] = TOTAL_FASE1
+	base["fase2_desbloqueada"] = fase2_desbloqueada
+	return base
 
 
 func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: String, shell: Object = null) -> Dictionary:
@@ -226,7 +210,7 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 		if fase1_completa() and not fase2_desbloqueada and not alerta_pendiente:
 			alerta_pendiente = true
 			alerta_activada = true
-			integridad = 100.0
+			integridad = 92.0
 			amenaza = 45.0
 			cambio = true
 
@@ -284,13 +268,3 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 						cambio = true
 
 	return {"cambio": cambio, "alerta_activada": alerta_activada, "mensajes_hacker": mensajes_hacker}
-
-
-func _dividir_subcomandos(linea: String) -> Array[String]:
-	var salida: Array[String] = []
-	for bloque_and: String in linea.split("&&", false):
-		for bloque_pc: String in bloque_and.split(";", false):
-			var limpio: String = bloque_pc.strip_edges()
-			if not limpio.is_empty():
-				salida.append(limpio)
-	return salida

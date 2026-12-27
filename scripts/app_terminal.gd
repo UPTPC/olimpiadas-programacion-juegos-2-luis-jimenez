@@ -28,7 +28,7 @@ func _init(p_shell: ShellLinuxScript = null) -> void:
 func _ready() -> void:
 	_construir_ui()
 	_imprimir_bienvenida()
-	_actualizar_prompt()
+	actualizar_prompt()
 	call_deferred("enfocar_entrada")
 
 
@@ -101,12 +101,15 @@ func _construir_ui() -> void:
 	fila_in.add_child(_entrada)
 
 
+var _glosa_broadcast_mostrada: bool = false
+
+
 func _imprimir_bienvenida() -> void:
 	if not is_instance_valid(_salida):
 		return
 	var host_txt: String = _shell.host if _shell != null else "elysium-s7-node01"
 	_salida.append_text("[color=#22d3a6]Elysium OS (Sector Siete) 2.4 LTS[/color] — [color=#7fb6d4]%s[/color]\n" % host_txt)
-	_salida.append_text("[color=#7da1b5]Terminal Konsole conectada al VFS. Usa [b]Tab[/b] para autocompletar y [b]↑/↓[/b] para historial.[/color]\n\n")
+	_salida.append_text("[color=#7da1b5]Terminal Konsole conectada al VFS (sistema de archivos simulado). Usa [b]Tab[/b] para autocompletar y [b]↑/↓[/b] para historial.[/color]\n\n")
 
 
 func imprimir_mensaje_hacker(texto: String, tipo: String = "broadcast") -> void:
@@ -120,8 +123,11 @@ func imprimir_mensaje_hacker(texto: String, tipo: String = "broadcast") -> void:
 	elif tipo == "critico":
 		color_hex = "#ef4444"
 		cabecera = "Broadcast message from ???@10.7.0.15 (pts/2) [CRÍTICO]:"
-	var limpio: String = texto.replace("[", "[lb]")
+	var limpio: String = _escapar_bbcode(texto)
 	_salida.append_text("\n[color=%s][b]%s[/b][/color]\n" % [color_hex, cabecera])
+	if not _glosa_broadcast_mostrada:
+		_glosa_broadcast_mostrada = true
+		_salida.append_text("[color=#7da1b5][i](Aviso: otro usuario envió este mensaje en vivo a tu terminal.)[/i][/color]\n")
 	_salida.append_text("[color=%s]%s[/color]\n\n" % [color_hex, limpio])
 
 
@@ -137,7 +143,7 @@ func _formatear_prompt() -> String:
 	return "%s@elysium-s7:%s%s " % [_shell.usuario, ruta, sufijo_prompt]
 
 
-func _actualizar_prompt() -> void:
+func actualizar_prompt() -> void:
 	if is_instance_valid(_lbl_prompt):
 		_lbl_prompt.text = _formatear_prompt()
 
@@ -193,17 +199,27 @@ func _ejecutar_linea(linea_raw: String) -> Dictionary:
 		if not err_txt.is_empty() and is_instance_valid(_salida):
 			_salida.append_text("[color=#f87171]%s[/color]" % _escapar_bbcode(err_txt))
 
-	_actualizar_prompt()
-	if _comando_puede_modificar_vfs(linea):
+	actualizar_prompt()
+	if _respuesta_modifico_vfs(linea, res):
 		vfs_modificado.emit()
 	comando_ejecutado.emit(linea, res, _shell.cwd)
 	return res
 
 
-func _comando_puede_modificar_vfs(linea: String) -> bool:
-	for token: String in ["mkdir", "touch", "rm", "rmdir", "cp", "mv", ">", "chmod", "chown"]:
-		if linea.contains(token):
-			return true
+func _respuesta_modifico_vfs(linea: String, res: Dictionary) -> bool:
+	for ev_raw: Variant in res.get("eventos", []):
+		if ev_raw is Dictionary:
+			var tipo_ev: String = str((ev_raw as Dictionary).get("tipo", ""))
+			if tipo_ev in ["archivo_escrito", "archivo_copiado", "archivo_movido"]:
+				return true
+	if not bool(res.get("ok", false)):
+		return false
+	for seg: String in linea.split("&&", false):
+		var toks: PackedStringArray = seg.strip_edges().split(" ", false)
+		if not toks.is_empty():
+			var cmd0: String = toks[0].to_lower()
+			if cmd0 in ["mkdir", "touch", "rm", "rmdir", "cp", "mv", "chmod", "chown"]:
+				return true
 	return false
 
 
@@ -226,8 +242,7 @@ func _on_input_gui_input(event: InputEvent) -> void:
 		_navegar_historial(1)
 		_entrada.accept_event()
 		return
-	if ek.keycode != KEY_TAB:
-		_autocompletado.reiniciar_estado()
+	_autocompletado.reiniciar_estado()
 
 
 func _manejar_autocompletado_tab() -> void:
@@ -238,7 +253,7 @@ func _manejar_autocompletado_tab() -> void:
 		_entrada.text,
 		_entrada.caret_column,
 		comandos,
-		Callable(_shell, "_listar_hijos"),
+		Callable(_shell, "listar_hijos"),
 		_shell.cwd,
 		_shell.home_dir
 	)
