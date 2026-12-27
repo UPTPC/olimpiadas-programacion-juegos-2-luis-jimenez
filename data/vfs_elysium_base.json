@@ -880,7 +880,7 @@
       "fecha": "dic 21 10:04",
       "dia_minimo": 3,
       "readonly": true,
-      "contenido": "[2026-12-21 03:08:49] [TMP] tty=pts/2 host=NODE-S7 origen=interno\n[2026-12-21 03:09:12] [TMP] comando truncado: cp /sector7/manifiesto_s7.txt /tmp/.rastros_d3/ [INTERRUMPIDO]\n[2026-12-21 03:09:38] [TMP] limpieza parcial ejecutada — rastro residual conservado\n[2026-12-21 03:09:51] [TMP] referencia interna: Q_STAGE=03 // estado=ACTIVO\n"
+      "contenido": "[2026-12-21 02:14] interno_04: Dejé el paquete en .oculto_q3. No lo abras desde la red principal.\n[2026-12-21 02:15] ???@10.7.0.15: ¿Por qué me culpan a mí? El volcado dump_memoria.bin tiene la firma de ustedes.\n[2026-12-21 02:16] interno_04: Borra esta sesión antes del cambio de turno. Nadie de soporte debe ver /tmp/.rastros_d3.\n"
     },
     "/usr": {
       "tipo": "dir",
@@ -1029,7 +1029,7 @@
       "fecha": "dic 21 09:05",
       "dia_minimo": 3,
       "readonly": true,
-      "contenido": "=== MANIFIESTO OPERATIVO — SECTOR SIETE (NODE-S7) ===\nREVISION: 2026-12-21 | CLASIFICACION: INTERNO-S7\nNODO_PRIMARY: elysium-s7-node01 (10.7.0.14/24)\nNODO_GATEWAY: gateway-s7 (10.7.0.1)\n------------------------------------------------------------------\n[2026-12-18 06:00:02] [SYNC] NODE-S7-A -> verificacion de integridad OK\n[2026-12-18 14:22:19] [SYNC] NODE-S7-B -> respaldo programado completado\n[2026-12-19 02:15:40] [AUDIT] NODE-S7-A -> clave de servicio rotada (soporte)\n[2026-12-19 09:04:11] [SYNC] NODE-S7-C -> inventario de puertos actualizado\n[2026-12-19 18:30:55] [WARN] NODE-S7-LEGACY -> puerto 2323 mantenido por compatibilidad\n[2026-12-20 01:02:14] [AUDIT] NODE-S7 -> sesion de mantenimiento programada (sin ticket)\n[2026-12-20 03:08:33] [SYNC] NODE-S7-INTERNO -> montaje temporal en /tmp/.rastros_d3\n[2026-12-20 03:11:09] [NOTICE] NODE-S7 -> checksum de manifiesto regenerado manualmente\n[2026-12-20 07:45:00] [SYNC] NODE-S7-A -> cambio de turno soporte nivel 1\n[2026-12-20 12:10:27] [SYNC] NODE-S7-B -> latencia normal (0.8 ms)\n[2026-12-20 19:50:44] [AUDIT] NODE-S7-C -> snapshot parcial movido a cuarentena\n[2026-12-21 02:40:12] [WARN] NODE-S7-INTERNO -> firma de proceso no registrada en catalogo\n[2026-12-21 03:09:18] [NOTICE] NODE-S7 -> buffer truncado antes del despliegue operativo\n[2026-12-21 03:12:41] [ALERT] NODE-S7 -> canal lateral abierto en 2323/tcp\n[2026-12-21 08:30:05] [AUDIT] NODE-S7 -> acceso de grupo sector7 habilitado para revision\n[2026-12-21 09:01:30] [NOTE] Entrada de auditoria anterior suprimida por rutina interna\n[2026-12-21 09:04:12] [NOTE] Volcado residual preservado en /sector7/dump_memoria.bin\n------------------------------------------------------------------\nAutorización previa: proyecto heredado [REDACTADO]\n"
+      "contenido": "=== REGISTRO DE TURNO — SECTOR SIETE (NODE-S7) ===\nFecha de revisión: 2026-12-21 | Acceso: grupo sector7\n------------------------------------------------------------------\n[18/12 06:00] Backup diario completado sin errores.\n[18/12 07:15] Revisión de cámaras Pasillo B2: sin novedades.\n[18/12 14:20] Operador de guardia: [TURNO NOCTURNO] — relevo firmado.\n[18/12 19:05] Verificación de UPS y temperatura de sala: normal (21 °C).\n[19/12 02:10] Rotación rutinaria de claves de soporte nivel 1.\n[19/12 09:00] Inventario de puertos revisado por mesa de ayuda.\n[19/12 18:30] Puerto antiguo 2323 sigue abierto por compatibilidad.\n[20/12 00:40] Mantenimiento interno sin ticket registrado en sistema.\n[20/12 02:11] [RARO] Entrada previa a tu ingreso: \"Canal Q-02 abierto para pruebas internas\".\n[20/12 02:14] Usuario interno_04 montó carpeta temporal fuera de registro.\n[20/12 07:45] Cambio de turno soporte nivel 1 — todo en aparente calma.\n[20/12 12:10] Revisión de latencia de red interna: estable.\n[20/12 19:50] Copia de seguridad parcial movida a cuarentena sin firma.\n[21/12 02:15] Sesion fantasma detectada en consola remota (pts/2).\n[21/12 03:09] Parte del historial fue borrado antes del inicio de turno.\n[21/12 03:12] Canal lateral reactivado hacia 2323/tcp.\n[21/12 08:30] Acceso al grupo sector7 habilitado para revisión forense.\n[21/12 09:04] Volcado de memoria guardado en /sector7/dump_memoria.bin.\n------------------------------------------------------------------\n[NOTA BORRADA A MEDIAS]\nAVISO: Si alguien audita este manifiesto, NO busque en /tmp/.rastros_d3.\nOrden directa de [REDACTADO] — Prioridad: mantener en silencio el proyecto heredado.\n"
     },
     "/sector7/.oculto_q3": {
       "tipo": "file",
@@ -1039,7 +1039,7 @@
       "fecha": "dic 21 09:08",
       "dia_minimo": 3,
       "readonly": true,
-      "contenido": "# NOTA FRAGMENTADA — BORRADOR INTERNO [INCOMPLETO]\nFRAG-3B: canal interno abierto antes del despliegue\nOrigen no registrado en mesa de ayuda. No eliminar hasta cerrar auditoría de NODE-S7.\n"
+      "contenido": "PISTA 3-B: Alguien intentó borrar el historial antes de tu turno.\nNo mires solo el nombre de la IP; pregunta quién aprobó la llave temporal Q-SEED.\nLo que buscas no es un virus, es una orden.\n"
     },
     "/sector7/dump_memoria.bin": {
       "tipo": "file",
@@ -1050,21 +1050,19 @@
       "fecha": "dic 21 09:12",
       "dia_minimo": 3,
       "tipo_mime": "application/octet-stream",
-      "tipo_file": "ELF 64-bit LSB core file, x86-64, memory dump (NODE-S7)",
+      "tipo_file": "Archivo binario de volcado de memoria (ELF 64-bit, NODE-S7)",
       "descripcion": "Volcado binario residual capturado en la memoria de NODE-S7.",
       "readonly": true,
       "contenido": "ELF64 [7f 45 4c 46 02 01 01 00] — DATOS BINARIOS NO LEGIBLES (usa 'strings /sector7/dump_memoria.bin')\n0x0000: 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00\n0x0010: 04 00 3e 00 01 00 00 00 51 5f 53 54 41 47 45 3d\n0x0020: 30 33 00 ff fe 9c a1 4e 4f 44 45 2d 53 37 00 00\n",
       "strings": [
         "/lib64/ld-linux-x86-64.so.2",
         "__libc_start_main",
-        "Q_STAGE=03",
         "NODE-S7-INTERNO",
-        "no_es_externo",
-        "canal_ref=/tmp/.rastros_d3/sesion_fantasma.log",
-        "auth_prev=HEREDADO_[REDACTADO]",
-        "buffer_flag=FRAG-3B",
-        "port_legacy=2323/tcp",
-        "cleanup_status=INCOMPLETO"
+        "Q_STAGE=03 // AUTORIZACION_INTERNA",
+        "NO_ES_UN_ATAQUE_EXTERNO",
+        "LLAVE_TEMP=Q-SEED",
+        "SIGUIENTE_PISTA=/sector7/cripto/",
+        "MENSAJE_INCOMPLETO: \"Cuando descifres el bloque 4 sabras por que te asignaron este turno.\""
       ]
     },
     "/sector7/registro_intrusiones.log": {

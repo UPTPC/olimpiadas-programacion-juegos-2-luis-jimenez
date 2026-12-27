@@ -183,6 +183,12 @@ func _ejecutar_linea(linea_raw: String) -> Dictionary:
 		var err_txt: String = str(res.get("stderr", ""))
 		if not out_txt.is_empty() and is_instance_valid(_salida):
 			_salida.append_text(_escapar_bbcode(out_txt))
+		elif bool(res.get("ok", false)) and err_txt.is_empty() and is_instance_valid(_salida):
+			for ev_raw: Variant in res.get("eventos", []):
+				if ev_raw is Dictionary and str((ev_raw as Dictionary).get("tipo", "")) == "archivo_escrito":
+					var ruta_w: String = str((ev_raw as Dictionary).get("ruta", ""))
+					if not ruta_w.is_empty():
+						_salida.append_text("[color=#64748b][guardado en %s — usa cat %s para verlo][/color]\n" % [_escapar_bbcode(ruta_w), _escapar_bbcode(ruta_w)])
 		if not err_txt.is_empty() and is_instance_valid(_salida):
 			_salida.append_text("[color=#f87171]%s[/color]" % _escapar_bbcode(err_txt))
 

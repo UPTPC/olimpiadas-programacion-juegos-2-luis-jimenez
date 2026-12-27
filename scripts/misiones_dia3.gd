@@ -7,70 +7,74 @@ const PASOS: Array[Dictionary] = [
 	{
 		"id": "d3_paso_1",
 		"titulo": "Paso 1 — Confirma tu nuevo grupo",
-		"objetivo": "Verifica que tu sesión de operador incluya el grupo sector7 antes de acceder a la evidencia.",
+		"objetivo": "Hoy subiste de nivel y necesitas comprobar que ya tienes acceso al área restringida de sector7. El comando id muestra tu usuario y los grupos a los que perteneces.",
 		"ruta": "Sesión actual",
 		"comando": "id",
 	},
 	{
 		"id": "d3_paso_2",
 		"titulo": "Paso 2 — Lista archivos ocultos en /sector7",
-		"objetivo": "Inspecciona todo el contenido de /sector7, incluyendo archivos ocultos que empiezan por punto.",
+		"objetivo": "Alguien escondió notas en /sector7 usando nombres que empiezan con punto. El comando ls -la lista todos los archivos, incluidos los ocultos.",
 		"ruta": "/sector7",
 		"comando": "ls -la /sector7",
 	},
 	{
 		"id": "d3_paso_3",
 		"titulo": "Paso 3 — Localiza logs ocultos en /tmp",
-		"objetivo": "Rastrea archivos .log escondidos dentro de subdirectorios temporales en /tmp.",
+		"objetivo": "Revisa si dejaron registros escondidos dentro de la carpeta temporal /tmp. El comando find busca archivos por nombre dentro de un directorio y sus subcarpetas.",
 		"ruta": "/tmp",
 		"comando": "find /tmp -name \"*.log\"",
+		"hallazgo": "Apareció /tmp/.rastros_d3/sesion_fantasma.log — una charla secreta entre interno_04 y 10.7.0.15.",
 	},
 	{
 		"id": "d3_paso_4",
-		"titulo": "Paso 4 — Inspecciona el encabezado del manifiesto",
-		"objetivo": "Revisa las primeras 8 líneas de manifiesto_s7.txt para verificar su origen y estructura.",
+		"titulo": "Paso 4 — Inspecciona el principio del manifiesto",
+		"objetivo": "Revisa cómo arranca el registro de turno para comprobar que parece normal. El comando head lee solo el principio de un archivo (aquí, las primeras 8 líneas).",
 		"ruta": "/sector7/manifiesto_s7.txt",
 		"comando": "head -n 8 /sector7/manifiesto_s7.txt",
 	},
 	{
 		"id": "d3_paso_5",
 		"titulo": "Paso 5 — Revisa el final del manifiesto",
-		"objetivo": "Lee las últimas 6 líneas de manifiesto_s7.txt en busca de una autorización previa oculta.",
+		"objetivo": "Sospechamos que alguien dejó una advertencia escondida al cierre del registro. El comando tail lee solo el final de un archivo (aquí, las últimas 6 líneas).",
 		"ruta": "/sector7/manifiesto_s7.txt",
 		"comando": "tail -n 6 /sector7/manifiesto_s7.txt",
+		"hallazgo": "Una orden [REDACTADO] prohibe buscar en /tmp/.rastros_d3 para silenciar un proyecto heredado.",
 	},
 	{
 		"id": "d3_paso_6",
 		"titulo": "Paso 6 — Cuenta las líneas del manifiesto",
-		"objetivo": "Determina la extensión exacta del registro manifiesto_s7.txt para documentar la cadena forense.",
+		"objetivo": "Anota el tamaño del registro para que nadie pueda recortarlo después sin que se note. El comando wc -l cuenta cuántas líneas tiene un archivo.",
 		"ruta": "/sector7/manifiesto_s7.txt",
 		"comando": "wc -l /sector7/manifiesto_s7.txt",
 	},
 	{
 		"id": "d3_paso_7",
 		"titulo": "Paso 7 — Lee la nota oculta en /sector7",
-		"objetivo": "Abre el archivo oculto .oculto_q3 dejado a medias dentro de /sector7.",
+		"objetivo": "Ahora abre la nota oculta .oculto_q3 que encontraste al listar la carpeta. El comando cat muestra todo el texto contenido en un archivo.",
 		"ruta": "/sector7/.oculto_q3",
 		"comando": "cat /sector7/.oculto_q3",
+		"hallazgo": "No es un virus: alguien aprobó una llave temporal llamada Q-SEED antes de tu turno.",
 	},
 	{
 		"id": "d3_paso_8",
-		"titulo": "Paso 8 — Identifica el tipo de volcado binario",
-		"objetivo": "Comprueba qué clase de archivo es dump_memoria.bin antes de intentar leerlo.",
+		"titulo": "Paso 8 — Identifica qué es dump_memoria.bin",
+		"objetivo": "Antes de abrir un archivo desconocido, conviene confirmar su formato real. El comando file te dice qué tipo de archivo es sin dañarlo ni llenarte la pantalla de símbolos.",
 		"ruta": "/sector7/dump_memoria.bin",
 		"comando": "file /sector7/dump_memoria.bin",
 	},
 	{
 		"id": "d3_paso_9",
-		"titulo": "Paso 9 — Extrae cadenas legibles del binario",
-		"objetivo": "Recupera las cadenas de texto legibles incrustadas dentro de dump_memoria.bin.",
+		"titulo": "Paso 9 — Extrae el texto escondido del binario",
+		"objetivo": "La memoria capturada guarda frases ocultas entre datos ilegibles. El comando strings saca el texto escondido dentro de un archivo binario.",
 		"ruta": "/sector7/dump_memoria.bin",
 		"comando": "strings /sector7/dump_memoria.bin",
+		"hallazgo": "NO_ES_UN_ATAQUE_EXTERNO — El rastro sigue en /sector7/cripto/ (Día 4).",
 	},
 	{
 		"id": "d3_paso_10",
-		"titulo": "Paso 10 — Guarda la evidencia forense",
-		"objetivo": "Redirige las cadenas extraídas de dump_memoria.bin a /home/operador/evidencia_dia3.txt.",
+		"titulo": "Paso 10 — Guarda tu evidencia forense",
+		"objetivo": "Resguarda las frases que rescataste de dump_memoria.bin antes de que intenten borrarlas. El símbolo > guarda la salida de un comando dentro de un archivo.",
 		"ruta": "/home/operador/evidencia_dia3.txt",
 		"comando": "strings /sector7/dump_memoria.bin > /home/operador/evidencia_dia3.txt",
 	},
@@ -96,7 +100,8 @@ var estado: Dictionary = {
 }
 
 var _msg_enviados: Dictionary = {
-	"p2": false,
+	"p1": false,
+	"p3": false,
 	"p5": false,
 	"p7": false,
 	"p9": false,
@@ -157,6 +162,13 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 		if ok_cmd and cmd == "id" and not bool(estado["d3_paso_1"]):
 			estado["d3_paso_1"] = true
 			cambio = true
+			if not bool(_msg_enviados["p1"]):
+				_msg_enviados["p1"] = true
+				delta_amenaza += 1
+				mensajes_hacker.append({
+					"tipo": "broadcast",
+					"texto": "Así que te dieron permiso de sector7... Felicidades, acabas de entrar a la jaula.",
+				})
 
 		# Paso 2: ls -la /sector7
 		if ok_cmd and cmd == "ls":
@@ -170,14 +182,6 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 			if tiene_a and apunta_s7 and not bool(estado["d3_paso_2"]):
 				estado["d3_paso_2"] = true
 				cambio = true
-				if not bool(_msg_enviados["p2"]):
-					_msg_enviados["p2"] = true
-					delta_amenaza += 2
-					delta_integridad -= 1
-					mensajes_hacker.append({
-						"tipo": "broadcast",
-						"texto": "¿Crees que un grupo de Linux te protege? Sigo dentro de tu /sector7.",
-					})
 
 		# Paso 3: find /tmp -name "*.log"
 		if ok_cmd and cmd == "find":
@@ -185,6 +189,14 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 			if apunta_tmp and sb.contains(".log") and not bool(estado["d3_paso_3"]):
 				estado["d3_paso_3"] = true
 				cambio = true
+				if not bool(_msg_enviados["p3"]):
+					_msg_enviados["p3"] = true
+					delta_amenaza += 2
+					delta_integridad -= 1
+					mensajes_hacker.append({
+						"tipo": "pts",
+						"texto": "[pts/2] Epa, deja de escarbar en /tmp. Esa sesión fantasma no era para tus ojos.",
+					})
 
 		# Paso 4: head -n 8 /sector7/manifiesto_s7.txt
 		if ok_cmd and cmd == "head":
@@ -201,11 +213,11 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				cambio = true
 				if not bool(_msg_enviados["p5"]):
 					_msg_enviados["p5"] = true
-					delta_amenaza += 3
-					delta_integridad -= 2
+					delta_amenaza += 2
+					delta_integridad -= 1
 					mensajes_hacker.append({
-						"tipo": "broadcast",
-						"texto": "Deja de leer el final de ese manifiesto. Hay firmas ahí que no quieres conocer.",
+						"tipo": "pts",
+						"texto": "[pts/2] ¿Viste ese [REDACTADO] al final? Ahora entiendes por qué no te cuentan todo en la inducción.",
 					})
 
 		# Paso 6: wc -l /sector7/manifiesto_s7.txt
@@ -226,8 +238,8 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 					delta_amenaza += 3
 					delta_integridad -= 2
 					mensajes_hacker.append({
-						"tipo": "critico",
-						"texto": "Encontraste .oculto_q3... Qué curioso. Alguien en tu propia corporación lo dejó ahí.",
+						"tipo": "pts",
+						"texto": "[pts/2] Q-SEED... ¿Te suena? Te lo dije ayer: el problema nació dentro de tu propio edificio.",
 					})
 
 		# Paso 8: file /sector7/dump_memoria.bin (mitigación parcial de amenaza)
@@ -246,11 +258,11 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				cambio = true
 				if not bool(_msg_enviados["p9"]):
 					_msg_enviados["p9"] = true
-					delta_amenaza += 2
+					delta_amenaza += 3
 					delta_integridad -= 2
 					mensajes_hacker.append({
 						"tipo": "critico",
-						"texto": "[ALERTA] Intento de desconexión forzada detectado — El intruso está subiendo la presión en NODE-S7.",
+						"texto": "[ALERTA] Intruso intentando cortar tu sesión — 'Nos vemos en los archivos cifrados del Día 4, si es que te atreves a abrir /sector7/cripto.'",
 						"alerta_audio": true,
 					})
 

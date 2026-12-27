@@ -1213,10 +1213,22 @@ func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: Styl
 	)
 	fila_cmd.add_child(btn_cop)
 
+	var hallazgo_txt: String = str(paso.get("hallazgo", ""))
+	var lbl_hallazgo: Label = null
+	if not hallazgo_txt.is_empty():
+		lbl_hallazgo = Label.new()
+		lbl_hallazgo.text = "Hallazgo: " + hallazgo_txt
+		lbl_hallazgo.visible = false
+		lbl_hallazgo.add_theme_font_size_override("font_size", 10)
+		lbl_hallazgo.add_theme_color_override("font_color", Color(0.451, 0.945, 0.800, 0.96))
+		lbl_hallazgo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(lbl_hallazgo)
+
 	return {
 		"card": card,
 		"badge": badge,
 		"lbl_est": lbl_est,
+		"lbl_hallazgo": lbl_hallazgo,
 		"btn_cop": btn_cop,
 		"cmd": cmd_exacto,
 		"fase": int(paso.get("fase", 1)),
@@ -1466,6 +1478,9 @@ func _actualizar_misiones_dia1_ui() -> void:
 		lbl_est3.text = "[ HECHO ]" if hecho3 else "[ PENDIENTE ]"
 		lbl_est3.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho3 else Color(0.969, 0.800, 0.427, 1.0))
 		badge3.add_theme_stylebox_override("panel", sb_hecho if hecho3 else sb_pend)
+		var lbl_h3: Label = info3.get("lbl_hallazgo") as Label
+		if is_instance_valid(lbl_h3):
+			lbl_h3.visible = hecho3
 
 	var completo_dia3: bool = es_dia3 and _misiones_dia3 != null and _misiones_dia3.esta_completo()
 	if is_instance_valid(_banner_dia3_completo):
@@ -1487,6 +1502,9 @@ func _actualizar_misiones_dia1_ui() -> void:
 		lbl_est4.text = "[ HECHO ]" if hecho4 else "[ PENDIENTE ]"
 		lbl_est4.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho4 else Color(0.969, 0.800, 0.427, 1.0))
 		badge4.add_theme_stylebox_override("panel", sb_hecho if hecho4 else sb_pend)
+		var lbl_h4: Label = info4.get("lbl_hallazgo") as Label
+		if is_instance_valid(lbl_h4):
+			lbl_h4.visible = hecho4
 
 	var completo_dia4: bool = es_dia4 and _misiones_dia4 != null and _misiones_dia4.esta_completo()
 	if is_instance_valid(_banner_dia4_completo):

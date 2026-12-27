@@ -70,16 +70,18 @@ const PASOS: Array[Dictionary] = [
 	{
 		"id": "d4_paso_10",
 		"titulo": "Paso 10 — Guarda el mensaje descifrado en tu reporte",
-		"objetivo": "Redirige la salida descifrada de doble_capa.b64 a /home/operador/reporte_dia4.txt.",
+		"objetivo": "Redirige la salida descifrada de doble_capa.b64 a /home/operador/reporte_dia4.txt. El operador > guarda en silencio (no imprime en pantalla); puedes leerlo luego con cat.",
 		"ruta": "/home/operador/reporte_dia4.txt",
 		"comando": "cat /sector7/cripto/doble_capa.b64 | base64 -d | tr 'A-Za-z' 'N-ZA-Mn-za-m' > /home/operador/reporte_dia4.txt",
+		"hallazgo": "Guardado en /home/operador/reporte_dia4.txt. Compruébalo con: cat /home/operador/reporte_dia4.txt",
 	},
 	{
 		"id": "d4_paso_11",
 		"titulo": "Paso 11 — Codifica tu reporte final en Base64",
-		"objetivo": "Cifra tu reporte con base64 y guárdalo en /home/operador/reporte_dia4.b64 para enviarlo seguro.",
+		"objetivo": "Cifra tu reporte con base64 y guárdalo en /home/operador/reporte_dia4.b64. El operador > guarda en silencio; compruébalo luego con cat o base64 -d.",
 		"ruta": "/home/operador/reporte_dia4.b64",
 		"comando": "base64 /home/operador/reporte_dia4.txt > /home/operador/reporte_dia4.b64",
+		"hallazgo": "Guardado en /home/operador/reporte_dia4.b64. Compruébalo con: cat /home/operador/reporte_dia4.b64",
 	},
 ]
 
