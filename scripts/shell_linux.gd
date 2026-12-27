@@ -16,7 +16,7 @@ var procesos: Array[Dictionary] = []
 var reglas_firewall: Array[String] = []
 var puertos_bloqueados_vfs: Array[String] = []
 var dia_actual: int = 1
-var modo_prueba_sin_restricciones: bool = true
+var modo_prueba_sin_restricciones: bool = false
 var _nodos: Dictionary = {}
 
 const RUTA_VFS_BASE: String = "res://data/vfs_elysium_base.json"
@@ -92,7 +92,7 @@ const DIRECTORIOS_FHS_BASE: Array[String] = [
 ]
 
 
-func configurar_permisos_dia(dia: int, sin_restricciones: bool = true) -> void:
+func configurar_permisos_dia(dia: int, sin_restricciones: bool = false) -> void:
 	dia_actual = maxi(1, dia)
 	modo_prueba_sin_restricciones = sin_restricciones
 	if dia_actual <= 1:
@@ -122,7 +122,7 @@ func configurar_permisos_dia(dia: int, sin_restricciones: bool = true) -> void:
 			"permisos": "-rw-r--r--",
 			"owner": usuario_actual,
 			"group": usuario_actual,
-			"contenido": "# Expediente Día 5 — Evidencia interna asegurada\n30 3 * * * root /opt/.oculto/limpiar_qproject.sh --silencioso --purgar-rastros\nd_castellanos,Comite_S7,02:19,BORRADO_LOG_QPROJECT\n",
+			"contenido": "# Expediente Día 5 — Evidencia interna asegurada\n30 3 * * * root /opt/elysium-suite/limpiador_qproject.sh --silencioso --purgar-rastros\nd_castellanos,Comite_S7,02:19,BORRADO_LOG_QPROJECT\n",
 			"mtime": "dic 24 02:30",
 			"dia_minimo": 6,
 			"readonly": false,

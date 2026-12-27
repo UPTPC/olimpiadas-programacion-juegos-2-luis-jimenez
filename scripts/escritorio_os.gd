@@ -12,7 +12,7 @@ signal exportar_bitacora_solicitada(dia: int)
 @export var usuario_actual: String = "ALFA-7"
 @export var rol_actual: String = "Soporte"
 @export var nivel_actual: int = 1
-@export var modo_prueba_sin_restricciones: bool = true
+@export var modo_prueba_sin_restricciones: bool = false
 
 const VentanaBaseScript = preload("res://scripts/ventana_base.gd")
 const ShellLinuxScript = preload("res://scripts/shell_linux.gd")
