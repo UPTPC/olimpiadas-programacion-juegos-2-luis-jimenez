@@ -1532,19 +1532,30 @@ func _cmd_diff(args: Array[String]) -> Dictionary:
 
 func _cmd_cut(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dictionary:
 	var delim: String = "\t"
-	var campo: int = 1
+	var campos: Array[int] = []
 	var rutas: Array[String] = []
 	var i: int = 0
 	while i < args.size():
-		if args[i] == "-d" and i + 1 < args.size():
+		var a: String = args[i]
+		if a == "-d" and i + 1 < args.size():
 			delim = args[i + 1]
 			i += 2
-		elif args[i] == "-f" and i + 1 < args.size() and args[i + 1].is_valid_int():
-			campo = maxi(1, args[i + 1].to_int())
-			i += 2
-		else:
-			rutas.append(args[i])
+		elif a.begins_with("-d") and a.length() > 2:
+			delim = a.substr(2)
 			i += 1
+		elif a == "-f" and i + 1 < args.size():
+			campos = _parsear_campos_cut(args[i + 1])
+			i += 2
+		elif a.begins_with("-f") and a.length() > 2:
+			campos = _parsear_campos_cut(a.substr(2))
+			i += 1
+		else:
+			rutas.append(a)
+			i += 1
+	if campos.is_empty():
+		campos.append(1)
+	if delim.is_empty():
+		delim = "\t"
 	var contenido: String = stdin if (rutas.is_empty() and viene_de_pipe) else ""
 	if not rutas.is_empty():
 		var lec: Dictionary = _leer_contenido_archivo(normalizar_ruta(rutas[0]))
@@ -1553,10 +1564,32 @@ func _cmd_cut(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dictio
 		contenido = str(lec["contenido"])
 	var out: PackedStringArray = PackedStringArray()
 	for ln: String in contenido.trim_suffix("\n").split("\n"):
+		if ln.is_empty():
+			continue
 		var parts: PackedStringArray = ln.split(delim)
-		if campo - 1 < parts.size():
-			out.append(parts[campo - 1])
+		var seleccion: PackedStringArray = PackedStringArray()
+		for c: int in campos:
+			if c - 1 >= 0 and c - 1 < parts.size():
+				seleccion.append(parts[c - 1])
+		if not seleccion.is_empty():
+			out.append(delim.join(seleccion))
 	return {"ok": true, "stdout": ("\n".join(out) + "\n") if not out.is_empty() else "", "stderr": "", "eventos": []}
+
+
+func _parsear_campos_cut(spec: String) -> Array[int]:
+	var resultado: Array[int] = []
+	for parte_raw: String in spec.split(",", false):
+		var parte: String = parte_raw.strip_edges()
+		if parte.contains("-"):
+			var extremos: PackedStringArray = parte.split("-", false)
+			if extremos.size() == 2 and extremos[0].is_valid_int() and extremos[1].is_valid_int():
+				var ini: int = maxi(1, extremos[0].to_int())
+				var fin: int = maxi(ini, extremos[1].to_int())
+				for n: int in range(ini, fin + 1):
+					resultado.append(n)
+		elif parte.is_valid_int():
+			resultado.append(maxi(1, parte.to_int()))
+	return resultado
 
 
 func _cmd_strings(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dictionary:

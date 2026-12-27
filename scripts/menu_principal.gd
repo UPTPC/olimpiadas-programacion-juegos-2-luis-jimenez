@@ -252,6 +252,8 @@ func _iniciar_nueva_partida(modo_auditor: bool) -> void:
 			gestor_progreso.establecer_modo_instructor(not modo_auditor)
 		if gestor_progreso.has_method("reiniciar_intrusion"):
 			gestor_progreso.reiniciar_intrusion()
+		if gestor_progreso.has_method("reiniciar_estado_heredado"):
+			gestor_progreso.reiniciar_estado_heredado()
 
 	get_tree().set_meta("modo_auditor", modo_auditor)
 	get_tree().set_meta("modo_incidente", false)

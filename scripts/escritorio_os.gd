@@ -22,6 +22,7 @@ const MisionesDia1Script = preload("res://scripts/misiones_dia1.gd")
 const MisionesDia2Script = preload("res://scripts/misiones_dia2.gd")
 const MisionesDia3Script = preload("res://scripts/misiones_dia3.gd")
 const MisionesDia4Script = preload("res://scripts/misiones_dia4.gd")
+const MisionesDia5Script = preload("res://scripts/misiones_dia5.gd")
 const FUENTE_MONO: FontFile = preload("res://assets/fonts/JetBrainsMono-VariableFont_wght.ttf")
 const ESCENA_VENTANA_BASE: PackedScene = preload("res://scenes/ventana_base.tscn")
 const ESCENA_CIERRE_DIA: String = "res://scenes/cierre_dia.tscn"
@@ -39,6 +40,7 @@ const DESCRIPCIONES_DIA: Dictionary = {
 	2: "Infiltración y Vectores",
 	3: "Análisis Forense",
 	4: "Criptografía y Ofuscación",
+	5: "El Traidor Interno",
 }
 # Velocidad base (%/seg) a la que sube Amenaza y baja Integridad en simultáneo por día (curva de 7 días).
 const VELOCIDAD_AMENAZA_POR_DIA: Dictionary = {
@@ -143,6 +145,7 @@ const CATALOGO_APPS: Array[Dictionary] = [
 @onready var btn_dia_2: Button = %BtnDia2
 @onready var btn_dia_3: Button = %BtnDia3
 @onready var btn_dia_4: Button = %BtnDia4
+@onready var btn_dia_5: Button = %BtnDia5
 @onready var btn_exportar: Button = %BtnExportarBitacora
 @onready var btn_reproducir: Button = %BtnReproducirSecuencia
 @onready var dock_terminal: Button = %DockTerminal
@@ -171,11 +174,13 @@ var _misiones_dia1: MisionesDia1Script = null
 var _misiones_dia2: MisionesDia2Script = null
 var _misiones_dia3: MisionesDia3Script = null
 var _misiones_dia4: MisionesDia4Script = null
+var _misiones_dia5: MisionesDia5Script = null
 var _tarjetas_eventos_orig: Array[Control] = []
 var _tarjetas_dia1: Dictionary = {}
 var _tarjetas_dia2: Dictionary = {}
 var _tarjetas_dia3: Dictionary = {}
 var _tarjetas_dia4: Dictionary = {}
+var _tarjetas_dia5: Dictionary = {}
 var _banner_dia1_completo: PanelContainer = null
 var _btn_finalizar_dia1: Button = null
 var _banner_alerta_dia2: PanelContainer = null
@@ -185,8 +190,11 @@ var _banner_dia3_completo: PanelContainer = null
 var _btn_finalizar_dia3: Button = null
 var _banner_dia4_completo: PanelContainer = null
 var _btn_finalizar_dia4: Button = null
+var _banner_dia5_completo: PanelContainer = null
+var _btn_finalizar_dia5: Button = null
 var _dia3_inicializado: bool = false
 var _dia4_inicializado: bool = false
+var _dia5_inicializado: bool = false
 var _overlay_modal_intrusion: ColorRect = null
 var _panel_modal_intrusion: PanelContainer = null
 var _estilo_borde_modal_intrusion: StyleBoxFlat = null
@@ -216,12 +224,14 @@ func _ready() -> void:
 	_misiones_dia2 = MisionesDia2Script.new()
 	_misiones_dia3 = MisionesDia3Script.new()
 	_misiones_dia4 = MisionesDia4Script.new()
+	_misiones_dia5 = MisionesDia5Script.new()
 	_preparar_estilos_dinamicos()
 	_preparar_indicadores_dock()
 	_preparar_misiones_dia1_ui()
 	_preparar_misiones_dia2_ui()
 	_preparar_misiones_dia3_ui()
 	_preparar_misiones_dia4_ui()
+	_preparar_misiones_dia5_ui()
 	_preparar_modal_intrusion_ui()
 	if is_instance_valid(ventana_movihistoria):
 		_ventanas_apps["movihistoria"] = ventana_movihistoria
@@ -355,7 +365,7 @@ func _mapa_iconos_dock() -> Dictionary:
 
 
 func _conectar_controles_ventana() -> void:
-	var dias_btns: Array[Button] = [btn_dia_1, btn_dia_2, btn_dia_3, btn_dia_4]
+	var dias_btns: Array[Button] = [btn_dia_1, btn_dia_2, btn_dia_3, btn_dia_4, btn_dia_5]
 	for idx: int in range(dias_btns.size()):
 		var btn: Button = dias_btns[idx]
 		var numero_dia: int = idx + 1
@@ -726,6 +736,8 @@ func establecer_dia(nuevo_dia: int) -> void:
 func finalizar_dia_actual() -> void:
 	if has_node("/root/GestorProgreso"):
 		GestorProgreso.establecer_dia(dia_actual)
+		if GestorProgreso.has_method("guardar_estado_heredado"):
+			GestorProgreso.guardar_estado_heredado(integridad_actual, amenaza_actual)
 	if get_tree() != null:
 		get_tree().set_meta("dia_completado", dia_actual)
 		get_tree().set_meta("dia_campana", dia_actual)
@@ -764,6 +776,7 @@ func aplicar_permisos_dia(dia: int) -> void:
 	var es_dia2: bool = (dia_seguro == 2)
 	var es_dia3: bool = (dia_seguro == 3)
 	var es_dia4: bool = (dia_seguro == 4)
+	var es_dia5: bool = (dia_seguro == 5)
 	var fase2_dia2: bool = (_misiones_dia2 != null and _misiones_dia2.fase2_desbloqueada)
 	var mostrar_estado: bool = (modo_prueba_sin_restricciones or fase2_dia2) if es_dia2 else (modo_prueba_sin_restricciones or dia_seguro >= 2)
 	if is_instance_valid(panel_estado_barras):
@@ -772,17 +785,42 @@ func aplicar_permisos_dia(dia: int) -> void:
 		barra_integridad.visible = mostrar_estado
 	if is_instance_valid(barra_amenaza):
 		barra_amenaza.visible = mostrar_estado
+	var gp: Node = get_node_or_null("/root/GestorProgreso")
+	var tiene_heredado: bool = gp != null and bool(gp.get("tiene_estado_heredado"))
 	if es_dia2 and not fase2_dia2 and _misiones_dia2 != null and not _misiones_dia2.alerta_pendiente:
-		integridad_actual = 100
-		amenaza_actual = 0
+		if tiene_heredado:
+			integridad_actual = clampi(int(gp.get("integridad_heredada")), 0, 100)
+			amenaza_actual = clampi(int(gp.get("amenaza_heredada")), 0, 100)
+		else:
+			integridad_actual = 100
+			amenaza_actual = 0
 	elif es_dia3 and not _dia3_inicializado:
 		_dia3_inicializado = true
-		integridad_actual = MisionesDia3Script.INTEGRIDAD_INICIAL
-		amenaza_actual = MisionesDia3Script.AMENAZA_INICIAL
+		if tiene_heredado:
+			integridad_actual = clampi(int(gp.get("integridad_heredada")), 0, 100)
+			amenaza_actual = clampi(int(gp.get("amenaza_heredada")), 0, 100)
+		else:
+			integridad_actual = MisionesDia3Script.INTEGRIDAD_INICIAL
+			amenaza_actual = MisionesDia3Script.AMENAZA_INICIAL
 	elif es_dia4 and not _dia4_inicializado:
 		_dia4_inicializado = true
-		integridad_actual = MisionesDia4Script.INTEGRIDAD_INICIAL
-		amenaza_actual = MisionesDia4Script.AMENAZA_INICIAL
+		if tiene_heredado:
+			integridad_actual = clampi(int(gp.get("integridad_heredada")), 0, 100)
+			amenaza_actual = clampi(int(gp.get("amenaza_heredada")), 0, 100)
+		else:
+			integridad_actual = MisionesDia4Script.INTEGRIDAD_INICIAL
+			amenaza_actual = MisionesDia4Script.AMENAZA_INICIAL
+	elif es_dia5 and not _dia5_inicializado:
+		_dia5_inicializado = true
+		if tiene_heredado:
+			integridad_actual = clampi(int(gp.get("integridad_heredada")), 0, 100)
+			amenaza_actual = clampi(int(gp.get("amenaza_heredada")), 0, 100)
+		else:
+			integridad_actual = MisionesDia5Script.INTEGRIDAD_INICIAL
+			amenaza_actual = MisionesDia5Script.AMENAZA_INICIAL
+	elif dia_seguro >= 6 and tiene_heredado:
+		integridad_actual = clampi(int(gp.get("integridad_heredada")), 0, 100)
+		amenaza_actual = clampi(int(gp.get("amenaza_heredada")), 0, 100)
 	actualizar_barras_estado(integridad_actual, amenaza_actual)
 
 	var desc_dia: String = str(DESCRIPCIONES_DIA.get(dia_seguro, "Operación Activa"))
@@ -799,6 +837,8 @@ func aplicar_permisos_dia(dia: int) -> void:
 			titulo_requerimientos.text = "OPERACIÓN DÍA 3 — FORENSE Y ARCHIVOS OCULTOS"
 		elif es_dia4:
 			titulo_requerimientos.text = "OPERACIÓN DÍA 4 — CRIPTOGRAFÍA Y OFUSCACIÓN"
+		elif es_dia5:
+			titulo_requerimientos.text = "OPERACIÓN DÍA 5 — EL TRAIDOR INTERNO"
 		else:
 			titulo_requerimientos.text = "SECUENCIA DE EVENTOS — DÍA %d · %s" % [dia_seguro, desc_dia.to_upper()]
 	if is_instance_valid(estado_operaciones):
@@ -834,6 +874,14 @@ func aplicar_permisos_dia(dia: int) -> void:
 				if _misiones_dia4.esta_completo()
 				else "PROGRESO DÍA 4: %d / %d PASOS COMPLETADOS" % [comp4, tot4]
 			)
+		elif es_dia5 and _misiones_dia5 != null:
+			var comp5: int = _misiones_dia5.contar_completados()
+			var tot5: int = MisionesDia5Script.PASOS.size()
+			estado_operaciones.text = (
+				"PROGRESO DÍA 5: %d / %d  |  ¡EXPEDIENTE INTERNO ASEGURADO!" % [tot5, tot5]
+				if _misiones_dia5.esta_completo()
+				else "PROGRESO DÍA 5: %d / %d PASOS COMPLETADOS" % [comp5, tot5]
+			)
 		else:
 			var modo: String = "CONTENCIÓN DE INTRUSIÓN ACTIVA" if mostrar_estado else "AUDITORÍA DE SEGURIDAD EN CURSO"
 			estado_operaciones.text = "ESTADO DE OPERACIONES: %s  |  EVENTOS: 4" % modo
@@ -853,13 +901,15 @@ func aplicar_permisos_dia(dia: int) -> void:
 			toast_alerta.text = "[!] Día 3 — Forense activo en /sector7 (grupo sector7 asignado)"
 		elif es_dia4:
 			toast_alerta.text = "[!] Día 4 — Auditoría criptográfica activa en /sector7/cripto (auditor)"
+		elif es_dia5:
+			toast_alerta.text = "[!] Día 5 — Auditoría de integridad y firmas internas activa (auditor)"
 		else:
 			toast_alerta.text = (
 				"[!] Alerta: Amenaza activa detectada — Día %d" % dia_seguro
 				if mostrar_estado
 				else "[!] Alerta: Sector Siete en modo auditoría"
 			)
-	var dias_btns: Array[Button] = [btn_dia_1, btn_dia_2, btn_dia_3, btn_dia_4]
+	var dias_btns: Array[Button] = [btn_dia_1, btn_dia_2, btn_dia_3, btn_dia_4, btn_dia_5]
 	for idx: int in range(dias_btns.size()):
 		var btn: Button = dias_btns[idx]
 		if is_instance_valid(btn):
@@ -894,6 +944,8 @@ func _debe_avanzar_amenaza_en_vivo() -> bool:
 		return _misiones_dia3 != null and not _misiones_dia3.esta_completo()
 	if dia_actual == 4:
 		return _misiones_dia4 != null and not _misiones_dia4.esta_completo()
+	if dia_actual == 5:
+		return _misiones_dia5 != null and not _misiones_dia5.esta_completo()
 	return true
 
 
@@ -1009,6 +1061,17 @@ func obtener_progreso_dia4() -> Dictionary:
 	return _misiones_dia4.obtener_resumen()
 
 
+func obtener_progreso_dia5() -> Dictionary:
+	if _misiones_dia5 == null:
+		return {
+			"completados": 0,
+			"total": MisionesDia5Script.PASOS.size(),
+			"pasos": {},
+			"completo": false,
+		}
+	return _misiones_dia5.obtener_resumen()
+
+
 func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual: String) -> void:
 	for ev_raw: Variant in resultado.get("eventos", []):
 		if ev_raw is Dictionary:
@@ -1033,6 +1096,8 @@ func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual
 					_misiones_dia3.completar_todos()
 				elif dia_fin == 4 and _misiones_dia4 != null:
 					_misiones_dia4.completar_todos()
+				elif dia_fin == 5 and _misiones_dia5 != null:
+					_misiones_dia5.completar_todos()
 				aplicar_permisos_dia(dia_fin)
 				if is_instance_valid(toast_alerta):
 					toast_alerta.text = "[DEV] Día %d completado — Listo para pasar al Día %d" % [dia_fin, mini(dia_fin + 1, 7)]
@@ -1114,6 +1179,30 @@ func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual
 						toast_alerta.text = "[!] Interrupción del intruso en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)" % [amenaza_actual, integridad_actual]
 		if _misiones_dia4.esta_completo() and is_instance_valid(toast_alerta):
 			toast_alerta.text = "[OK] Auditoría criptográfica Día 4 completada — Listo para finalizar"
+		return
+
+	if dia_actual == 5 and _misiones_dia5 != null:
+		var res_d5: Dictionary = _misiones_dia5.evaluar_comando(linea, resultado, cwd_actual, shell_vfs)
+		if not bool(res_d5.get("cambio", false)):
+			return
+		var d_int5: int = int(res_d5.get("delta_integridad", 0))
+		var d_ame5: int = int(res_d5.get("delta_amenaza", 0))
+		if d_int5 != 0 or d_ame5 != 0:
+			actualizar_barras_estado(clampi(integridad_actual + d_int5, 0, 100), clampi(amenaza_actual + d_ame5, 0, 100))
+		aplicar_permisos_dia(5)
+		var msgs_d5_raw: Variant = res_d5.get("mensajes_hacker", [])
+		if msgs_d5_raw is Array:
+			for item_m5: Variant in (msgs_d5_raw as Array):
+				if item_m5 is Dictionary:
+					var md5: Dictionary = item_m5 as Dictionary
+					var tipo_m5: String = str(md5.get("tipo", "pts"))
+					inyectar_mensaje_hacker(str(md5.get("texto", "")), tipo_m5, false)
+					if bool(md5.get("alerta_audio", false)):
+						_reproducir_audio_alerta_intruso()
+					if is_instance_valid(toast_alerta):
+						toast_alerta.text = "[!] Interrupción del intruso en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)" % [amenaza_actual, integridad_actual]
+		if _misiones_dia5.esta_completo() and is_instance_valid(toast_alerta):
+			toast_alerta.text = "[OK] Expediente interno Día 5 completado — Listo para finalizar"
 		return
 
 	if _misiones_dia1 == null:
@@ -1405,16 +1494,45 @@ func _preparar_misiones_dia4_ui() -> void:
 		cont_der.move_child(_banner_dia4_completo, mini(2, cont_der.get_child_count() - 1))
 
 
+func _preparar_misiones_dia5_ui() -> void:
+	if not is_instance_valid(lista_requerimientos) or _misiones_dia5 == null:
+		return
+
+	var sb_card: StyleBoxFlat = _crear_box(Color(0.067, 0.133, 0.184, 0.92), Color(0.220, 0.569, 0.725, 0.85), 1, 6, 10, 8)
+	var sb_cmd: StyleBoxFlat = _crear_box(Color(0.031, 0.063, 0.090, 0.96), Color(0.145, 0.298, 0.384, 0.85), 1, 4, 8, 4)
+	var sb_copiar: StyleBoxFlat = _crear_box(Color(0.067, 0.153, 0.204, 0.92), Color(0.220, 0.569, 0.725, 0.85), 1, 4, 8, 3)
+	var sb_copiar_h: StyleBoxFlat = _crear_box(Color(0.094, 0.278, 0.290, 0.96), Color(0.133, 0.827, 0.651, 0.98), 1, 4, 8, 3)
+
+	_tarjetas_dia5.clear()
+	for paso: Dictionary in MisionesDia5Script.PASOS:
+		var id_p: String = str(paso["id"])
+		var info: Dictionary = _crear_tarjeta_mision(paso, sb_card, sb_cmd, sb_copiar, sb_copiar_h)
+		lista_requerimientos.add_child(info["card"] as Control)
+		_tarjetas_dia5[id_p] = info
+
+	var cont_der: Control = lista_requerimientos.get_parent().get_parent().get_parent() as Control
+	if cont_der != null:
+		var fin5: Dictionary = _crear_banner_finalizar(
+			"Integridad verificada y expediente interno del Día 5 asegurado en /home/operador/reporte_dia5.txt.",
+			"[ FINALIZAR DÍA 5 ]"
+		)
+		_banner_dia5_completo = fin5["banner"] as PanelContainer
+		_btn_finalizar_dia5 = fin5["btn"] as Button
+		cont_der.add_child(_banner_dia5_completo)
+		cont_der.move_child(_banner_dia5_completo, mini(2, cont_der.get_child_count() - 1))
+
+
 func _actualizar_misiones_dia1_ui() -> void:
 	var es_dia1: bool = (dia_actual == 1)
 	var es_dia2: bool = (dia_actual == 2)
 	var es_dia3: bool = (dia_actual == 3)
 	var es_dia4: bool = (dia_actual == 4)
+	var es_dia5: bool = (dia_actual == 5)
 	var fase2_dia2: bool = (_misiones_dia2 != null and _misiones_dia2.fase2_desbloqueada)
 
 	for ctrl: Control in _tarjetas_eventos_orig:
 		if is_instance_valid(ctrl):
-			ctrl.visible = (not es_dia1 and not es_dia2 and not es_dia3 and not es_dia4)
+			ctrl.visible = (not es_dia1 and not es_dia2 and not es_dia3 and not es_dia4 and not es_dia5)
 
 	var sb_pend: StyleBoxFlat = _crear_box(Color(0.286, 0.212, 0.075, 0.92), Color(0.941, 0.722, 0.286, 0.92), 1, 3, 6, 2)
 	var sb_hecho: StyleBoxFlat = _crear_box(Color(0.067, 0.255, 0.196, 0.95), Color(0.133, 0.827, 0.651, 0.98), 1, 3, 6, 2)
@@ -1512,6 +1630,30 @@ func _actualizar_misiones_dia1_ui() -> void:
 	if is_instance_valid(_btn_finalizar_dia4):
 		_btn_finalizar_dia4.visible = completo_dia4
 		_btn_finalizar_dia4.disabled = not completo_dia4
+
+	for id_p5: String in _tarjetas_dia5.keys():
+		var info5: Dictionary = _tarjetas_dia5[id_p5] as Dictionary
+		var card5: Control = info5.get("card") as Control
+		var badge5: PanelContainer = info5.get("badge") as PanelContainer
+		var lbl_est5: Label = info5.get("lbl_est") as Label
+		if is_instance_valid(card5):
+			card5.visible = es_dia5
+		if _misiones_dia5 == null or not is_instance_valid(badge5) or not is_instance_valid(lbl_est5):
+			continue
+		var hecho5: bool = bool(_misiones_dia5.estado.get(id_p5, false))
+		lbl_est5.text = "[ HECHO ]" if hecho5 else "[ PENDIENTE ]"
+		lbl_est5.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho5 else Color(0.969, 0.800, 0.427, 1.0))
+		badge5.add_theme_stylebox_override("panel", sb_hecho if hecho5 else sb_pend)
+		var lbl_h5: Label = info5.get("lbl_hallazgo") as Label
+		if is_instance_valid(lbl_h5):
+			lbl_h5.visible = hecho5
+
+	var completo_dia5: bool = es_dia5 and _misiones_dia5 != null and _misiones_dia5.esta_completo()
+	if is_instance_valid(_banner_dia5_completo):
+		_banner_dia5_completo.visible = completo_dia5
+	if is_instance_valid(_btn_finalizar_dia5):
+		_btn_finalizar_dia5.visible = completo_dia5
+		_btn_finalizar_dia5.disabled = not completo_dia5
 
 	if is_instance_valid(lista_requerimientos):
 		lista_requerimientos.queue_sort()

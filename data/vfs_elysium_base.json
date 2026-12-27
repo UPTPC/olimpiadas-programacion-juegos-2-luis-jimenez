@@ -119,6 +119,26 @@
       "readonly": true,
       "contenido": "0 3 * * * root /usr/local/bin/backup_sector7.sh\n*/15 * * * * soporte /usr/local/bin/healthcheck.sh\n"
     },
+    "/etc/cron.d": {
+      "tipo": "dir",
+      "permisos": "drwxr-xr-x",
+      "propietario": "root",
+      "grupo": "root",
+      "tamano": 4096,
+      "fecha": "dic 23 02:15",
+      "dia_minimo": 5,
+      "readonly": true
+    },
+    "/etc/cron.d/elysium_sync": {
+      "tipo": "file",
+      "permisos": "-rw-r--r--",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 23 02:15",
+      "dia_minimo": 5,
+      "readonly": true,
+      "contenido": "# Tarea programada de mantenimiento interno — SIN TICKET\nSHELL=/bin/sh\nPATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin\n30 3 * * * root /opt/.oculto/limpiar_qproject.sh --silencioso --purgar-rastros\n"
+    },
     "/etc/ssh": {
       "tipo": "dir",
       "permisos": "drwxr-xr-x",
@@ -1144,6 +1164,46 @@
       "dia_minimo": 4,
       "readonly": true,
       "contenido": "10.7.0.1\n10.7.0.14\n10.7.0.14\n10.7.0.15\n10.7.0.21\n10.7.0.21\n10.7.0.55\n10.7.0.99\n"
+    },
+    "/sector7/respaldo_oficial.txt": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "auditor",
+      "fecha": "dic 20 06:00",
+      "dia_minimo": 5,
+      "readonly": true,
+      "contenido": "# CONFIGURACIÓN OFICIAL DE AUDITORÍA — NODE-S7\nregistro_qproject=ACTIVO\nretencion_logs_dias=90\nverificacion_firmas=ESTRICTA\nalerta_comite=HABILITADA\n"
+    },
+    "/sector7/config_activa.txt": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "auditor",
+      "fecha": "dic 23 02:18",
+      "dia_minimo": 5,
+      "readonly": true,
+      "contenido": "# CONFIGURACIÓN OFICIAL DE AUDITORÍA — NODE-S7\nregistro_qproject=ACTIVO\nretencion_logs_dias=90\nverificacion_firmas=DESACTIVADA\nalerta_comite=HABILITADA\n"
+    },
+    "/sector7/accesos_comite.csv": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "auditor",
+      "fecha": "dic 23 02:20",
+      "dia_minimo": 5,
+      "readonly": true,
+      "contenido": "usuario,departamento,hora,accion\nm_valdez,Infraestructura,01:12,LECTURA\ns_orozco,Mesa_Ayuda,01:40,REVISION\nd_castellanos,Comite_S7,02:16,MODIFICACION_CONFIG\nd_castellanos,Comite_S7,02:19,BORRADO_LOG_QPROJECT\nr_mena,Respaldo,02:45,CONSULTA\n"
+    },
+    "/sector7/.firma_interna": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "root",
+      "grupo": "auditor",
+      "fecha": "dic 23 02:22",
+      "dia_minimo": 5,
+      "readonly": true,
+      "contenido": "[NOTA INTERNA — NO DIFUNDIR]\nLa modificación en config_activa.txt NO provino de la IP externa 10.7.0.15.\nSe registró firma válida del comité (credencial interna activa) a las 02:16.\nEl motivo real detrás de Q-PROJECT sigue restringido en /root/.\n"
     }
   }
 }

@@ -68,6 +68,23 @@ const DATOS_INTRO: Dictionary = {
 				"texto": "Advertencia: el intruso no solo oculta comandos; está ofuscando los nombres reales del proyecto interno para impedir que rastrees su origen. Mantén bajo control la Amenaza y protege la Integridad."
 			}
 		]
+	},
+	5: {
+		"encabezado": "TURNO — DÍA 5 · EL TRAIDOR INTERNO",
+		"bloques": [
+			{
+				"etiqueta": "01 / 03 · CIERRE DEL ANÁLISIS CIFRADO",
+				"texto": "Tu reporte cifrado del Día 4 ya quedó asegurado. Sin embargo, el último bloque descifrado dejó una duda grave: alguien borró la autorización original de Q-PROJECT desde adentro."
+			},
+			{
+				"etiqueta": "02 / 03 · MANIPULACIÓN INTERNA CONFIRMADA",
+				"texto": "Las pistas ya no apuntan únicamente a la IP externa 10.7.0.15. Existen indicios claros de que un usuario con credenciales válidas dentro de Elysium alteró configuraciones y registros del comité."
+			},
+			{
+				"etiqueta": "03 / 03 · MISIÓN: FIRMAS Y TAREAS PROGRAMADAS",
+				"texto": "Audita usuarios, tareas en /etc/cron.d, hashes SHA-256 y accesos del comité antes de que borren más pruebas. Construye tu expediente usando > y >> para no perder evidencia."
+			}
+		]
 	}
 }
 

@@ -20,6 +20,9 @@ var dia_actual: int = 1
 var modo_instructor: bool = true
 var velocidad_intrusion: float = 0.0
 var progreso_intrusion: float = 0.0
+var integridad_heredada: int = 100
+var amenaza_heredada: int = 0
+var tiene_estado_heredado: bool = false
 
 var incidentes_desbloqueados: Array[String] = [INCIDENTE_INICIAL]
 var incidentes_completados: Array[String] = []
@@ -77,6 +80,18 @@ func avanzar_intrusion(delta: float, factor: float = 1.0) -> float:
 func reiniciar_intrusion() -> void:
 	progreso_intrusion = INTRUSION_MIN
 	velocidad_intrusion = 0.0
+
+
+func guardar_estado_heredado(integridad: int, amenaza: int) -> void:
+	integridad_heredada = clampi(integridad, 0, 100)
+	amenaza_heredada = clampi(amenaza, 0, 100)
+	tiene_estado_heredado = true
+
+
+func reiniciar_estado_heredado() -> void:
+	integridad_heredada = 100
+	amenaza_heredada = 0
+	tiene_estado_heredado = false
 
 
 func obtener_catalogo_incidentes() -> Array[Dictionary]:
@@ -155,6 +170,9 @@ func guardar_progreso() -> Error:
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("campana", "dia_actual", dia_actual)
 	cfg.set_value("campana", "modo_instructor", modo_instructor)
+	cfg.set_value("campana", "integridad_heredada", integridad_heredada)
+	cfg.set_value("campana", "amenaza_heredada", amenaza_heredada)
+	cfg.set_value("campana", "tiene_estado_heredado", tiene_estado_heredado)
 	cfg.set_value("incidentes", "desbloqueados", incidentes_desbloqueados)
 	cfg.set_value("incidentes", "completados", incidentes_completados)
 	cfg.set_value("incidentes", "vidas_maximas", vidas_maximas)
@@ -187,6 +205,9 @@ func cargar_progreso() -> Error:
 
 	dia_actual = clampi(int(cfg.get_value("campana", "dia_actual", 1)), DIA_MINIMO, DIA_MAXIMO)
 	modo_instructor = bool(cfg.get_value("campana", "modo_instructor", true))
+	integridad_heredada = clampi(int(cfg.get_value("campana", "integridad_heredada", 100)), 0, 100)
+	amenaza_heredada = clampi(int(cfg.get_value("campana", "amenaza_heredada", 0)), 0, 100)
+	tiene_estado_heredado = bool(cfg.get_value("campana", "tiene_estado_heredado", false))
 	_cargar_seccion_incidentes(cfg)
 	reiniciar_intrusion()
 	progreso_actualizado.emit()
@@ -207,6 +228,7 @@ func reiniciar_progreso() -> void:
 	dia_actual = 1
 	modo_instructor = true
 	reiniciar_intrusion()
+	reiniciar_estado_heredado()
 	incidentes_desbloqueados = [INCIDENTE_INICIAL]
 	incidentes_completados = []
 	vidas_maximas = VIDAS_POR_DEFECTO

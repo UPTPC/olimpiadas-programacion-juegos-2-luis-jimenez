@@ -26,6 +26,12 @@ const RESUMEN_DIAS: Dictionary = {
 		"resumen": "Has roto las capas Base64 y ROT13 en /sector7/cripto/ y asegurado el reporte cifrado del Día 4.\n\nEvidencia asegurada:\n• /home/operador/reporte_dia4.txt (mensaje descifrado de doble_capa.b64)\n• /home/operador/reporte_dia4.b64 (reporte codificado para canal seguro)\n• Nodo no registrado detectado al comparar conexiones_v1.log y conexiones_v2.log\n\nPista revelada:\n• El mensaje Q-04 apunta a un protocolo interno oculto llamado Q-PROJECT y confirma que alguien dentro del comité borró la autorización original. El propósito real de Quimera sigue sin revelarse — prepárate para el Día 5.",
 		"boton": "[ CONTINUAR AL DÍA 5 ]",
 	},
+	5: {
+		"titulo": "CIERRE DE TURNO — DÍA 5 COMPLETADO",
+		"subtitulo": "EL TRAIDOR INTERNO · 12 / 12 PASOS FINALIZADOS",
+		"resumen": "Has confirmado mediante hashes SHA-256, comparación de archivos y registros del comité que la manipulación de NODE-S7 provino de credenciales internas válidas.\n\nEvidencia preservada en tu expediente:\n• /home/operador/reporte_dia5.txt (tarea programada elysium_sync + registro de BORRADO anexado con >>)\n• Discrepancia confirmada entre respaldo_oficial.txt y config_activa.txt\n• Nota oculta /sector7/.firma_interna documentando acceso válido del comité\n\nAdvertencia hacia el Día 6:\n• Ahora saben que tienes el nombre en tu expediente. Prepárate para contener el sistema y respaldar toda la evidencia bajo máxima presión antes de que intenten borrar tus rastros.",
+		"boton": "[ CONTINUAR AL DÍA 6 ]",
+	},
 }
 
 @onready var label_encabezado: Label = %LabelEncabezado
@@ -61,6 +67,8 @@ func _ready() -> void:
 		if get_tree() != null and get_tree().has_meta("integridad_final") and get_tree().has_meta("amenaza_final"):
 			var int_f: int = clampi(int(get_tree().get_meta("integridad_final")), 0, 100)
 			var ame_f: int = clampi(int(get_tree().get_meta("amenaza_final")), 0, 100)
+			if has_node("/root/GestorProgreso") and GestorProgreso.has_method("guardar_estado_heredado"):
+				GestorProgreso.guardar_estado_heredado(int_f, ame_f)
 			resumen_final += "\n\nEstado final del sistema:\n• Integridad: %d%%\n• Amenaza: %d%%" % [int_f, ame_f]
 		texto_resumen.text = resumen_final
 	if is_instance_valid(boton_continuar):
