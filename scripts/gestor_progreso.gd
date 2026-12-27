@@ -1,4 +1,3 @@
-
 extends Node
 
 const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
@@ -8,8 +7,9 @@ signal intrusion_completada
 signal vidas_agotadas
 
 const RUTA_GUARDADO: String = "user://progreso_quimera_v2.cfg"
+const RUTA_GUARDADO_JSON: String = "user://progreso_quimera.json"
 const DIA_MINIMO: int = 1
-const DIA_MAXIMO: int = 4
+const DIA_MAXIMO: int = 7
 const VELOCIDAD_MIN: float = 0.25
 const VELOCIDAD_MAX: float = 12.0
 const INTRUSION_MIN: float = 0.0
@@ -21,6 +21,10 @@ var dia_actual: int = 1
 var modo_instructor: bool = true
 var velocidad_intrusion: float = 0.0
 var progreso_intrusion: float = 0.0
+var integridad_heredada: int = 100
+var amenaza_heredada: int = 0
+var tiene_estado_heredado: bool = false
+var pasos_completados: Dictionary = {}
 
 var incidentes_desbloqueados: Array[String] = [INCIDENTE_INICIAL]
 var incidentes_completados: Array[String] = []
@@ -78,6 +82,63 @@ func avanzar_intrusion(delta: float, factor: float = 1.0) -> float:
 func reiniciar_intrusion() -> void:
 	progreso_intrusion = INTRUSION_MIN
 	velocidad_intrusion = 0.0
+
+
+func guardar_estado_heredado(integridad: int, amenaza: int) -> void:
+	integridad_heredada = clampi(integridad, 0, 100)
+	amenaza_heredada = clampi(amenaza, 0, 100)
+	tiene_estado_heredado = true
+
+
+func reiniciar_estado_heredado() -> void:
+	integridad_heredada = 100
+	amenaza_heredada = 0
+	tiene_estado_heredado = false
+
+
+func guardar_partida_json(dia: int, pasos: Dictionary, integridad: int, amenaza: int) -> Error:
+	dia_actual = clampi(dia, DIA_MINIMO, DIA_MAXIMO)
+	guardar_estado_heredado(integridad, amenaza)
+	pasos_completados = pasos.duplicate(true)
+	var datos: Dictionary = {
+		"dia_actual": dia_actual,
+		"modo_instructor": modo_instructor,
+		"integridad_heredada": integridad_heredada,
+		"amenaza_heredada": amenaza_heredada,
+		"tiene_estado_heredado": tiene_estado_heredado,
+		"pasos_completados": pasos_completados,
+	}
+	var f: FileAccess = FileAccess.open(RUTA_GUARDADO_JSON, FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_string(JSON.stringify(datos, "\t"))
+	f.close()
+	guardar_progreso()
+	progreso_actualizado.emit()
+	return OK
+
+
+func cargar_partida_json() -> Error:
+	if not FileAccess.file_exists(RUTA_GUARDADO_JSON):
+		return ERR_FILE_NOT_FOUND
+	var f: FileAccess = FileAccess.open(RUTA_GUARDADO_JSON, FileAccess.READ)
+	if f == null:
+		return FileAccess.get_open_error()
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if not (parsed is Dictionary):
+		return ERR_PARSE_ERROR
+	var datos: Dictionary = parsed as Dictionary
+	dia_actual = clampi(int(datos.get("dia_actual", 1)), DIA_MINIMO, DIA_MAXIMO)
+	modo_instructor = bool(datos.get("modo_instructor", true))
+	integridad_heredada = clampi(int(datos.get("integridad_heredada", 100)), 0, 100)
+	amenaza_heredada = clampi(int(datos.get("amenaza_heredada", 0)), 0, 100)
+	tiene_estado_heredado = bool(datos.get("tiene_estado_heredado", false))
+	var pasos_raw: Variant = datos.get("pasos_completados", {})
+	if pasos_raw is Dictionary:
+		pasos_completados = (pasos_raw as Dictionary).duplicate(true)
+	progreso_actualizado.emit()
+	return OK
 
 
 func obtener_catalogo_incidentes() -> Array[Dictionary]:
@@ -156,6 +217,9 @@ func guardar_progreso() -> Error:
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("campana", "dia_actual", dia_actual)
 	cfg.set_value("campana", "modo_instructor", modo_instructor)
+	cfg.set_value("campana", "integridad_heredada", integridad_heredada)
+	cfg.set_value("campana", "amenaza_heredada", amenaza_heredada)
+	cfg.set_value("campana", "tiene_estado_heredado", tiene_estado_heredado)
 	cfg.set_value("incidentes", "desbloqueados", incidentes_desbloqueados)
 	cfg.set_value("incidentes", "completados", incidentes_completados)
 	cfg.set_value("incidentes", "vidas_maximas", vidas_maximas)
@@ -188,6 +252,9 @@ func cargar_progreso() -> Error:
 
 	dia_actual = clampi(int(cfg.get_value("campana", "dia_actual", 1)), DIA_MINIMO, DIA_MAXIMO)
 	modo_instructor = bool(cfg.get_value("campana", "modo_instructor", true))
+	integridad_heredada = clampi(int(cfg.get_value("campana", "integridad_heredada", 100)), 0, 100)
+	amenaza_heredada = clampi(int(cfg.get_value("campana", "amenaza_heredada", 0)), 0, 100)
+	tiene_estado_heredado = bool(cfg.get_value("campana", "tiene_estado_heredado", false))
 	_cargar_seccion_incidentes(cfg)
 	reiniciar_intrusion()
 	progreso_actualizado.emit()
@@ -208,6 +275,7 @@ func reiniciar_progreso() -> void:
 	dia_actual = 1
 	modo_instructor = true
 	reiniciar_intrusion()
+	reiniciar_estado_heredado()
 	incidentes_desbloqueados = [INCIDENTE_INICIAL]
 	incidentes_completados = []
 	vidas_maximas = VIDAS_POR_DEFECTO

@@ -40,18 +40,20 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 40
-theme_override_constants/margin_top = 24
+theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 32
+theme_override_constants/margin_bottom = 10
 
 [node name="VBoxPrincipal" type="VBoxContainer" parent="MargenPrincipal" unique_id=1373707633]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 4
 alignment = 1
 
 [node name="LogoASCII" type="RichTextLabel" parent="MargenPrincipal/VBoxPrincipal" unique_id=995077879]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/line_separation = -2
+theme_override_font_sizes/normal_font_size = 11
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
@@ -59,55 +61,76 @@ autowrap_mode = 0
 
 [node name="Subtitulo" type="Label" parent="MargenPrincipal/VBoxPrincipal" unique_id=1586657819]
 layout_mode = 2
+theme_override_font_sizes/font_size = 13
 text = "SISTEMA OPERATIVO DE DEFENSA COGNITIVA // SECTOR 7"
 horizontal_alignment = 1
 
 [node name="Espaciador" type="Control" parent="MargenPrincipal/VBoxPrincipal" unique_id=1184575557]
-custom_minimum_size = Vector2(0, 8)
+custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 
 [node name="ContenedorBotones" type="VBoxContainer" parent="MargenPrincipal/VBoxPrincipal" unique_id=27782215]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 alignment = 1
 
 [node name="BotonNuevaPartida" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=1182100609]
 unique_name_in_owner = true
 layout_mode = 2
-text = "> [ 1. INICIAR TURNO // NUEVA PARTIDA ]"
+size_flags_horizontal = 4
+text = "[ 1. INICIAR TURNO // NUEVA PARTIDA ]"
 flat = true
 
 [node name="BotonContinuar" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=887774404]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 4
 disabled = true
 text = "[ 2. REANUDAR SESIÓN ]"
+flat = true
+
+[node name="BotonIncidentes" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=2078890398]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+text = "[ 3. MODO INCIDENTES ]"
+flat = true
+
+[node name="BotonCiberarena" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=2078890399]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+text = "[ 4. CIBERARENA ]"
 flat = true
 
 [node name="BotonOpciones" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=1458197107]
 unique_name_in_owner = true
 layout_mode = 2
-text = "[ 3. PROTOCOLOS // OPCIONES ]"
+size_flags_horizontal = 4
+text = "[ 5. PROTOCOLOS // OPCIONES ]"
 flat = true
 
 [node name="BotonTrofeos" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=2078890306]
 unique_name_in_owner = true
 layout_mode = 2
-text = "[ 4. ARCHIVO DE LOGROS // TROFEOS ]"
+size_flags_horizontal = 4
+text = "[ 6. ARCHIVO DE LOGROS // TROFEOS ]"
 flat = true
 
 [node name="BotonSalir" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=269603231]
 unique_name_in_owner = true
 layout_mode = 2
-text = "[ 5. DESCONECTAR TERMINAL // SALIR ]"
+size_flags_horizontal = 4
+text = "[ 7. DESCONECTAR TERMINAL // SALIR ]"
 flat = true
 
 [node name="EspaciadorInferior" type="Control" parent="MargenPrincipal/VBoxPrincipal" unique_id=1295651914]
-custom_minimum_size = Vector2(0, 8)
+custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 
 [node name="EtiquetaVersion" type="Label" parent="MargenPrincipal/VBoxPrincipal" unique_id=995401554]
 layout_mode = 2
+theme_override_font_sizes/font_size = 11
 text = "LJ STUDIO // BUILD 2026.04 // ELYSIUM GROUP ALL RIGHTS RESERVED"
 horizontal_alignment = 1
 

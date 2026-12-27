@@ -1,0 +1,341 @@
+extends Control
+
+const LigaTelemetriaScript = preload("res://scripts/liga_telemetria.gd")
+const ESCENA_CIBERARENA: String = "res://scenes/ciberarena.tscn"
+
+# Paleta carbón / obsidiana + gris pizarra con acentos sutiles esmeralda / cian / ámbar.
+const COL_PANEL_BG: Color = Color(0.058, 0.082, 0.102, 0.96)
+const COL_BARRA_BG: Color = Color(0.048, 0.068, 0.086, 0.98)
+const COL_BORDE_SLATE: Color = Color(0.20, 0.28, 0.33, 0.90)
+const COL_BORDE_SLATE_SUAVE: Color = Color(0.16, 0.23, 0.27, 0.72)
+const COL_ESMERALDA: Color = Color(0.17, 0.90, 0.54, 1.0)
+const COL_ESMERALDA_BORDE: Color = Color(0.18, 0.74, 0.50, 0.92)
+const COL_CIAN: Color = Color(0.27, 0.84, 0.84, 1.0)
+const COL_AMBAR: Color = Color(0.92, 0.67, 0.28, 1.0)
+const COL_AMBAR_BG: Color = Color(0.13, 0.10, 0.06, 0.95)
+const COL_AMBAR_BORDE: Color = Color(0.48, 0.36, 0.18, 0.90)
+const COL_TEXTO_PRI: Color = Color(0.87, 0.92, 0.94, 1.0)
+const COL_TEXTO_SEC: Color = Color(0.56, 0.66, 0.71, 1.0)
+const COL_TEXTO_TENUE: Color = Color(0.42, 0.51, 0.56, 1.0)
+
+const BOTS_REFERENCIA: Array[Dictionary] = [
+	{"operador_id": "bot_node_04", "nombre": "BOT_NODE_04", "puntaje_total": 420, "checks_completados": 3, "reintentos": 0, "tiempo_seg": 42.1, "timestamp_unix": 100},
+	{"operador_id": "bot_orbit_88", "nombre": "BOT_ORBIT_88", "puntaje_total": 390, "checks_completados": 3, "reintentos": 1, "tiempo_seg": 51.4, "timestamp_unix": 110},
+	{"operador_id": "bot_grid_02", "nombre": "BOT_GRID_02", "puntaje_total": 0, "checks_completados": 0, "reintentos": 0, "tiempo_seg": 0.0, "timestamp_unix": 120},
+	{"operador_id": "bot_scada_x", "nombre": "BOT_SCADA_X", "puntaje_total": 0, "checks_completados": 0, "reintentos": 0, "tiempo_seg": 0.0, "timestamp_unix": 130},
+	{"operador_id": "bot_cyber_99", "nombre": "BOT_CYBER_99", "puntaje_total": 0, "checks_completados": 0, "reintentos": 0, "tiempo_seg": 0.0, "timestamp_unix": 140},
+	{"operador_id": "bot_andina_01", "nombre": "BOT_ANDINA_01", "puntaje_total": 0, "checks_completados": 0, "reintentos": 0, "tiempo_seg": 0.0, "timestamp_unix": 150},
+]
+
+
+class MarcoEsquineros extends Control:
+	var color_esquina: Color = Color(0.28, 0.42, 0.48, 0.85)
+	var largo: float = 12.0
+	var grosor: float = 1.6
+
+	func _init(p_color: Color = Color(0.28, 0.42, 0.48, 0.85), p_largo: float = 12.0, p_grosor: float = 1.6) -> void:
+		color_esquina = p_color
+		largo = p_largo
+		grosor = p_grosor
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 24.0 or h < 20.0:
+			return
+		draw_polyline(PackedVector2Array([Vector2(0.0, largo), Vector2.ZERO, Vector2(largo, 0.0)]), color_esquina, grosor)
+		draw_polyline(PackedVector2Array([Vector2(w - largo, 0.0), Vector2(w, 0.0), Vector2(w, largo)]), color_esquina, grosor)
+		draw_polyline(PackedVector2Array([Vector2(0.0, h - largo), Vector2.ZERO + Vector2(0.0, h), Vector2(largo, h)]), color_esquina, grosor)
+		draw_polyline(PackedVector2Array([Vector2(w - largo, h), Vector2(w, h), Vector2(w, h - largo)]), color_esquina, grosor)
+
+
+class ReglaCalibracion extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(0, 8)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w <= 10.0:
+			return
+		var col_base: Color = Color(0.20, 0.30, 0.34, 0.72)
+		var col_tick: Color = Color(0.24, 0.36, 0.40, 0.58)
+		draw_line(Vector2(0.0, h - 1.0), Vector2(w, h - 1.0), col_base, 1.0)
+		var x: float = 8.0
+		var idx: int = 0
+		while x < w - 8.0:
+			var alto_tick: float = 6.0 if idx % 8 == 0 else (4.0 if idx % 4 == 0 else 2.0)
+			draw_line(Vector2(x, h - 1.0 - alto_tick), Vector2(x, h - 1.0), col_tick, 1.0)
+			x += 10.0
+			idx += 1
+
+
+@onready var barra_superior: PanelContainer = %BarraSuperior
+@onready var contenedor_regla: Control = %ContenedorRegla
+@onready var indicador_online: Panel = %IndicadorOnline
+@onready var etiqueta_operador_sup: Label = %EtiquetaOperadorSup
+@onready var etiqueta_puntos_sup: Label = %EtiquetaPuntosSup
+@onready var etiqueta_tiempo_sup: Label = %EtiquetaTiempoSup
+@onready var panel_desafio: PanelContainer = %PanelDesafio
+@onready var pill_desafio: PanelContainer = %PillDesafio
+@onready var badge_estado: PanelContainer = %BadgeEstado
+@onready var marco_boton_iniciar: MarginContainer = %MarcoBotonIniciar
+@onready var boton_iniciar: Button = %BotonIniciarEntorno
+@onready var aviso_entorno: Label = %AvisoEntorno
+@onready var panel_ranking: PanelContainer = %PanelRanking
+@onready var lista_filas: VBoxContainer = %ListaFilas
+@onready var barra_inferior: PanelContainer = %BarraInferior
+@onready var boton_volver: Button = %BotonVolver
+
+var _estado_local: Dictionary = {}
+var _saliendo: bool = false
+
+
+func _ready() -> void:
+	_estado_local = LigaTelemetriaScript.cargar_estado_local()
+
+	if is_instance_valid(boton_iniciar):
+		boton_iniciar.pressed.connect(_on_boton_iniciar_pressed)
+	if is_instance_valid(boton_volver):
+		boton_volver.pressed.connect(_on_boton_volver_pressed)
+
+	_aplicar_estilo_visual()
+	_poblar_cabecera_y_ranking()
+
+	if is_instance_valid(boton_iniciar):
+		boton_iniciar.grab_focus()
+
+
+func _crear_stylebox(bg: Color, border: Color, borde_px: int = 1, radio: int = 4, pad_x: int = 14, pad_y: int = 8) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(borde_px)
+	sb.set_corner_radius_all(radio)
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	return sb
+
+
+func _aplicar_estilo_visual() -> void:
+	if is_instance_valid(barra_superior):
+		var sb_sup: StyleBoxFlat = _crear_stylebox(COL_BARRA_BG, COL_BORDE_SLATE, 0, 0, 20, 8)
+		sb_sup.border_width_bottom = 1
+		barra_superior.add_theme_stylebox_override("panel", sb_sup)
+
+	if is_instance_valid(contenedor_regla):
+		contenedor_regla.add_child(ReglaCalibracion.new())
+
+	if is_instance_valid(indicador_online):
+		var sb_dot: StyleBoxFlat = StyleBoxFlat.new()
+		sb_dot.bg_color = COL_ESMERALDA
+		sb_dot.set_corner_radius_all(6)
+		indicador_online.add_theme_stylebox_override("panel", sb_dot)
+
+	if is_instance_valid(panel_desafio):
+		panel_desafio.add_theme_stylebox_override("panel", _crear_stylebox(COL_PANEL_BG, COL_BORDE_SLATE, 1, 3, 28, 22))
+		panel_desafio.add_child(MarcoEsquineros.new(Color(0.32, 0.48, 0.52, 0.85), 14.0, 2.0))
+
+	if is_instance_valid(pill_desafio):
+		pill_desafio.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.06, 0.12, 0.14, 0.95), Color(0.20, 0.42, 0.46, 0.85), 1, 4, 12, 4))
+
+	if is_instance_valid(badge_estado):
+		badge_estado.add_theme_stylebox_override("panel", _crear_stylebox(COL_AMBAR_BG, COL_AMBAR_BORDE, 1, 4, 14, 6))
+
+	if is_instance_valid(marco_boton_iniciar):
+		marco_boton_iniciar.add_child(MarcoEsquineros.new(Color(0.18, 0.72, 0.52, 0.82), 11.0, 1.5))
+
+	if is_instance_valid(boton_iniciar):
+		boton_iniciar.add_theme_stylebox_override("normal", _crear_stylebox(Color(0.055, 0.155, 0.122, 0.96), COL_ESMERALDA_BORDE, 1, 4, 24, 11))
+		boton_iniciar.add_theme_stylebox_override("hover", _crear_stylebox(Color(0.085, 0.235, 0.178, 0.98), COL_ESMERALDA, 2, 4, 24, 11))
+		boton_iniciar.add_theme_stylebox_override("pressed", _crear_stylebox(Color(0.11, 0.29, 0.22, 1.0), Color(0.38, 1.0, 0.68, 1.0), 2, 4, 24, 11))
+		boton_iniciar.add_theme_stylebox_override("focus", _crear_stylebox(Color(0.075, 0.205, 0.155, 0.98), COL_ESMERALDA, 2, 4, 24, 11))
+		boton_iniciar.add_theme_color_override("font_color", Color(0.38, 0.98, 0.68, 1.0))
+		boton_iniciar.add_theme_color_override("font_hover_color", Color(0.86, 1.0, 0.92, 1.0))
+		boton_iniciar.add_theme_color_override("font_focus_color", Color(0.86, 1.0, 0.92, 1.0))
+
+	if is_instance_valid(panel_ranking):
+		panel_ranking.add_theme_stylebox_override("panel", _crear_stylebox(COL_PANEL_BG, COL_BORDE_SLATE, 1, 3, 18, 18))
+		panel_ranking.add_child(MarcoEsquineros.new(Color(0.32, 0.48, 0.52, 0.85), 14.0, 2.0))
+
+	if is_instance_valid(barra_inferior):
+		var sb_inf: StyleBoxFlat = _crear_stylebox(COL_BARRA_BG, COL_BORDE_SLATE_SUAVE, 0, 0, 20, 6)
+		sb_inf.border_width_top = 1
+		barra_inferior.add_theme_stylebox_override("panel", sb_inf)
+
+	if is_instance_valid(boton_volver):
+		boton_volver.add_theme_stylebox_override("normal", _crear_stylebox(Color(0.07, 0.095, 0.115, 0.95), COL_BORDE_SLATE, 1, 3, 12, 4))
+		boton_volver.add_theme_stylebox_override("hover", _crear_stylebox(Color(0.10, 0.14, 0.17, 0.98), COL_CIAN, 1, 3, 12, 4))
+		boton_volver.add_theme_stylebox_override("focus", _crear_stylebox(Color(0.09, 0.13, 0.16, 0.98), COL_CIAN, 1, 3, 12, 4))
+		boton_volver.add_theme_stylebox_override("pressed", _crear_stylebox(Color(0.12, 0.18, 0.21, 1.0), COL_ESMERALDA, 1, 3, 12, 4))
+		boton_volver.add_theme_color_override("font_color", COL_TEXTO_PRI)
+		boton_volver.add_theme_color_override("font_hover_color", Color(0.95, 0.99, 1.0, 1.0))
+		boton_volver.add_theme_color_override("font_focus_color", Color(0.95, 0.99, 1.0, 1.0))
+
+	var filtro_crt: ColorRect = get_node_or_null("CapaCRT/FiltroCRT") as ColorRect
+	if is_instance_valid(filtro_crt) and filtro_crt.material is ShaderMaterial:
+		var mat_crt: ShaderMaterial = filtro_crt.material as ShaderMaterial
+		mat_crt.set_shader_parameter("vignette_intensity", 0.10)
+		mat_crt.set_shader_parameter("vignette_smoothness", 0.26)
+
+
+func _leer_registro_local_activo() -> Dictionary:
+	var mapa: Dictionary = _estado_local.get("oleadas", {}) as Dictionary
+	var mejor: Dictionary = {
+		"puntaje_total": 0,
+		"checks_completados": 0,
+		"reintentos": 0,
+		"tiempo_seg": 0.0,
+		"timestamp_unix": 0,
+	}
+	for clave: Variant in mapa.keys():
+		var raw: Variant = mapa[clave]
+		if not (raw is Dictionary):
+			continue
+		var d: Dictionary = raw as Dictionary
+		var candidato: Dictionary = {
+			"puntaje_total": maxi(0, int(d.get("puntaje_simulado", 0))),
+			"checks_completados": clampi(int(d.get("checks_completados", 0)), 0, 3),
+			"reintentos": maxi(0, int(d.get("reintentos", 0))),
+			"tiempo_seg": maxf(0.0, float(d.get("tiempo_seg", 0.0))),
+			"timestamp_unix": int(d.get("actualizado_en", 0)),
+		}
+		if LigaTelemetriaScript.comparar_resultados(candidato, mejor):
+			mejor = candidato
+	return mejor
+
+
+func _poblar_cabecera_y_ranking() -> void:
+	var local_reg: Dictionary = _leer_registro_local_activo()
+	var pts_local: int = int(local_reg.get("puntaje_total", 0))
+	var tiempo_local: float = float(local_reg.get("tiempo_seg", 0.0))
+	var nombre_operador: String = str(_estado_local.get("operador_alias", "USER_LOCAL"))
+
+	if is_instance_valid(etiqueta_operador_sup):
+		etiqueta_operador_sup.text = "OPERADOR: %s" % nombre_operador
+	if is_instance_valid(etiqueta_puntos_sup):
+		etiqueta_puntos_sup.text = "PUNTOS: %d PTS" % pts_local
+	if is_instance_valid(etiqueta_tiempo_sup):
+		etiqueta_tiempo_sup.text = "TIEMPO: %.1fs" % tiempo_local
+
+	if not is_instance_valid(lista_filas):
+		return
+	for hijo: Node in lista_filas.get_children():
+		hijo.queue_free()
+
+	var filas: Array[Dictionary] = []
+	for bot: Dictionary in BOTS_REFERENCIA:
+		var copia: Dictionary = bot.duplicate(true)
+		copia["es_local"] = false
+		filas.append(copia)
+
+	filas.append({
+		"operador_id": "operador_local",
+		"nombre": "[OP] %s" % nombre_operador,
+		"es_local": true,
+		"puntaje_total": pts_local,
+		"checks_completados": int(local_reg.get("checks_completados", 0)),
+		"reintentos": int(local_reg.get("reintentos", 0)),
+		"tiempo_seg": tiempo_local,
+		"timestamp_unix": int(local_reg.get("timestamp_unix", 0)),
+	})
+
+	filas.sort_custom(LigaTelemetriaScript.comparar_resultados)
+
+	for i: int in range(filas.size()):
+		var f: Dictionary = filas[i]
+		var es_primero: bool = i == 0
+		var es_local: bool = bool(f.get("es_local", false))
+
+		var fila_panel: PanelContainer = PanelContainer.new()
+		var sb_fila: StyleBoxFlat = StyleBoxFlat.new()
+		sb_fila.content_margin_left = 8
+		sb_fila.content_margin_right = 8
+		sb_fila.content_margin_top = 6
+		sb_fila.content_margin_bottom = 6
+		if es_primero:
+			sb_fila.bg_color = Color(0.055, 0.165, 0.145, 0.90)
+			sb_fila.border_color = COL_ESMERALDA
+			sb_fila.border_width_left = 2
+			sb_fila.border_width_bottom = 1
+		else:
+			sb_fila.bg_color = Color(0.048, 0.095, 0.100, 0.45) if es_local else Color(0.0, 0.0, 0.0, 0.0)
+			sb_fila.border_color = Color(0.16, 0.24, 0.28, 0.55)
+			sb_fila.border_width_bottom = 1
+		fila_panel.add_theme_stylebox_override("panel", sb_fila)
+
+		var hbox: HBoxContainer = HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 6)
+
+		var col_pos: Color = COL_ESMERALDA if es_primero else (COL_CIAN if es_local else COL_TEXTO_SEC)
+		var col_nom: Color = Color(0.32, 0.98, 0.66, 1.0) if es_primero else (COL_CIAN if es_local else COL_TEXTO_PRI)
+		var col_pts: Color = COL_ESMERALDA if es_primero else COL_TEXTO_PRI
+		var col_tmp: Color = COL_CIAN if es_primero else COL_TEXTO_SEC
+
+		var l_pos: Label = Label.new()
+		l_pos.custom_minimum_size = Vector2(36, 0)
+		l_pos.add_theme_font_size_override("font_size", 12)
+		l_pos.add_theme_color_override("font_color", col_pos)
+		l_pos.text = "#%02d" % (i + 1)
+
+		var l_nom: Label = Label.new()
+		l_nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l_nom.clip_text = true
+		l_nom.add_theme_font_size_override("font_size", 12)
+		l_nom.add_theme_color_override("font_color", col_nom)
+		l_nom.text = str(f.get("nombre", ""))
+
+		var l_pts: Label = Label.new()
+		l_pts.custom_minimum_size = Vector2(48, 0)
+		l_pts.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l_pts.add_theme_font_size_override("font_size", 12)
+		l_pts.add_theme_color_override("font_color", col_pts)
+		l_pts.text = "%d" % int(f.get("puntaje_total", 0))
+
+		var l_tmp: Label = Label.new()
+		l_tmp.custom_minimum_size = Vector2(56, 0)
+		l_tmp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l_tmp.add_theme_font_size_override("font_size", 12)
+		l_tmp.add_theme_color_override("font_color", col_tmp)
+		l_tmp.text = "%.1fs" % float(f.get("tiempo_seg", 0.0))
+
+		hbox.add_child(l_pos)
+		hbox.add_child(l_nom)
+		hbox.add_child(l_pts)
+		hbox.add_child(l_tmp)
+		fila_panel.add_child(hbox)
+		lista_filas.add_child(fila_panel)
+
+
+func _on_boton_iniciar_pressed() -> void:
+	if _saliendo:
+		return
+	if is_instance_valid(aviso_entorno):
+		aviso_entorno.text = "> Entorno OS del Desafío 01 en desarrollo. Próximamente disponible."
+		aviso_entorno.visible = true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _saliendo:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if (event as InputEventKey).keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			_on_boton_volver_pressed()
+
+
+func _on_boton_volver_pressed() -> void:
+	if _saliendo:
+		return
+	_saliendo = true
+	if is_instance_valid(boton_volver):
+		boton_volver.disabled = true
+	if is_instance_valid(boton_iniciar):
+		boton_iniciar.disabled = true
+	get_tree().change_scene_to_file(ESCENA_CIBERARENA)

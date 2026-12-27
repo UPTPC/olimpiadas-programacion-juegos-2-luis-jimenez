@@ -1,0 +1,405 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/liga_sector7.gd" id="1_liga"]
+[ext_resource type="Shader" uid="uid://bs52liag6ptml" path="res://assets/shaders/effect_crt.gdshader" id="2_crt"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("2_crt")
+shader_parameter/curvature = 0.02
+shader_parameter/chromatic_aberration = 0.002
+shader_parameter/scanline_count = 320.0
+shader_parameter/scanline_intensity = 0.14
+shader_parameter/vignette_intensity = 0.35
+shader_parameter/vignette_smoothness = 0.45
+shader_parameter/flicker_intensity = 0.015
+shader_parameter/noise_intensity = 0.02
+
+[node name="LigaSector7" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_liga")
+
+[node name="Fondo" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.043, 0.063, 0.078, 1)
+
+[node name="VBoxPantalla" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="BarraSuperior" type="PanelContainer" parent="VBoxPantalla"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HBoxSuperior" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="GrupoRuta" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="EtiquetaRuta" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoRuta"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.92, 0.94, 1)
+theme_override_font_sizes/font_size = 12
+text = "> PROYECTO QUIMERA // CIBERARENA // LIGA SECTOR 7"
+vertical_alignment = 1
+
+[node name="IndicadorOnline" type="Panel" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoRuta"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(9, 9)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="GrupoEstado" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="EstadoSup" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoEstado"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.24, 0.88, 0.62, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ EN DESARROLLO ]"
+vertical_alignment = 1
+
+[node name="EtiquetaOperadorSup" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoEstado"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.66, 0.76, 0.81, 1)
+theme_override_font_sizes/font_size = 11
+text = "OPERADOR: USER_LOCAL"
+vertical_alignment = 1
+
+[node name="EtiquetaPuntosSup" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoEstado"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.92, 0.94, 1)
+theme_override_font_sizes/font_size = 11
+text = "PUNTOS: 0 PTS"
+vertical_alignment = 1
+
+[node name="EtiquetaTiempoSup" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoEstado"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.66, 0.76, 0.81, 1)
+theme_override_font_sizes/font_size = 11
+text = "TIEMPO: 0.0s"
+vertical_alignment = 1
+
+[node name="ContenedorRegla" type="Control" parent="VBoxPantalla"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="MargenCentro" type="MarginContainer" parent="VBoxPantalla"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 18
+
+[node name="HBoxCentro" type="HBoxContainer" parent="VBoxPantalla/MargenCentro"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 18
+
+[node name="PanelDesafio" type="PanelContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.65
+
+[node name="VBoxDesafio" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="FilaPill" type="HBoxContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
+layout_mode = 2
+
+[node name="PillDesafio" type="PanelContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/FilaPill"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TextoPill" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/FilaPill/PillDesafio"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.88, 0.86, 1)
+theme_override_font_sizes/font_size = 11
+text = "(()) DESAFÍO ACTIVO // SECTOR 7 ]"
+
+[node name="TituloDesafio" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 0.97, 1)
+theme_override_font_sizes/font_size = 24
+text = "[ DESAFÍO 01 // OPERACIÓN CRIPTO-S7 ]"
+autowrap_mode = 2
+
+[node name="SubtituloDesafio" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.72, 0.77, 1)
+theme_override_font_sizes/font_size = 12
+text = "CTF: Banderas en capas (Base64 / ROT13), metadatos de imágenes simuladas y semillas dinámicas"
+autowrap_mode = 2
+
+[node name="DivisorDesafio" type="HSeparator" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
+layout_mode = 2
+theme_override_colors/separator = Color(0.18, 0.27, 0.31, 0.85)
+
+[node name="GridMetadatos" type="GridContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
+layout_mode = 2
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 11
+columns = 2
+
+[node name="KProtocolo" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.67, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "⚙ PROTOCOLO:"
+
+[node name="VProtocolo" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.87, 0.92, 0.94, 1)
+theme_override_font_sizes/font_size = 12
+text = "Detección y descifrado de vectores"
+autowrap_mode = 2
+
+[node name="KDificultad" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.67, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "◈ DIFICULTAD:"
+
+[node name="VDificultad" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.87, 0.92, 0.94, 1)
+theme_override_font_sizes/font_size = 12
+text = "Clasificada // Nivel Operativo"
+autowrap_mode = 2
+
+[node name="KEntorno" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.67, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "▣ ENTORNO:"
+
+[node name="VEntorno" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.87, 0.92, 0.94, 1)
+theme_override_font_sizes/font_size = 12
+text = "Terminal virtualizada con semillas aleatorias"
+autowrap_mode = 2
+
+[node name="KCondiciones" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.67, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "◷ CONDICIONES:"
+
+[node name="VCondiciones" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.87, 0.92, 0.94, 1)
+theme_override_font_sizes/font_size = 12
+text = "8+ vectores posibles, rotación por semilla dinámica"
+autowrap_mode = 2
+
+[node name="KRecompensa" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.67, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "◆ RECOMPENSA:"
+
+[node name="VRecompensa" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.87, 0.92, 0.94, 1)
+theme_override_font_sizes/font_size = 12
+text = "+500 PTS base // Bono de rapidez"
+autowrap_mode = 2
+
+[node name="EspaciadorBadge" type="Control" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+
+[node name="FilaBadgeEstado" type="HBoxContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
+layout_mode = 2
+
+[node name="BadgeEstado" type="PanelContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/FilaBadgeEstado"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TextoBadgeEstado" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/FilaBadgeEstado/BadgeEstado"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.67, 0.28, 1)
+theme_override_font_sizes/font_size = 13
+text = "[ ESTADO: EN DESARROLLO ]"
+
+[node name="EspaciadorFlex" type="Control" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="CentroBotonIniciar" type="CenterContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
+layout_mode = 2
+
+[node name="MarcoBotonIniciar" type="MarginContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/CentroBotonIniciar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="BotonIniciarEntorno" type="Button" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/CentroBotonIniciar/MarcoBotonIniciar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(248, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "[ INICIAR ENTORNO OS ]"
+
+[node name="AvisoEntorno" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.67, 0.28, 1)
+theme_override_font_sizes/font_size = 11
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="PanelRanking" type="PanelContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.35
+
+[node name="VBoxRanking" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelRanking"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="TituloRanking" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelRanking/VBoxRanking"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.92, 0.94, 1)
+theme_override_font_sizes/font_size = 13
+text = "[ CLASIFICACIÓN GLOBAL // SECTOR 7 ]"
+
+[node name="EncabezadoTabla" type="HBoxContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelRanking/VBoxRanking"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ColPos" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelRanking/VBoxRanking/EncabezadoTabla"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.65, 0.70, 1)
+theme_override_font_sizes/font_size = 11
+text = "POS"
+
+[node name="ColOperador" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelRanking/VBoxRanking/EncabezadoTabla"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.54, 0.65, 0.70, 1)
+theme_override_font_sizes/font_size = 11
+text = "OPERADOR"
+
+[node name="ColPts" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelRanking/VBoxRanking/EncabezadoTabla"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.65, 0.70, 1)
+theme_override_font_sizes/font_size = 11
+text = "PTS"
+horizontal_alignment = 2
+
+[node name="ColTiempo" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelRanking/VBoxRanking/EncabezadoTabla"]
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.65, 0.70, 1)
+theme_override_font_sizes/font_size = 11
+text = "TIEMPO"
+horizontal_alignment = 2
+
+[node name="SeparadorTabla" type="HSeparator" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelRanking/VBoxRanking"]
+layout_mode = 2
+theme_override_colors/separator = Color(0.24, 0.34, 0.39, 0.90)
+
+[node name="ListaFilas" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelRanking/VBoxRanking"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 2
+
+[node name="NotaLocal" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelRanking/VBoxRanking"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.46, 0.57, 0.62, 0.92)
+theme_override_font_sizes/font_size = 10
+text = "[SIMULACIÓN LOCAL: user://liga_sector7_local.json]"
+autowrap_mode = 2
+
+[node name="BarraInferior" type="PanelContainer" parent="VBoxPantalla"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HBoxInferior" type="HBoxContainer" parent="VBoxPantalla/BarraInferior"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BotonVolver" type="Button" parent="VBoxPantalla/BarraInferior/HBoxInferior"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "[ ESC: VOLVER AL MENÚ ]"
+
+[node name="EspaciadorInf" type="Control" parent="VBoxPantalla/BarraInferior/HBoxInferior"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="EtiquetaPie" type="Label" parent="VBoxPantalla/BarraInferior/HBoxInferior"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.46, 0.56, 0.61, 1)
+theme_override_font_sizes/font_size = 11
+text = "-- SISTEMA OPERATIVO QUIMERA // DIVISIÓN CIBERARENA --"
+vertical_alignment = 1
+
+[node name="CapaCRT" type="CanvasLayer" parent="."]
+layer = 100
+
+[node name="FiltroCRT" type="ColorRect" parent="CapaCRT"]
+material = SubResource("ShaderMaterial_crt")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
