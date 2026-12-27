@@ -193,8 +193,8 @@ func reiniciar() -> void:
 		"[19:26] [AUDITORÍA] perfil_balanceo.cfg no coincide con SHA-256 oficial de hora pico",
 	]
 	_log_mw_hist = [
-		"[19:10] DEMANDA=1148 MW | GEN=1150 MW | MARGEN=+2 MW (Normal)",
-		"[19:18] DEMANDA=1388 MW | GEN=860 MW  | DESVÍO=+240 MW (Occidente)",
+		"[19:10] DEMANDA=1150 MW | GEN=1150 MW | MARGEN=0 MW (Normal)",
+		"[19:18] DEMANDA=1390 MW | GEN=860 MW  | DESVÍO=+240 MW (Occidente)",
 	]
 	_log_hz_hist = [
 		"[19:10] FREC=60.01 Hz | ESTADO=ESTABLE",

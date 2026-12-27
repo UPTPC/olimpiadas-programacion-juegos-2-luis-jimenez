@@ -524,7 +524,7 @@ func _construir_barra_superior() -> PanelContainer:
 	_panel_estado_barra.add_child(_etiqueta_estado_barra)
 
 	var reloj: Label = Label.new()
-	reloj.text = "10:45"
+	reloj.text = "14:06"
 	reloj.add_theme_font_size_override("font_size", 11)
 	reloj.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	hbox.add_child(reloj)
@@ -1418,7 +1418,7 @@ func _construir_overlay_intro() -> void:
 	vbox.add_child(HSeparator.new())
 
 	var cuerpo: Label = Label.new()
-	cuerpo.text = "Tras abrir un correo de proveedor fraudulento, la estación UCI-04 quedó bloqueada.\n\nExplora ~/correo/, ~/registros/ (incluidos archivos ocultos) y ~/papelera/, abre lista_comandos.txt en el escritorio, desencripta el token oculto y valídalo para liberar la red clínica."
+	cuerpo.text = "Tras abrir un correo de proveedor fraudulento, la estación UCI-04 quedó bloqueada.\n\nExplora ~/correo/, ~/registros/ (incluidos archivos ocultos) y ~/papelera/, abre lista_comandos.txt en el escritorio, decodifica el token oculto en Base64 (codificación reversible, no cifrado real) y valídalo para liberar la red clínica."
 	cuerpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cuerpo.add_theme_font_size_override("font_size", 12)
 	cuerpo.add_theme_color_override("font_color", COLOR_TEXTO)
@@ -1596,7 +1596,7 @@ func _actualizar_explorador() -> void:
 				estado_txt = "PHISHING!"
 				estado_col = COLOR_ROJO
 			elif f.ends_with(".b64"):
-				estado_txt = "CIFRADO B64"
+				estado_txt = "CODIF. B64"
 				estado_col = COLOR_AMBAR
 			elif f.begins_with("."):
 				estado_txt = "OCULTO"

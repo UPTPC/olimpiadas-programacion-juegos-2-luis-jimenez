@@ -14,7 +14,7 @@ const CATALOGO: Dictionary = {
 		"orden_desbloqueo": 1,
 		"desbloqueable": true,
 		"escena": "res://scenes/incidente_hospital.tscn",
-		"resumen": "Estación clínica bloqueada tras un correo de phishing. Explora el sistema local, recupera el token cifrado y desbloquea el equipo.",
+		"resumen": "Estación clínica bloqueada tras un correo de phishing. Explora el sistema local, decodifica el token en Base64 (no es cifrado real) y desbloquea el equipo.",
 		"rutas_log": [
 			"/home/medico/registros/red_clinica.log",
 			"/home/medico/registros/.sesion_auditoria.log"

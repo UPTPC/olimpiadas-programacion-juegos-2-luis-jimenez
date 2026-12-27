@@ -70,7 +70,7 @@ class FondoCircuitoOS extends Control:
 
 		var fuente: Font = ThemeDB.fallback_font
 		if fuente != null:
-			var texto_marca: String = "GRUPO ANDINO S.A."
+			var texto_marca: String = "GRUPO ANDINA S.A."
 			var ancho_txt: float = 320.0
 			draw_string(
 				fuente,
@@ -401,7 +401,7 @@ func _construir_barra_superior() -> PanelContainer:
 	hbox.add_child(logo)
 
 	var info_izq: Label = Label.new()
-	info_izq.text = "ANDINA-OS 7.4  |  Estación FIN-12  |  Grupo Andino S.A."
+	info_izq.text = "ANDINA-OS 7.4  |  Estación FIN-12  |  Grupo Andina S.A."
 	info_izq.add_theme_font_size_override("font_size", 11)
 	info_izq.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	hbox.add_child(info_izq)
@@ -863,7 +863,7 @@ func _construir_ventana_terminal() -> void:
 	cont.add_child(fila_input)
 
 	_prompt_terminal = Label.new()
-	_prompt_terminal.text = "analista@andino:~$"
+	_prompt_terminal.text = "analista@andina:~$"
 	_prompt_terminal.add_theme_font_size_override("font_size", 11)
 	_prompt_terminal.add_theme_color_override("font_color", COLOR_VERDE)
 	fila_input.add_child(_prompt_terminal)
@@ -1086,7 +1086,7 @@ func _construir_overlay_intro() -> void:
 	vbox.add_child(tag)
 
 	var titulo: Label = Label.new()
-	titulo.text = "GRUPO ANDINO S.A. — FUGA Y ALTERACIÓN CONTABLE"
+	titulo.text = "GRUPO ANDINA S.A. — FUGA Y ALTERACIÓN CONTABLE"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.add_theme_font_size_override("font_size", 17)
 	titulo.add_theme_color_override("font_color", COLOR_CIAN)
@@ -1255,7 +1255,7 @@ func _actualizar_explorador() -> void:
 		var ruta_f: String = _ruta_explorador + "/" + f
 		var lectura: Dictionary = _fs.leer_archivo(ruta_f)
 		var bytes_len: int = str(lectura.get("contenido", "")).length()
-		var tam_txt: String = "4.2 MB" if f.ends_with(".enc") else ("%d KB" % maxi(1, int(ceilf(bytes_len / 28.0))))
+		var tam_txt: String = "%d B" % bytes_len if bytes_len < 1024 else ("%.1f KB" % (bytes_len / 1024.0))
 		var estado_txt: String = ""
 		var estado_col: Color = COLOR_TEXTO_SUAVE
 
@@ -1453,7 +1453,7 @@ func _on_terminal_gui_input(event: InputEvent) -> void:
 
 
 func _ejecutar_linea_terminal(linea: String) -> void:
-	var prompt_actual: String = "analista@andino:%s$" % _fs.obtener_ruta_corta()
+	var prompt_actual: String = "analista@andina:%s$" % _fs.obtener_ruta_corta()
 	if is_instance_valid(_salida_terminal):
 		_salida_terminal.append_text("[color=#47df8f]%s[/color] [color=#ffffff]%s[/color]\n" % [prompt_actual, linea.replace("[", "[lb]")])
 
@@ -1466,7 +1466,7 @@ func _ejecutar_linea_terminal(linea: String) -> void:
 			_salida_terminal.append_text(salida + "\n")
 
 	if is_instance_valid(_prompt_terminal):
-		_prompt_terminal.text = "analista@andino:%s$" % _fs.obtener_ruta_corta()
+		_prompt_terminal.text = "analista@andina:%s$" % _fs.obtener_ruta_corta()
 
 	var audio: String = str(res.get("audio", ""))
 	if not audio.is_empty():

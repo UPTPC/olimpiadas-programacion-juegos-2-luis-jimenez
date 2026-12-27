@@ -136,7 +136,8 @@ class RadarAzimutOrbital extends Control:
 			draw_rect(Rect2(x_info, 30.0, w_info, 16.0), Color(0.08, 0.10, 0.20, 1.0), true)
 			draw_rect(Rect2(x_info, 30.0, w_info * clampf(float(senal) / 100.0, 0.0, 1.0), 16.0), col_rf, true)
 			draw_rect(Rect2(x_info, 30.0, w_info, 16.0), Color(0.32, 0.42, 0.66, 0.8), false, 1.0)
-			draw_string(fuente, Vector2(x_info + 4.0, 42.0), "%d%% SNR" % senal, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.04, 0.06, 0.12, 1.0) if senal > 45 else Color(0.95, 0.97, 1.0, 1.0))
+			var snr_db: float = float(estado.get("snr_db", (float(senal) / 100.0) * 30.0 - 6.0))
+			draw_string(fuente, Vector2(x_info + 4.0, 42.0), "%+.1f dB SNR" % snr_db, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.04, 0.06, 0.12, 1.0) if senal > 45 else Color(0.95, 0.97, 1.0, 1.0))
 
 			draw_string(fuente, Vector2(x_info, 66.0), "Objetivo SAT-ANDES 4: %.1f°" % az_obj, HORIZONTAL_ALIGNMENT_LEFT, w_info, 10, Color(0.20, 0.83, 0.60, 1.0))
 			draw_string(fuente, Vector2(x_info, 84.0), "Antena T-09 actual:   %.1f°" % az_act, HORIZONTAL_ALIGNMENT_LEFT, w_info, 10, col_ant)
@@ -377,7 +378,7 @@ func _construir_barra_superior() -> PanelContainer:
 	h.add_child(marca)
 
 	_lbl_telemetria_sup = Label.new()
-	_lbl_telemetria_sup.text = "AZIMUT: 214.0° (OBJ 142.5°) · SEÑAL: 24% · DERIVA: ±71.5°"
+	_lbl_telemetria_sup.text = "AZIMUT: 214.0° (OBJ 142.5°) · SNR: +1.2 dB · DERIVA: ±71.5°"
 	_lbl_telemetria_sup.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_telemetria_sup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_telemetria_sup.add_theme_font_size_override("font_size", 11)
@@ -1008,7 +1009,7 @@ func _construir_ventana_azimut() -> void:
 	cont.add_child(_radar)
 
 	_lbl_metricas_az = Label.new()
-	_lbl_metricas_az.text = "Azimut: 214.0° | Objetivo: 142.5° | Deriva: 71.5° | Señal: 24%"
+	_lbl_metricas_az.text = "Azimut: 214.0° | Objetivo: 142.5° | Deriva: 71.5° | SNR: +1.2 dB"
 	_lbl_metricas_az.add_theme_font_size_override("font_size", 10)
 	_lbl_metricas_az.add_theme_color_override("font_color", COLOR_CIAN)
 	cont.add_child(_lbl_metricas_az)
@@ -1144,7 +1145,7 @@ func _construir_overlay_intro() -> void:
 	v.add_child(HSeparator.new())
 
 	var desc: Label = Label.new()
-	desc.text = "La estación terrena T-09 perdió el enganche con el satélite SAT-ANDES 4 tras la ejecución de un script de suplantación y la alteración de las efemérides activas.\n\n• Audita ~/orbita/, ~/efemerides/, ~/telemetria_rf/, ~/respaldos/ y ~/papelera/.\n• Elimina o aísla spoof_portadora.sh y restaura el bloque oficial firmado (verifica firmas con sha256sum).\n• Orienta la antena hacia 142.5° (±1.5°) en el Panel de Azimut/Señal, resincroniza el enlace RF y ejecuta verificar_enlace."
+	desc.text = "La estación terrena T-09 perdió el enganche con el satélite SAT-ANDES 4 tras la ejecución de un script de suplantación y la alteración de las efemérides activas.\n\n• Audita ~/orbita/, ~/efemerides/, ~/telemetria_rf/, ~/respaldos/ y ~/papelera/.\n• Elimina o aísla spoof_portadora.sh y restaura el bloque oficial (verifica integridad con sha256sum contra el manifiesto confiable).\n• Orienta la antena hacia 142.5° (±1.5°) en el Panel de Azimut/Señal, resincroniza el enlace RF y ejecuta verificar_enlace."
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.add_theme_font_size_override("font_size", 12)
 	desc.add_theme_color_override("font_color", COLOR_TEXTO)
@@ -1397,15 +1398,16 @@ func _actualizar_todo_estado() -> void:
 	var obj: float = float(est["azimut_objetivo"])
 	var drv: float = float(est["deriva_deg"])
 	var snr: int = int(est["senal_pct"])
+	var snr_db: float = float(est.get("snr_db", (float(snr) / 100.0) * 30.0 - 6.0))
 	var spoof_ok: bool = bool(est["spoof_neutralizado"])
 	var efem_ok: bool = bool(est["efemerides_integras"])
 	var efem_desf: bool = bool(est["efemerides_desfasadas"])
 	var sync_ok: bool = bool(est["enlace_resincronizado"])
 
 	if is_instance_valid(_lbl_telemetria_sup):
-		_lbl_telemetria_sup.text = "AZIMUT: %.1f° (OBJ %.1f°) · SEÑAL: %d%% · DERIVA: ±%.1f°" % [az, obj, snr, drv]
+		_lbl_telemetria_sup.text = "AZIMUT: %.1f° (OBJ %.1f°) · SNR: %+.1f dB · DERIVA: ±%.1f°" % [az, obj, snr_db, drv]
 	if is_instance_valid(_lbl_metricas_az):
-		_lbl_metricas_az.text = "Azimut: %.1f° | Objetivo: %.1f° | Deriva: %.1f° | Señal RF: %d%%" % [az, obj, drv, snr]
+		_lbl_metricas_az.text = "Azimut: %.1f° | Objetivo: %.1f° | Deriva: %.1f° | SNR RF: %+.1f dB" % [az, obj, drv, snr_db]
 		_lbl_metricas_az.add_theme_color_override("font_color", COLOR_VERDE if sync_ok else (COLOR_AMBAR if bool(est["azimut_alineado"]) else COLOR_CIAN))
 	if is_instance_valid(_radar):
 		_radar.actualizar(est)
@@ -1444,7 +1446,7 @@ func _actualizar_todo_estado() -> void:
 		_lbl_check_sync,
 		sync_ok,
 		false,
-		"[ OK ] 3. Enlace RF resincronizado en %.1f° (señal %d%%)." % [az, snr],
+		"[ OK ] 3. Enlace RF resincronizado en %.1f° (SNR %+.1f dB)." % [az, snr_db],
 		"[ PENDIENTE ] 3. Alinear antena a %.1f° (±1.5°) y resincronizar el enlace RF." % obj
 	)
 

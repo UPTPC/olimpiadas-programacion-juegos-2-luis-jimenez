@@ -285,7 +285,7 @@ func _cmd_help() -> Dictionary:
   Lectura:     cat <archivo> | head [-n N] <archivo> | tail [-n N] <archivo> | abrir <archivo>
   Búsqueda:    grep [-i] [-r] <texto> [ruta] | find [ruta] [-name <patrón>]
   Papelera:    papelera | restaurar <archivo> | mv <orig> <dest> | cp <orig> <dest> | rm <archivo>
-  Cifrado:     base64 -d <texto_o_archivo> | decodificar <texto_o_archivo> | rot13 <texto_o_archivo>
+  Codificación: base64 -d <texto_o_archivo> | decodificar <texto_o_archivo> | rot13 <texto_o_archivo> (nota: Base64/ROT13 NO son cifrado real)
   Desbloqueo:  validar <token>
   Utilidad:    mkdir <carpeta> | touch <archivo> | clear | help[/color]
 [color=#8fb3c9]Tip: También puedes abrir [b]lista_comandos.txt[/b] desde el escritorio.[/color]
@@ -775,12 +775,12 @@ func _extraer_payload(entrada: String) -> String:
 			var limpia: String = linea.strip_edges()
 			if limpia.is_empty() or limpia.begins_with("#"):
 				continue
-			if limpia.begins_with("TOKEN_CIFRADO="):
-				return limpia.substr("TOKEN_CIFRADO=".length()).strip_edges()
+			if limpia.begins_with("TOKEN_CODIFICADO=") or limpia.begins_with("TOKEN_CIFRADO="):
+				return limpia.get_slice("=", 1).strip_edges()
 			return limpia
 	var bruto: String = entrada.strip_edges()
-	if bruto.begins_with("TOKEN_CIFRADO="):
-		return bruto.substr("TOKEN_CIFRADO=".length()).strip_edges()
+	if bruto.begins_with("TOKEN_CODIFICADO=") or bruto.begins_with("TOKEN_CIFRADO="):
+		return bruto.get_slice("=", 1).strip_edges()
 	return bruto
 
 
@@ -931,7 +931,7 @@ los respaldos de acceso hacia la papelera antes de cerrar la sesión.
 Qué debes hacer:
 1. Inspecciona ~/correo/, ~/registros/ (incluidos archivos ocultos) y ~/papelera/.
 2. Recupera y decodifica el token de respaldo de emergencia.
-3. Valídalo con el comando 'validar <TOKEN>' o desde el panel inferior derecho.
+3. Valídalo con el comando 'validar <TOKEN>' o desde el panel superior derecho.
 """
 
 
@@ -997,5 +997,5 @@ func _contenido_borrador_turnos() -> String:
 func _contenido_token_respaldo() -> String:
 	return """# RESPALDO DE EMERGENCIA - HOSPITAL SAN LUCAS (ESTACIÓN 04)
 # CODIFICACIÓN: BASE64
-TOKEN_CIFRADO=U0wtVUNJLTQ4MjktT0s=
+TOKEN_CODIFICADO=U0wtVUNJLTQ4MjktT0s=
 """

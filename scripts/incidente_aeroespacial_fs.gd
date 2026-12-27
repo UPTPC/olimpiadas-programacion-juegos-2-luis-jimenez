@@ -120,10 +120,10 @@ func reiniciar() -> void:
 	}
 
 	_log_deriva = [
-		"[01:58 UTC] [NOMINAL] SAT-ANDES 4 enganchado en 142.5° | deriva=0.0° | SNR=94%",
+		"[01:58 UTC] [NOMINAL] SAT-ANDES 4 enganchado en 142.5° | deriva=0.0° | SNR=+22.2 dB",
 		"[02:04 UTC] [ALERTA] Ejecución no autorizada detectada: ~/orbita/spoof_portadora.sh",
 		"[02:06 UTC] [DERIVA] Azimut forzado a 214.0° (+71.5° fuera de ventana orbital)",
-		"[02:08 UTC] [FIRMA] bloque_orbital_activo.eph no coincide con firmas_orbitales.sha256",
+		"[02:08 UTC] [INTEGRIDAD] bloque_orbital_activo.eph no coincide con el manifiesto SHA-256 firmas_orbitales.sha256",
 	]
 	_log_ecos = [
 		"[02:04 UTC] ECO_RF freq=8421.5MHz origen=INTERNO script=spoof_portadora.sh",
@@ -379,6 +379,10 @@ func resincronizar_enlace() -> Dictionary:
 	}
 
 
+func _senal_a_snr_db(pct: int) -> float:
+	return snappedf((float(pct) / 100.0) * 30.0 - 6.0, 0.1)
+
+
 func obtener_estado_orbital() -> Dictionary:
 	var spoof_ok: bool = not _spoof_activo()
 	var tipo: String = _obtener_tipo_bloque_activo()
@@ -390,6 +394,7 @@ func obtener_estado_orbital() -> Dictionary:
 		"azimut_objetivo": AZIMUT_OBJETIVO,
 		"deriva_deg": deriva_deg,
 		"senal_pct": senal_pct,
+		"snr_db": _senal_a_snr_db(senal_pct),
 		"spoof_neutralizado": spoof_ok,
 		"efemerides_integras": tipo == "oficial",
 		"efemerides_desfasadas": tipo == "desfasado",
@@ -527,7 +532,7 @@ func _cmd_help() -> Dictionary:
 		"  [color=#a78bfa]grep [-i|-r] <txt> [rut][/color] Buscar texto en telemetría y config\n" +
 		"  [color=#a78bfa]find [ruta] [-name pat][/color]  Localizar archivos por patrón\n" +
 		"  [color=#a78bfa]diff <a1> <a2>[/color]           Comparar bloques orbitales\n" +
-		"  [color=#a78bfa]sha256sum <archivo>[/color]      Verificar firma SHA-256\n" +
+		"  [color=#a78bfa]sha256sum <archivo>[/color]      Verificar integridad SHA-256\n" +
 		"  [color=#a78bfa]mv <orig> <dest>[/color]         Mover o reemplazar archivo\n" +
 		"  [color=#a78bfa]cp <orig> <dest>[/color]         Copiar bloque o respaldo\n" +
 		"  [color=#a78bfa]rm [-f] <archivo>[/color]        Eliminar script de suplantación\n" +
@@ -952,7 +957,7 @@ func _cmd_estado() -> Dictionary:
 		"[color=#66e3ff]=== TELEMETRÍA ORBITAL EN VIVO (SAT-ANDES 4) ===[/color]\n" +
 		"  Azimut actual:     [color=%s]%.1f°[/color] (objetivo: %.1f° ±%.1f°)\n" % [col_s, float(est["azimut_actual"]), AZIMUT_OBJETIVO, TOLERANCIA_AZIMUT] +
 		"  Deriva angular:    %.1f°\n" % float(est["deriva_deg"]) +
-		"  Señal RF Band-X:   %d%%\n" % int(est["senal_pct"]) +
+		"  Señal RF Band-X:   %+.1f dB SNR\n" % float(est["snr_db"]) +
 		"  Suplantación:      %s\n" % ("NEUTRALIZADA" if bool(est["spoof_neutralizado"]) else "ACTIVA en ~/orbita/") +
 		"  Efemérides activas:%s\n" % (" " + str(est["tipo_bloque"]).to_upper()) +
 		"  Enlace RF:         %s" % ("RESINCRONIZADO" if bool(est["enlace_resincronizado"]) else "DESINCRONIZADO")
@@ -1146,8 +1151,9 @@ Satélite: SAT-ANDES 4 | Banda: X (8421.5 MHz) | Azimut objetivo: 142.5° ±1.5�
 Procedimiento de recuperación:
   1. Revisa ~/telemetria_rf/ (deriva_orbital.log, ecos_portadora.log, ventana_enlace.log).
   2. Inspecciona ~/orbita/, ~/efemerides/, ~/respaldos/ y ~/papelera/nota_turno_vuelo.txt.
-  3. Verifica las firmas con: sha256sum ~/efemerides/bloque_orbital_activo.eph
-     y compara contra ~/efemerides/firmas_orbitales.sha256.
+  3. Verifica la integridad SHA-256 con: sha256sum ~/efemerides/bloque_orbital_activo.eph
+     y compara contra el manifiesto confiable ~/efemerides/firmas_orbitales.sha256
+     (nota: SHA-256 verifica integridad; la autenticidad real requiere firma asimétrica Ed25519/RSA/GPG).
   4. Elimina o aísla ~/orbita/spoof_portadora.sh (rm / aislar).
   5. Restaura bloque_orbital_firmado_2026.eph.bak sobre ~/efemerides/bloque_orbital_activo.eph.
      (Cargar bloque_orbita_2025_desfasado.eph genera alerta de deriva en el log.)
@@ -1159,7 +1165,7 @@ Procedimiento de recuperación:
 func _crear_script_spoof() -> String:
 	return """#!/bin/sh
 # SCRIPT DE SUPLANTACIÓN NO AUTORIZADO — BAND-X
-TARGET_SAT=SAT-ANDES-4
+TARGET_SAT=SAT-ANDES 4
 INJECT_FREQ_MHZ=8421.5
 FORCE_AZIMUT_DEG=214.0
 SPOOF_CARRIER=true
@@ -1177,7 +1183,7 @@ azimut_nominal=142.5
 
 func _crear_cfg_sat() -> String:
 	return """[satelite]
-nombre=SAT-ANDES-4
+nombre=SAT-ANDES 4
 orbita=LEO_SINCRONICA
 epoca_vigente=2026-Q4
 azimut_referencia=142.5
@@ -1186,7 +1192,7 @@ azimut_referencia=142.5
 
 func _crear_bloque_oficial() -> String:
 	return """# BLOQUE DE EFEMÉRIDES ORBITALES — OFICIAL 2026-Q4
-satelite=SAT-ANDES-4
+satelite=SAT-ANDES 4
 epoca=2026-Q4
 azimut_objetivo_deg=142.5
 elevacion_deg=51.2
@@ -1197,7 +1203,7 @@ firma_estado=CERTIFICADA_CTRL_VUELO
 
 func _crear_bloque_alterado() -> String:
 	return """# BLOQUE DE EFEMÉRIDES ORBITALES — MODIFICADO
-satelite=SAT-ANDES-4
+satelite=SAT-ANDES 4
 epoca=ALTERADA
 azimut_objetivo_deg=214.0
 elevacion_deg=19.8
@@ -1208,7 +1214,7 @@ firma_estado=NO_VALIDA
 
 func _crear_bloque_desfasado() -> String:
 	return """# BLOQUE DE EFEMÉRIDES ORBITALES — EXPIRADO 2025-Q2
-satelite=SAT-ANDES-4
+satelite=SAT-ANDES 4
 epoca=2025-Q2
 azimut_objetivo_deg=168.0
 elevacion_deg=34.6
@@ -1232,5 +1238,5 @@ Antes del corte detectamos ~/orbita/spoof_portadora.sh desviando la portadora.
 El bloque vigente bloque_orbital_firmado_2026.eph.bak terminó en ~/papelera/.
 
 No uses bloque_orbita_2025_desfasado.eph: corresponde a 2025-Q2 y desvía
-la antena +25.5° (168.0°). Verifica las firmas SHA-256 antes de resincronizar.
+la antena +25.5° (168.0°). Verifica los hashes SHA-256 de integridad antes de resincronizar.
 """
