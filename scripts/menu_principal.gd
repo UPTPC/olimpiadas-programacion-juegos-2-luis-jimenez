@@ -87,10 +87,13 @@ func _ready() -> void:
 			contenedor_botones.move_child(boton_incidentes, mini(indice_continuar + 1, contenedor_botones.get_child_count() - 1))
 	if is_instance_valid(boton_incidentes):
 		boton_incidentes.pressed.connect(_on_boton_incidentes_pressed)
-		if not DatosIncidentesScript.MODO_INCIDENTES_HABILITADO:
-			boton_incidentes.text = "[ 3. MODO INCIDENTES ] (NO DISPONIBLE)"
-			boton_incidentes.tooltip_text = DatosIncidentesScript.AVISO_MODO_INCIDENTES_NO_DISPONIBLE
-			boton_incidentes.modulate = Color(0.65, 0.72, 0.68, 0.85)
+		boton_incidentes.disabled = true
+		boton_incidentes.text = "[ 3. MODO INCIDENTES ] (EN DESARROLLO)"
+		boton_incidentes.tooltip_text = "Modo Incidentes en desarrollo."
+	if is_instance_valid(boton_ciberarena):
+		boton_ciberarena.disabled = true
+		boton_ciberarena.text = "[ 4. CIBERARENA ] (EN DESARROLLO)"
+		boton_ciberarena.tooltip_text = "Ciberarena en desarrollo."
 
 	if is_instance_valid(panel_modo):
 		panel_modo.visible = false
@@ -316,24 +319,11 @@ func _on_boton_trofeos_pressed() -> void:
 
 
 func _on_boton_ciberarena_pressed() -> void:
-	if transicion_en_curso:
-		return
-	transicion_en_curso = true
-	_bloquear_botones()
-	_reproducir_audio_ui()
-	get_tree().change_scene_to_file(ESCENA_CIBERARENA)
+	return
 
 
 func _on_boton_incidentes_pressed() -> void:
-	if transicion_en_curso:
-		return
-	_reproducir_audio_ui()
-	if not DatosIncidentesScript.MODO_INCIDENTES_HABILITADO:
-		_mostrar_aviso_incidentes_no_disponible()
-		return
-	transicion_en_curso = true
-	_bloquear_botones()
-	get_tree().change_scene_to_file(ESCENA_SELECTOR_INCIDENTES)
+	return
 
 func _mostrar_aviso_incidentes_no_disponible() -> void:
 	if not is_instance_valid(boton_incidentes):
