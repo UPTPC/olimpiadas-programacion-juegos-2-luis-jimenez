@@ -121,8 +121,9 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 			estado["paso_3"] = true
 			cambio = true
 
-		# Paso 4: grep ALERTA / ERROR en chequeo_red.log o elysium.log (sin redirección >)
-		if ok_cmd and cmd == "grep" and not s.contains(">"):
+		# Paso 4: grep ALERTA / ERROR en chequeo_red.log o elysium.log (directo o con pipe cat | grep, sin redirección >)
+		var usa_grep_p4: bool = cmd == "grep" or (cmd == "cat" and sb.contains("|") and sb.contains("grep"))
+		if ok_cmd and usa_grep_p4 and not s.contains(">"):
 			var tiene_clave: bool = bajo.contains("alerta") or bajo.contains("error") or bajo.contains("warn")
 			var tiene_log: bool = sb.contains("chequeo_red.log") or sb.contains("elysium.log")
 			if tiene_clave and tiene_log and not bool(estado["paso_4"]):

@@ -185,8 +185,9 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 			estado["d2_paso_1"] = true
 			cambio = true
 
-		# Fase 1 — Paso 2: grep Accepted /var/log/auth.log
-		if ok_cmd and cmd == "grep" and not s.contains(">"):
+		# Fase 1 — Paso 2: grep Accepted /var/log/auth.log (o cat ... | grep ...)
+		var usa_grep_d2: bool = cmd == "grep" or (cmd == "cat" and sb.contains("|") and sb.contains("grep"))
+		if ok_cmd and usa_grep_d2 and not s.contains(">"):
 			var en_auth: bool = sb.contains("/var/log/auth.log") or (cwd_actual == "/var/log" and sb.contains("auth.log"))
 			if sb.contains("accepted") and en_auth and not bool(estado["d2_paso_2"]):
 				estado["d2_paso_2"] = true
@@ -224,15 +225,15 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 
 		# Fase 2 — solo evaluable una vez desbloqueada
 		if fase2_desbloqueada:
-			# Paso 6: grep 2323 /var/log/auth.log
-			if ok_cmd and cmd == "grep" and not s.contains(">"):
+			# Paso 6: grep 2323 /var/log/auth.log (o cat ... | grep ...)
+			if ok_cmd and usa_grep_d2 and not s.contains(">"):
 				var en_auth2: bool = sb.contains("/var/log/auth.log") or (cwd_actual == "/var/log" and sb.contains("auth.log"))
 				if sb.contains("2323") and en_auth2 and not bool(estado["d2_paso_6"]):
 					estado["d2_paso_6"] = true
 					cambio = true
 
-			# Paso 7: grep 10.7.0.15 /var/log/elysium.log
-			if ok_cmd and cmd == "grep" and not s.contains(">"):
+			# Paso 7: grep 10.7.0.15 /var/log/elysium.log (o cat ... | grep ...)
+			if ok_cmd and usa_grep_d2 and not s.contains(">"):
 				var en_ely: bool = sb.contains("/var/log/elysium.log") or (cwd_actual == "/var/log" and sb.contains("elysium.log"))
 				if sb.contains("10.7.0.15") and en_ely and not bool(estado["d2_paso_7"]):
 					estado["d2_paso_7"] = true

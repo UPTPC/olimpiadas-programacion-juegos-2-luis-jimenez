@@ -297,13 +297,14 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				estado["d7_paso_7"] = true
 				cambio = true
 
-		# Paso 8: base64 -d /root/manifiesto_quimera.b64 (sin tr ni redirección)
-		if ok_cmd and sb.contains("base64") and sb.contains("-d") and sb.contains("manifiesto_quimera.b64") and not sb.contains("tr ") and not s.contains(">") and not bool(estado["d7_paso_8"]):
+		# Paso 8: base64 -d / base64 --decode /root/manifiesto_quimera.b64 (sin tr ni redirección)
+		var usa_b64_dec_d7: bool = sb.contains("base64") and (sb.contains("-d") or sb.contains("--decode"))
+		if ok_cmd and usa_b64_dec_d7 and sb.contains("manifiesto_quimera.b64") and not sb.contains("tr ") and not s.contains(">") and not bool(estado["d7_paso_8"]):
 			estado["d7_paso_8"] = true
 			cambio = true
 
 		# Paso 9: Base64 + ROT13 (sin redirección)
-		if ok_cmd and sb.contains("base64") and sb.contains("-d") and (sb.contains("tr ") or sb.contains("rot13")) and sb.contains("manifiesto_quimera.b64") and not s.contains(">") and not bool(estado["d7_paso_9"]):
+		if ok_cmd and usa_b64_dec_d7 and (sb.contains("tr ") or sb.contains("rot13")) and sb.contains("manifiesto_quimera.b64") and not s.contains(">") and not bool(estado["d7_paso_9"]):
 			if out_cmd.to_upper().contains("PROYECTO QUIMERA"):
 				estado["d7_paso_9"] = true
 				cambio = true
@@ -355,8 +356,9 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 						"texto": "[pts/2] d_castellanos... ya tienes el nombre y la firma. No te detengas antes de sellar el manifiesto.",
 					})
 
-		# Paso 15: cat /root/auditoria_v2.log | sort | uniq
-		if ok_cmd and sb.contains("auditoria_v2.log") and sb.contains("sort") and sb.contains("uniq") and not bool(estado["d7_paso_15"]):
+		# Paso 15: cat /root/auditoria_v2.log | sort | uniq (o sort -u)
+		var usa_dedup_d7: bool = sb.contains("sort") and (sb.contains("uniq") or sb.contains(" -u"))
+		if ok_cmd and sb.contains("auditoria_v2.log") and usa_dedup_d7 and not bool(estado["d7_paso_15"]):
 			estado["d7_paso_15"] = true
 			cambio = true
 
@@ -381,11 +383,15 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 						"texto": "[pts/2] Hash registrado. Mi parte termina aquí, operador. Nos vemos fuera de Elysium.",
 					})
 
-		# Paso 19: chmod 400 /home/operador/boveda_d6/manifiesto_quimera.txt
-		if ok_cmd and cmd == "chmod" and sb.contains("400") and not bool(estado["d7_paso_19"]):
+		# Paso 19: chmod 400 (o equivalente simbólico u=r,go=) /home/operador/boveda_d6/manifiesto_quimera.txt
+		if ok_cmd and cmd == "chmod" and not bool(estado["d7_paso_19"]):
 			var apunta_manif_ch: bool = sb.contains(RUTA_MANIFIESTO_BOVEDA) or (en_boveda and sb.contains("manifiesto_quimera.txt"))
-			var es_400: bool = true
-			if nodos.has(RUTA_MANIFIESTO_BOVEDA):
+			var es_400: bool = false
+			if shell != null and shell.has_method("obtener_nodo"):
+				var n_m19: Dictionary = shell.call("obtener_nodo", RUTA_MANIFIESTO_BOVEDA) as Dictionary
+				if not n_m19.is_empty():
+					es_400 = str(n_m19.get("permisos", "")) == "-r--------"
+			elif nodos.has(RUTA_MANIFIESTO_BOVEDA):
 				es_400 = str((nodos[RUTA_MANIFIESTO_BOVEDA] as Dictionary).get("permisos", "")) == "-r--------"
 			if apunta_manif_ch and es_400:
 				estado["d7_paso_19"] = true

@@ -2278,7 +2278,7 @@ func _aplicar_modo_chmod(perm_actual: String, modo: String) -> String:
 				idx_op = i
 				op = clausula[i]
 				break
-		if idx_op == -1 or idx_op == clausula.length() - 1:
+		if idx_op == -1 or (op != "=" and idx_op == clausula.length() - 1):
 			return ""
 		var quien: String = clausula.substr(0, idx_op)
 		var que: String = clausula.substr(idx_op + 1)

@@ -195,13 +195,16 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				estado["d6_paso_4"] = true
 				cambio = true
 
-		# Paso 5: chmod -x /opt/elysium-suite/limpiador_qproject.sh
-		if ok_cmd and cmd == "chmod" and sb.contains("-x") and not bool(estado["d6_paso_5"]):
+		# Paso 5: chmod -x (o equivalente octal/simbólico que quite x) /opt/elysium-suite/limpiador_qproject.sh
+		if ok_cmd and cmd == "chmod" and not bool(estado["d6_paso_5"]):
 			var apunta_script_ch: bool = sb.contains(RUTA_SCRIPT) or (en_opt_suite and sb.contains("limpiador_qproject.sh"))
-			var sin_x: bool = true
-			if nodos.has(RUTA_SCRIPT):
-				var perm_s: String = str((nodos[RUTA_SCRIPT] as Dictionary).get("permisos", ""))
-				sin_x = not perm_s.contains("x")
+			var sin_x: bool = false
+			if shell != null and shell.has_method("obtener_nodo"):
+				var n_scr: Dictionary = shell.call("obtener_nodo", RUTA_SCRIPT) as Dictionary
+				if not n_scr.is_empty():
+					sin_x = not str(n_scr.get("permisos", "")).contains("x")
+			elif nodos.has(RUTA_SCRIPT):
+				sin_x = not str((nodos[RUTA_SCRIPT] as Dictionary).get("permisos", "")).contains("x")
 			if apunta_script_ch and sin_x:
 				estado["d6_paso_5"] = true
 				cambio = true
@@ -263,11 +266,15 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 						"texto": "[pts/2] Esconderlo en boveda_d6 no cambia lo que hay en /root/. Mañana se acaba el juego.",
 					})
 
-		# Paso 11: chmod 400 /home/operador/boveda_d6/evidencia_critica_d6.log
-		if ok_cmd and cmd == "chmod" and sb.contains("400") and not bool(estado["d6_paso_11"]):
+		# Paso 11: chmod 400 (o equivalente simbólico u=r,go=) /home/operador/boveda_d6/evidencia_critica_d6.log
+		if ok_cmd and cmd == "chmod" and not bool(estado["d6_paso_11"]):
 			var apunta_ev_bov: bool = sb.contains(RUTA_EVIDENCIA_BOVEDA) or (en_boveda and sb.contains("evidencia_critica_d6.log"))
-			var es_400: bool = true
-			if nodos.has(RUTA_EVIDENCIA_BOVEDA):
+			var es_400: bool = false
+			if shell != null and shell.has_method("obtener_nodo"):
+				var n_ev: Dictionary = shell.call("obtener_nodo", RUTA_EVIDENCIA_BOVEDA) as Dictionary
+				if not n_ev.is_empty():
+					es_400 = str(n_ev.get("permisos", "")) == "-r--------"
+			elif nodos.has(RUTA_EVIDENCIA_BOVEDA):
 				es_400 = str((nodos[RUTA_EVIDENCIA_BOVEDA] as Dictionary).get("permisos", "")) == "-r--------"
 			if apunta_ev_bov and es_400:
 				estado["d6_paso_11"] = true

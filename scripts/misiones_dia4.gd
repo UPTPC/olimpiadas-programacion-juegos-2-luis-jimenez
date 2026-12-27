@@ -223,10 +223,11 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 						"alerta_audio": true,
 					})
 
-		# Paso 8: cat /sector7/cripto/conexiones_v2.log | sort | uniq
+		# Paso 8: cat /sector7/cripto/conexiones_v2.log | sort | uniq (o sort -u)
 		if ok_cmd and not bool(estado["d4_paso_8"]):
 			var apunta_v2: bool = sb.contains("/sector7/cripto/conexiones_v2.log") or (en_cripto and sb.contains("conexiones_v2.log"))
-			if apunta_v2 and sb.contains("sort") and sb.contains("uniq"):
+			var usa_dedup_d4: bool = sb.contains("sort") and (sb.contains("uniq") or sb.contains(" -u"))
+			if apunta_v2 and usa_dedup_d4:
 				estado["d4_paso_8"] = true
 				cambio = true
 
