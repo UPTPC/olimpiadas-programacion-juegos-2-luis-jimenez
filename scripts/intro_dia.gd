@@ -85,6 +85,40 @@ const DATOS_INTRO: Dictionary = {
 				"texto": "Audita usuarios, tareas en /etc/cron.d, hashes SHA-256 y accesos del comité antes de que borren más pruebas. Construye tu expediente usando > y >> para no perder evidencia."
 			}
 		]
+	},
+	6: {
+		"encabezado": "TURNO — DÍA 6 · CONTENCIÓN AVANZADA",
+		"bloques": [
+			{
+				"etiqueta": "01 / 03 · PURGA NOCTURNA ACTIVADA",
+				"texto": "Alerta en NODE-S7: se activó un script de purga nocturna (/opt/elysium-suite/limpiador_qproject.sh) programado para eliminar tus reportes y registros de auditoría."
+			},
+			{
+				"etiqueta": "02 / 03 · RESGUARDO, PERMISOS Y PROCESOS",
+				"texto": "Tu objetivo hoy es crear una bóveda segura, neutralizar el proceso limpiador (ps, chmod, kill), respaldar tu expediente del Día 5 y aislar la evidencia crítica antes de que desaparezca."
+			},
+			{
+				"etiqueta": "03 / 03 · ACCESO FINAL EN EL DÍA 7",
+				"texto": "Advertencia: el directorio /root/ aún permanece sellado. El acceso total a /root/ y el archivo maestro se liberarán únicamente en el Día 7."
+			}
+		]
+	},
+	7: {
+		"encabezado": "TURNO FINAL — DÍA 7 · LA VERDAD DE QUIMERA",
+		"bloques": [
+			{
+				"etiqueta": "01 / 03 · ELEVACIÓN FINAL: ROOT (NIVEL 4)",
+				"texto": "Elevación confirmada: tu sesión opera ahora como root (root@elysium-s7) con acceso total a los grupos root, auditor, sector7, operador y soporte."
+			},
+			{
+				"etiqueta": "02 / 03 · APERTURA DEL DIRECTORIO /root/",
+				"texto": "Las barreras de /root/ han caído. Adentro aguarda el archivo maestro de Proyecto Quimera junto con las pruebas binarias, metadatos EXIF y registros originales del comité."
+			},
+			{
+				"etiqueta": "03 / 03 · ÚLTIMA JORNADA · 20 PASOS",
+				"texto": "Esta es la jornada final de la semana. Integra todo lo aprendido en 20 pasos para descifrar la verdad, sellar el expediente maestro con SHA-256 y cerrar la investigación."
+			}
+		]
 	}
 }
 

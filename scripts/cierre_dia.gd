@@ -1,6 +1,7 @@
 extends Control
 
 const ESCENA_INTRO: String = "res://scenes/intro_dia.tscn"
+const ESCENA_MENU_PRINCIPAL: String = "res://scenes/menu_principal.tscn"
 const DURACION_FADE: float = 0.28
 
 const RESUMEN_DIAS: Dictionary = {
@@ -31,6 +32,18 @@ const RESUMEN_DIAS: Dictionary = {
 		"subtitulo": "EL TRAIDOR INTERNO · 12 / 12 PASOS FINALIZADOS",
 		"resumen": "Has confirmado mediante hashes SHA-256, comparación de archivos y registros del comité que la manipulación de NODE-S7 provino de credenciales internas válidas.\n\nEvidencia preservada en tu expediente:\n• /home/operador/reporte_dia5.txt (tarea programada elysium_sync + registro de BORRADO anexado con >>)\n• Discrepancia confirmada entre respaldo_oficial.txt y config_activa.txt\n• Nota oculta /sector7/.firma_interna documentando acceso válido del comité\n\nAdvertencia hacia el Día 6:\n• Ahora saben que tienes el nombre en tu expediente. Prepárate para contener el sistema y respaldar toda la evidencia bajo máxima presión antes de que intenten borrar tus rastros.",
 		"boton": "[ CONTINUAR AL DÍA 6 ]",
+	},
+	6: {
+		"titulo": "CIERRE DE TURNO — DÍA 6 COMPLETADO",
+		"subtitulo": "CONTENCIÓN AVANZADA · 12 / 12 PASOS FINALIZADOS",
+		"resumen": "Has contenido la purga nocturna en NODE-S7 y protegido la evidencia crítica bajo permisos estrictos.\n\nAcciones aseguradas:\n• Proceso limpiador (PID 4127) neutralizado y script limpiador_qproject.sh sin permisos de ejecución (-x)\n• Respaldo /home/operador/boveda_d6/reporte_dia5.bak guardado en tu bóveda\n• Registro evidencia_critica_d6.log aislado en /home/operador/boveda_d6/ con permisos solo lectura (400)\n\nSiguiente paso — Día 7 · La verdad de Quimera:\n• El archivo maestro del comité sigue dentro de /root/. Mañana se liberará el acceso final para descubrir toda la verdad de Proyecto Quimera.",
+		"boton": "[ CONTINUAR AL DÍA 7 ]",
+	},
+	7: {
+		"titulo": "EXPEDIENTE SELLADO — FIN DE LA SEMANA (DÍA 7)",
+		"subtitulo": "PROYECTO QUIMERA EXPUESTO · 20 / 20 PASOS FINALIZADOS",
+		"resumen": "Veredicto final de la auditoría:\n• Proyecto Quimera (Q-PROJECT) era un sistema interno de IA de vigilancia y filtrado autorizado por el propio comité de Corporación Elysium (d_castellanos · Comite_S7).\n• La presunta intrusión desde 10.7.0.15 fue un señuelo interno diseñado para justificar la purga de registros.\n• El demonio vigilante (PID 7701) fue neutralizado y la prueba maestra quedó sellada con hash SHA-256 en /home/operador/boveda_d6/manifiesto_quimera.txt (modo 400).\n\nHas completado los 7 días del modo historia de Proyecto Quimera. Gracias por jugar.",
+		"boton": "[ VOLVER AL MENÚ PRINCIPAL ]",
 	},
 }
 
@@ -110,7 +123,9 @@ func _on_continuar_pressed() -> void:
 	if is_instance_valid(boton_continuar):
 		boton_continuar.disabled = true
 
-	avanzar_al_siguiente_dia()
+	var escena_destino: String = ESCENA_MENU_PRINCIPAL if dia_completado >= 7 else ESCENA_INTRO
+	if dia_completado < 7:
+		avanzar_al_siguiente_dia()
 
 	if is_instance_valid(capa_transicion):
 		capa_transicion.visible = true
@@ -119,4 +134,4 @@ func _on_continuar_pressed() -> void:
 		await tween.finished
 
 	if get_tree() != null:
-		get_tree().change_scene_to_file(ESCENA_INTRO)
+		get_tree().change_scene_to_file(escena_destino)

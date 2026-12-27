@@ -133,7 +133,8 @@ func _formatear_prompt() -> String:
 		ruta = "~"
 	elif ruta.begins_with(_shell.home_dir + "/"):
 		ruta = "~" + ruta.substr(_shell.home_dir.length())
-	return "%s@elysium-s7:%s$ " % [_shell.usuario, ruta]
+	var sufijo_prompt: String = "#" if _shell.usuario == "root" else "$"
+	return "%s@elysium-s7:%s%s " % [_shell.usuario, ruta, sufijo_prompt]
 
 
 func _actualizar_prompt() -> void:

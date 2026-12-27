@@ -23,6 +23,8 @@ const MisionesDia2Script = preload("res://scripts/misiones_dia2.gd")
 const MisionesDia3Script = preload("res://scripts/misiones_dia3.gd")
 const MisionesDia4Script = preload("res://scripts/misiones_dia4.gd")
 const MisionesDia5Script = preload("res://scripts/misiones_dia5.gd")
+const MisionesDia6Script = preload("res://scripts/misiones_dia6.gd")
+const MisionesDia7Script = preload("res://scripts/misiones_dia7.gd")
 const FUENTE_MONO: FontFile = preload("res://assets/fonts/JetBrainsMono-VariableFont_wght.ttf")
 const ESCENA_VENTANA_BASE: PackedScene = preload("res://scenes/ventana_base.tscn")
 const ESCENA_CIERRE_DIA: String = "res://scenes/cierre_dia.tscn"
@@ -41,6 +43,8 @@ const DESCRIPCIONES_DIA: Dictionary = {
 	3: "Análisis Forense",
 	4: "Criptografía y Ofuscación",
 	5: "El Traidor Interno",
+	6: "Contención Avanzada",
+	7: "La Verdad de Quimera",
 }
 # Velocidad base (%/seg) a la que sube Amenaza y baja Integridad en simultáneo por día (curva de 7 días).
 const VELOCIDAD_AMENAZA_POR_DIA: Dictionary = {
@@ -146,6 +150,8 @@ const CATALOGO_APPS: Array[Dictionary] = [
 @onready var btn_dia_3: Button = %BtnDia3
 @onready var btn_dia_4: Button = %BtnDia4
 @onready var btn_dia_5: Button = %BtnDia5
+@onready var btn_dia_6: Button = %BtnDia6
+@onready var btn_dia_7: Button = %BtnDia7
 @onready var btn_exportar: Button = %BtnExportarBitacora
 @onready var btn_reproducir: Button = %BtnReproducirSecuencia
 @onready var dock_terminal: Button = %DockTerminal
@@ -175,12 +181,16 @@ var _misiones_dia2: MisionesDia2Script = null
 var _misiones_dia3: MisionesDia3Script = null
 var _misiones_dia4: MisionesDia4Script = null
 var _misiones_dia5: MisionesDia5Script = null
+var _misiones_dia6: MisionesDia6Script = null
+var _misiones_dia7: MisionesDia7Script = null
 var _tarjetas_eventos_orig: Array[Control] = []
 var _tarjetas_dia1: Dictionary = {}
 var _tarjetas_dia2: Dictionary = {}
 var _tarjetas_dia3: Dictionary = {}
 var _tarjetas_dia4: Dictionary = {}
 var _tarjetas_dia5: Dictionary = {}
+var _tarjetas_dia6: Dictionary = {}
+var _tarjetas_dia7: Dictionary = {}
 var _banner_dia1_completo: PanelContainer = null
 var _btn_finalizar_dia1: Button = null
 var _banner_alerta_dia2: PanelContainer = null
@@ -192,9 +202,15 @@ var _banner_dia4_completo: PanelContainer = null
 var _btn_finalizar_dia4: Button = null
 var _banner_dia5_completo: PanelContainer = null
 var _btn_finalizar_dia5: Button = null
+var _banner_dia6_completo: PanelContainer = null
+var _btn_finalizar_dia6: Button = null
+var _banner_dia7_completo: PanelContainer = null
+var _btn_finalizar_dia7: Button = null
 var _dia3_inicializado: bool = false
 var _dia4_inicializado: bool = false
 var _dia5_inicializado: bool = false
+var _dia6_inicializado: bool = false
+var _dia7_inicializado: bool = false
 var _overlay_modal_intrusion: ColorRect = null
 var _panel_modal_intrusion: PanelContainer = null
 var _estilo_borde_modal_intrusion: StyleBoxFlat = null
@@ -225,6 +241,8 @@ func _ready() -> void:
 	_misiones_dia3 = MisionesDia3Script.new()
 	_misiones_dia4 = MisionesDia4Script.new()
 	_misiones_dia5 = MisionesDia5Script.new()
+	_misiones_dia6 = MisionesDia6Script.new()
+	_misiones_dia7 = MisionesDia7Script.new()
 	_preparar_estilos_dinamicos()
 	_preparar_indicadores_dock()
 	_preparar_misiones_dia1_ui()
@@ -232,6 +250,8 @@ func _ready() -> void:
 	_preparar_misiones_dia3_ui()
 	_preparar_misiones_dia4_ui()
 	_preparar_misiones_dia5_ui()
+	_preparar_misiones_dia6_ui()
+	_preparar_misiones_dia7_ui()
 	_preparar_modal_intrusion_ui()
 	if is_instance_valid(ventana_movihistoria):
 		_ventanas_apps["movihistoria"] = ventana_movihistoria
@@ -365,7 +385,7 @@ func _mapa_iconos_dock() -> Dictionary:
 
 
 func _conectar_controles_ventana() -> void:
-	var dias_btns: Array[Button] = [btn_dia_1, btn_dia_2, btn_dia_3, btn_dia_4, btn_dia_5]
+	var dias_btns: Array[Button] = [btn_dia_1, btn_dia_2, btn_dia_3, btn_dia_4, btn_dia_5, btn_dia_6, btn_dia_7]
 	for idx: int in range(dias_btns.size()):
 		var btn: Button = dias_btns[idx]
 		var numero_dia: int = idx + 1
@@ -765,6 +785,9 @@ func aplicar_permisos_dia(dia: int) -> void:
 	elif dia_seguro == 3:
 		nivel_actual = 2
 		rol_actual = "Operador · sector7"
+	elif dia_seguro >= 7:
+		nivel_actual = 4
+		rol_actual = "Root · Acceso Total"
 	else:
 		nivel_actual = mini(dia_seguro - 1, 7)
 		rol_actual = "Auditor · sector7"
@@ -777,6 +800,8 @@ func aplicar_permisos_dia(dia: int) -> void:
 	var es_dia3: bool = (dia_seguro == 3)
 	var es_dia4: bool = (dia_seguro == 4)
 	var es_dia5: bool = (dia_seguro == 5)
+	var es_dia6: bool = (dia_seguro == 6)
+	var es_dia7: bool = (dia_seguro == 7)
 	var fase2_dia2: bool = (_misiones_dia2 != null and _misiones_dia2.fase2_desbloqueada)
 	var mostrar_estado: bool = (modo_prueba_sin_restricciones or fase2_dia2) if es_dia2 else (modo_prueba_sin_restricciones or dia_seguro >= 2)
 	if is_instance_valid(panel_estado_barras):
@@ -818,7 +843,23 @@ func aplicar_permisos_dia(dia: int) -> void:
 		else:
 			integridad_actual = MisionesDia5Script.INTEGRIDAD_INICIAL
 			amenaza_actual = MisionesDia5Script.AMENAZA_INICIAL
-	elif dia_seguro >= 6 and tiene_heredado:
+	elif es_dia6 and not _dia6_inicializado:
+		_dia6_inicializado = true
+		if tiene_heredado:
+			integridad_actual = clampi(int(gp.get("integridad_heredada")), 0, 100)
+			amenaza_actual = clampi(int(gp.get("amenaza_heredada")), 0, 100)
+		else:
+			integridad_actual = MisionesDia6Script.INTEGRIDAD_INICIAL
+			amenaza_actual = MisionesDia6Script.AMENAZA_INICIAL
+	elif es_dia7 and not _dia7_inicializado:
+		_dia7_inicializado = true
+		if tiene_heredado:
+			integridad_actual = clampi(int(gp.get("integridad_heredada")), 0, 100)
+			amenaza_actual = clampi(int(gp.get("amenaza_heredada")), 0, 100)
+		else:
+			integridad_actual = MisionesDia7Script.INTEGRIDAD_INICIAL
+			amenaza_actual = MisionesDia7Script.AMENAZA_INICIAL
+	elif dia_seguro > 7 and tiene_heredado:
 		integridad_actual = clampi(int(gp.get("integridad_heredada")), 0, 100)
 		amenaza_actual = clampi(int(gp.get("amenaza_heredada")), 0, 100)
 	actualizar_barras_estado(integridad_actual, amenaza_actual)
@@ -839,6 +880,10 @@ func aplicar_permisos_dia(dia: int) -> void:
 			titulo_requerimientos.text = "OPERACIÓN DÍA 4 — CRIPTOGRAFÍA Y OFUSCACIÓN"
 		elif es_dia5:
 			titulo_requerimientos.text = "OPERACIÓN DÍA 5 — EL TRAIDOR INTERNO"
+		elif es_dia6:
+			titulo_requerimientos.text = "OPERACIÓN DÍA 6 — CONTENCIÓN AVANZADA"
+		elif es_dia7:
+			titulo_requerimientos.text = "OPERACIÓN DÍA 7 — LA VERDAD DE QUIMERA"
 		else:
 			titulo_requerimientos.text = "SECUENCIA DE EVENTOS — DÍA %d · %s" % [dia_seguro, desc_dia.to_upper()]
 	if is_instance_valid(estado_operaciones):
@@ -882,6 +927,22 @@ func aplicar_permisos_dia(dia: int) -> void:
 				if _misiones_dia5.esta_completo()
 				else "PROGRESO DÍA 5: %d / %d PASOS COMPLETADOS" % [comp5, tot5]
 			)
+		elif es_dia6 and _misiones_dia6 != null:
+			var comp6: int = _misiones_dia6.contar_completados()
+			var tot6: int = MisionesDia6Script.PASOS.size()
+			estado_operaciones.text = (
+				"PROGRESO DÍA 6: %d / %d  |  ¡EVIDENCIA EN BÓVEDA Y PURGA DETENIDA!" % [tot6, tot6]
+				if _misiones_dia6.esta_completo()
+				else "PROGRESO DÍA 6: %d / %d PASOS COMPLETADOS" % [comp6, tot6]
+			)
+		elif es_dia7 and _misiones_dia7 != null:
+			var comp7: int = _misiones_dia7.contar_completados()
+			var tot7: int = MisionesDia7Script.PASOS.size()
+			estado_operaciones.text = (
+				"PROGRESO DÍA 7: %d / %d  |  ¡EXPEDIENTE MAESTRO SELLADO!" % [tot7, tot7]
+				if _misiones_dia7.esta_completo()
+				else "PROGRESO DÍA 7: %d / %d PASOS COMPLETADOS" % [comp7, tot7]
+			)
 		else:
 			var modo: String = "CONTENCIÓN DE INTRUSIÓN ACTIVA" if mostrar_estado else "AUDITORÍA DE SEGURIDAD EN CURSO"
 			estado_operaciones.text = "ESTADO DE OPERACIONES: %s  |  EVENTOS: 4" % modo
@@ -903,13 +964,17 @@ func aplicar_permisos_dia(dia: int) -> void:
 			toast_alerta.text = "[!] Día 4 — Auditoría criptográfica activa en /sector7/cripto (auditor)"
 		elif es_dia5:
 			toast_alerta.text = "[!] Día 5 — Auditoría de integridad y firmas internas activa (auditor)"
+		elif es_dia6:
+			toast_alerta.text = "[!] Día 6 — Purga nocturna activa en NODE-S7 (auditor)"
+		elif es_dia7:
+			toast_alerta.text = "[!] Día 7 — Acceso root liberado en /root/ — Auditoría final de Quimera"
 		else:
 			toast_alerta.text = (
 				"[!] Alerta: Amenaza activa detectada — Día %d" % dia_seguro
 				if mostrar_estado
 				else "[!] Alerta: Sector Siete en modo auditoría"
 			)
-	var dias_btns: Array[Button] = [btn_dia_1, btn_dia_2, btn_dia_3, btn_dia_4, btn_dia_5]
+	var dias_btns: Array[Button] = [btn_dia_1, btn_dia_2, btn_dia_3, btn_dia_4, btn_dia_5, btn_dia_6, btn_dia_7]
 	for idx: int in range(dias_btns.size()):
 		var btn: Button = dias_btns[idx]
 		if is_instance_valid(btn):
@@ -946,6 +1011,10 @@ func _debe_avanzar_amenaza_en_vivo() -> bool:
 		return _misiones_dia4 != null and not _misiones_dia4.esta_completo()
 	if dia_actual == 5:
 		return _misiones_dia5 != null and not _misiones_dia5.esta_completo()
+	if dia_actual == 6:
+		return _misiones_dia6 != null and not _misiones_dia6.esta_completo()
+	if dia_actual == 7:
+		return _misiones_dia7 != null and not _misiones_dia7.esta_completo()
 	return true
 
 
@@ -1072,6 +1141,28 @@ func obtener_progreso_dia5() -> Dictionary:
 	return _misiones_dia5.obtener_resumen()
 
 
+func obtener_progreso_dia6() -> Dictionary:
+	if _misiones_dia6 == null:
+		return {
+			"completados": 0,
+			"total": MisionesDia6Script.PASOS.size(),
+			"pasos": {},
+			"completo": false,
+		}
+	return _misiones_dia6.obtener_resumen()
+
+
+func obtener_progreso_dia7() -> Dictionary:
+	if _misiones_dia7 == null:
+		return {
+			"completados": 0,
+			"total": MisionesDia7Script.PASOS.size(),
+			"pasos": {},
+			"completo": false,
+		}
+	return _misiones_dia7.obtener_resumen()
+
+
 func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual: String) -> void:
 	for ev_raw: Variant in resultado.get("eventos", []):
 		if ev_raw is Dictionary:
@@ -1098,6 +1189,10 @@ func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual
 					_misiones_dia4.completar_todos()
 				elif dia_fin == 5 and _misiones_dia5 != null:
 					_misiones_dia5.completar_todos()
+				elif dia_fin == 6 and _misiones_dia6 != null:
+					_misiones_dia6.completar_todos()
+				elif dia_fin == 7 and _misiones_dia7 != null:
+					_misiones_dia7.completar_todos()
 				aplicar_permisos_dia(dia_fin)
 				if is_instance_valid(toast_alerta):
 					toast_alerta.text = "[DEV] Día %d completado — Listo para pasar al Día %d" % [dia_fin, mini(dia_fin + 1, 7)]
@@ -1203,6 +1298,54 @@ func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual
 						toast_alerta.text = "[!] Interrupción del intruso en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)" % [amenaza_actual, integridad_actual]
 		if _misiones_dia5.esta_completo() and is_instance_valid(toast_alerta):
 			toast_alerta.text = "[OK] Expediente interno Día 5 completado — Listo para finalizar"
+		return
+
+	if dia_actual == 6 and _misiones_dia6 != null:
+		var res_d6: Dictionary = _misiones_dia6.evaluar_comando(linea, resultado, cwd_actual, shell_vfs)
+		if not bool(res_d6.get("cambio", false)):
+			return
+		var d_int6: int = int(res_d6.get("delta_integridad", 0))
+		var d_ame6: int = int(res_d6.get("delta_amenaza", 0))
+		if d_int6 != 0 or d_ame6 != 0:
+			actualizar_barras_estado(clampi(integridad_actual + d_int6, 0, 100), clampi(amenaza_actual + d_ame6, 0, 100))
+		aplicar_permisos_dia(6)
+		var msgs_d6_raw: Variant = res_d6.get("mensajes_hacker", [])
+		if msgs_d6_raw is Array:
+			for item_m6: Variant in (msgs_d6_raw as Array):
+				if item_m6 is Dictionary:
+					var md6: Dictionary = item_m6 as Dictionary
+					var tipo_m6: String = str(md6.get("tipo", "pts"))
+					inyectar_mensaje_hacker(str(md6.get("texto", "")), tipo_m6, false)
+					if bool(md6.get("alerta_audio", false)):
+						_reproducir_audio_alerta_intruso()
+					if is_instance_valid(toast_alerta):
+						toast_alerta.text = "[!] Interrupción del intruso en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)" % [amenaza_actual, integridad_actual]
+		if _misiones_dia6.esta_completo() and is_instance_valid(toast_alerta):
+			toast_alerta.text = "[OK] Contención Día 6 completada — Listo para finalizar"
+		return
+
+	if dia_actual == 7 and _misiones_dia7 != null:
+		var res_d7: Dictionary = _misiones_dia7.evaluar_comando(linea, resultado, cwd_actual, shell_vfs)
+		if not bool(res_d7.get("cambio", false)):
+			return
+		var d_int7: int = int(res_d7.get("delta_integridad", 0))
+		var d_ame7: int = int(res_d7.get("delta_amenaza", 0))
+		if d_int7 != 0 or d_ame7 != 0:
+			actualizar_barras_estado(clampi(integridad_actual + d_int7, 0, 100), clampi(amenaza_actual + d_ame7, 0, 100))
+		aplicar_permisos_dia(7)
+		var msgs_d7_raw: Variant = res_d7.get("mensajes_hacker", [])
+		if msgs_d7_raw is Array:
+			for item_m7: Variant in (msgs_d7_raw as Array):
+				if item_m7 is Dictionary:
+					var md7: Dictionary = item_m7 as Dictionary
+					var tipo_m7: String = str(md7.get("tipo", "pts"))
+					inyectar_mensaje_hacker(str(md7.get("texto", "")), tipo_m7, false)
+					if bool(md7.get("alerta_audio", false)):
+						_reproducir_audio_alerta_intruso()
+					if is_instance_valid(toast_alerta):
+						toast_alerta.text = "[!] Interrupción en NODE-S7 (Amenaza: %d%% | Integridad: %d%%)" % [amenaza_actual, integridad_actual]
+		if _misiones_dia7.esta_completo() and is_instance_valid(toast_alerta):
+			toast_alerta.text = "[OK] Expediente maestro del Día 7 completado — Listo para sellar la semana"
 		return
 
 	if _misiones_dia1 == null:
@@ -1522,17 +1665,75 @@ func _preparar_misiones_dia5_ui() -> void:
 		cont_der.move_child(_banner_dia5_completo, mini(2, cont_der.get_child_count() - 1))
 
 
+func _preparar_misiones_dia6_ui() -> void:
+	if not is_instance_valid(lista_requerimientos) or _misiones_dia6 == null:
+		return
+
+	var sb_card: StyleBoxFlat = _crear_box(Color(0.067, 0.133, 0.184, 0.92), Color(0.220, 0.569, 0.725, 0.85), 1, 6, 10, 8)
+	var sb_cmd: StyleBoxFlat = _crear_box(Color(0.031, 0.063, 0.090, 0.96), Color(0.145, 0.298, 0.384, 0.85), 1, 4, 8, 4)
+	var sb_copiar: StyleBoxFlat = _crear_box(Color(0.067, 0.153, 0.204, 0.92), Color(0.220, 0.569, 0.725, 0.85), 1, 4, 8, 3)
+	var sb_copiar_h: StyleBoxFlat = _crear_box(Color(0.094, 0.278, 0.290, 0.96), Color(0.133, 0.827, 0.651, 0.98), 1, 4, 8, 3)
+
+	_tarjetas_dia6.clear()
+	for paso: Dictionary in MisionesDia6Script.PASOS:
+		var id_p: String = str(paso["id"])
+		var info: Dictionary = _crear_tarjeta_mision(paso, sb_card, sb_cmd, sb_copiar, sb_copiar_h)
+		lista_requerimientos.add_child(info["card"] as Control)
+		_tarjetas_dia6[id_p] = info
+
+	var cont_der: Control = lista_requerimientos.get_parent().get_parent().get_parent() as Control
+	if cont_der != null:
+		var fin6: Dictionary = _crear_banner_finalizar(
+			"Purga nocturna detenida y evidencia protegida en /home/operador/boveda_d6 (modo 400).",
+			"[ FINALIZAR DÍA 6 ]"
+		)
+		_banner_dia6_completo = fin6["banner"] as PanelContainer
+		_btn_finalizar_dia6 = fin6["btn"] as Button
+		cont_der.add_child(_banner_dia6_completo)
+		cont_der.move_child(_banner_dia6_completo, mini(2, cont_der.get_child_count() - 1))
+
+
+func _preparar_misiones_dia7_ui() -> void:
+	if not is_instance_valid(lista_requerimientos) or _misiones_dia7 == null:
+		return
+
+	var sb_card: StyleBoxFlat = _crear_box(Color(0.067, 0.133, 0.184, 0.92), Color(0.220, 0.569, 0.725, 0.85), 1, 6, 10, 8)
+	var sb_cmd: StyleBoxFlat = _crear_box(Color(0.031, 0.063, 0.090, 0.96), Color(0.145, 0.298, 0.384, 0.85), 1, 4, 8, 4)
+	var sb_copiar: StyleBoxFlat = _crear_box(Color(0.067, 0.153, 0.204, 0.92), Color(0.220, 0.569, 0.725, 0.85), 1, 4, 8, 3)
+	var sb_copiar_h: StyleBoxFlat = _crear_box(Color(0.094, 0.278, 0.290, 0.96), Color(0.133, 0.827, 0.651, 0.98), 1, 4, 8, 3)
+
+	_tarjetas_dia7.clear()
+	for paso: Dictionary in MisionesDia7Script.PASOS:
+		var id_p: String = str(paso["id"])
+		var info: Dictionary = _crear_tarjeta_mision(paso, sb_card, sb_cmd, sb_copiar, sb_copiar_h)
+		lista_requerimientos.add_child(info["card"] as Control)
+		_tarjetas_dia7[id_p] = info
+
+	var cont_der: Control = lista_requerimientos.get_parent().get_parent().get_parent() as Control
+	if cont_der != null:
+		var fin7: Dictionary = _crear_banner_finalizar(
+			"Proyecto Quimera expuesto y expediente maestro sellado con SHA-256 en boveda_d6.",
+			"[ FINALIZAR DÍA 7 ]"
+		)
+		_banner_dia7_completo = fin7["banner"] as PanelContainer
+		_btn_finalizar_dia7 = fin7["btn"] as Button
+		cont_der.add_child(_banner_dia7_completo)
+		cont_der.move_child(_banner_dia7_completo, mini(2, cont_der.get_child_count() - 1))
+
+
 func _actualizar_misiones_dia1_ui() -> void:
 	var es_dia1: bool = (dia_actual == 1)
 	var es_dia2: bool = (dia_actual == 2)
 	var es_dia3: bool = (dia_actual == 3)
 	var es_dia4: bool = (dia_actual == 4)
 	var es_dia5: bool = (dia_actual == 5)
+	var es_dia6: bool = (dia_actual == 6)
+	var es_dia7: bool = (dia_actual == 7)
 	var fase2_dia2: bool = (_misiones_dia2 != null and _misiones_dia2.fase2_desbloqueada)
 
 	for ctrl: Control in _tarjetas_eventos_orig:
 		if is_instance_valid(ctrl):
-			ctrl.visible = (not es_dia1 and not es_dia2 and not es_dia3 and not es_dia4 and not es_dia5)
+			ctrl.visible = (not es_dia1 and not es_dia2 and not es_dia3 and not es_dia4 and not es_dia5 and not es_dia6 and not es_dia7)
 
 	var sb_pend: StyleBoxFlat = _crear_box(Color(0.286, 0.212, 0.075, 0.92), Color(0.941, 0.722, 0.286, 0.92), 1, 3, 6, 2)
 	var sb_hecho: StyleBoxFlat = _crear_box(Color(0.067, 0.255, 0.196, 0.95), Color(0.133, 0.827, 0.651, 0.98), 1, 3, 6, 2)
@@ -1654,6 +1855,54 @@ func _actualizar_misiones_dia1_ui() -> void:
 	if is_instance_valid(_btn_finalizar_dia5):
 		_btn_finalizar_dia5.visible = completo_dia5
 		_btn_finalizar_dia5.disabled = not completo_dia5
+
+	for id_p6: String in _tarjetas_dia6.keys():
+		var info6: Dictionary = _tarjetas_dia6[id_p6] as Dictionary
+		var card6: Control = info6.get("card") as Control
+		var badge6: PanelContainer = info6.get("badge") as PanelContainer
+		var lbl_est6: Label = info6.get("lbl_est") as Label
+		if is_instance_valid(card6):
+			card6.visible = es_dia6
+		if _misiones_dia6 == null or not is_instance_valid(badge6) or not is_instance_valid(lbl_est6):
+			continue
+		var hecho6: bool = bool(_misiones_dia6.estado.get(id_p6, false))
+		lbl_est6.text = "[ HECHO ]" if hecho6 else "[ PENDIENTE ]"
+		lbl_est6.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho6 else Color(0.969, 0.800, 0.427, 1.0))
+		badge6.add_theme_stylebox_override("panel", sb_hecho if hecho6 else sb_pend)
+		var lbl_h6: Label = info6.get("lbl_hallazgo") as Label
+		if is_instance_valid(lbl_h6):
+			lbl_h6.visible = hecho6
+
+	var completo_dia6: bool = es_dia6 and _misiones_dia6 != null and _misiones_dia6.esta_completo()
+	if is_instance_valid(_banner_dia6_completo):
+		_banner_dia6_completo.visible = completo_dia6
+	if is_instance_valid(_btn_finalizar_dia6):
+		_btn_finalizar_dia6.visible = completo_dia6
+		_btn_finalizar_dia6.disabled = not completo_dia6
+
+	for id_p7: String in _tarjetas_dia7.keys():
+		var info7: Dictionary = _tarjetas_dia7[id_p7] as Dictionary
+		var card7: Control = info7.get("card") as Control
+		var badge7: PanelContainer = info7.get("badge") as PanelContainer
+		var lbl_est7: Label = info7.get("lbl_est") as Label
+		if is_instance_valid(card7):
+			card7.visible = es_dia7
+		if _misiones_dia7 == null or not is_instance_valid(badge7) or not is_instance_valid(lbl_est7):
+			continue
+		var hecho7: bool = bool(_misiones_dia7.estado.get(id_p7, false))
+		lbl_est7.text = "[ HECHO ]" if hecho7 else "[ PENDIENTE ]"
+		lbl_est7.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho7 else Color(0.969, 0.800, 0.427, 1.0))
+		badge7.add_theme_stylebox_override("panel", sb_hecho if hecho7 else sb_pend)
+		var lbl_h7: Label = info7.get("lbl_hallazgo") as Label
+		if is_instance_valid(lbl_h7):
+			lbl_h7.visible = hecho7
+
+	var completo_dia7: bool = es_dia7 and _misiones_dia7 != null and _misiones_dia7.esta_completo()
+	if is_instance_valid(_banner_dia7_completo):
+		_banner_dia7_completo.visible = completo_dia7
+	if is_instance_valid(_btn_finalizar_dia7):
+		_btn_finalizar_dia7.visible = completo_dia7
+		_btn_finalizar_dia7.disabled = not completo_dia7
 
 	if is_instance_valid(lista_requerimientos):
 		lista_requerimientos.queue_sort()

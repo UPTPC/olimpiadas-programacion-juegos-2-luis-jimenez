@@ -104,6 +104,9 @@ func configurar_permisos_dia(dia: int, sin_restricciones: bool = true) -> void:
 	elif dia_actual == 3:
 		usuario_actual = "operador"
 		grupos_actuales = ["operador", "soporte", "sector7"]
+	elif dia_actual >= 7:
+		usuario_actual = "root"
+		grupos_actuales = ["root", "auditor", "sector7", "operador", "soporte"]
 	else:
 		usuario_actual = "auditor"
 		grupos_actuales = ["auditor", "sector7", "operador", "soporte"]
@@ -112,6 +115,38 @@ func configurar_permisos_dia(dia: int, sin_restricciones: bool = true) -> void:
 	for p: Dictionary in procesos:
 		if int(p.get("pid", 0)) == 4201:
 			p["user"] = usuario_actual
+	if dia_actual >= 6 and not _nodos.has("/home/operador/reporte_dia5.txt"):
+		_asegurar_dir("/home/operador")
+		_nodos["/home/operador/reporte_dia5.txt"] = {
+			"tipo": "file",
+			"permisos": "-rw-r--r--",
+			"owner": usuario_actual,
+			"group": usuario_actual,
+			"contenido": "# Expediente Día 5 — Evidencia interna asegurada\n30 3 * * * root /opt/.oculto/limpiar_qproject.sh --silencioso --purgar-rastros\nd_castellanos,Comite_S7,02:19,BORRADO_LOG_QPROJECT\n",
+			"mtime": "dic 24 02:30",
+			"dia_minimo": 6,
+			"readonly": false,
+		}
+	if dia_actual >= 7:
+		_asegurar_dir("/home/operador/boveda_d6")
+		var tiene_7701: bool = false
+		for p7: Dictionary in procesos:
+			if int(p7.get("pid", 0)) == 7701:
+				tiene_7701 = true
+				break
+		if not tiene_7701:
+			procesos.append({
+				"pid": 7701,
+				"ppid": 1,
+				"user": "root",
+				"cpu": "2.4",
+				"mem": "1.9",
+				"stat": "Ss",
+				"start": "00:01",
+				"time": "0:18",
+				"cmd": "/root/.demonio_quimera --watch",
+				"terminado": false,
+			})
 
 
 func obtener_grupos_texto() -> String:
@@ -349,11 +384,14 @@ func _asegurar_dir(ruta: String) -> void:
 
 func _inicializar_procesos() -> void:
 	procesos = [
-		{"pid": 1, "user": "root", "cpu": "0.1", "mem": "0.4", "cmd": "/sbin/init"},
-		{"pid": 412, "user": "root", "cpu": "0.0", "mem": "0.6", "cmd": "/usr/sbin/sshd -D"},
-		{"pid": 1088, "user": "root", "cpu": "0.2", "mem": "0.5", "cmd": "/usr/sbin/telnetd -p 2323"},
-		{"pid": 3410, "user": "lp", "cpu": "0.1", "mem": "1.1", "cmd": "/usr/sbin/cupsd -l"},
-		{"pid": 4201, "user": usuario, "cpu": "0.3", "mem": "1.8", "cmd": "/bin/bash"},
+		{"pid": 1, "ppid": 0, "user": "root", "cpu": "0.1", "mem": "0.4", "stat": "Ss", "start": "08:00", "time": "0:03", "cmd": "/sbin/init systemd", "terminado": false},
+		{"pid": 412, "ppid": 1, "user": "root", "cpu": "0.0", "mem": "0.6", "stat": "Ss", "start": "08:00", "time": "0:01", "cmd": "/usr/sbin/sshd -D", "terminado": false},
+		{"pid": 842, "ppid": 1, "user": "postgres", "cpu": "0.4", "mem": "2.3", "stat": "Ss", "start": "08:01", "time": "0:09", "cmd": "/usr/lib/postgresql/15/bin/postgres -D /var/lib/postgresql/15/main", "terminado": false},
+		{"pid": 1088, "ppid": 1, "user": "root", "cpu": "0.2", "mem": "0.5", "stat": "Ss", "start": "08:02", "time": "0:02", "cmd": "/usr/sbin/telnetd -p 2323", "terminado": false},
+		{"pid": 2190, "ppid": 1, "user": "elysium", "cpu": "1.2", "mem": "4.1", "stat": "Sl", "start": "08:05", "time": "0:24", "cmd": "/opt/elysium-suite/elysium-ui --node NODE-S7", "terminado": false},
+		{"pid": 3410, "ppid": 1, "user": "lp", "cpu": "0.1", "mem": "1.1", "stat": "Ss", "start": "08:06", "time": "0:01", "cmd": "/usr/sbin/cupsd -l", "terminado": false},
+		{"pid": 4127, "ppid": 1, "user": "root", "cpu": "3.8", "mem": "1.4", "stat": "R", "start": "03:30", "time": "0:12", "cmd": "/opt/elysium-suite/limpiador_qproject.sh --purge", "terminado": false},
+		{"pid": 4201, "ppid": 412, "user": usuario, "cpu": "0.3", "mem": "1.8", "stat": "Ss", "start": "08:10", "time": "0:02", "cmd": "/bin/bash", "terminado": false},
 	]
 
 
@@ -1263,7 +1301,14 @@ func _cmd_cp(args: Array[String]) -> Dictionary:
 	if _nodos.has(dest) and str((_nodos[dest] as Dictionary)["tipo"]) == "dir":
 		dest = ("/" if dest == "/" else dest + "/") + orig.get_file()
 	var w: Dictionary = escribir_archivo(dest, str(lec["contenido"]), false)
-	return {"ok": bool(w["ok"]), "stdout": "", "stderr": "" if bool(w["ok"]) else (str(w["error"]) + "\n"), "eventos": []}
+	if not bool(w["ok"]):
+		return {"ok": false, "stdout": "", "stderr": str(w["error"]) + "\n", "eventos": []}
+	if _nodos.has(orig) and _nodos.has(dest):
+		var nodo_orig: Dictionary = _nodos[orig] as Dictionary
+		var nodo_dest: Dictionary = _nodos[dest] as Dictionary
+		nodo_dest["permisos"] = str(nodo_orig.get("permisos", "-rw-r--r--"))
+		_nodos[dest] = nodo_dest
+	return {"ok": true, "stdout": "", "stderr": "", "eventos": [{"tipo": "archivo_copiado", "origen": orig, "destino": dest}]}
 
 
 func _cmd_mv(args: Array[String]) -> Dictionary:
@@ -1276,11 +1321,26 @@ func _cmd_mv(args: Array[String]) -> Dictionary:
 	var orig: String = normalizar_ruta(rutas[0])
 	if not _nodos.has(orig):
 		return {"ok": false, "stdout": "", "stderr": "mv: no se puede efectuar `stat' sobre '%s': No existe el fichero o el directorio\n" % rutas[0], "eventos": []}
+	var nodo_orig: Dictionary = (_nodos[orig] as Dictionary).duplicate(true)
+	if bool(nodo_orig.get("readonly", false)):
+		return {"ok": false, "stdout": "", "stderr": "mv: '%s': Permiso denegado\n" % rutas[0], "eventos": []}
+	var dest: String = normalizar_ruta(rutas[1])
+	if _nodos.has(dest) and str((_nodos[dest] as Dictionary)["tipo"]) == "dir":
+		dest = ("/" if dest == "/" else dest + "/") + orig.get_file()
+	if orig == dest:
+		return {"ok": true, "stdout": "", "stderr": "", "eventos": []}
 	var cp_r: Dictionary = _cmd_cp(rutas)
 	if not bool(cp_r["ok"]):
 		return cp_r
+	if _nodos.has(dest):
+		var nodo_dest: Dictionary = _nodos[dest] as Dictionary
+		nodo_dest["permisos"] = str(nodo_orig.get("permisos", "-rw-r--r--"))
+		nodo_dest["owner"] = str(nodo_orig.get("owner", usuario))
+		nodo_dest["group"] = str(nodo_orig.get("group", usuario))
+		nodo_dest["readonly"] = bool(nodo_orig.get("readonly", false))
+		_nodos[dest] = nodo_dest
 	_nodos.erase(orig)
-	return {"ok": true, "stdout": "", "stderr": "", "eventos": []}
+	return {"ok": true, "stdout": "", "stderr": "", "eventos": [{"tipo": "archivo_movido", "origen": orig, "destino": dest}]}
 
 
 func _cmd_grep(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dictionary:
@@ -1910,10 +1970,37 @@ func _cmd_exiftool(args: Array[String]) -> Dictionary:
 	}
 
 
-func _cmd_ps(_args: Array[String]) -> Dictionary:
-	var out: PackedStringArray = PackedStringArray(["USER       PID %CPU %MEM COMMAND"])
-	for p: Dictionary in procesos:
-		out.append("%-9s %4d %4s %4s %s" % [str(p["user"]), int(p["pid"]), str(p["cpu"]), str(p["mem"]), str(p["cmd"])])
+func _cmd_ps(args: Array[String]) -> Dictionary:
+	var formato_ef: bool = args.has("-ef") or (args.has("-e") and args.has("-f"))
+	var out: PackedStringArray = PackedStringArray()
+	if formato_ef:
+		out.append("UID        PID  PPID  C STIME TTY          TIME CMD")
+		for p: Dictionary in procesos:
+			if bool(p.get("terminado", false)):
+				continue
+			out.append("%-9s %4d  %4d  0 %5s ?        %8s %s" % [
+				str(p["user"]),
+				int(p["pid"]),
+				int(p.get("ppid", 1)),
+				str(p.get("start", "08:00")),
+				str(p.get("time", "0:00")),
+				str(p["cmd"]),
+			])
+	else:
+		out.append("USER       PID %CPU %MEM STAT START   TIME COMMAND")
+		for p: Dictionary in procesos:
+			if bool(p.get("terminado", false)):
+				continue
+			out.append("%-9s %4d %4s %4s %-4s %5s %6s %s" % [
+				str(p["user"]),
+				int(p["pid"]),
+				str(p["cpu"]),
+				str(p["mem"]),
+				str(p.get("stat", "Ss")),
+				str(p.get("start", "08:00")),
+				str(p.get("time", "0:00")),
+				str(p["cmd"]),
+			])
 	return {"ok": true, "stdout": "\n".join(out) + "\n", "stderr": "", "eventos": []}
 
 
@@ -1929,17 +2016,19 @@ func _cmd_kill(args: Array[String], es_sudo: bool) -> Dictionary:
 	if pid == 1:
 		return {"ok": false, "stdout": "", "stderr": "kill: (1) - Operación no permitida\n", "eventos": []}
 	for i: int in range(procesos.size()):
+		if bool(procesos[i].get("terminado", false)):
+			continue
 		if int(procesos[i]["pid"]) == pid:
-			if str(procesos[i]["user"]) == "root" and not es_sudo and pid != 1088:
+			if str(procesos[i]["user"]) == "root" and not es_sudo and usuario_actual != "root" and pid != 1088 and pid != 4127:
 				return {"ok": false, "stdout": "", "stderr": "kill: (%d) - Permiso denegado (usa sudo)\n" % pid, "eventos": []}
 			var cmd_matado: String = str(procesos[i]["cmd"])
-			procesos.remove_at(i)
-			var evs: Array[Dictionary] = []
+			procesos[i]["terminado"] = true
+			var evs: Array[Dictionary] = [{"tipo": "proceso_terminado", "pid": pid, "cmd": cmd_matado}]
 			if cmd_matado.contains("2323"):
 				puertos_bloqueados_vfs.append("2323")
 				evs.append({"tipo": "cerrar_puerto", "puerto": "2323"})
 			return {"ok": true, "stdout": "Proceso %d (%s) finalizado.\n" % [pid, cmd_matado], "stderr": "", "eventos": evs}
-	return {"ok": false, "stdout": "", "stderr": "bash: kill: (%d) - No existe el proceso\n" % pid, "eventos": []}
+	return {"ok": false, "stdout": "", "stderr": "bash: kill: (%d) - No such process\n" % pid, "eventos": []}
 
 
 func _cmd_ip(cmd: String, args: Array[String]) -> Dictionary:
@@ -2042,26 +2131,87 @@ func _cmd_crontab(args: Array[String]) -> Dictionary:
 	return {"ok": false, "stdout": "", "stderr": "uso: crontab -l\n", "eventos": []}
 
 
+func _aplicar_modo_chmod(perm_actual: String, modo: String) -> String:
+	var p: String = perm_actual if perm_actual.length() >= 10 else "-rw-r--r--"
+	var tipo_ch: String = p[0]
+	var bits: PackedStringArray = PackedStringArray()
+	for idx: int in range(1, 10):
+		bits.append(p[idx])
+
+	if modo.length() == 3 and modo.is_valid_int():
+		var tri: String = ""
+		for i: int in range(3):
+			var d: int = modo[i].to_int()
+			if d < 0 or d > 7:
+				return ""
+			tri += "r" if (d & 4) != 0 else "-"
+			tri += "w" if (d & 2) != 0 else "-"
+			tri += "x" if (d & 1) != 0 else "-"
+		return tipo_ch + tri
+
+	var idx_op: int = -1
+	var op: String = ""
+	for i: int in range(modo.length()):
+		if modo[i] == "+" or modo[i] == "-" or modo[i] == "=":
+			idx_op = i
+			op = modo[i]
+			break
+	if idx_op == -1 or idx_op == modo.length() - 1:
+		return ""
+	var quien: String = modo.substr(0, idx_op)
+	var que: String = modo.substr(idx_op + 1)
+	if quien.is_empty():
+		quien = "a"
+	var offsets: Array[int] = []
+	for ch_q: String in quien:
+		if ch_q == "a":
+			offsets = [0, 3, 6]
+			break
+		elif ch_q == "u" and not offsets.has(0):
+			offsets.append(0)
+		elif ch_q == "g" and not offsets.has(3):
+			offsets.append(3)
+		elif ch_q == "o" and not offsets.has(6):
+			offsets.append(6)
+		else:
+			return ""
+	if op == "=":
+		for off: int in offsets:
+			bits[off] = "-"
+			bits[off + 1] = "-"
+			bits[off + 2] = "-"
+	for ch_p: String in que:
+		var pos_rel: int = -1
+		if ch_p == "r":
+			pos_rel = 0
+		elif ch_p == "w":
+			pos_rel = 1
+		elif ch_p == "x":
+			pos_rel = 2
+		else:
+			return ""
+		for off: int in offsets:
+			bits[off + pos_rel] = "-" if op == "-" else ch_p
+	return tipo_ch + "".join(bits)
+
+
 func _cmd_chmod(args: Array[String], es_sudo: bool) -> Dictionary:
 	if args.size() < 2:
 		return {"ok": false, "stdout": "", "stderr": "uso: chmod <modo> <archivo>\n", "eventos": []}
+	var modo: String = args[0]
 	var abs_r: String = normalizar_ruta(args[1])
 	if not _nodos.has(abs_r):
 		return {"ok": false, "stdout": "", "stderr": "chmod: no se puede acceder a '%s': No existe el fichero o el directorio\n" % args[1], "eventos": []}
 	var n: Dictionary = _nodos[abs_r] as Dictionary
 	if bool(n.get("readonly", false)) and not es_sudo:
 		return {"ok": false, "stdout": "", "stderr": "chmod: '%s': Permiso denegado\n" % args[1], "eventos": []}
-	var modo: String = args[0]
-	if modo == "+x":
-		n["permisos"] = "-rwxr-xr-x"
-	elif modo == "600":
-		n["permisos"] = "-rw-------"
-	elif modo == "644":
-		n["permisos"] = "-rw-r--r--"
-	elif modo == "755":
-		n["permisos"] = "-rwxr-xr-x"
+	var perm_previo: String = str(n.get("permisos", "drwxr-xr-x" if str(n.get("tipo", "file")) == "dir" else "-rw-r--r--"))
+	var perm_nuevo: String = _aplicar_modo_chmod(perm_previo, modo)
+	if perm_nuevo.is_empty():
+		return {"ok": false, "stdout": "", "stderr": "chmod: modo no válido: '%s'\n" % modo, "eventos": []}
+	n["permisos"] = perm_nuevo
 	_nodos[abs_r] = n
-	return {"ok": true, "stdout": "", "stderr": "", "eventos": []}
+	return {"ok": true, "stdout": "", "stderr": "", "eventos": [{"tipo": "permisos_cambiados", "ruta": abs_r, "modo": modo, "permisos": perm_nuevo}]}
 
 
 func _cmd_chown(args: Array[String], es_sudo: bool) -> Dictionary:

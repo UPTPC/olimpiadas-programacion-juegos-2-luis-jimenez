@@ -760,6 +760,16 @@
       "readonly": true,
       "contenido": "MOVIHISTORIA v2.0 — Suite Forense Corporación Elysium\nAlmacén local: sqlite://elysium_s7.db\nFunción: correlacionar eventos de terminal, red y contención en Sector Siete.\n"
     },
+    "/opt/elysium-suite/limpiador_qproject.sh": {
+      "tipo": "file",
+      "permisos": "-rwxr-x---",
+      "propietario": "auditor",
+      "grupo": "sector7",
+      "fecha": "dic 24 03:25",
+      "dia_minimo": 6,
+      "readonly": false,
+      "contenido": "#!/bin/bash\n# Script de purga nocturna — Orden emitida por [COMITÉ INTERNO]\n# Propósito: buscar y borrar reporte_dia*.txt y logs de Q-PROJECT en NODE-S7.\n\nOBJETIVO_REPORTES=\"/home/operador/reporte_dia*.txt\"\nOBJETIVO_LOGS=\"/sector7/*qproject*.log\"\n\nif [ \"$1\" = \"--purge\" ]; then\n    # Elimina reportes del operador y registros vinculados a Q-PROJECT\n    rm -f $OBJETIVO_REPORTES\n    rm -f $OBJETIVO_LOGS\n    echo \"[PURGA] Limpieza ejecutada por orden de [COMITÉ INTERNO].\"\nfi\n"
+    },
     "/proc": {
       "tipo": "dir",
       "permisos": "dr-xr-xr-x",
@@ -834,6 +844,107 @@
       "dia_minimo": 6,
       "readonly": true,
       "contenido": "CLASIFICADO — NIVEL 3 :: PROYECTO QUIMERA\nDirectiva Interna Sector Siete:\nEl nodo NODE-S7 actúa como pasarela de contención entre la red corporativa y la bóveda de telemetría.\nCualquier acceso no autorizado al puerto 2323 debe aislarse y reportarse con evidencia sellada.\n"
+    },
+    "/root/.llave_maestra": {
+      "tipo": "file",
+      "permisos": "-r--------",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 25 00:02",
+      "dia_minimo": 7,
+      "readonly": true,
+      "contenido": "[LLAVE MAESTRA — DEJADA POR pts/2]\nSi estás leyendo esto, llegaste hasta /root y ya no eres un simple operador de soporte.\nDejé esta puerta abierta a propósito: el comité necesitaba que alguien del turno nocturno\ndescubriera qué hay detrás de Q-PROJECT.\nAbre /root/manifiesto_quimera.b64, rompe ambas capas (Base64 y ROT13) y sella la verdad.\n"
+    },
+    "/root/manifiesto_quimera.b64": {
+      "tipo": "file",
+      "permisos": "-r--------",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 25 00:03",
+      "dia_minimo": 7,
+      "readonly": true,
+      "contenido": "PT09IFpOQVZTVlJGR0IgWk5SRkdFQiDigJQgQ0VCTFJQR0IgREhWWlJFTiAoRC1DRUJXUlBHKSA9PT0KUHluZnZzdnBucHZiYTogQVZJUlkgNCAvIFBCWlZHUiBWQUdSRUFCIFBCRUNCRU5QVkJBIFJZTEZWSFoKUXJzdmF2cHZiYTogQ2VibHJwZ2IgRGh2enJlbiByZiBoYSBmdmZncnpuIHFyIFZOIHFyIGl2dHZ5bmFwdm4gbCBzdnlnZW5xYiB2YWdyZWFiCnBlcm5xYiBjYmUgcnkgY2ViY3ZiIHBienZnciBxciBQYmVjYmVucHZiYSBSeWxmdmh6IG9ud2IgcnkgYWJ6b2VyIHB5bmlyIEQtQ0VCV1JQRy4KUGJvcmVnaGVuOiBSeSBjZXJmaGFnYiBuZ25kaHIgcmtncmVhYiBxcmZxciB5biBWQyAxMC43LjAuMTUgc2hyIGhhIGZyYWhyeWIgdmFncmVhYgpjbmVuIHdoZmd2c3ZwbmUgcnkgb2JlZW5xYiBxciBvdmducGJlbmYgbCBicGh5Z25lIHluIG5ocXZnYmV2biBxcnkgRnJwZ2JlIEZ2cmdyLgpOaGdiZXZtbnB2YmE6IHFfcG5mZ3J5eW5hYmYgKFBienZncl9GNykg4oCUIHN2ZXpuIHZhZ3JlYW4gcGJhc3Zlem5xbi4KUmZnbnFiOiBSS0NIUkZHQi4gRnJ5eW4gcmZnciBya2NycXZyYWdyIHBiYSBGVU4tMjU2IGwgZXJmdGhuZXFueWIgcmEgb2JpcnFuX3E2Lgo=\n"
+    },
+    "/root/evidencia_final.log": {
+      "tipo": "file",
+      "permisos": "-r--------",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 25 00:05",
+      "dia_minimo": 7,
+      "readonly": true,
+      "contenido": "[DÍA 1] Usuario soporte inicia inducción en NODE-S7 y detecta anomalía en chequeo_red.log\n[DÍA 1] Metadatos de captura_auditoria_01.jpg apuntan a una sesión interna fuera de turno\n[DÍA 2] Ascenso a operador: intrusión simulada desde IP 10.7.0.15 hacia puerto 2323/tcp\n[DÍA 2] Contención aplicada sobre telnetd (PID 1088) y evidencia inicial sellada\n[DÍA 3] Acceso grupo sector7: hallazgo de dump_memoria.bin y archivo oculto .oculto_q3\n[DÍA 3] Cadenas forenses revelan etiqueta Q_STAGE=03 y pista no_es_externo\n[DÍA 4] Ascenso a auditor: descifrado de doble_capa.b64 en /sector7/cripto/\n[DÍA 4] Se descubre el nombre clave Q-PROJECT y la eliminación previa de autorizaciones\n[DÍA 5] Hash SHA-256 distinto entre respaldo_oficial.txt y config_activa.txt\n[DÍA 5] Tarea /etc/cron.d/elysium_sync y accesos_comite.csv exponen a d_castellanos\n[DÍA 5] Nota .firma_interna confirma uso de credenciales válidas del comité\n[DÍA 6] Purga nocturna activada mediante limpiador_qproject.sh --purge (PID 4127)\n[DÍA 6] Script deshabilitado (-x), PID 4127 detenido y evidencia resguardada en boveda_d6\n[DÍA 7] Acceso root liberado: archivo maestro manifiesto_quimera.b64 expuesto\n[DÍA 7] Confirmado: 10.7.0.15 fue un señuelo del propio comité de Corporación Elysium\n[DÍA 7] Veredicto listo para sellado SHA-256 y publicación del expediente final\n"
+    },
+    "/root/imagen_quimera.jpg": {
+      "tipo": "file",
+      "permisos": "-r--------",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 25 00:06",
+      "dia_minimo": 7,
+      "readonly": true,
+      "tipo_mime": "image/jpeg",
+      "tipo_file": "JPEG image data, Exif standard",
+      "contenido": "JFIF_SIMULATED_QUIMERA_MASTER",
+      "metadata": {
+        "File Name": "imagen_quimera.jpg",
+        "MIME Type": "image/jpeg",
+        "Create Date": "2026:11:02 03:14:09",
+        "Author": "d_castellanos — Comite_S7 (Corporacion Elysium)",
+        "Software": "Elysium Capture Engine v4.2",
+        "Comment": "PROYECTO QUIMERA (Q-PROJECT) autorizado por Comite Interno S7 — Cobertura IP 10.7.0.15",
+        "GPS Position": "Sector Siete / Sala Boveda 04"
+      }
+    },
+    "/root/nucleo_q.bin": {
+      "tipo": "file",
+      "permisos": "-r--------",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 25 00:07",
+      "dia_minimo": 7,
+      "readonly": true,
+      "tipo_file": "ELF 64-bit LSB executable, x86-64, stripped (Q-PROJECT core)",
+      "contenido": "ELF_BINARY_NUCLEO_Q",
+      "strings": [
+        "__libc_start_main",
+        "Q_STAGE=FINAL",
+        "COMITE_ELYSYIUM_AUTORIZADO",
+        "10.7.0.15=SEÑUELO_INTERNO",
+        "MODULO=FILTRADO_Y_VIGILANCIA_INTERNA",
+        "DESTINO_RESPALDO=/home/operador/boveda_d6",
+        "FIRMA=d_castellanos:Comite_S7:2026-11-02"
+      ]
+    },
+    "/root/firmas_comite.csv": {
+      "tipo": "file",
+      "permisos": "-r--------",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 25 00:08",
+      "dia_minimo": 7,
+      "readonly": true,
+      "contenido": "usuario,rol,fecha,accion\nm_valdez,Infraestructura,2026-11-01,REVISION_RED\nd_castellanos,Comite_S7,2026-11-02,AUTORIZACION_QPROJECT\nr_mena,Respaldo,2026-12-20,LECTURA_LOGS\nd_castellanos,Comite_S7,2026-12-23,ACTIVACION_SENUELO_10_7_0_15\nd_castellanos,Comite_S7,2026-12-24,DESPLIEGUE_LIMPIADOR_D6\n"
+    },
+    "/root/auditoria_v1.log": {
+      "tipo": "file",
+      "permisos": "-r--------",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 25 00:09",
+      "dia_minimo": 7,
+      "readonly": true,
+      "contenido": "2026-12-24T01:00Z NODE-S7 integrity_check=OK\n2026-12-24T02:00Z NODE-S7 auth_origin=COMITE_INTERNO\n2026-12-24T03:00Z NODE-S7 qproject_visibility=RESTRINGIDA\n2026-12-24T04:00Z NODE-S7 export_blocked=TRUE\n"
+    },
+    "/root/auditoria_v2.log": {
+      "tipo": "file",
+      "permisos": "-r--------",
+      "propietario": "root",
+      "grupo": "root",
+      "fecha": "dic 25 00:10",
+      "dia_minimo": 7,
+      "readonly": true,
+      "contenido": "2026-12-24T01:00Z NODE-S7 integrity_check=OK\n2026-12-24T01:00Z NODE-S7 integrity_check=OK\n2026-12-24T02:00Z NODE-S7 auth_origin=COMITE_INTERNO\n2026-12-24T03:00Z NODE-S7 qproject_visibility=EXPUESTA_EN_ROOT\n2026-12-24T03:00Z NODE-S7 qproject_visibility=EXPUESTA_EN_ROOT\n2026-12-24T04:00Z NODE-S7 export_blocked=FALSE\n"
     },
     "/sbin": {
       "tipo": "dir",
@@ -1204,6 +1315,16 @@
       "dia_minimo": 5,
       "readonly": true,
       "contenido": "[NOTA INTERNA — NO DIFUNDIR]\nLa modificación en config_activa.txt NO provino de la IP externa 10.7.0.15.\nSe registró firma válida del comité (credencial interna activa) a las 02:16.\nEl motivo real detrás de Q-PROJECT sigue restringido en /root/.\n"
+    },
+    "/sector7/evidencia_critica_d6.log": {
+      "tipo": "file",
+      "permisos": "-rw-r-----",
+      "propietario": "auditor",
+      "grupo": "sector7",
+      "fecha": "dic 24 03:28",
+      "dia_minimo": 6,
+      "readonly": false,
+      "contenido": "[2026-12-24 03:27:14] [NODE-S7] ORDEN_INTERNA recibida desde canal [COMITÉ INTERNO]\n[2026-12-24 03:27:18] [AUTORIZACIÓN] Firma válida confirmada (sin conexión externa)\n[2026-12-24 03:27:22] [ACCION] Activar /opt/elysium-suite/limpiador_qproject.sh --purge (PID 4127)\n[2026-12-24 03:27:29] [ALCANCE] Borrar reporte_dia*.txt y registros previos de auditoría antes del amanecer\n[2026-12-24 03:27:40] [REFERENCIA] El archivo maestro permanece en /root/ — acceso restringido hasta el Día 7\n"
     }
   }
 }
