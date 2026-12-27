@@ -4,7 +4,7 @@
 .vercel/
 prueba/
 *.zip
-*.pck
+/*.pck
 *.exe
 *.x86_64
 *.ico
