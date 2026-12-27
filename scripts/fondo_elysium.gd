@@ -2,6 +2,7 @@ extends Control
 
 # Capa procedural ligera (trazas PCB, blueprint y emblema central) sobre el degradado petróleo.
 
+const LOGO_ELYSIUM: Texture2D = preload("res://assets/logo.png")
 const COLOR_HALO_TEAL: Color = Color(0.133, 0.827, 0.651, 0.11)
 const COLOR_HALO_CYAN: Color = Color(0.220, 0.741, 0.973, 0.09)
 const COLOR_TRAZA: Color = Color(0.175, 0.445, 0.545, 0.34)
@@ -95,67 +96,47 @@ func _dibujar_blueprint_isometrico(centro: Vector2, escala: float) -> void:
 
 
 func _dibujar_emblema_elysium(centro: Vector2) -> void:
-	var r_ext: float = 64.0
+	var r_ext: float = 84.0
 	# Halo verde-cian multicapa
-	draw_circle(centro, r_ext + 36.0, COLOR_HALO_TEAL)
-	draw_circle(centro, r_ext + 18.0, COLOR_HALO_CYAN)
+	draw_circle(centro, r_ext + 42.0, COLOR_HALO_TEAL)
+	draw_circle(centro, r_ext + 22.0, COLOR_HALO_CYAN)
 	draw_circle(centro, r_ext + 6.0, Color(0.133, 0.827, 0.651, 0.14))
+	draw_arc(centro, r_ext + 6.0, 0.0, TAU, 48, Color(0.133, 0.827, 0.651, 0.34), 1.4, true)
 
-	var escudo: PackedVector2Array = PackedVector2Array([
-		centro + Vector2(0.0, -r_ext),
-		centro + Vector2(r_ext * 0.86, -r_ext * 0.42),
-		centro + Vector2(r_ext * 0.72, r_ext * 0.46),
-		centro + Vector2(0.0, r_ext * 0.96),
-		centro + Vector2(-r_ext * 0.72, r_ext * 0.46),
-		centro + Vector2(-r_ext * 0.86, -r_ext * 0.42),
-	])
-	draw_colored_polygon(escudo, COLOR_ESCUDO_FONDO)
-	var escudo_cerrado: PackedVector2Array = escudo.duplicate()
-	escudo_cerrado.append(escudo[0])
-	draw_polyline(escudo_cerrado, COLOR_ESCUDO_TEAL, 2.6, true)
-
-	var r_int: float = 50.0
-	var escudo_int: PackedVector2Array = PackedVector2Array([
-		centro + Vector2(0.0, -r_int),
-		centro + Vector2(r_int * 0.86, -r_int * 0.42),
-		centro + Vector2(r_int * 0.72, r_int * 0.46),
-		centro + Vector2(0.0, r_int * 0.96),
-		centro + Vector2(-r_int * 0.72, r_int * 0.46),
-		centro + Vector2(-r_int * 0.86, -r_int * 0.42),
-		centro + Vector2(0.0, -r_int),
-	])
-	draw_polyline(escudo_int, COLOR_ESCUDO_CYAN, 1.4, true)
-
-	# Alas y núcleo geométrico Elysium / Quimera
-	draw_colored_polygon(PackedVector2Array([
-		centro + Vector2(-34.0, -18.0),
-		centro + Vector2(-10.0, -30.0),
-		centro + Vector2(-3.0, -2.0),
-		centro + Vector2(-23.0, 9.0),
-	]), COLOR_ESCUDO_TEAL)
-	draw_colored_polygon(PackedVector2Array([
-		centro + Vector2(34.0, -18.0),
-		centro + Vector2(10.0, -30.0),
-		centro + Vector2(3.0, -2.0),
-		centro + Vector2(23.0, 9.0),
-	]), COLOR_ESCUDO_CYAN)
-	draw_colored_polygon(PackedVector2Array([
-		centro + Vector2(0.0, -22.0),
-		centro + Vector2(11.0, 10.0),
-		centro + Vector2(0.0, 35.0),
-		centro + Vector2(-11.0, 10.0),
-	]), Color(0.87, 0.99, 0.96, 0.96))
+	if LOGO_ELYSIUM != null:
+		var tex_sz: Vector2 = LOGO_ELYSIUM.get_size()
+		var lado: float = r_ext * 2.0
+		var draw_sz: Vector2 = Vector2(lado, lado)
+		if tex_sz.x > 0.0 and tex_sz.y > 0.0:
+			var escala: float = minf(lado / tex_sz.x, lado / tex_sz.y)
+			draw_sz = tex_sz * escala
+		var rect_logo: Rect2 = Rect2(centro - draw_sz * 0.5, draw_sz)
+		draw_texture_rect(LOGO_ELYSIUM, rect_logo, false, Color(1.0, 1.0, 1.0, 0.96))
+	else:
+		var r_fb: float = 64.0
+		var escudo: PackedVector2Array = PackedVector2Array([
+			centro + Vector2(0.0, -r_fb),
+			centro + Vector2(r_fb * 0.86, -r_fb * 0.42),
+			centro + Vector2(r_fb * 0.72, r_fb * 0.46),
+			centro + Vector2(0.0, r_fb * 0.96),
+			centro + Vector2(-r_fb * 0.72, r_fb * 0.46),
+			centro + Vector2(-r_fb * 0.86, -r_fb * 0.42),
+		])
+		draw_colored_polygon(escudo, COLOR_ESCUDO_FONDO)
+		var escudo_cerrado: PackedVector2Array = escudo.duplicate()
+		escudo_cerrado.append(escudo[0])
+		draw_polyline(escudo_cerrado, COLOR_ESCUDO_TEAL, 2.6, true)
 
 	var fuente: Font = ThemeDB.fallback_font
 	if fuente != null:
 		var t1: String = "CORPORACIÓN ELYSIUM"
 		var s1: int = 17
 		var w1: float = fuente.get_string_size(t1, HORIZONTAL_ALIGNMENT_LEFT, -1, s1).x
-		draw_string(fuente, centro + Vector2(-w1 * 0.5, 90.0), t1, HORIZONTAL_ALIGNMENT_LEFT, -1, s1, COLOR_TEXTO_CREST)
+		draw_string(fuente, centro + Vector2(-w1 * 0.5, 114.0), t1, HORIZONTAL_ALIGNMENT_LEFT, -1, s1, COLOR_TEXTO_CREST)
 		var t2: String = "PROYECTO QUIMERA —"
 		var s2: int = 10
 		var w2: float = fuente.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, s2).x
-		draw_string(fuente, centro + Vector2(-w2 * 0.5, 108.0), t2, HORIZONTAL_ALIGNMENT_LEFT, -1, s2, COLOR_SUBTEXTO_CREST)
+		draw_string(fuente, centro + Vector2(-w2 * 0.5, 132.0), t2, HORIZONTAL_ALIGNMENT_LEFT, -1, s2, COLOR_SUBTEXTO_CREST)
 		var t3: String = "SISTEMA OPERATIVO DE SEGURIDAD"
 		var w3: float = fuente.get_string_size(t3, HORIZONTAL_ALIGNMENT_LEFT, -1, s2).x
-		draw_string(fuente, centro + Vector2(-w3 * 0.5, 122.0), t3, HORIZONTAL_ALIGNMENT_LEFT, -1, s2, COLOR_SUBTEXTO_CREST)
+		draw_string(fuente, centro + Vector2(-w3 * 0.5, 146.0), t3, HORIZONTAL_ALIGNMENT_LEFT, -1, s2, COLOR_SUBTEXTO_CREST)
