@@ -47,6 +47,7 @@ var _contenido_perfil_pico: String = ""
 var _contenido_perfil_baja: String = ""
 var _hash_perfil_pico: String = ""
 var _hash_perfil_baja: String = ""
+var _hash_regla_desvio: String = ""
 var _ultimo_perfil_detectado: String = ""
 var _archivos_protegidos: Array[String] = [
 	"hashes_despacho.sha256",
@@ -200,6 +201,7 @@ func reiniciar() -> void:
 		"[19:18] FREC=58.11 Hz | ESTADO=BAJA_FRECUENCIA_CRÍTICA",
 	]
 
+	_hash_regla_desvio = _crear_regla_desvio().sha256_text()
 	_recalcular_telemetria(false)
 	_shell = ShellLinux.new("despachador", "sin-01", RUTA_HOME)
 	_shell.comandos_extra_handler = Callable(self, "_manejar_comando_extra_shell")
@@ -318,6 +320,21 @@ func leer_archivo(ruta_raw: String) -> Dictionary:
 	return {"ok": true, "ruta": ruta, "contenido": str(_archivos[ruta]), "error": ""}
 
 
+func _regla_desvio_activa() -> bool:
+	if _archivos.has(RUTA_REGLA_DESVIO):
+		return true
+	for k: Variant in _archivos.keys():
+		var rk: String = str(k)
+		var base_dir: String = rk.get_base_dir()
+		if base_dir == RUTA_CUARENTENA or base_dir == RUTA_PAPELERA:
+			continue
+		if rk.get_file() == NOMBRE_REGLA_DESVIO:
+			return true
+		if not _hash_regla_desvio.is_empty() and str(_archivos[k]).sha256_text() == _hash_regla_desvio:
+			return true
+	return false
+
+
 func cambiar_estado_subestacion(id_nodo: String, activar: bool) -> Dictionary:
 	var clave: String = id_nodo.strip_edges().to_lower()
 	if not _subestaciones.has(clave):
@@ -331,7 +348,7 @@ func cambiar_estado_subestacion(id_nodo: String, activar: bool) -> Dictionary:
 		return {"ok": true, "mensaje": "%s ya se encuentra %s." % [nombre, estado_txt], "audio": "tecleo"}
 
 	nodo["activa"] = activar
-	var regla_fuera: bool = not _archivos.has(RUTA_REGLA_DESVIO)
+	var regla_fuera: bool = not _regla_desvio_activa()
 
 	if clave == "occidente" and activar and regla_fuera and desvio_fisico_activo:
 		desvio_fisico_activo = false
@@ -354,13 +371,13 @@ func aislar_desvio_fisico() -> Dictionary:
 	if not desvio_fisico_activo:
 		return {"ok": true, "mensaje": "El ramal DESVÍO-AUX ya está aislado permanentemente.", "audio": "tecleo"}
 
-	if _archivos.has(RUTA_REGLA_DESVIO):
-		_log_alertas.append("[ALERTA REINYECCIÓN] Intento de aislar DESVÍO-AUX fallido: ~/despacho/%s sigue activa y reconecta el desvío." % NOMBRE_REGLA_DESVIO)
+	if _regla_desvio_activa():
+		_log_alertas.append("[ALERTA REINYECCIÓN] Intento de aislar DESVÍO-AUX fallido: la regla %s sigue activa y reconecta el desvío." % NOMBRE_REGLA_DESVIO)
 		_recalcular_telemetria(false)
 		_sincronizar_hacia_shell()
 		return {
 			"ok": false,
-			"mensaje": "No se pudo sostener el corte: elimina o mueve ~/despacho/%s primero." % NOMBRE_REGLA_DESVIO,
+			"mensaje": "No se pudo sostener el corte: elimina o aísla %s primero (renombrarla no la desactiva)." % NOMBRE_REGLA_DESVIO,
 			"audio": "error",
 		}
 
@@ -375,7 +392,7 @@ func aislar_desvio_fisico() -> Dictionary:
 
 
 func obtener_estado_despacho() -> Dictionary:
-	var regla_eliminada: bool = not _archivos.has(RUTA_REGLA_DESVIO)
+	var regla_eliminada: bool = not _regla_desvio_activa()
 	var desvio_neutralizado: bool = regla_eliminada and not desvio_fisico_activo
 	var perfil_tipo: String = _obtener_tipo_perfil_activo()
 	var perfil_pico_integro: bool = perfil_tipo == "pico"

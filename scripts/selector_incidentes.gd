@@ -12,6 +12,7 @@ var _transicion_en_curso: bool = false
 
 
 func _ready() -> void:
+	_limpiar_meta_incidente()
 	var gestor: Node = _obtener_gestor_progreso()
 	if gestor != null and gestor.has_method("cargar_progreso_incidentes"):
 		gestor.cargar_progreso_incidentes()
@@ -208,4 +209,15 @@ func _on_boton_volver_pressed() -> void:
 	if _transicion_en_curso:
 		return
 	_transicion_en_curso = true
+	_limpiar_meta_incidente()
 	get_tree().change_scene_to_file(ESCENA_MENU)
+
+
+func _limpiar_meta_incidente() -> void:
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return
+	if tree.has_meta("modo_incidente"):
+		tree.remove_meta("modo_incidente")
+	if tree.has_meta("incidente_id"):
+		tree.remove_meta("incidente_id")

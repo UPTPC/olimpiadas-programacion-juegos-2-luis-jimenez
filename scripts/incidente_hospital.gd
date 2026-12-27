@@ -274,6 +274,7 @@ var _indice_historial: int = 0
 var _ruta_explorador: String = IncidenteHospitalFSScript.RUTA_CORREO
 var _mostrar_ocultos_explorador: bool = false
 var _transicion_en_curso: bool = false
+var _incidente_completado: bool = false
 var _layout_personalizado: bool = false
 
 var _ventana_arrastrada: String = ""
@@ -1770,7 +1771,15 @@ func _ejecutar_linea_terminal(linea: String) -> void:
 		_marcar_incidente_completado()
 
 
+func _limpiar_bbcode(texto: String) -> String:
+	var re: RegEx = RegEx.new()
+	re.compile("\\[/?(color|b|i|u|code|url)[^\\]]*\\]")
+	return re.sub(texto, "", true).replace("[lb]", "[").strip_edges()
+
+
 func _al_validar_token_panel(token_raw: String) -> void:
+	if _incidente_completado:
+		return
 	var token: String = token_raw.strip_edges()
 	if token.is_empty():
 		_mostrar_feedback_token("[!] Ingresa un token de recuperación antes de validar.", false)
@@ -1786,7 +1795,10 @@ func _al_validar_token_panel(token_raw: String) -> void:
 		_mostrar_feedback_token("[OK] Token válido. Red hospitalaria restaurada.", true)
 		_marcar_incidente_completado()
 	else:
-		_mostrar_feedback_token("[!] Error: Token inválido o incompleto. Revisa los archivos y papelera.", false)
+		var msg_real: String = _limpiar_bbcode(str(res.get("salida", "")))
+		if msg_real.is_empty():
+			msg_real = "[!] Error: Token inválido o incompleto. Revisa los archivos y papelera."
+		_mostrar_feedback_token(msg_real, false)
 
 
 func _mostrar_feedback_token(texto: String, es_exito: bool) -> void:
@@ -1802,6 +1814,9 @@ func _mostrar_feedback_token(texto: String, es_exito: bool) -> void:
 
 
 func _marcar_incidente_completado() -> void:
+	if _incidente_completado:
+		return
+	_incidente_completado = true
 	if is_instance_valid(_panel_estado_barra):
 		_panel_estado_barra.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.08, 0.25, 0.16, 0.95), COLOR_VERDE, 1, 4, 8, 2))
 	if is_instance_valid(_etiqueta_estado_barra):
@@ -1810,6 +1825,8 @@ func _marcar_incidente_completado() -> void:
 	if is_instance_valid(_lbl_estado_bloqueo):
 		_lbl_estado_bloqueo.text = "[OK] RED HOSPITALARIA EN LÍNEA · UCI RESTAURADA"
 		_lbl_estado_bloqueo.add_theme_color_override("font_color", COLOR_VERDE)
+	if is_instance_valid(_entrada_token):
+		_entrada_token.editable = false
 	if is_instance_valid(_boton_validar_token):
 		_boton_validar_token.disabled = true
 		_boton_validar_token.text = "[ RED RESTAURADA ]"

@@ -47,6 +47,7 @@ var _contenido_bloque_oficial: String = ""
 var _contenido_bloque_desfasado: String = ""
 var _hash_bloque_oficial: String = ""
 var _hash_bloque_desfasado: String = ""
+var _hash_spoof: String = ""
 
 var _archivos_protegidos: Array[String] = [
 	"firmas_orbitales.sha256",
@@ -133,6 +134,7 @@ func reiniciar() -> void:
 		"[02:10 UTC] TOLERANCIA_ENGANCHE=±1.5° BANDA=X",
 	]
 
+	_hash_spoof = _crear_script_spoof().sha256_text()
 	_recalcular_telemetria_rf(false)
 	_shell = ShellLinux.new("vuelo", "orbit-t09", RUTA_HOME)
 	_shell.comandos_extra_handler = Callable(self, "_manejar_comando_extra_shell")
@@ -308,19 +310,34 @@ func alinear_con_efemerides() -> Dictionary:
 		}
 
 
+func _spoof_activo() -> bool:
+	if _archivos.has(RUTA_SPOOF):
+		return true
+	for k: Variant in _archivos.keys():
+		var rk: String = str(k)
+		var base_dir: String = rk.get_base_dir()
+		if base_dir == RUTA_CUARENTENA or base_dir == RUTA_PAPELERA:
+			continue
+		if rk.get_file() == NOMBRE_SPOOF:
+			return true
+		if not _hash_spoof.is_empty() and str(_archivos[k]).sha256_text() == _hash_spoof:
+			return true
+	return false
+
+
 func resincronizar_enlace() -> Dictionary:
-	var spoof_ok: bool = not _archivos.has(RUTA_SPOOF)
+	var spoof_ok: bool = not _spoof_activo()
 	var tipo: String = _obtener_tipo_bloque_activo()
 	var efem_ok: bool = tipo == "oficial"
 	var az_ok: bool = _distancia_angular(azimut_actual, AZIMUT_OBJETIVO) <= TOLERANCIA_AZIMUT
 
 	if not spoof_ok:
 		enlace_resincronizado = false
-		_log_deriva.append("[FALLO RESINC] Portadora suplantada: ~/orbita/%s sigue activo." % NOMBRE_SPOOF)
+		_log_deriva.append("[FALLO RESINC] Portadora suplantada: %s sigue activo." % NOMBRE_SPOOF)
 		_recalcular_telemetria_rf(false)
 		return {
 			"ok": false,
-			"mensaje": "Resincronización rechazada: elimina o aísla ~/orbita/%s primero." % NOMBRE_SPOOF,
+			"mensaje": "Resincronización rechazada: elimina o aísla %s primero (renombrarlo no lo detiene)." % NOMBRE_SPOOF,
 			"audio": "error",
 		}
 
@@ -363,7 +380,7 @@ func resincronizar_enlace() -> Dictionary:
 
 
 func obtener_estado_orbital() -> Dictionary:
-	var spoof_ok: bool = not _archivos.has(RUTA_SPOOF)
+	var spoof_ok: bool = not _spoof_activo()
 	var tipo: String = _obtener_tipo_bloque_activo()
 	var az_ok: bool = _distancia_angular(azimut_actual, AZIMUT_OBJETIVO) <= TOLERANCIA_AZIMUT
 	if not az_ok:
@@ -1020,7 +1037,7 @@ func _distancia_angular(a: float, b: float) -> float:
 
 func _recalcular_telemetria_rf(registrar_muestra: bool) -> void:
 	deriva_deg = snappedf(_distancia_angular(azimut_actual, AZIMUT_OBJETIVO), 0.1)
-	var spoof_activo: bool = _archivos.has(RUTA_SPOOF)
+	var spoof_activo: bool = _spoof_activo()
 	var base_senal: float = clampf(98.0 - deriva_deg * 1.15, 8.0, 98.0)
 	if spoof_activo:
 		base_senal = minf(base_senal, 46.0)

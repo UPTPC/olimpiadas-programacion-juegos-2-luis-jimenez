@@ -22,6 +22,7 @@ var _archivos: Dictionary = {}
 var _origen_papelera: Dictionary = {}
 var _hash_balance_oficial: String = ""
 var _hash_balance_preliminar: String = ""
+var _hash_paquete_fuga: String = ""
 var _archivos_protegidos: Array[String] = [
 	"balance_q4_oficial.csv.bak",
 	"hashes_oficiales.sha256",
@@ -71,6 +72,7 @@ func reiniciar() -> void:
 
 	_hash_balance_oficial = balance_integro.sha256_text()
 	_hash_balance_preliminar = balance_preliminar.sha256_text()
+	_hash_paquete_fuga = _contenido_paquete_fuga().sha256_text()
 
 	_archivos = {
 		RUTA_GUIA_COMANDOS: _contenido_guia_comandos(),
@@ -230,7 +232,10 @@ func obtener_estado_objetivos() -> Dictionary:
 	var ubicaciones_fuga: Array[String] = []
 	for ruta_v: Variant in _archivos.keys():
 		var ruta_s: String = str(ruta_v)
-		if ruta_s.get_file() == NOMBRE_PAQUETE_FUGA:
+		var cont_s: String = str(_archivos[ruta_v])
+		var es_mismo_nombre: bool = ruta_s.get_file() == NOMBRE_PAQUETE_FUGA
+		var es_mismo_hash: bool = not _hash_paquete_fuga.is_empty() and cont_s.sha256_text() == _hash_paquete_fuga
+		if es_mismo_nombre or es_mismo_hash:
 			ubicaciones_fuga.append(ruta_s)
 
 	var fuga_en_papelera: bool = false
