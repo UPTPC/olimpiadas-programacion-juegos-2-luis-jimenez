@@ -7,6 +7,7 @@ signal intrusion_completada
 signal vidas_agotadas
 
 const RUTA_GUARDADO: String = "user://progreso_quimera_v2.cfg"
+const RUTA_GUARDADO_JSON: String = "user://progreso_quimera.json"
 const DIA_MINIMO: int = 1
 const DIA_MAXIMO: int = 7
 const VELOCIDAD_MIN: float = 0.25
@@ -23,6 +24,7 @@ var progreso_intrusion: float = 0.0
 var integridad_heredada: int = 100
 var amenaza_heredada: int = 0
 var tiene_estado_heredado: bool = false
+var pasos_completados: Dictionary = {}
 
 var incidentes_desbloqueados: Array[String] = [INCIDENTE_INICIAL]
 var incidentes_completados: Array[String] = []
@@ -92,6 +94,51 @@ func reiniciar_estado_heredado() -> void:
 	integridad_heredada = 100
 	amenaza_heredada = 0
 	tiene_estado_heredado = false
+
+
+func guardar_partida_json(dia: int, pasos: Dictionary, integridad: int, amenaza: int) -> Error:
+	dia_actual = clampi(dia, DIA_MINIMO, DIA_MAXIMO)
+	guardar_estado_heredado(integridad, amenaza)
+	pasos_completados = pasos.duplicate(true)
+	var datos: Dictionary = {
+		"dia_actual": dia_actual,
+		"modo_instructor": modo_instructor,
+		"integridad_heredada": integridad_heredada,
+		"amenaza_heredada": amenaza_heredada,
+		"tiene_estado_heredado": tiene_estado_heredado,
+		"pasos_completados": pasos_completados,
+	}
+	var f: FileAccess = FileAccess.open(RUTA_GUARDADO_JSON, FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_string(JSON.stringify(datos, "\t"))
+	f.close()
+	guardar_progreso()
+	progreso_actualizado.emit()
+	return OK
+
+
+func cargar_partida_json() -> Error:
+	if not FileAccess.file_exists(RUTA_GUARDADO_JSON):
+		return ERR_FILE_NOT_FOUND
+	var f: FileAccess = FileAccess.open(RUTA_GUARDADO_JSON, FileAccess.READ)
+	if f == null:
+		return FileAccess.get_open_error()
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if not (parsed is Dictionary):
+		return ERR_PARSE_ERROR
+	var datos: Dictionary = parsed as Dictionary
+	dia_actual = clampi(int(datos.get("dia_actual", 1)), DIA_MINIMO, DIA_MAXIMO)
+	modo_instructor = bool(datos.get("modo_instructor", true))
+	integridad_heredada = clampi(int(datos.get("integridad_heredada", 100)), 0, 100)
+	amenaza_heredada = clampi(int(datos.get("amenaza_heredada", 0)), 0, 100)
+	tiene_estado_heredado = bool(datos.get("tiene_estado_heredado", false))
+	var pasos_raw: Variant = datos.get("pasos_completados", {})
+	if pasos_raw is Dictionary:
+		pasos_completados = (pasos_raw as Dictionary).duplicate(true)
+	progreso_actualizado.emit()
+	return OK
 
 
 func obtener_catalogo_incidentes() -> Array[Dictionary]:

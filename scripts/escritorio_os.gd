@@ -28,6 +28,7 @@ const MisionesDia7Script = preload("res://scripts/misiones_dia7.gd")
 const FUENTE_MONO: FontFile = preload("res://assets/fonts/JetBrainsMono-VariableFont_wght.ttf")
 const ESCENA_VENTANA_BASE: PackedScene = preload("res://scenes/ventana_base.tscn")
 const ESCENA_CIERRE_DIA: String = "res://scenes/cierre_dia.tscn"
+const ESCENA_MENU_PRINCIPAL: String = "res://scenes/menu_principal.tscn"
 const RUTA_AUDIO_ALERTA_INTRUSO: String = "res://assets/audio/alerta_intruso.wav"
 
 const NOMBRES_DIAS_ES: Array[String] = [
@@ -140,6 +141,13 @@ const CATALOGO_APPS: Array[Dictionary] = [
 @onready var panel_lanzador: PanelContainer = %PanelLanzador
 @onready var campo_buscar_apps: LineEdit = %CampoBuscarApps
 @onready var lista_apps_lanzador: VBoxContainer = %ListaAppsLanzador
+@onready var lbl_kde_usuario_rol: Label = %LblKdeUsuarioRol
+@onready var lbl_kde_dia: Label = %LblKdeDia
+@onready var lbl_kde_estado: Label = %LblKdeEstado
+@onready var btn_kde_reanudar: Button = %BtnKdeReanudar
+@onready var btn_kde_guardar: Button = %BtnKdeGuardar
+@onready var btn_kde_guardar_cerrar: Button = %BtnKdeGuardarCerrar
+@onready var btn_kde_cerrar_sin_guardar: Button = %BtnKdeCerrarSinGuardar
 
 @onready var icono_terminal: Button = %IconoTerminal
 @onready var icono_archivos: Button = %IconoArchivos
@@ -262,6 +270,7 @@ var _estado_ventanas: Dictionary = {"movihistoria": "activa"}
 var _indicadores_dock: Dictionary = {}
 var _apps_filtradas: Array[Dictionary] = []
 var _offset_cascada: int = 0
+var _en_pausa: bool = false
 
 
 func _ready() -> void:
@@ -448,6 +457,14 @@ func _conectar_lanzador() -> void:
 	if is_instance_valid(campo_buscar_apps):
 		campo_buscar_apps.text_changed.connect(_poblar_lanzador)
 		campo_buscar_apps.text_submitted.connect(_on_buscar_apps_submitted)
+	if is_instance_valid(btn_kde_reanudar):
+		btn_kde_reanudar.pressed.connect(cerrar_lanzador)
+	if is_instance_valid(btn_kde_guardar):
+		btn_kde_guardar.pressed.connect(func() -> void: guardar_partida_actual(true))
+	if is_instance_valid(btn_kde_guardar_cerrar):
+		btn_kde_guardar_cerrar.pressed.connect(guardar_y_cerrar)
+	if is_instance_valid(btn_kde_cerrar_sin_guardar):
+		btn_kde_cerrar_sin_guardar.pressed.connect(cerrar_sin_guardar)
 	_poblar_lanzador("")
 
 
@@ -469,6 +486,8 @@ func alternar_lanzador() -> void:
 func abrir_lanzador() -> void:
 	if not is_instance_valid(panel_lanzador):
 		return
+	_en_pausa = true
+	_actualizar_cabecera_menu_kde()
 	panel_lanzador.visible = true
 	panel_lanzador.move_to_front()
 	if is_instance_valid(campo_buscar_apps):
@@ -478,8 +497,71 @@ func abrir_lanzador() -> void:
 
 
 func cerrar_lanzador() -> void:
+	_en_pausa = false
 	if is_instance_valid(panel_lanzador):
 		panel_lanzador.visible = false
+
+
+func _actualizar_cabecera_menu_kde() -> void:
+	if is_instance_valid(lbl_kde_usuario_rol):
+		lbl_kde_usuario_rol.text = "%s · Nivel %d · %s" % [usuario_actual, nivel_actual, rol_actual]
+	if is_instance_valid(lbl_kde_dia):
+		lbl_kde_dia.text = "Día %d / 7" % clampi(dia_actual, 1, 7)
+	if is_instance_valid(lbl_kde_estado):
+		lbl_kde_estado.text = "INT %d%% | AME %d%%" % [integridad_actual, amenaza_actual]
+
+
+func _recopilar_pasos_completados() -> Dictionary:
+	var pasos: Dictionary = {}
+	var mapa_misiones: Dictionary = {
+		"dia1": _misiones_dia1,
+		"dia2": _misiones_dia2,
+		"dia3": _misiones_dia3,
+		"dia4": _misiones_dia4,
+		"dia5": _misiones_dia5,
+		"dia6": _misiones_dia6,
+		"dia7": _misiones_dia7,
+	}
+	for clave: String in mapa_misiones.keys():
+		var m: Object = mapa_misiones[clave] as Object
+		if m != null and m.has_method("obtener_resumen"):
+			var res: Dictionary = m.call("obtener_resumen") as Dictionary
+			var estado_p: Variant = res.get("pasos", {})
+			if estado_p is Dictionary:
+				pasos[clave] = (estado_p as Dictionary).duplicate(true)
+	return pasos
+
+
+func guardar_partida_actual(mostrar_toast: bool = true) -> Error:
+	var err: Error = OK
+	var gp: Node = get_node_or_null("/root/GestorProgreso")
+	var pasos: Dictionary = _recopilar_pasos_completados()
+	if gp != null:
+		if gp.has_method("guardar_partida_json"):
+			err = int(gp.call("guardar_partida_json", dia_actual, pasos, integridad_actual, amenaza_actual)) as Error
+		else:
+			if gp.has_method("establecer_dia"):
+				gp.call("establecer_dia", dia_actual)
+			if gp.has_method("guardar_estado_heredado"):
+				gp.call("guardar_estado_heredado", integridad_actual, amenaza_actual)
+			if gp.has_method("guardar_progreso"):
+				err = int(gp.call("guardar_progreso")) as Error
+	if mostrar_toast and is_instance_valid(toast_alerta):
+		toast_alerta.text = "[OK] Partida guardada" if err == OK else "[!] Error al guardar partida"
+	return err
+
+
+func guardar_y_cerrar() -> void:
+	guardar_partida_actual(false)
+	cerrar_lanzador()
+	if get_tree() != null:
+		get_tree().change_scene_to_file(ESCENA_MENU_PRINCIPAL)
+
+
+func cerrar_sin_guardar() -> void:
+	cerrar_lanzador()
+	if get_tree() != null:
+		get_tree().change_scene_to_file(ESCENA_MENU_PRINCIPAL)
 
 
 func _poblar_lanzador(filtro_raw: String) -> void:
@@ -1039,6 +1121,8 @@ func obtener_velocidad_amenaza_dia(dia: int = -1) -> float:
 
 
 func _debe_avanzar_amenaza_en_vivo() -> bool:
+	if _en_pausa:
+		return false
 	if dia_actual <= 1:
 		return false
 	if is_instance_valid(_overlay_modal_intrusion) and _overlay_modal_intrusion.visible:
@@ -1262,6 +1346,34 @@ func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual
 		toast_alerta.text = "[OK] Inducción Día 1 completada — Listo para Nivel 2"
 
 
+func _es_modo_auditor() -> bool:
+	var gp: Node = get_node_or_null("/root/GestorProgreso")
+	if gp != null and gp.has_method("es_modo_instructor_activo"):
+		return not bool(gp.call("es_modo_instructor_activo"))
+	var tree: SceneTree = get_tree()
+	if tree != null and tree.has_meta("modo_auditor"):
+		return bool(tree.get_meta("modo_auditor"))
+	return false
+
+
+func _aplicar_modo_tarjeta(info: Dictionary, hecho: bool, en_auditor: bool) -> void:
+	var mostrar_ayuda: bool = (not en_auditor) or hecho
+	var fila_cmd: Control = info.get("fila_cmd") as Control
+	var lbl_cmd: Control = info.get("lbl_cmd") as Control
+	var btn_cop: Button = info.get("btn_cop") as Button
+	if is_instance_valid(fila_cmd):
+		fila_cmd.visible = mostrar_ayuda
+	if is_instance_valid(lbl_cmd):
+		lbl_cmd.visible = mostrar_ayuda
+	if is_instance_valid(btn_cop):
+		btn_cop.visible = mostrar_ayuda
+		btn_cop.disabled = not mostrar_ayuda
+		btn_cop.set_meta("paso_hecho", hecho)
+	var lbl_h: Label = info.get("lbl_hallazgo") as Label
+	if is_instance_valid(lbl_h):
+		lbl_h.visible = hecho
+
+
 func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: StyleBoxFlat, sb_copiar: StyleBoxFlat, sb_copiar_h: StyleBoxFlat) -> Dictionary:
 	var card: PanelContainer = PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1308,8 +1420,10 @@ func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: Styl
 	lbl_ruta.tooltip_text = str(paso["ruta"])
 	vbox.add_child(lbl_ruta)
 
+	var en_auditor_init: bool = _es_modo_auditor()
 	var fila_cmd: HBoxContainer = HBoxContainer.new()
 	fila_cmd.add_theme_constant_override("separation", 6)
+	fila_cmd.visible = not en_auditor_init
 	vbox.add_child(fila_cmd)
 
 	var cmd_exacto: String = str(paso["comando"])
@@ -1324,6 +1438,7 @@ func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: Styl
 	lbl_cmd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_cmd.clip_text = false
 	lbl_cmd.tooltip_text = cmd_exacto
+	lbl_cmd.visible = not en_auditor_init
 	pill_cmd.add_child(lbl_cmd)
 	fila_cmd.add_child(pill_cmd)
 
@@ -1331,11 +1446,16 @@ func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: Styl
 	btn_cop.text = "[ COPIAR ]"
 	btn_cop.focus_mode = Control.FOCUS_NONE
 	btn_cop.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn_cop.visible = not en_auditor_init
+	btn_cop.disabled = en_auditor_init
+	btn_cop.set_meta("paso_hecho", false)
 	btn_cop.add_theme_font_override("font", FUENTE_MONO)
 	btn_cop.add_theme_font_size_override("font_size", 10)
 	btn_cop.add_theme_stylebox_override("normal", sb_copiar)
 	btn_cop.add_theme_stylebox_override("hover", sb_copiar_h)
 	btn_cop.pressed.connect(func() -> void:
+		if _es_modo_auditor() and not bool(btn_cop.get_meta("paso_hecho", false)):
+			return
 		DisplayServer.clipboard_set(cmd_exacto)
 		btn_cop.text = "[ COPIADO ]"
 		if is_instance_valid(toast_alerta):
@@ -1366,6 +1486,8 @@ func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: Styl
 		"badge": badge,
 		"lbl_est": lbl_est,
 		"lbl_hallazgo": lbl_hallazgo,
+		"fila_cmd": fila_cmd,
+		"lbl_cmd": lbl_cmd,
 		"btn_cop": btn_cop,
 		"cmd": cmd_exacto,
 		"fase": int(paso.get("fase", 1)),
@@ -1665,6 +1787,7 @@ func _actualizar_misiones_ui() -> void:
 	var es_dia6: bool = (dia_actual == 6)
 	var es_dia7: bool = (dia_actual == 7)
 	var fase2_dia2: bool = (_misiones_dia2 != null and _misiones_dia2.fase2_desbloqueada)
+	var en_auditor: bool = _es_modo_auditor()
 
 	for ctrl: Control in _tarjetas_eventos_orig:
 		if is_instance_valid(ctrl):
@@ -1690,6 +1813,7 @@ func _actualizar_misiones_ui() -> void:
 		lbl_est.text = "[ HECHO ]" if hecho else "[ PENDIENTE ]"
 		lbl_est.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho else Color(0.969, 0.800, 0.427, 1.0))
 		badge.add_theme_stylebox_override("panel", sb_hecho if hecho else sb_pend)
+		_aplicar_modo_tarjeta(info, hecho, en_auditor)
 
 	if is_instance_valid(_banner_alerta_dia2):
 		_banner_alerta_dia2.visible = (es_dia2 and fase2_dia2)
@@ -1708,6 +1832,7 @@ func _actualizar_misiones_ui() -> void:
 		lbl_est2.text = "[ HECHO ]" if hecho2 else "[ PENDIENTE ]"
 		lbl_est2.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho2 else Color(0.969, 0.800, 0.427, 1.0))
 		badge2.add_theme_stylebox_override("panel", sb_hecho if hecho2 else sb_pend)
+		_aplicar_modo_tarjeta(info2, hecho2, en_auditor)
 
 	var completo_dia1: bool = es_dia1 and _misiones_dia1 != null and _misiones_dia1.esta_completo()
 	if is_instance_valid(_banner_dia1_completo):
@@ -1736,9 +1861,7 @@ func _actualizar_misiones_ui() -> void:
 		lbl_est3.text = "[ HECHO ]" if hecho3 else "[ PENDIENTE ]"
 		lbl_est3.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho3 else Color(0.969, 0.800, 0.427, 1.0))
 		badge3.add_theme_stylebox_override("panel", sb_hecho if hecho3 else sb_pend)
-		var lbl_h3: Label = info3.get("lbl_hallazgo") as Label
-		if is_instance_valid(lbl_h3):
-			lbl_h3.visible = hecho3
+		_aplicar_modo_tarjeta(info3, hecho3, en_auditor)
 
 	var completo_dia3: bool = es_dia3 and _misiones_dia3 != null and _misiones_dia3.esta_completo()
 	if is_instance_valid(_banner_dia3_completo):
@@ -1760,9 +1883,7 @@ func _actualizar_misiones_ui() -> void:
 		lbl_est4.text = "[ HECHO ]" if hecho4 else "[ PENDIENTE ]"
 		lbl_est4.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho4 else Color(0.969, 0.800, 0.427, 1.0))
 		badge4.add_theme_stylebox_override("panel", sb_hecho if hecho4 else sb_pend)
-		var lbl_h4: Label = info4.get("lbl_hallazgo") as Label
-		if is_instance_valid(lbl_h4):
-			lbl_h4.visible = hecho4
+		_aplicar_modo_tarjeta(info4, hecho4, en_auditor)
 
 	var completo_dia4: bool = es_dia4 and _misiones_dia4 != null and _misiones_dia4.esta_completo()
 	if is_instance_valid(_banner_dia4_completo):
@@ -1784,9 +1905,7 @@ func _actualizar_misiones_ui() -> void:
 		lbl_est5.text = "[ HECHO ]" if hecho5 else "[ PENDIENTE ]"
 		lbl_est5.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho5 else Color(0.969, 0.800, 0.427, 1.0))
 		badge5.add_theme_stylebox_override("panel", sb_hecho if hecho5 else sb_pend)
-		var lbl_h5: Label = info5.get("lbl_hallazgo") as Label
-		if is_instance_valid(lbl_h5):
-			lbl_h5.visible = hecho5
+		_aplicar_modo_tarjeta(info5, hecho5, en_auditor)
 
 	var completo_dia5: bool = es_dia5 and _misiones_dia5 != null and _misiones_dia5.esta_completo()
 	if is_instance_valid(_banner_dia5_completo):
@@ -1808,9 +1927,7 @@ func _actualizar_misiones_ui() -> void:
 		lbl_est6.text = "[ HECHO ]" if hecho6 else "[ PENDIENTE ]"
 		lbl_est6.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho6 else Color(0.969, 0.800, 0.427, 1.0))
 		badge6.add_theme_stylebox_override("panel", sb_hecho if hecho6 else sb_pend)
-		var lbl_h6: Label = info6.get("lbl_hallazgo") as Label
-		if is_instance_valid(lbl_h6):
-			lbl_h6.visible = hecho6
+		_aplicar_modo_tarjeta(info6, hecho6, en_auditor)
 
 	var completo_dia6: bool = es_dia6 and _misiones_dia6 != null and _misiones_dia6.esta_completo()
 	if is_instance_valid(_banner_dia6_completo):
@@ -1832,9 +1949,7 @@ func _actualizar_misiones_ui() -> void:
 		lbl_est7.text = "[ HECHO ]" if hecho7 else "[ PENDIENTE ]"
 		lbl_est7.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0) if hecho7 else Color(0.969, 0.800, 0.427, 1.0))
 		badge7.add_theme_stylebox_override("panel", sb_hecho if hecho7 else sb_pend)
-		var lbl_h7: Label = info7.get("lbl_hallazgo") as Label
-		if is_instance_valid(lbl_h7):
-			lbl_h7.visible = hecho7
+		_aplicar_modo_tarjeta(info7, hecho7, en_auditor)
 
 	var completo_dia7: bool = es_dia7 and _misiones_dia7 != null and _misiones_dia7.esta_completo()
 	if is_instance_valid(_banner_dia7_completo):

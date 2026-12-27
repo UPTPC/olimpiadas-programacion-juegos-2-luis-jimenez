@@ -19,6 +19,7 @@
 [ext_resource type="Texture2D" path="res://assets/icons/tray_bell.svg" id="15_bell"]
 [ext_resource type="Texture2D" path="res://assets/icons/tray_avatar.svg" id="16_avatar"]
 [ext_resource type="FontFile" path="res://assets/fonts/JetBrainsMono-VariableFont_wght.ttf" id="17_mono"]
+[ext_resource type="Texture2D" path="res://assets/logo.png" id="20_logo_corp"]
 
 [sub_resource type="SystemFont" id="SystemFont_ui"]
 font_names = PackedStringArray("Inter", "Noto Sans", "Ubuntu", "Segoe UI", "Roboto", "DejaVu Sans", "Liberation Sans", "Sans-Serif")
@@ -1325,8 +1326,8 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 18.0
-offset_top = -430.0
-offset_right = 382.0
+offset_top = -548.0
+offset_right = 434.0
 offset_bottom = -8.0
 grow_vertical = 0
 theme_override_styles/panel = SubResource("StyleBox_ventana")
@@ -1344,22 +1345,58 @@ theme_override_constants/separation = 10
 
 [node name="CabeceraLanzador" type="HBoxContainer" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
 [node name="LogoLanzador" type="TextureRect" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador/CabeceraLanzador"]
-custom_minimum_size = Vector2(22, 22)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
 size_flags_vertical = 4
-texture = ExtResource("3_logo")
+texture = ExtResource("20_logo_corp")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="TituloLanzador" type="Label" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador/CabeceraLanzador"]
+[node name="InfoCabeceraKde" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador/CabeceraLanzador"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="TituloLanzador" type="Label" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador/CabeceraLanzador/InfoCabeceraKde"]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.918, 0.965, 0.996, 1)
-theme_override_font_sizes/font_size = 12
-text = "Lanzador de Aplicaciones · Elysium"
+theme_override_font_sizes/font_size = 13
+text = "Corporación Elysium"
+
+[node name="LblKdeUsuarioRol" type="Label" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador/CabeceraLanzador/InfoCabeceraKde"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.451, 0.945, 0.800, 0.95)
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
+text = "soporte · Nivel 1 · Soporte"
+
+[node name="EstadoCabeceraKde" type="VBoxContainer" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador/CabeceraLanzador"]
+layout_mode = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="LblKdeDia" type="Label" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador/CabeceraLanzador/EstadoCabeceraKde"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.220, 0.741, 0.973, 1)
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
+text = "Día 1 / 7"
+horizontal_alignment = 2
+
+[node name="LblKdeEstado" type="Label" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador/CabeceraLanzador/EstadoCabeceraKde"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.710, 0.827, 0.894, 0.95)
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 10
+text = "INT 100% | AME 0%"
+horizontal_alignment = 2
 
 [node name="CampoBuscarApps" type="LineEdit" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador"]
 unique_name_in_owner = true
@@ -1384,12 +1421,78 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
+[node name="SeparadorSesionKde" type="HSeparator" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador"]
+layout_mode = 2
+
+[node name="BarraSesionKde" type="GridContainer" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="BtnKdeReanudar" type="Button" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador/BarraSesionKde"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_colors/font_color = Color(0.859, 1, 0.949, 1)
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBox_btn_pri")
+theme_override_styles/hover = SubResource("StyleBox_btn_hover_esmeralda")
+theme_override_styles/pressed = SubResource("StyleBox_btn_hover_esmeralda")
+text = "[ Reanudar ]"
+
+[node name="BtnKdeGuardar" type="Button" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador/BarraSesionKde"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_colors/font_color = Color(0.918, 0.965, 0.996, 1)
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBox_btn_sec")
+theme_override_styles/hover = SubResource("StyleBox_btn_hover_esmeralda")
+theme_override_styles/pressed = SubResource("StyleBox_btn_hover_esmeralda")
+text = "[ Guardar partida ]"
+
+[node name="BtnKdeGuardarCerrar" type="Button" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador/BarraSesionKde"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_colors/font_color = Color(0.957, 0.824, 0.490, 1)
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBox_btn_sec")
+theme_override_styles/hover = SubResource("StyleBox_dock_hover")
+theme_override_styles/pressed = SubResource("StyleBox_btn_sec")
+text = "[ Guardar y cerrar ]"
+
+[node name="BtnKdeCerrarSinGuardar" type="Button" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador/BarraSesionKde"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_colors/font_color = Color(0.984, 0.561, 0.584, 1)
+theme_override_fonts/font = ExtResource("17_mono")
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBox_btn_sec")
+theme_override_styles/hover = SubResource("StyleBox_badge_critico")
+theme_override_styles/pressed = SubResource("StyleBox_badge_critico")
+text = "[ Cerrar sin guardar ]"
+
 [node name="PieLanzador" type="Label" parent="LayoutPrincipal/AreaCentral/PanelLanzador/MargenLanzador/VBoxLanzador"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.545, 0.698, 0.784, 0.88)
 theme_override_fonts/font = ExtResource("17_mono")
 theme_override_font_sizes/font_size = 10
-text = "Ctrl+Espacio abrir/cerrar  ·  Esc cerrar"
+text = "Ctrl+Espacio abrir/cerrar  ·  Esc cerrar  ·  Simulación en pausa"
 horizontal_alignment = 2
 
 [node name="FranjaInferior" type="Control" parent="LayoutPrincipal"]
@@ -1440,14 +1543,14 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -11.0
-offset_top = -11.0
-offset_right = 11.0
-offset_bottom = 11.0
+offset_left = -13.0
+offset_top = -13.0
+offset_right = 13.0
+offset_bottom = 13.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("3_logo")
+texture = ExtResource("20_logo_corp")
 expand_mode = 1
 stretch_mode = 5
 
