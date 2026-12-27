@@ -206,6 +206,7 @@ var _banner_dia6_completo: PanelContainer = null
 var _btn_finalizar_dia6: Button = null
 var _banner_dia7_completo: PanelContainer = null
 var _btn_finalizar_dia7: Button = null
+var _dia2_inicializado: bool = false
 var _dia3_inicializado: bool = false
 var _dia4_inicializado: bool = false
 var _dia5_inicializado: bool = false
@@ -619,7 +620,8 @@ func _obtener_o_crear_ventana(id_app: String, datos: Dictionary) -> VentanaBaseS
 				_app_terminal = term
 				_vaciar_cola_mensajes_hacker()
 			"archivos":
-				var arch: AppArchivosScript = AppArchivosScript.new(shell_vfs, "/home/soporte")
+				var ruta_inicial_arch: String = shell_vfs.home_dir if (shell_vfs != null and not shell_vfs.home_dir.is_empty()) else "/home/soporte"
+				var arch: AppArchivosScript = AppArchivosScript.new(shell_vfs, ruta_inicial_arch)
 				arch.ruta_cambiada.connect(func(nueva_ruta: String) -> void:
 					if lbl_t != null:
 						lbl_t.text = "Dolphin — %s — Corporación Elysium // Proyecto Quimera" % nueva_ruta
@@ -812,7 +814,8 @@ func aplicar_permisos_dia(dia: int) -> void:
 		barra_amenaza.visible = mostrar_estado
 	var gp: Node = get_node_or_null("/root/GestorProgreso")
 	var tiene_heredado: bool = gp != null and bool(gp.get("tiene_estado_heredado"))
-	if es_dia2 and not fase2_dia2 and _misiones_dia2 != null and not _misiones_dia2.alerta_pendiente:
+	if es_dia2 and not _dia2_inicializado and not fase2_dia2 and _misiones_dia2 != null and not _misiones_dia2.alerta_pendiente:
+		_dia2_inicializado = true
 		if tiene_heredado:
 			integridad_actual = clampi(int(gp.get("integridad_heredada")), 0, 100)
 			amenaza_actual = clampi(int(gp.get("amenaza_heredada")), 0, 100)

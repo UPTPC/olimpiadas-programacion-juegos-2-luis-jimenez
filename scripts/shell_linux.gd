@@ -487,6 +487,8 @@ func _listar_hijos(dir_abs: String, mostrar_ocultos: bool = false) -> Array[Dict
 		if not mostrar_ocultos and resto.begins_with("."):
 			continue
 		var nodo: Dictionary = _nodos[ruta_k] as Dictionary
+		if not modo_prueba_sin_restricciones and dia_actual < int(nodo.get("dia_minimo", 1)):
+			continue
 		var es_dir: bool = str(nodo["tipo"]) == "dir"
 		var tam_nodo: int = int(nodo.get("size", 4096)) if es_dir else int(nodo.get("size_real", str(nodo["contenido"]).length()))
 		nombres_vistos[resto] = true
@@ -537,13 +539,13 @@ func escribir_archivo(ruta_raw: String, contenido: String, modo_append: bool) ->
 		padre = "/"
 	if not _nodos.has(padre) or str((_nodos[padre] as Dictionary)["tipo"]) != "dir":
 		return {"ok": false, "error": "bash: %s: No existe el fichero o el directorio" % ruta_raw}
-	if bool((_nodos[padre] as Dictionary).get("readonly", false)):
+	if bool((_nodos[padre] as Dictionary).get("readonly", false)) or not _tiene_permiso_acceso(padre, "w"):
 		return {"ok": false, "error": "bash: %s: Permiso denegado" % ruta_raw}
 	if _nodos.has(dest):
 		var nodo_dest: Dictionary = _nodos[dest] as Dictionary
 		if str(nodo_dest["tipo"]) == "dir":
 			return {"ok": false, "error": "bash: %s: Es un directorio" % ruta_raw}
-		if bool(nodo_dest.get("readonly", false)):
+		if bool(nodo_dest.get("readonly", false)) or not _tiene_permiso_acceso(dest, "w"):
 			return {"ok": false, "error": "bash: %s: Permiso denegado" % ruta_raw}
 		var previo: String = str(nodo_dest["contenido"]) if modo_append else ""
 		nodo_dest["contenido"] = previo + contenido
@@ -742,10 +744,21 @@ func _dividir_encadenado_and(linea: String) -> Array[String]:
 	var partes: Array[String] = []
 	var actual: String = ""
 	var en_comilla: String = ""
+	var escape: bool = false
 	var i: int = 0
 	var n: int = linea.length()
 	while i < n:
 		var ch: String = linea[i]
+		if escape:
+			actual += ch
+			escape = false
+			i += 1
+			continue
+		if ch == "\\" and en_comilla != "'":
+			actual += ch
+			escape = true
+			i += 1
+			continue
 		if en_comilla.is_empty():
 			if ch == "\"" or ch == "'":
 				en_comilla = ch
@@ -805,6 +818,8 @@ func _ejecutar_pipeline_simple(limpia: String) -> Dictionary:
 				eventos.append(ev as Dictionary)
 
 	if not redir_modo.is_empty():
+		if not ok_total:
+			return {"ok": false, "stdout": "", "stderr": stderr_total, "clear": limpiar, "eventos": eventos}
 		var w_res: Dictionary = escribir_archivo(redir_dest, buffer_pipe, redir_modo == ">>")
 		if not bool(w_res["ok"]):
 			return {"ok": false, "stdout": "", "stderr": stderr_total + str(w_res["error"]) + "\n", "clear": limpiar, "eventos": eventos}
@@ -969,13 +984,20 @@ func _cmd_echo(args: Array[String]) -> Dictionary:
 	if not args.is_empty() and args[0] == "-n":
 		sin_salto = true
 		start = 1
+	var regex_var: RegEx = RegEx.new()
+	regex_var.compile("\\$(?:\\{([A-Za-z_][A-Za-z0-9_]*)\\}|([A-Za-z_][A-Za-z0-9_]*))")
 	var out_parts: PackedStringArray = PackedStringArray()
 	for i: int in range(start, args.size()):
 		var t: String = args[i]
-		if t.begins_with("$") and t.length() > 1:
-			var var_name: String = t.substr(1)
-			t = str(entorno.get(var_name, ""))
-		out_parts.append(t)
+		var res_str: String = ""
+		var pos: int = 0
+		for m: RegExMatch in regex_var.search_all(t):
+			res_str += t.substr(pos, m.get_start() - pos)
+			var var_name: String = m.get_string(1) if not m.get_string(1).is_empty() else m.get_string(2)
+			res_str += str(entorno.get(var_name, ""))
+			pos = m.get_end()
+		res_str += t.substr(pos)
+		out_parts.append(res_str)
 	return {"ok": true, "stdout": " ".join(out_parts) + ("" if sin_salto else "\n"), "stderr": "", "eventos": []}
 
 
@@ -1188,6 +1210,8 @@ func _cmd_tree(args: Array[String]) -> Dictionary:
 	var base: String = cwd if args.is_empty() else normalizar_ruta(args[0])
 	if not _nodos.has(base) or str((_nodos[base] as Dictionary)["tipo"]) != "dir":
 		return {"ok": false, "stdout": "", "stderr": "%s [error al abrir el directorio]\n" % base, "eventos": []}
+	if not _tiene_permiso_acceso(base, "r"):
+		return {"ok": false, "stdout": "", "stderr": "tree: %s: Permission denied\n" % base, "eventos": []}
 	var lineas: PackedStringArray = PackedStringArray([base])
 	_construir_tree(base, "", lineas)
 	return {"ok": true, "stdout": "\n".join(lineas) + "\n", "stderr": "", "eventos": []}
@@ -1269,16 +1293,25 @@ func _cmd_rm(args: Array[String], es_sudo: bool) -> Dictionary:
 				return {"ok": false, "stdout": "", "stderr": "rm: no se puede borrar '%s': No existe el fichero o el directorio\n" % r, "eventos": []}
 			continue
 		var n: Dictionary = _nodos[abs_r] as Dictionary
-		if bool(n.get("readonly", false)) and not es_sudo:
-			return {"ok": false, "stdout": "", "stderr": "rm: '%s': Permiso denegado\n" % r, "eventos": []}
+		var padre_rm: String = abs_r.get_base_dir()
+		if padre_rm.is_empty():
+			padre_rm = "/"
+		if not es_sudo:
+			if bool(n.get("readonly", false)) or not _tiene_permiso_acceso(abs_r, "w") or not _tiene_permiso_acceso(padre_rm, "w"):
+				return {"ok": false, "stdout": "", "stderr": "rm: '%s': Permission denied\n" % r, "eventos": []}
 		if str(n["tipo"]) == "dir" and not recursivo:
 			return {"ok": false, "stdout": "", "stderr": "rm: no se puede borrar '%s': Es un directorio\n" % r, "eventos": []}
 		if str(n["tipo"]) == "dir":
 			var pref: String = abs_r + "/"
 			var borrar: Array[String] = []
 			for k: Variant in _nodos.keys():
-				if str(k) == abs_r or str(k).begins_with(pref):
-					borrar.append(str(k))
+				var ks: String = str(k)
+				if ks == abs_r or ks.begins_with(pref):
+					if not es_sudo:
+						var nk: Dictionary = _nodos[ks] as Dictionary
+						if bool(nk.get("readonly", false)) or not _tiene_permiso_acceso(ks, "w"):
+							return {"ok": false, "stdout": "", "stderr": "rm: '%s': Permission denied\n" % ks, "eventos": []}
+					borrar.append(ks)
 			for bk: String in borrar:
 				_nodos.erase(bk)
 		else:
@@ -1306,7 +1339,10 @@ func _cmd_cp(args: Array[String]) -> Dictionary:
 	if _nodos.has(orig) and _nodos.has(dest):
 		var nodo_orig: Dictionary = _nodos[orig] as Dictionary
 		var nodo_dest: Dictionary = _nodos[dest] as Dictionary
-		nodo_dest["permisos"] = str(nodo_orig.get("permisos", "-rw-r--r--"))
+		for meta_k: String in ["permisos", "readonly", "strings", "metadata", "size_real", "tipo_file", "tipo_mime", "descripcion"]:
+			if nodo_orig.has(meta_k):
+				var val: Variant = nodo_orig[meta_k]
+				nodo_dest[meta_k] = val.duplicate(true) if (val is Dictionary or val is Array) else val
 		_nodos[dest] = nodo_dest
 	return {"ok": true, "stdout": "", "stderr": "", "eventos": [{"tipo": "archivo_copiado", "origen": orig, "destino": dest}]}
 
@@ -1322,22 +1358,49 @@ func _cmd_mv(args: Array[String]) -> Dictionary:
 	if not _nodos.has(orig):
 		return {"ok": false, "stdout": "", "stderr": "mv: no se puede efectuar `stat' sobre '%s': No existe el fichero o el directorio\n" % rutas[0], "eventos": []}
 	var nodo_orig: Dictionary = (_nodos[orig] as Dictionary).duplicate(true)
-	if bool(nodo_orig.get("readonly", false)):
+	if bool(nodo_orig.get("readonly", false)) or not _tiene_permiso_acceso(orig, "w"):
 		return {"ok": false, "stdout": "", "stderr": "mv: '%s': Permiso denegado\n" % rutas[0], "eventos": []}
 	var dest: String = normalizar_ruta(rutas[1])
 	if _nodos.has(dest) and str((_nodos[dest] as Dictionary)["tipo"]) == "dir":
 		dest = ("/" if dest == "/" else dest + "/") + orig.get_file()
 	if orig == dest:
 		return {"ok": true, "stdout": "", "stderr": "", "eventos": []}
+	if str(nodo_orig.get("tipo", "file")) == "dir":
+		if dest.begins_with(orig + "/"):
+			return {"ok": false, "stdout": "", "stderr": "mv: no se puede mover '%s' a un subdirectorio de sí mismo '%s'\n" % [rutas[0], rutas[1]], "eventos": []}
+		var padre_dest: String = dest.get_base_dir()
+		if padre_dest.is_empty():
+			padre_dest = "/"
+		if not _nodos.has(padre_dest) or str((_nodos[padre_dest] as Dictionary)["tipo"]) != "dir":
+			return {"ok": false, "stdout": "", "stderr": "mv: no se puede mover '%s' a '%s': No existe el fichero o el directorio\n" % [rutas[0], rutas[1]], "eventos": []}
+		if bool((_nodos[padre_dest] as Dictionary).get("readonly", false)) or not _tiene_permiso_acceso(padre_dest, "w"):
+			return {"ok": false, "stdout": "", "stderr": "mv: '%s': Permiso denegado\n" % rutas[1], "eventos": []}
+		var pref_orig: String = orig + "/"
+		var a_mover: Array[String] = []
+		for k: Variant in _nodos.keys():
+			var ks: String = str(k)
+			if ks == orig or ks.begins_with(pref_orig):
+				a_mover.append(ks)
+		var copia_nodos: Dictionary = {}
+		for km: String in a_mover:
+			var nm: Dictionary = (_nodos[km] as Dictionary).duplicate(true)
+			var nuevo_k: String = dest + km.substr(orig.length())
+			copia_nodos[nuevo_k] = nm
+			_nodos.erase(km)
+		for nk: Variant in copia_nodos.keys():
+			_nodos[str(nk)] = copia_nodos[nk]
+		return {"ok": true, "stdout": "", "stderr": "", "eventos": [{"tipo": "archivo_movido", "origen": orig, "destino": dest}]}
 	var cp_r: Dictionary = _cmd_cp(rutas)
 	if not bool(cp_r["ok"]):
 		return cp_r
 	if _nodos.has(dest):
 		var nodo_dest: Dictionary = _nodos[dest] as Dictionary
-		nodo_dest["permisos"] = str(nodo_orig.get("permisos", "-rw-r--r--"))
 		nodo_dest["owner"] = str(nodo_orig.get("owner", usuario))
 		nodo_dest["group"] = str(nodo_orig.get("group", usuario))
-		nodo_dest["readonly"] = bool(nodo_orig.get("readonly", false))
+		for meta_k: String in ["permisos", "readonly", "strings", "metadata", "size_real", "tipo_file", "tipo_mime", "descripcion"]:
+			if nodo_orig.has(meta_k):
+				var val: Variant = nodo_orig[meta_k]
+				nodo_dest[meta_k] = val.duplicate(true) if (val is Dictionary or val is Array) else val
 		_nodos[dest] = nodo_dest
 	_nodos.erase(orig)
 	return {"ok": true, "stdout": "", "stderr": "", "eventos": [{"tipo": "archivo_movido", "origen": orig, "destino": dest}]}
@@ -1454,7 +1517,8 @@ func _cmd_wc(args: Array[String], stdin: String, viene_de_pipe: bool) -> Diction
 	var num_l: int = contenido.count("\n")
 	if not contenido.is_empty() and not contenido.ends_with("\n"):
 		num_l += 1
-	var num_w: int = contenido.strip_edges().split(" ", false).size() if not contenido.strip_edges().is_empty() else 0
+	var texto_ws: String = contenido.strip_edges().replace("\r", " ").replace("\n", " ").replace("\t", " ")
+	var num_w: int = texto_ws.split(" ", false).size() if not texto_ws.is_empty() else 0
 	var num_c: int = contenido.to_utf8_buffer().size()
 	if solo_l:
 		return {"ok": true, "stdout": "%d%s\n" % [num_l, etiqueta], "stderr": "", "eventos": []}
@@ -1593,6 +1657,7 @@ func _cmd_diff(args: Array[String]) -> Dictionary:
 func _cmd_cut(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dictionary:
 	var delim: String = "\t"
 	var campos: Array[int] = []
+	var campos_spec: String = ""
 	var rutas: Array[String] = []
 	var i: int = 0
 	while i < args.size():
@@ -1604,16 +1669,14 @@ func _cmd_cut(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dictio
 			delim = a.substr(2)
 			i += 1
 		elif a == "-f" and i + 1 < args.size():
-			campos = _parsear_campos_cut(args[i + 1])
+			campos_spec = args[i + 1]
 			i += 2
 		elif a.begins_with("-f") and a.length() > 2:
-			campos = _parsear_campos_cut(a.substr(2))
+			campos_spec = a.substr(2)
 			i += 1
 		else:
 			rutas.append(a)
 			i += 1
-	if campos.is_empty():
-		campos.append(1)
 	if delim.is_empty():
 		delim = "\t"
 	var contenido: String = stdin if (rutas.is_empty() and viene_de_pipe) else ""
@@ -1622,6 +1685,14 @@ func _cmd_cut(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dictio
 		if not bool(lec["ok"]):
 			return {"ok": false, "stdout": "", "stderr": "cut: %s\n" % str(lec["error"]), "eventos": []}
 		contenido = str(lec["contenido"])
+	if not campos_spec.is_empty():
+		var max_col: int = 1
+		for ln_c: String in contenido.trim_suffix("\n").split("\n"):
+			if not ln_c.is_empty():
+				max_col = maxi(max_col, ln_c.split(delim).size())
+		campos = _parsear_campos_cut(campos_spec, max_col)
+	if campos.is_empty():
+		campos.append(1)
 	var out: PackedStringArray = PackedStringArray()
 	for ln: String in contenido.trim_suffix("\n").split("\n"):
 		if ln.is_empty():
@@ -1636,19 +1707,36 @@ func _cmd_cut(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dictio
 	return {"ok": true, "stdout": ("\n".join(out) + "\n") if not out.is_empty() else "", "stderr": "", "eventos": []}
 
 
-func _parsear_campos_cut(spec: String) -> Array[int]:
+func _parsear_campos_cut(spec: String, max_col: int = 64) -> Array[int]:
 	var resultado: Array[int] = []
 	for parte_raw: String in spec.split(",", false):
 		var parte: String = parte_raw.strip_edges()
 		if parte.contains("-"):
-			var extremos: PackedStringArray = parte.split("-", false)
-			if extremos.size() == 2 and extremos[0].is_valid_int() and extremos[1].is_valid_int():
-				var ini: int = maxi(1, extremos[0].to_int())
-				var fin: int = maxi(ini, extremos[1].to_int())
-				for n: int in range(ini, fin + 1):
-					resultado.append(n)
+			var extremos: PackedStringArray = parte.split("-", true)
+			if extremos.size() == 2:
+				var ini_s: String = extremos[0].strip_edges()
+				var fin_s: String = extremos[1].strip_edges()
+				if ini_s.is_empty() and fin_s.is_valid_int():
+					var fin_a: int = maxi(1, fin_s.to_int())
+					for n: int in range(1, fin_a + 1):
+						if not resultado.has(n):
+							resultado.append(n)
+				elif fin_s.is_empty() and ini_s.is_valid_int():
+					var ini_a: int = maxi(1, ini_s.to_int())
+					for n: int in range(ini_a, maxi(ini_a, max_col) + 1):
+						if not resultado.has(n):
+							resultado.append(n)
+				elif ini_s.is_valid_int() and fin_s.is_valid_int():
+					var ini: int = maxi(1, ini_s.to_int())
+					var fin: int = maxi(ini, fin_s.to_int())
+					for n: int in range(ini, fin + 1):
+						if not resultado.has(n):
+							resultado.append(n)
 		elif parte.is_valid_int():
-			resultado.append(maxi(1, parte.to_int()))
+			var num_c: int = maxi(1, parte.to_int())
+			if not resultado.has(num_c):
+				resultado.append(num_c)
+	resultado.sort()
 	return resultado
 
 
@@ -1850,13 +1938,18 @@ func _cmd_stat(args: Array[String]) -> Dictionary:
 		return {"ok": false, "stdout": "", "stderr": "stat: falta un operando\n", "eventos": []}
 	var abs_r: String = normalizar_ruta(args[0])
 	if _nodos.has(abs_r):
+		if not _tiene_permiso_acceso(abs_r, "r"):
+			return {"ok": false, "stdout": "", "stderr": "stat: %s: Permission denied\n" % args[0], "eventos": []}
 		var n: Dictionary = _nodos[abs_r] as Dictionary
+		var tam_stat: int = int(n.get("size_real", str(n["contenido"]).length()))
+		if str(n["tipo"]) == "dir":
+			tam_stat = int(n.get("size", 4096))
 		return {
 			"ok": true,
 			"stdout": "  Fichero: %s\n   Tipo: %s | Tamaño: %d bytes\n  Acceso: %s  Uid: %s  Gid: %s\n  Modificado: %s\n" % [
 				abs_r,
 				str(n["tipo"]),
-				str(n["contenido"]).length(),
+				tam_stat,
 				str(n["permisos"]),
 				str(n["owner"]),
 				str(n["group"]),
@@ -2138,60 +2231,70 @@ func _aplicar_modo_chmod(perm_actual: String, modo: String) -> String:
 	for idx: int in range(1, 10):
 		bits.append(p[idx])
 
-	if modo.length() == 3 and modo.is_valid_int():
-		var tri: String = ""
-		for i: int in range(3):
-			var d: int = modo[i].to_int()
-			if d < 0 or d > 7:
-				return ""
-			tri += "r" if (d & 4) != 0 else "-"
-			tri += "w" if (d & 2) != 0 else "-"
-			tri += "x" if (d & 1) != 0 else "-"
-		return tipo_ch + tri
+	if modo.length() == 3 or modo.length() == 4:
+		var es_octal: bool = true
+		for ch_o: String in modo:
+			if not ch_o in ["0", "1", "2", "3", "4", "5", "6", "7"]:
+				es_octal = false
+				break
+		if es_octal:
+			var octal3: String = modo.substr(modo.length() - 3)
+			var tri: String = ""
+			for i: int in range(3):
+				var d: int = octal3[i].to_int()
+				tri += "r" if (d & 4) != 0 else "-"
+				tri += "w" if (d & 2) != 0 else "-"
+				tri += "x" if (d & 1) != 0 else "-"
+			return tipo_ch + tri
 
-	var idx_op: int = -1
-	var op: String = ""
-	for i: int in range(modo.length()):
-		if modo[i] == "+" or modo[i] == "-" or modo[i] == "=":
-			idx_op = i
-			op = modo[i]
-			break
-	if idx_op == -1 or idx_op == modo.length() - 1:
-		return ""
-	var quien: String = modo.substr(0, idx_op)
-	var que: String = modo.substr(idx_op + 1)
-	if quien.is_empty():
-		quien = "a"
-	var offsets: Array[int] = []
-	for ch_q: String in quien:
-		if ch_q == "a":
-			offsets = [0, 3, 6]
-			break
-		elif ch_q == "u" and not offsets.has(0):
-			offsets.append(0)
-		elif ch_q == "g" and not offsets.has(3):
-			offsets.append(3)
-		elif ch_q == "o" and not offsets.has(6):
-			offsets.append(6)
-		else:
+	var clausulas: PackedStringArray = modo.split(",", true)
+	for clausula_raw: String in clausulas:
+		var clausula: String = clausula_raw.strip_edges()
+		if clausula.is_empty():
 			return ""
-	if op == "=":
-		for off: int in offsets:
-			bits[off] = "-"
-			bits[off + 1] = "-"
-			bits[off + 2] = "-"
-	for ch_p: String in que:
-		var pos_rel: int = -1
-		if ch_p == "r":
-			pos_rel = 0
-		elif ch_p == "w":
-			pos_rel = 1
-		elif ch_p == "x":
-			pos_rel = 2
-		else:
+		var idx_op: int = -1
+		var op: String = ""
+		for i: int in range(clausula.length()):
+			if clausula[i] == "+" or clausula[i] == "-" or clausula[i] == "=":
+				idx_op = i
+				op = clausula[i]
+				break
+		if idx_op == -1 or idx_op == clausula.length() - 1:
 			return ""
-		for off: int in offsets:
-			bits[off + pos_rel] = "-" if op == "-" else ch_p
+		var quien: String = clausula.substr(0, idx_op)
+		var que: String = clausula.substr(idx_op + 1)
+		if quien.is_empty():
+			quien = "a"
+		var offsets: Array[int] = []
+		for ch_q: String in quien:
+			if ch_q == "a":
+				offsets = [0, 3, 6]
+				break
+			elif ch_q == "u" and not offsets.has(0):
+				offsets.append(0)
+			elif ch_q == "g" and not offsets.has(3):
+				offsets.append(3)
+			elif ch_q == "o" and not offsets.has(6):
+				offsets.append(6)
+			else:
+				return ""
+		if op == "=":
+			for off: int in offsets:
+				bits[off] = "-"
+				bits[off + 1] = "-"
+				bits[off + 2] = "-"
+		for ch_p: String in que:
+			var pos_rel: int = -1
+			if ch_p == "r":
+				pos_rel = 0
+			elif ch_p == "w":
+				pos_rel = 1
+			elif ch_p == "x":
+				pos_rel = 2
+			else:
+				return ""
+			for off: int in offsets:
+				bits[off + pos_rel] = "-" if op == "-" else ch_p
 	return tipo_ch + "".join(bits)
 
 
