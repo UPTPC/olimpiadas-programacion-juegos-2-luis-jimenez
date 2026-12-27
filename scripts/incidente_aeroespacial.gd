@@ -108,10 +108,10 @@ class RadarAzimutOrbital extends Control:
 
 		var fuente: Font = ThemeDB.fallback_font
 		if fuente != null:
-			draw_string(fuente, c + Vector2(-6.0, -r - 4.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.60, 0.78, 0.96, 0.85))
-			draw_string(fuente, c + Vector2(-5.0, r + 11.0), "S", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.60, 0.78, 0.96, 0.85))
-			draw_string(fuente, c + Vector2(r + 4.0, 3.0), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.60, 0.78, 0.96, 0.85))
-			draw_string(fuente, c + Vector2(-r - 12.0, 3.0), "W", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.60, 0.78, 0.96, 0.85))
+			draw_string(fuente, c + Vector2(-6.0, -r - 4.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.60, 0.78, 0.96, 0.85))
+			draw_string(fuente, c + Vector2(-5.0, r + 11.0), "S", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.60, 0.78, 0.96, 0.85))
+			draw_string(fuente, c + Vector2(r + 4.0, 3.0), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.60, 0.78, 0.96, 0.85))
+			draw_string(fuente, c + Vector2(-r - 12.0, 3.0), "W", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.60, 0.78, 0.96, 0.85))
 
 		# Vector objetivo (verde)
 		var rad_obj: float = deg_to_rad(az_obj - 90.0)
@@ -131,15 +131,15 @@ class RadarAzimutOrbital extends Control:
 		var x_info: float = c.x + r + 32.0
 		var w_info: float = maxf(80.0, w - x_info - 16.0)
 		if fuente != null:
-			draw_string(fuente, Vector2(x_info, 22.0), "POTENCIA DE PORTADORA RF", HORIZONTAL_ALIGNMENT_LEFT, w_info, 10, Color(0.65, 0.76, 0.94, 1.0))
+			draw_string(fuente, Vector2(x_info, 22.0), "POTENCIA DE PORTADORA RF", HORIZONTAL_ALIGNMENT_LEFT, w_info, 11, Color(0.65, 0.76, 0.94, 1.0))
 			var col_rf: Color = Color(0.20, 0.83, 0.60, 1.0) if senal >= 85 else (Color(0.98, 0.75, 0.14, 1.0) if senal >= 55 else Color(0.98, 0.44, 0.52, 1.0))
 			draw_rect(Rect2(x_info, 30.0, w_info, 16.0), Color(0.08, 0.10, 0.20, 1.0), true)
 			draw_rect(Rect2(x_info, 30.0, w_info * clampf(float(senal) / 100.0, 0.0, 1.0), 16.0), col_rf, true)
 			draw_rect(Rect2(x_info, 30.0, w_info, 16.0), Color(0.32, 0.42, 0.66, 0.8), false, 1.0)
 			var snr_db: float = float(estado.get("snr_db", (float(senal) / 100.0) * 30.0 - 6.0))
-			draw_string(fuente, Vector2(x_info + 4.0, 42.0), "%+.1f dB SNR" % snr_db, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.04, 0.06, 0.12, 1.0) if senal > 45 else Color(0.95, 0.97, 1.0, 1.0))
+			draw_string(fuente, Vector2(x_info + 4.0, 42.0), "%+.1f dB SNR" % snr_db, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.04, 0.06, 0.12, 1.0) if senal > 45 else Color(0.95, 0.97, 1.0, 1.0))
 
-			draw_string(fuente, Vector2(x_info, 66.0), "Objetivo SAT-ANDES 4: %.1f°" % az_obj, HORIZONTAL_ALIGNMENT_LEFT, w_info, 10, Color(0.20, 0.83, 0.60, 1.0))
+			draw_string(fuente, Vector2(x_info, 66.0), "Objetivo SAT-ANDES 4: %.1f°" % az_obj, HORIZONTAL_ALIGNMENT_LEFT, w_info, 11, Color(0.20, 0.83, 0.60, 1.0))
 			draw_string(fuente, Vector2(x_info, 84.0), "Antena T-09 actual:   %.1f°" % az_act, HORIZONTAL_ALIGNMENT_LEFT, w_info, 10, col_ant)
 			var txt_sync: String = "ENLACE: ENGANCHADO" if sync_ok else ("ENLACE: LISTO PARA RESINC" if az_ok else "ENLACE: FUERA DE VENTANA")
 			draw_string(fuente, Vector2(x_info, 104.0), txt_sync, HORIZONTAL_ALIGNMENT_LEFT, w_info, 10, col_ant)
@@ -322,7 +322,7 @@ func _estilizar_boton_cabecera(btn: Button) -> void:
 	btn.add_theme_stylebox_override("normal", _crear_sb(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 2, 4, 1))
 	btn.add_theme_stylebox_override("hover", _crear_sb(Color(1.0, 1.0, 1.0, 0.14), COLOR_CIAN, 1, 2, 4, 1))
 	btn.add_theme_stylebox_override("pressed", _crear_sb(Color(1.0, 1.0, 1.0, 0.24), COLOR_VERDE, 1, 2, 4, 1))
-	btn.add_theme_font_size_override("font_size", 10)
+	btn.add_theme_font_size_override("font_size", 11)
 	btn.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	btn.add_theme_color_override("font_hover_color", Color.WHITE)
 
@@ -392,19 +392,19 @@ func _construir_barra_superior() -> PanelContainer:
 
 	_lbl_estado_sup = Label.new()
 	_lbl_estado_sup.text = "[!] SEÑAL COMPROMETIDA"
-	_lbl_estado_sup.add_theme_font_size_override("font_size", 10)
+	_lbl_estado_sup.add_theme_font_size_override("font_size", 11)
 	_lbl_estado_sup.add_theme_color_override("font_color", COLOR_CORAL)
 	_panel_estado_sup.add_child(_lbl_estado_sup)
 
 	var reloj: Label = Label.new()
 	reloj.text = "UTC 02:14"
-	reloj.add_theme_font_size_override("font_size", 10)
+	reloj.add_theme_font_size_override("font_size", 11)
 	reloj.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	h.add_child(reloj)
 
 	var btn_volver: Button = Button.new()
 	btn_volver.text = "VOLVER A INCIDENTES"
-	_estilizar_boton(btn_volver, COLOR_BORDE, 10, 10, 3)
+	_estilizar_boton(btn_volver, COLOR_BORDE, 11, 10, 3)
 	btn_volver.pressed.connect(_on_volver_incidentes_pressed)
 	h.add_child(btn_volver)
 	return barra
@@ -432,13 +432,13 @@ func _construir_subbarra_paneles() -> PanelContainer:
 
 	var btn_reorg: Button = Button.new()
 	btn_reorg.text = "[ REORGANIZAR ]"
-	_estilizar_boton(btn_reorg, COLOR_BORDE, 9, 8, 2)
+	_estilizar_boton(btn_reorg, COLOR_BORDE, 11, 8, 2)
 	btn_reorg.pressed.connect(func() -> void: _reproducir_sfx("tecleo"); _ordenar_ventanas(true))
 	h.add_child(btn_reorg)
 
 	var btn_brief: Button = Button.new()
 	btn_brief.text = "[ BRIEFING ]"
-	_estilizar_boton(btn_brief, COLOR_VIOLETA, 9, 8, 2)
+	_estilizar_boton(btn_brief, COLOR_VIOLETA, 11, 8, 2)
 	btn_brief.pressed.connect(_on_abrir_briefing_pressed)
 	h.add_child(btn_brief)
 	return sub
@@ -447,7 +447,7 @@ func _construir_subbarra_paneles() -> PanelContainer:
 func _agregar_boton_subbarra(contenedor: HBoxContainer, id: String, texto: String, accion: Callable) -> void:
 	var btn: Button = Button.new()
 	btn.text = texto
-	_estilizar_boton(btn, COLOR_BORDE, 9, 10, 2)
+	_estilizar_boton(btn, COLOR_BORDE, 11, 10, 2)
 	btn.pressed.connect(accion)
 	contenedor.add_child(btn)
 
@@ -888,7 +888,7 @@ func _construir_ventana_consola() -> void:
 
 	_prompt_consola = Label.new()
 	_prompt_consola.text = "vuelo@orbit-t09:~$"
-	_prompt_consola.add_theme_font_size_override("font_size", 10)
+	_prompt_consola.add_theme_font_size_override("font_size", 11)
 	_prompt_consola.add_theme_color_override("font_color", COLOR_CIAN)
 	fila.add_child(_prompt_consola)
 
@@ -906,7 +906,7 @@ func _construir_ventana_consola() -> void:
 
 	var btn_run: Button = Button.new()
 	btn_run.text = "[EJECUTAR]"
-	_estilizar_boton(btn_run, COLOR_CIAN, 10, 8, 4)
+	_estilizar_boton(btn_run, COLOR_CIAN, 11, 8, 4)
 	btn_run.pressed.connect(func() -> void: _on_consola_text_submitted(_entrada_consola.text))
 	fila.add_child(btn_run)
 
@@ -934,20 +934,20 @@ func _construir_ventana_explorador() -> void:
 	for acc: Dictionary in accesos:
 		var b: Button = Button.new()
 		b.text = str(acc["txt"])
-		_estilizar_boton(b, COLOR_BORDE, 9, 6, 2)
+		_estilizar_boton(b, COLOR_BORDE, 11, 6, 2)
 		var ruta_acc: String = str(acc["ruta"])
 		b.pressed.connect(func() -> void: _abrir_carpeta_en_explorador(ruta_acc))
 		nav.add_child(b)
 
 	_btn_ocultos = Button.new()
 	_btn_ocultos.text = "Ocultos"
-	_estilizar_boton(_btn_ocultos, COLOR_BORDE, 9, 6, 2)
+	_estilizar_boton(_btn_ocultos, COLOR_BORDE, 11, 6, 2)
 	_btn_ocultos.pressed.connect(_on_toggle_ocultos)
 	nav.add_child(_btn_ocultos)
 
 	_lbl_ruta_exp = Label.new()
 	_lbl_ruta_exp.text = "Ruta: ~/orbita/"
-	_lbl_ruta_exp.add_theme_font_size_override("font_size", 10)
+	_lbl_ruta_exp.add_theme_font_size_override("font_size", 11)
 	_lbl_ruta_exp.add_theme_color_override("font_color", COLOR_VIOLETA)
 	cont.add_child(_lbl_ruta_exp)
 
@@ -978,7 +978,7 @@ func _construir_ventana_explorador() -> void:
 	_lbl_archivo_visor = Label.new()
 	_lbl_archivo_visor.text = "~/telemetria_rf/deriva_orbital.log"
 	_lbl_archivo_visor.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_lbl_archivo_visor.add_theme_font_size_override("font_size", 9)
+	_lbl_archivo_visor.add_theme_font_size_override("font_size", 11)
 	_lbl_archivo_visor.add_theme_color_override("font_color", COLOR_CIAN)
 	v_visor.add_child(_lbl_archivo_visor)
 
@@ -1010,7 +1010,7 @@ func _construir_ventana_azimut() -> void:
 
 	_lbl_metricas_az = Label.new()
 	_lbl_metricas_az.text = "Azimut: 214.0° | Objetivo: 142.5° | Deriva: 71.5° | SNR: +1.2 dB"
-	_lbl_metricas_az.add_theme_font_size_override("font_size", 10)
+	_lbl_metricas_az.add_theme_font_size_override("font_size", 11)
 	_lbl_metricas_az.add_theme_color_override("font_color", COLOR_CIAN)
 	cont.add_child(_lbl_metricas_az)
 
@@ -1023,7 +1023,7 @@ func _construir_ventana_azimut() -> void:
 		btn_d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var signo: String = "+" if delta > 0.0 else ""
 		btn_d.text = "%s%s°" % [signo, str(delta).trim_suffix(".0")]
-		_estilizar_boton(btn_d, COLOR_BORDE, 10, 4, 4)
+		_estilizar_boton(btn_d, COLOR_BORDE, 11, 4, 4)
 		btn_d.pressed.connect(_on_ajustar_azimut_pressed.bind(delta))
 		fila_deg.add_child(btn_d)
 
@@ -1034,14 +1034,14 @@ func _construir_ventana_azimut() -> void:
 	var btn_alinear: Button = Button.new()
 	btn_alinear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_alinear.text = "[ ALINEAR A EFEMÉRIDES ]"
-	_estilizar_boton(btn_alinear, COLOR_VIOLETA, 10, 8, 5)
+	_estilizar_boton(btn_alinear, COLOR_VIOLETA, 11, 8, 5)
 	btn_alinear.pressed.connect(_on_alinear_efemerides_pressed)
 	fila_acc.add_child(btn_alinear)
 
 	_btn_resinc = Button.new()
 	_btn_resinc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_resinc.text = "[ RESINCRONIZAR ENLACE RF ]"
-	_estilizar_boton(_btn_resinc, COLOR_CIAN, 10, 8, 5)
+	_estilizar_boton(_btn_resinc, COLOR_CIAN, 11, 8, 5)
 	_btn_resinc.pressed.connect(_on_resincronizar_pressed)
 	fila_acc.add_child(_btn_resinc)
 
@@ -1075,7 +1075,7 @@ func _construir_ventana_auditoria() -> void:
 
 	_lbl_feedback_aud = Label.new()
 	_lbl_feedback_aud.text = "Estación T-09 · Verificación orbital directa"
-	_lbl_feedback_aud.add_theme_font_size_override("font_size", 10)
+	_lbl_feedback_aud.add_theme_font_size_override("font_size", 11)
 	_lbl_feedback_aud.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	cont.add_child(_lbl_feedback_aud)
 
@@ -1098,7 +1098,7 @@ func _crear_fila_auditoria(contenedor: VBoxContainer) -> Array:
 	var lbl: Label = Label.new()
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_font_size_override("font_size", 11)
 	lbl.add_theme_color_override("font_color", COLOR_TEXTO)
 	h.add_child(lbl)
 
@@ -1162,6 +1162,8 @@ func _construir_overlay_intro() -> void:
 	_estilizar_boton(btn_ini, COLOR_CIAN, 11, 12, 6)
 	btn_ini.pressed.connect(func() -> void: _panel_intro.visible = false; _reproducir_sfx("correo"); _enfocar_entrada_consola())
 	fila_b.add_child(btn_ini)
+	btn_ini.focus_mode = Control.FOCUS_ALL
+	btn_ini.call_deferred("grab_focus")
 
 	var btn_vol: Button = Button.new()
 	btn_vol.custom_minimum_size = Vector2(170, 36)
@@ -1212,7 +1214,7 @@ func _construir_overlay_exito() -> void:
 	v.add_child(HSeparator.new())
 
 	var desc: Label = Label.new()
-	desc.text = "Script de suplantación neutralizado, efemérides firmadas 2026-Q4 verificadas por SHA-256 y portadora RF resincronizada en 142.5°."
+	desc.text = "Script de suplantación neutralizado, efemérides 2026-Q4 verificadas por SHA-256 y portadora RF resincronizada en 142.5°.\n\n[Nota de inteligencia] Los paquetes de telemetría suplantada apuntaban a un repetidor vinculado con la red de Corporación Elysium / Proyecto Quimera. Caso final completado."
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.add_theme_font_size_override("font_size", 12)
@@ -1291,11 +1293,20 @@ func _abrir_archivo_en_visor(ruta_raw: String) -> void:
 	var lectura: Dictionary = _fs.leer_archivo(ruta_raw)
 	if not bool(lectura.get("ok", false)):
 		return
-	_ruta_archivo_visor = str(lectura["ruta"])
+	var nueva_ruta: String = str(lectura["ruta"])
+	var nuevo_txt: String = str(lectura["contenido"])
 	if is_instance_valid(_lbl_archivo_visor):
-		_lbl_archivo_visor.text = _fs.obtener_ruta_corta(_ruta_archivo_visor)
+		_lbl_archivo_visor.text = _fs.obtener_ruta_corta(nueva_ruta)
 	if is_instance_valid(_texto_visor):
-		_texto_visor.text = str(lectura["contenido"])
+		if _ruta_archivo_visor == nueva_ruta and _texto_visor.text == nuevo_txt:
+			return
+		var vbar: VScrollBar = _texto_visor.get_v_scroll_bar()
+		var scroll_prev: float = vbar.value if vbar != null else 0.0
+		var misma_ruta: bool = _ruta_archivo_visor == nueva_ruta
+		_texto_visor.text = nuevo_txt
+		if misma_ruta and vbar != null:
+			vbar.set_deferred("value", scroll_prev)
+	_ruta_archivo_visor = nueva_ruta
 
 
 func _actualizar_explorador() -> void:
@@ -1355,7 +1366,7 @@ func _actualizar_explorador() -> void:
 	if dirs.is_empty() and files.is_empty():
 		var vac: Label = Label.new()
 		vac.text = "(carpeta vacía)"
-		vac.add_theme_font_size_override("font_size", 10)
+		vac.add_theme_font_size_override("font_size", 11)
 		vac.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 		_lista_explorador.add_child(vac)
 
@@ -1376,7 +1387,7 @@ func _agregar_fila_explorador(nombre: String, badge: String, col_badge: Color, a
 	lbl_n.text = nombre
 	lbl_n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	lbl_n.add_theme_font_size_override("font_size", 10)
+	lbl_n.add_theme_font_size_override("font_size", 11)
 	lbl_n.add_theme_color_override("font_color", COLOR_CIAN if nombre.begins_with("[DIR]") else COLOR_TEXTO)
 	lbl_n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(lbl_n)
@@ -1384,7 +1395,7 @@ func _agregar_fila_explorador(nombre: String, badge: String, col_badge: Color, a
 	if not badge.is_empty():
 		var lbl_b: Label = Label.new()
 		lbl_b.text = badge
-		lbl_b.add_theme_font_size_override("font_size", 9)
+		lbl_b.add_theme_font_size_override("font_size", 11)
 		lbl_b.add_theme_color_override("font_color", col_badge)
 		lbl_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(lbl_b)
@@ -1596,6 +1607,18 @@ func _marcar_incidente_completado() -> void:
 	if is_instance_valid(_panel_exito):
 		_panel_exito.visible = true
 		_panel_exito.move_to_front()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _transicion_en_curso:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if is_instance_valid(_panel_exito) and _panel_exito.visible:
+			_panel_exito.visible = false
+			_enfocar_entrada_consola()
+		else:
+			_on_volver_incidentes_pressed()
 
 
 func _on_volver_incidentes_pressed() -> void:

@@ -1487,7 +1487,7 @@ func _construir_overlay_exito() -> void:
 	vbox.add_child(HSeparator.new())
 
 	var desc: Label = Label.new()
-	desc.text = "El token clínico fue verificado correctamente. Las estaciones de UCI, farmacia y monitoreo regresan a operación normal en Hospital San Lucas."
+	desc.text = "El token clínico fue verificado correctamente. Las estaciones de UCI, farmacia y monitoreo regresan a operación normal en Hospital San Lucas.\n\n[Nota de inteligencia] Los encabezados del señuelo comparten patrón de infraestructura observado en incidentes de Corporación Elysium / Proyecto Quimera."
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.add_theme_font_size_override("font_size", 12)
@@ -1511,11 +1511,38 @@ func _construir_overlay_exito() -> void:
 	fila.add_child(btn_seguir)
 
 	var btn_volver: Button = Button.new()
-	btn_volver.custom_minimum_size = Vector2(180, 38)
+	btn_volver.custom_minimum_size = Vector2(168, 38)
 	btn_volver.text = "VOLVER A INCIDENTES"
-	_estilizar_boton_sistema(btn_volver, COLOR_VERDE, 12)
+	_estilizar_boton_sistema(btn_volver, COLOR_TEXTO_SUAVE, 11)
 	btn_volver.pressed.connect(_on_volver_incidentes_pressed)
 	fila.add_child(btn_volver)
+
+	var btn_sig: Button = Button.new()
+	btn_sig.custom_minimum_size = Vector2(176, 38)
+	btn_sig.text = "SIGUIENTE INCIDENTE"
+	_estilizar_boton_sistema(btn_sig, COLOR_VERDE, 11)
+	btn_sig.pressed.connect(func() -> void:
+		if _transicion_en_curso:
+			return
+		_transicion_en_curso = true
+		_reproducir_sfx("tecleo")
+		get_tree().change_scene_to_file("res://scenes/incidente_empresa.tscn")
+	)
+	fila.add_child(btn_sig)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _transicion_en_curso:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if is_instance_valid(_panel_exito) and _panel_exito.visible:
+			_panel_exito.visible = false
+			_enfocar_entrada_terminal()
+		elif is_instance_valid(_panel_intro) and _panel_intro.visible:
+			_on_volver_incidentes_pressed()
+		else:
+			_on_volver_incidentes_pressed()
 
 
 func _al_iniciar_incidente() -> void:
@@ -1593,11 +1620,11 @@ func _actualizar_explorador() -> void:
 			var estado_col: Color = COLOR_TEXTO_SUAVE
 
 			if f == "factura_proveedor.eml":
-				estado_txt = "PHISHING!"
-				estado_col = COLOR_ROJO
+				estado_txt = "CORREO"
+				estado_col = COLOR_TEXTO_SUAVE
 			elif f.ends_with(".b64"):
-				estado_txt = "CODIF. B64"
-				estado_col = COLOR_AMBAR
+				estado_txt = "DATOS"
+				estado_col = COLOR_TEXTO_SUAVE
 			elif f.begins_with("."):
 				estado_txt = "OCULTO"
 				estado_col = COLOR_CIAN

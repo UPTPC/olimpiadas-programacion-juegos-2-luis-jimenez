@@ -162,7 +162,7 @@ class DiagramaRedElectrica extends Control:
 			draw_rect(caja, Color(0.11, 0.13, 0.16, 1.0), true)
 			draw_rect(caja, col_n, false, 1.6)
 			if fuente != null:
-				draw_string(fuente, Vector2(caja.position.x, caja.position.y + 11.0), id_s.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, caja.size.x, 9, Color(0.92, 0.95, 0.98, 1.0))
+				draw_string(fuente, Vector2(caja.position.x, caja.position.y + 11.0), id_s.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, caja.size.x, 11, Color(0.92, 0.95, 0.98, 1.0))
 				draw_string(fuente, Vector2(caja.position.x, caja.position.y + 22.0), "%d/%d MW" % [carga, cap], HORIZONTAL_ALIGNMENT_CENTER, caja.size.x, 8, col_n)
 
 			# Ramal DESVIO-AUX saliendo de Occidente
@@ -354,7 +354,7 @@ func _estilizar_boton_cabecera(btn: Button) -> void:
 	btn.add_theme_stylebox_override("normal", _crear_sb(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 2, 4, 1))
 	btn.add_theme_stylebox_override("hover", _crear_sb(Color(1.0, 1.0, 1.0, 0.14), COLOR_AMBAR, 1, 2, 4, 1))
 	btn.add_theme_stylebox_override("pressed", _crear_sb(Color(1.0, 1.0, 1.0, 0.24), COLOR_VERDE, 1, 2, 4, 1))
-	btn.add_theme_font_size_override("font_size", 10)
+	btn.add_theme_font_size_override("font_size", 11)
 	btn.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	btn.add_theme_color_override("font_hover_color", Color.WHITE)
 
@@ -431,19 +431,19 @@ func _construir_barra_superior() -> PanelContainer:
 
 	_lbl_estado_sup = Label.new()
 	_lbl_estado_sup.text = "[!] ALERTA DE FRECUENCIA"
-	_lbl_estado_sup.add_theme_font_size_override("font_size", 10)
+	_lbl_estado_sup.add_theme_font_size_override("font_size", 11)
 	_lbl_estado_sup.add_theme_color_override("font_color", Color(1.0, 0.65, 0.65, 1.0))
 	_panel_estado_sup.add_child(_lbl_estado_sup)
 
 	var hora: Label = Label.new()
 	hora.text = "19:30 PICO"
-	hora.add_theme_font_size_override("font_size", 10)
+	hora.add_theme_font_size_override("font_size", 11)
 	hora.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	h.add_child(hora)
 
 	var btn_volver: Button = Button.new()
 	btn_volver.text = "VOLVER A INCIDENTES"
-	_estilizar_boton(btn_volver, COLOR_ACERO, 10, 10, 3)
+	_estilizar_boton(btn_volver, COLOR_ACERO, 11, 10, 3)
 	btn_volver.pressed.connect(_on_volver_incidentes_pressed)
 	h.add_child(btn_volver)
 	return barra
@@ -478,7 +478,7 @@ func _agregar_boton_riel(contenedor: VBoxContainer, id: String, sigla: String, t
 	var btn: Button = Button.new()
 	btn.custom_minimum_size = Vector2(46, 42)
 	btn.tooltip_text = tip
-	_estilizar_boton(btn, COLOR_ACERO, 10, 2, 2)
+	_estilizar_boton(btn, COLOR_ACERO, 11, 2, 2)
 	btn.pressed.connect(accion)
 
 	var v: VBoxContainer = VBoxContainer.new()
@@ -923,7 +923,7 @@ func _construir_ventana_simulador() -> void:
 
 	_lbl_resumen_sim = Label.new()
 	_lbl_resumen_sim.text = "Demanda: 0 MW | Gen: 0 MW | Frec: 60.00 Hz"
-	_lbl_resumen_sim.add_theme_font_size_override("font_size", 10)
+	_lbl_resumen_sim.add_theme_font_size_override("font_size", 11)
 	_lbl_resumen_sim.add_theme_color_override("font_color", COLOR_CIAN)
 	cont.add_child(_lbl_resumen_sim)
 
@@ -952,20 +952,20 @@ func _construir_ventana_simulador() -> void:
 
 		var lbl_nom: Label = Label.new()
 		lbl_nom.text = id_nodo.to_upper()
-		lbl_nom.add_theme_font_size_override("font_size", 10)
+		lbl_nom.add_theme_font_size_override("font_size", 11)
 		lbl_nom.add_theme_color_override("font_color", COLOR_TEXTO)
 		v_txt.add_child(lbl_nom)
 
 		var lbl_met: Label = Label.new()
 		lbl_met.text = "0/0 MW · ACTIVA"
-		lbl_met.add_theme_font_size_override("font_size", 9)
+		lbl_met.add_theme_font_size_override("font_size", 11)
 		lbl_met.add_theme_color_override("font_color", COLOR_VERDE)
 		v_txt.add_child(lbl_met)
 
 		var btn_tog: Button = Button.new()
 		btn_tog.text = "AISLAR"
 		btn_tog.custom_minimum_size = Vector2(76, 24)
-		_estilizar_boton(btn_tog, COLOR_ACERO, 9, 6, 2)
+		_estilizar_boton(btn_tog, COLOR_ACERO, 11, 6, 2)
 		btn_tog.pressed.connect(_on_toggle_subestacion.bind(id_nodo))
 		h.add_child(btn_tog)
 
@@ -987,13 +987,13 @@ func _construir_ventana_simulador() -> void:
 	_lbl_desvio_sim = Label.new()
 	_lbl_desvio_sim.text = "RAMAL DESVÍO-AUX (Occidente +240 MW): CONECTADO"
 	_lbl_desvio_sim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lbl_desvio_sim.add_theme_font_size_override("font_size", 10)
+	_lbl_desvio_sim.add_theme_font_size_override("font_size", 11)
 	_lbl_desvio_sim.add_theme_color_override("font_color", Color(1.0, 0.68, 0.68, 1.0))
 	h_d.add_child(_lbl_desvio_sim)
 
 	_btn_aislar_desvio = Button.new()
 	_btn_aislar_desvio.text = "[ AISLAR DESVÍO ]"
-	_estilizar_boton(_btn_aislar_desvio, COLOR_ROJO, 10, 8, 2)
+	_estilizar_boton(_btn_aislar_desvio, COLOR_ROJO, 11, 8, 2)
 	_btn_aislar_desvio.pressed.connect(_on_aislar_desvio_pressed)
 	h_d.add_child(_btn_aislar_desvio)
 
@@ -1026,7 +1026,7 @@ func _construir_ventana_consola() -> void:
 
 	_prompt_consola = Label.new()
 	_prompt_consola.text = "despachador@sin-01:~$"
-	_prompt_consola.add_theme_font_size_override("font_size", 10)
+	_prompt_consola.add_theme_font_size_override("font_size", 11)
 	_prompt_consola.add_theme_color_override("font_color", COLOR_AMBAR)
 	fila.add_child(_prompt_consola)
 
@@ -1044,7 +1044,7 @@ func _construir_ventana_consola() -> void:
 
 	var btn_run: Button = Button.new()
 	btn_run.text = "[EJECUTAR]"
-	_estilizar_boton(btn_run, COLOR_AMBAR, 10, 8, 4)
+	_estilizar_boton(btn_run, COLOR_AMBAR, 11, 8, 4)
 	btn_run.pressed.connect(func() -> void: _on_consola_text_submitted(_entrada_consola.text))
 	fila.add_child(btn_run)
 
@@ -1072,20 +1072,20 @@ func _construir_ventana_explorador() -> void:
 	for acc: Dictionary in accesos:
 		var b: Button = Button.new()
 		b.text = str(acc["txt"])
-		_estilizar_boton(b, COLOR_ACERO, 9, 6, 2)
+		_estilizar_boton(b, COLOR_ACERO, 11, 6, 2)
 		var ruta_acc: String = str(acc["ruta"])
 		b.pressed.connect(func() -> void: _abrir_carpeta_en_explorador(ruta_acc))
 		nav.add_child(b)
 
 	_btn_ocultos = Button.new()
 	_btn_ocultos.text = "Ocultos"
-	_estilizar_boton(_btn_ocultos, COLOR_ACERO, 9, 6, 2)
+	_estilizar_boton(_btn_ocultos, COLOR_ACERO, 11, 6, 2)
 	_btn_ocultos.pressed.connect(_on_toggle_ocultos)
 	nav.add_child(_btn_ocultos)
 
 	_lbl_ruta_exp = Label.new()
 	_lbl_ruta_exp.text = "Ruta: ~/despacho/"
-	_lbl_ruta_exp.add_theme_font_size_override("font_size", 10)
+	_lbl_ruta_exp.add_theme_font_size_override("font_size", 11)
 	_lbl_ruta_exp.add_theme_color_override("font_color", COLOR_CIAN)
 	cont.add_child(_lbl_ruta_exp)
 
@@ -1116,7 +1116,7 @@ func _construir_ventana_explorador() -> void:
 	_lbl_archivo_visor = Label.new()
 	_lbl_archivo_visor.text = "~/telemetria/alerta_desvio.log"
 	_lbl_archivo_visor.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_lbl_archivo_visor.add_theme_font_size_override("font_size", 9)
+	_lbl_archivo_visor.add_theme_font_size_override("font_size", 11)
 	_lbl_archivo_visor.add_theme_color_override("font_color", COLOR_AMBAR)
 	panel_visor.add_child(_lbl_archivo_visor)
 
@@ -1167,7 +1167,7 @@ func _construir_ventana_auditoria() -> void:
 	_lbl_feedback_aud.text = "Auditoría de despacho nacional · Verificación directa"
 	_lbl_feedback_aud.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_feedback_aud.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_lbl_feedback_aud.add_theme_font_size_override("font_size", 10)
+	_lbl_feedback_aud.add_theme_font_size_override("font_size", 11)
 	_lbl_feedback_aud.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	pie_h.add_child(_lbl_feedback_aud)
 
@@ -1190,7 +1190,7 @@ func _crear_fila_auditoria(contenedor: VBoxContainer) -> Array:
 	var lbl: Label = Label.new()
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_font_size_override("font_size", 11)
 	lbl.add_theme_color_override("font_color", COLOR_TEXTO)
 	h.add_child(lbl)
 
@@ -1254,6 +1254,8 @@ func _construir_overlay_intro() -> void:
 	_estilizar_boton(btn_ini, COLOR_AMBAR, 11, 12, 6)
 	btn_ini.pressed.connect(func() -> void: _panel_intro.visible = false; _reproducir_sfx("correo"); _enfocar_entrada_consola())
 	fila_b.add_child(btn_ini)
+	btn_ini.focus_mode = Control.FOCUS_ALL
+	btn_ini.call_deferred("grab_focus")
 
 	var btn_vol: Button = Button.new()
 	btn_vol.custom_minimum_size = Vector2(170, 36)
@@ -1304,7 +1306,7 @@ func _construir_overlay_exito() -> void:
 	v.add_child(HSeparator.new())
 
 	var desc: Label = Label.new()
-	desc.text = "Desvío DESVÍO-AUX neutralizado, perfil de balanceo hora pico restaurado (SHA-256 verificado) y las 4 subestaciones operando en frecuencia nominal sin sobrecargas."
+	desc.text = "Desvío DESVÍO-AUX neutralizado, perfil de balanceo hora pico restaurado (SHA-256 verificado) y las 4 subestaciones operando en frecuencia nominal sin sobrecargas.\n\n[Nota de inteligencia] La regla nocturna inyectada reutiliza la misma lógica de persistencia programada hallada en Corporación Elysium / Proyecto Quimera."
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.add_theme_font_size_override("font_size", 12)
@@ -1324,11 +1326,36 @@ func _construir_overlay_exito() -> void:
 	fila_b.add_child(btn_seg)
 
 	var btn_vol: Button = Button.new()
-	btn_vol.custom_minimum_size = Vector2(180, 36)
+	btn_vol.custom_minimum_size = Vector2(168, 36)
 	btn_vol.text = "VOLVER A INCIDENTES"
-	_estilizar_boton(btn_vol, COLOR_VERDE, 11, 12, 6)
+	_estilizar_boton(btn_vol, COLOR_ACERO, 11, 12, 6)
 	btn_vol.pressed.connect(_on_volver_incidentes_pressed)
 	fila_b.add_child(btn_vol)
+
+	var btn_sig: Button = Button.new()
+	btn_sig.custom_minimum_size = Vector2(174, 36)
+	btn_sig.text = "SIGUIENTE INCIDENTE"
+	_estilizar_boton(btn_sig, COLOR_VERDE, 11, 12, 6)
+	btn_sig.pressed.connect(func() -> void:
+		if _transicion_en_curso:
+			return
+		_transicion_en_curso = true
+		_reproducir_sfx("tecleo")
+		get_tree().change_scene_to_file("res://scenes/incidente_aeroespacial.tscn")
+	)
+	fila_b.add_child(btn_sig)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _transicion_en_curso:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if is_instance_valid(_panel_exito) and _panel_exito.visible:
+			_panel_exito.visible = false
+			_enfocar_entrada_consola()
+		else:
+			_on_volver_incidentes_pressed()
 
 
 func _imprimir_bienvenida_consola() -> void:
@@ -1383,11 +1410,20 @@ func _abrir_archivo_en_visor(ruta_raw: String) -> void:
 	var lectura: Dictionary = _fs.leer_archivo(ruta_raw)
 	if not bool(lectura.get("ok", false)):
 		return
-	_ruta_archivo_visor = str(lectura["ruta"])
+	var nueva_ruta: String = str(lectura["ruta"])
+	var nuevo_txt: String = str(lectura["contenido"])
 	if is_instance_valid(_lbl_archivo_visor):
-		_lbl_archivo_visor.text = _fs.obtener_ruta_corta(_ruta_archivo_visor)
+		_lbl_archivo_visor.text = _fs.obtener_ruta_corta(nueva_ruta)
 	if is_instance_valid(_texto_visor):
-		_texto_visor.text = str(lectura["contenido"])
+		if _ruta_archivo_visor == nueva_ruta and _texto_visor.text == nuevo_txt:
+			return
+		var vbar: VScrollBar = _texto_visor.get_v_scroll_bar()
+		var scroll_prev: float = vbar.value if vbar != null else 0.0
+		var misma_ruta: bool = _ruta_archivo_visor == nueva_ruta
+		_texto_visor.text = nuevo_txt
+		if misma_ruta and vbar != null:
+			vbar.set_deferred("value", scroll_prev)
+	_ruta_archivo_visor = nueva_ruta
 
 
 func _actualizar_explorador() -> void:
@@ -1447,7 +1483,7 @@ func _actualizar_explorador() -> void:
 	if dirs.is_empty() and files.is_empty():
 		var vac: Label = Label.new()
 		vac.text = "(carpeta vacía)"
-		vac.add_theme_font_size_override("font_size", 10)
+		vac.add_theme_font_size_override("font_size", 11)
 		vac.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 		_lista_explorador.add_child(vac)
 
@@ -1468,7 +1504,7 @@ func _agregar_fila_explorador(nombre: String, badge: String, col_badge: Color, a
 	lbl_n.text = nombre
 	lbl_n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	lbl_n.add_theme_font_size_override("font_size", 10)
+	lbl_n.add_theme_font_size_override("font_size", 11)
 	lbl_n.add_theme_color_override("font_color", COLOR_CIAN if nombre.begins_with("[DIR]") else COLOR_TEXTO)
 	lbl_n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(lbl_n)
@@ -1476,7 +1512,7 @@ func _agregar_fila_explorador(nombre: String, badge: String, col_badge: Color, a
 	if not badge.is_empty():
 		var lbl_b: Label = Label.new()
 		lbl_b.text = badge
-		lbl_b.add_theme_font_size_override("font_size", 9)
+		lbl_b.add_theme_font_size_override("font_size", 11)
 		lbl_b.add_theme_color_override("font_color", col_badge)
 		lbl_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(lbl_b)

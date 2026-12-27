@@ -219,9 +219,26 @@ var _icono_check_balance: Label = null
 var _icono_check_fuga: Label = null
 var _boton_verificar: Button = null
 var _etiqueta_ruta_visor: Label = null
+class TiradorEsquinaEmpresa extends Control:
+	func _init() -> void:
+		mouse_default_cursor_shape = Control.CURSOR_FDIAGSIZE
+		queue_redraw()
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		var col: Color = Color(0.57, 0.66, 1.0, 0.88)
+		draw_line(Vector2(w - 4.0, h - 13.0), Vector2(w - 13.0, h - 4.0), col, 1.5)
+		draw_line(Vector2(w - 4.0, h - 9.0), Vector2(w - 9.0, h - 4.0), col, 1.5)
+		draw_line(Vector2(w - 4.0, h - 5.0), Vector2(w - 5.0, h - 4.0), col, 1.5)
+
+
 var _texto_visor: RichTextLabel = null
 var _panel_intro: Control = null
 var _panel_exito: Control = null
+var _ventana_redim: String = ""
+var _redim_mouse_ini: Vector2 = Vector2.ZERO
+var _redim_tam_ini: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -684,18 +701,52 @@ func _crear_ventana_os(
 	contenido.add_theme_constant_override("separation", 6)
 	cuerpo_margen.add_child(contenido)
 
+	var esquina: TiradorEsquinaEmpresa = TiradorEsquinaEmpresa.new()
+	esquina.custom_minimum_size = Vector2(16, 16)
+	esquina.size = Vector2(16, 16)
+	esquina.size_flags_horizontal = Control.SIZE_SHRINK_END
+	esquina.size_flags_vertical = Control.SIZE_SHRINK_END
+	esquina.tooltip_text = "Arrastra para redimensionar"
+	esquina.gui_input.connect(_on_esquina_redim_gui_input.bind(id))
+	var pie_redim: HBoxContainer = HBoxContainer.new()
+	pie_redim.alignment = BoxContainer.ALIGNMENT_END
+	pie_redim.add_child(esquina)
+	panel.get_child(0).add_child(pie_redim)
+
 	_ventanas[id] = {
 		"panel": panel,
 		"barra_panel": barra_panel,
 		"lbl_titulo": lbl_titulo,
 		"btn_col": btn_col,
 		"cuerpo": cuerpo_margen,
+		"esquina": esquina,
 		"titulo": titulo_texto,
 		"expandida": true,
 		"altura_abierta": rect_inicial.size.y,
 	}
 	_refrescar_cabecera_ventana(id)
 	return contenido
+
+
+func _on_esquina_redim_gui_input(event: InputEvent, id: String) -> void:
+	if not _ventanas.has(id):
+		return
+	var panel: PanelContainer = _ventanas[id]["panel"]
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				panel.move_to_front()
+				_ventana_redim = id
+				_redim_mouse_ini = get_global_mouse_position()
+				_redim_tam_ini = panel.size
+			elif _ventana_redim == id:
+				_ventana_redim = ""
+	elif event is InputEventMouseMotion and _ventana_redim == id:
+		var delta: Vector2 = get_global_mouse_position() - _redim_mouse_ini
+		var nuevo_tam: Vector2 = Vector2(maxf(300.0, _redim_tam_ini.x + delta.x), maxf(180.0, _redim_tam_ini.y + delta.y))
+		panel.size = nuevo_tam
+		_ventanas[id]["altura_abierta"] = nuevo_tam.y
 
 
 func _refrescar_cabecera_ventana(id: String) -> void:
@@ -814,7 +865,7 @@ func _ordenar_ventanas(restaurar_visibles: bool) -> void:
 
 	var rects: Dictionary = {
 		"terminal": Rect2(roundf(232.0 * sx), roundf(28.0 * sy), roundf(456.0 * sx), roundf(268.0 * sy)),
-		"explorador": Rect2(roundf(142.0 * sx), roundf(322.0 * sy), roundf(438.0 * sx), roundf(206.0 * sy)),
+		"explorador": Rect2(roundf(232.0 * sx), roundf(322.0 * sy), roundf(438.0 * sx), roundf(206.0 * sy)),
 		"integridad": Rect2(roundf(714.0 * sx), roundf(172.0 * sy), roundf(392.0 * sx), roundf(232.0 * sy)),
 		"visor": Rect2(roundf(548.0 * sx), roundf(44.0 * sy), roundf(532.0 * sx), roundf(370.0 * sy)),
 	}
@@ -1168,7 +1219,7 @@ func _construir_overlay_exito() -> void:
 	vbox.add_child(HSeparator.new())
 
 	var desc: Label = Label.new()
-	desc.text = "Se restauró la versión oficial de balance_q4_oficial.csv verificada por SHA-256 y se neutralizó paquete_exfiltracion.tar.enc sin pérdida de datos."
+	desc.text = "Se restauró la versión oficial de balance_q4_oficial.csv verificada por SHA-256 y se neutralizó paquete_exfiltracion.tar.enc sin pérdida de datos.\n\n[Nota de inteligencia] La firma del túnel de exfiltración coincide con nodos intermediarios registrados en el expediente Proyecto Quimera / Corporación Elysium."
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.add_theme_font_size_override("font_size", 12)
@@ -1192,11 +1243,36 @@ func _construir_overlay_exito() -> void:
 	fila.add_child(btn_seguir)
 
 	var btn_volver: Button = Button.new()
-	btn_volver.custom_minimum_size = Vector2(180, 38)
+	btn_volver.custom_minimum_size = Vector2(168, 38)
 	btn_volver.text = "VOLVER A INCIDENTES"
-	_estilizar_boton_sistema(btn_volver, COLOR_VERDE, 12)
+	_estilizar_boton_sistema(btn_volver, COLOR_TEXTO_SUAVE, 11)
 	btn_volver.pressed.connect(_on_volver_incidentes_pressed)
 	fila.add_child(btn_volver)
+
+	var btn_sig: Button = Button.new()
+	btn_sig.custom_minimum_size = Vector2(176, 38)
+	btn_sig.text = "SIGUIENTE INCIDENTE"
+	_estilizar_boton_sistema(btn_sig, COLOR_VERDE, 11)
+	btn_sig.pressed.connect(func() -> void:
+		if _transicion_en_curso:
+			return
+		_transicion_en_curso = true
+		_reproducir_sfx("tecleo")
+		get_tree().change_scene_to_file("res://scenes/incidente_electrica.tscn")
+	)
+	fila.add_child(btn_sig)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _transicion_en_curso:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if is_instance_valid(_panel_exito) and _panel_exito.visible:
+			_panel_exito.visible = false
+			_enfocar_entrada_terminal()
+		else:
+			_on_volver_incidentes_pressed()
 
 
 func _imprimir_bienvenida_terminal() -> void:
@@ -1263,19 +1339,16 @@ func _actualizar_explorador() -> void:
 			if bool(est["integridad_restaurada"]):
 				estado_txt = "VERIFICADO"
 				estado_col = COLOR_VERDE
-			elif bool(est["es_preliminar_erroneo"]):
-				estado_txt = "PRELIMINAR!"
-				estado_col = COLOR_AMBAR
 			else:
-				estado_txt = "ALTERADO!"
-				estado_col = COLOR_ROJO
+				estado_txt = "CSV"
+				estado_col = COLOR_TEXTO_SUAVE
 		elif f == IncidenteEmpresaFSScript.NOMBRE_PAQUETE_FUGA:
 			if _ruta_explorador == IncidenteEmpresaFSScript.RUTA_CUARENTENA:
 				estado_txt = "AISLADO"
 				estado_col = COLOR_VERDE
 			else:
-				estado_txt = "SOSPECHOSO"
-				estado_col = COLOR_ROJO
+				estado_txt = "ARCHIVO"
+				estado_col = COLOR_TEXTO_SUAVE
 
 		_agregar_fila_explorador("documento", "[ARCH] " + f, tam_txt, estado_txt, estado_col, func() -> void:
 			_reproducir_sfx("tecleo")
