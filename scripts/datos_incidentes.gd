@@ -52,7 +52,7 @@ const CATALOGO: Dictionary = {
 		"orden_desbloqueo": 3,
 		"desbloqueable": true,
 		"escena": "res://scenes/incidente_electrica.tscn",
-		"resumen": "Anomalía de despacho y desvío de carga en la red eléctrica nacional. Audita subestaciones y telemetría, restaura el perfil de balanceo íntegro y estabiliza MW y frecuencia en el simulador.",
+		"resumen": "Anomalía de despacho y desvío de carga en la red eléctrica nacional. Audita subestaciones y telemetría, restaura el perfil de balanceo íntegro y estabiliza MW y frecuencia en Elysium OS.",
 		"rutas_log": [
 			"/home/despachador/telemetria/mw_actual.log",
 			"/home/despachador/telemetria/frecuencia_hz.log",

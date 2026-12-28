@@ -11,7 +11,7 @@ const COLOR_COSMOS: Color = Color(0.035, 0.043, 0.086, 1.0)
 const COLOR_PANEL: Color = Color(0.067, 0.082, 0.157, 0.96)
 const COLOR_PANEL_INT: Color = Color(0.027, 0.035, 0.071, 0.98)
 const COLOR_CABECERA: Color = Color(0.102, 0.125, 0.231, 0.98)
-const COLOR_BORDE: Color = Color(0.26, 0.34, 0.56, 0.86)
+const COLOR_BORDE: Color = Color(0.26, 0.34, 0.56, 0.36)
 const COLOR_CIAN: Color = Color(0.400, 0.890, 1.000, 1.0)
 const COLOR_VIOLETA: Color = Color(0.655, 0.545, 0.980, 1.0)
 const COLOR_VERDE: Color = Color(0.204, 0.827, 0.600, 1.0)
@@ -190,6 +190,7 @@ var _tam_inicio_redim: Vector2 = Vector2.ZERO
 var _capa_trabajo: Control = null
 var _lbl_telemetria_sup: Label = null
 var _panel_estado_sup: PanelContainer = null
+var _ico_estado_sup: TextureRect = null
 var _lbl_estado_sup: Label = null
 
 var _radar: RadarAzimutOrbital = null
@@ -206,11 +207,11 @@ var _btn_ocultos: Button = null
 var _lbl_archivo_visor: Label = null
 var _texto_visor: RichTextLabel = null
 
-var _ico_check_spoof: Label = null
+var _ico_check_spoof: TextureRect = null
 var _lbl_check_spoof: Label = null
-var _ico_check_efem: Label = null
+var _ico_check_efem: TextureRect = null
 var _lbl_check_efem: Label = null
-var _ico_check_sync: Label = null
+var _ico_check_sync: TextureRect = null
 var _lbl_check_sync: Label = null
 var _btn_verificar: Button = null
 var _lbl_feedback_aud: Label = null
@@ -317,11 +318,31 @@ func _estilizar_boton(btn: Button, borde: Color = COLOR_BORDE, tam_f: int = 11, 
 	btn.add_theme_color_override("font_disabled_color", Color(0.52, 0.58, 0.72, 0.8))
 
 
+func _cargar_icono(ruta: String) -> Texture2D:
+	if ResourceLoader.exists(ruta):
+		return load(ruta) as Texture2D
+	return null
+
+
+func _crear_icono_estado(ruta: String, tam: Vector2 = Vector2(14, 14)) -> TextureRect:
+	var tr: TextureRect = TextureRect.new()
+	tr.texture = _cargar_icono(ruta)
+	tr.custom_minimum_size = tam
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
 func _estilizar_boton_cabecera(btn: Button) -> void:
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_stylebox_override("normal", _crear_sb(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 2, 4, 1))
-	btn.add_theme_stylebox_override("hover", _crear_sb(Color(1.0, 1.0, 1.0, 0.14), COLOR_CIAN, 1, 2, 4, 1))
-	btn.add_theme_stylebox_override("pressed", _crear_sb(Color(1.0, 1.0, 1.0, 0.24), COLOR_VERDE, 1, 2, 4, 1))
+	btn.custom_minimum_size = Vector2(22, 20)
+	btn.expand_icon = true
+	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	btn.add_theme_stylebox_override("normal", _crear_sb(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 2, 2, 1))
+	btn.add_theme_stylebox_override("hover", _crear_sb(Color(1.0, 1.0, 1.0, 0.14), COLOR_CIAN, 1, 2, 2, 1))
+	btn.add_theme_stylebox_override("pressed", _crear_sb(Color(1.0, 1.0, 1.0, 0.24), COLOR_VERDE, 1, 2, 2, 1))
 	btn.add_theme_font_size_override("font_size", 11)
 	btn.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	btn.add_theme_color_override("font_hover_color", Color.WHITE)
@@ -371,8 +392,11 @@ func _construir_barra_superior() -> PanelContainer:
 	h.add_theme_constant_override("separation", 10)
 	barra.add_child(h)
 
+	var ico_sector: TextureRect = _crear_icono_estado("res://assets/icons/sectors/aeroespacial.svg", Vector2(22, 22))
+	h.add_child(ico_sector)
+
 	var marca: Label = Label.new()
-	marca.text = "◈ ORBIT-CTRL 6.0 | ESTACIÓN TERRENA T-09"
+	marca.text = "ORBIT-CTRL 6.0 | ESTACIÓN TERRENA T-09"
 	marca.add_theme_font_size_override("font_size", 12)
 	marca.add_theme_color_override("font_color", COLOR_CIAN)
 	h.add_child(marca)
@@ -390,11 +414,18 @@ func _construir_barra_superior() -> PanelContainer:
 	_panel_estado_sup.add_theme_stylebox_override("panel", _crear_sb(Color(0.24, 0.08, 0.12, 0.95), COLOR_CORAL, 1, 3, 8, 2))
 	h.add_child(_panel_estado_sup)
 
+	var h_estado_sup: HBoxContainer = HBoxContainer.new()
+	h_estado_sup.add_theme_constant_override("separation", 5)
+	_panel_estado_sup.add_child(h_estado_sup)
+
+	_ico_estado_sup = _crear_icono_estado("res://assets/icons/ui/status_alert.svg", Vector2(14, 14))
+	h_estado_sup.add_child(_ico_estado_sup)
+
 	_lbl_estado_sup = Label.new()
-	_lbl_estado_sup.text = "[!] SEÑAL COMPROMETIDA"
+	_lbl_estado_sup.text = "SEÑAL COMPROMETIDA"
 	_lbl_estado_sup.add_theme_font_size_override("font_size", 11)
 	_lbl_estado_sup.add_theme_color_override("font_color", COLOR_CORAL)
-	_panel_estado_sup.add_child(_lbl_estado_sup)
+	h_estado_sup.add_child(_lbl_estado_sup)
 
 	var reloj: Label = Label.new()
 	reloj.text = "UTC 02:14"
@@ -431,13 +462,13 @@ func _construir_subbarra_paneles() -> PanelContainer:
 	h.add_child(spacer)
 
 	var btn_reorg: Button = Button.new()
-	btn_reorg.text = "[ REORGANIZAR ]"
+	btn_reorg.text = "Reorganizar"
 	_estilizar_boton(btn_reorg, COLOR_BORDE, 11, 8, 2)
 	btn_reorg.pressed.connect(func() -> void: _reproducir_sfx("tecleo"); _ordenar_ventanas(true))
 	h.add_child(btn_reorg)
 
 	var btn_brief: Button = Button.new()
-	btn_brief.text = "[ BRIEFING ]"
+	btn_brief.text = "Briefing"
 	_estilizar_boton(btn_brief, COLOR_VIOLETA, 11, 8, 2)
 	btn_brief.pressed.connect(_on_abrir_briefing_pressed)
 	h.add_child(btn_brief)
@@ -545,19 +576,22 @@ func _crear_ventana_orbital(
 	h_bar.add_child(lbl_tit)
 
 	var btn_col: Button = Button.new()
-	btn_col.text = "[-]"
+	btn_col.text = ""
+	btn_col.icon = _cargar_icono("res://assets/icons/ui/win_minimize.svg")
 	_estilizar_boton_cabecera(btn_col)
 	btn_col.pressed.connect(func() -> void: _alternar_colapso(id))
 	h_bar.add_child(btn_col)
 
 	var btn_max: Button = Button.new()
-	btn_max.text = "[▢]"
+	btn_max.text = ""
+	btn_max.icon = _cargar_icono("res://assets/icons/ui/win_maximize.svg")
 	_estilizar_boton_cabecera(btn_max)
 	btn_max.pressed.connect(func() -> void: _alternar_maximizar(id))
 	h_bar.add_child(btn_max)
 
 	var btn_x: Button = Button.new()
-	btn_x.text = "[x]"
+	btn_x.text = ""
+	btn_x.icon = _cargar_icono("res://assets/icons/ui/win_close.svg")
 	_estilizar_boton_cabecera(btn_x)
 	btn_x.pressed.connect(func() -> void: _cerrar_ventana(id))
 	h_bar.add_child(btn_x)
@@ -645,8 +679,8 @@ func _refrescar_cabecera(id: String) -> void:
 	var max_on: bool = bool(info["maximizada"])
 	(info["barra"] as PanelContainer).add_theme_stylebox_override("panel", _crear_sb_cabecera(exp_on))
 	(info["lbl_tit"] as Label).text = str(info["titulo"])
-	(info["btn_col"] as Button).text = "[-]" if exp_on else "[+]"
-	(info["btn_max"] as Button).text = "[❐]" if max_on else "[▢]"
+	(info["btn_col"] as Button).icon = _cargar_icono("res://assets/icons/ui/win_minimize.svg" if exp_on else "res://assets/icons/ui/win_restore.svg")
+	(info["btn_max"] as Button).icon = _cargar_icono("res://assets/icons/ui/win_restore.svg" if max_on else "res://assets/icons/ui/win_maximize.svg")
 	var tir_on: bool = exp_on and not max_on
 	(info["b_der"] as Control).visible = tir_on
 	(info["b_abajo"] as Control).visible = tir_on
@@ -905,7 +939,7 @@ func _construir_ventana_consola() -> void:
 	fila.add_child(_entrada_consola)
 
 	var btn_run: Button = Button.new()
-	btn_run.text = "[EJECUTAR]"
+	btn_run.text = "Ejecutar"
 	_estilizar_boton(btn_run, COLOR_CIAN, 11, 8, 4)
 	btn_run.pressed.connect(func() -> void: _on_consola_text_submitted(_entrada_consola.text))
 	fila.add_child(btn_run)
@@ -1033,14 +1067,14 @@ func _construir_ventana_azimut() -> void:
 
 	var btn_alinear: Button = Button.new()
 	btn_alinear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_alinear.text = "[ ALINEAR A EFEMÉRIDES ]"
+	btn_alinear.text = "Alinear a efemérides"
 	_estilizar_boton(btn_alinear, COLOR_VIOLETA, 11, 8, 5)
 	btn_alinear.pressed.connect(_on_alinear_efemerides_pressed)
 	fila_acc.add_child(btn_alinear)
 
 	_btn_resinc = Button.new()
 	_btn_resinc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_btn_resinc.text = "[ RESINCRONIZAR ENLACE RF ]"
+	_btn_resinc.text = "Resincronizar enlace RF"
 	_estilizar_boton(_btn_resinc, COLOR_CIAN, 11, 8, 5)
 	_btn_resinc.pressed.connect(_on_resincronizar_pressed)
 	fila_acc.add_child(_btn_resinc)
@@ -1055,19 +1089,19 @@ func _construir_ventana_auditoria() -> void:
 	)
 
 	var par_spoof: Array = _crear_fila_auditoria(cont)
-	_ico_check_spoof = par_spoof[0] as Label
+	_ico_check_spoof = par_spoof[0] as TextureRect
 	_lbl_check_spoof = par_spoof[1] as Label
 
 	var par_efem: Array = _crear_fila_auditoria(cont)
-	_ico_check_efem = par_efem[0] as Label
+	_ico_check_efem = par_efem[0] as TextureRect
 	_lbl_check_efem = par_efem[1] as Label
 
 	var par_sync: Array = _crear_fila_auditoria(cont)
-	_ico_check_sync = par_sync[0] as Label
+	_ico_check_sync = par_sync[0] as TextureRect
 	_lbl_check_sync = par_sync[1] as Label
 
 	_btn_verificar = Button.new()
-	_btn_verificar.text = "[ VERIFICAR ENLACE ]"
+	_btn_verificar.text = "Verificar enlace"
 	_btn_verificar.custom_minimum_size = Vector2(0, 30)
 	_estilizar_boton(_btn_verificar, COLOR_CIAN, 11, 10, 4)
 	_btn_verificar.pressed.connect(func() -> void: _mostrar_ventana("consola", true); _ejecutar_linea_consola("verificar_enlace"); _enfocar_entrada_consola())
@@ -1089,10 +1123,7 @@ func _crear_fila_auditoria(contenedor: VBoxContainer) -> Array:
 	h.add_theme_constant_override("separation", 8)
 	card.add_child(h)
 
-	var ico: Label = Label.new()
-	ico.text = "◯"
-	ico.add_theme_font_size_override("font_size", 14)
-	ico.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
+	var ico: TextureRect = _crear_icono_estado("res://assets/icons/ui/status_pending.svg", Vector2(16, 16))
 	h.add_child(ico)
 
 	var lbl: Label = Label.new()
@@ -1421,15 +1452,15 @@ func _actualizar_todo_estado() -> void:
 		_radar.actualizar(est)
 	if is_instance_valid(_btn_resinc):
 		_btn_resinc.disabled = sync_ok
-		_btn_resinc.text = "[ ENLACE RESINCRONIZADO ]" if sync_ok else "[ RESINCRONIZAR ENLACE RF ]"
+		_btn_resinc.text = "Enlace resincronizado" if sync_ok else "Resincronizar enlace RF"
 
 	_pintar_check(
 		_ico_check_spoof,
 		_lbl_check_spoof,
 		spoof_ok,
 		false,
-		"[ OK ] 1. Script de suplantación spoof_portadora.sh neutralizado.",
-		"[ PENDIENTE ] 1. Eliminar o aislar ~/orbita/spoof_portadora.sh."
+		"1. Script de suplantación spoof_portadora.sh neutralizado.",
+		"1. Eliminar o aislar ~/orbita/spoof_portadora.sh."
 	)
 	if efem_desf:
 		_pintar_check(
@@ -1438,7 +1469,7 @@ func _actualizar_todo_estado() -> void:
 			false,
 			true,
 			"",
-			"[ ALERTA ] 2. Bloque desfasado 2025-Q2 activo: deriva registrada en deriva_orbital.log."
+			"2. Bloque desfasado 2025-Q2 activo: deriva registrada en deriva_orbital.log."
 		)
 	else:
 		_pintar_check(
@@ -1446,16 +1477,16 @@ func _actualizar_todo_estado() -> void:
 			_lbl_check_efem,
 			efem_ok,
 			false,
-			"[ OK ] 2. Efemérides 2026-Q4 restauradas (integridad SHA-256 verificada).",
-			"[ PENDIENTE ] 2. Restaurar bloque_orbital_firmado_2026.eph.bak en ~/efemerides/."
+			"2. Efemérides 2026-Q4 restauradas (integridad SHA-256 verificada).",
+			"2. Restaurar bloque_orbital_firmado_2026.eph.bak en ~/efemerides/."
 		)
 	_pintar_check(
 		_ico_check_sync,
 		_lbl_check_sync,
 		sync_ok,
 		false,
-		"[ OK ] 3. Enlace RF resincronizado en %.1f° (SNR %+.1f dB)." % [az, snr_db],
-		"[ PENDIENTE ] 3. Alinear antena a %.1f° (±1.5°) y resincronizar el enlace RF." % obj
+		"3. Enlace RF resincronizado en %.1f° (SNR %+.1f dB)." % [az, snr_db],
+		"3. Alinear antena a %.1f° (±1.5°) y resincronizar el enlace RF." % obj
 	)
 
 	if not _ruta_archivo_visor.is_empty():
@@ -1463,22 +1494,19 @@ func _actualizar_todo_estado() -> void:
 	_actualizar_explorador()
 
 
-func _pintar_check(ico: Label, lbl: Label, ok: bool, alerta: bool, txt_ok: String, txt_pend: String) -> void:
+func _pintar_check(ico: TextureRect, lbl: Label, ok: bool, alerta: bool, txt_ok: String, txt_pend: String) -> void:
 	if not is_instance_valid(ico) or not is_instance_valid(lbl):
 		return
 	if ok:
-		ico.text = "✓"
-		ico.add_theme_color_override("font_color", COLOR_VERDE)
+		ico.texture = _cargar_icono("res://assets/icons/ui/status_ok.svg")
 		lbl.text = txt_ok
 		lbl.add_theme_color_override("font_color", COLOR_VERDE)
 	elif alerta:
-		ico.text = "!"
-		ico.add_theme_color_override("font_color", COLOR_AMBAR)
+		ico.texture = _cargar_icono("res://assets/icons/ui/status_alert.svg")
 		lbl.text = txt_pend
 		lbl.add_theme_color_override("font_color", COLOR_AMBAR)
 	else:
-		ico.text = "◯"
-		ico.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
+		ico.texture = _cargar_icono("res://assets/icons/ui/status_pending.svg")
 		lbl.text = txt_pend
 		lbl.add_theme_color_override("font_color", COLOR_TEXTO)
 
@@ -1587,12 +1615,14 @@ func _marcar_incidente_completado() -> void:
 	_actualizar_todo_estado()
 	if is_instance_valid(_panel_estado_sup):
 		_panel_estado_sup.add_theme_stylebox_override("panel", _crear_sb(Color(0.06, 0.22, 0.16, 0.96), COLOR_VERDE, 1, 3, 8, 2))
+	if is_instance_valid(_ico_estado_sup):
+		_ico_estado_sup.texture = _cargar_icono("res://assets/icons/ui/status_ok.svg")
 	if is_instance_valid(_lbl_estado_sup):
-		_lbl_estado_sup.text = "[OK] TELEMETRÍA ENLAZADA"
+		_lbl_estado_sup.text = "TELEMETRÍA ENLAZADA"
 		_lbl_estado_sup.add_theme_color_override("font_color", COLOR_VERDE)
 	if is_instance_valid(_btn_verificar):
 		_btn_verificar.disabled = true
-		_btn_verificar.text = "[ ENLACE VERIFICADO ]"
+		_btn_verificar.text = "Enlace verificado"
 	if is_instance_valid(_lbl_feedback_aud):
 		_lbl_feedback_aud.text = "Enlace Band-X estabilizado y verificado."
 		_lbl_feedback_aud.add_theme_color_override("font_color", COLOR_VERDE)

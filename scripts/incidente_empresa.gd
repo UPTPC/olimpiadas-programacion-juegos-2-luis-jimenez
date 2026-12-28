@@ -4,9 +4,9 @@ const ESCENA_SELECTOR_INCIDENTES: String = "res://scenes/selector_incidentes.tsc
 const IncidenteEmpresaFSScript = preload("res://scripts/incidente_empresa_fs.gd")
 
 const COLOR_TOP_BAR: Color = Color(0.088, 0.122, 0.168, 0.96)
-const COLOR_TOP_BORDE: Color = Color(0.24, 0.34, 0.46, 0.85)
+const COLOR_TOP_BORDE: Color = Color(0.24, 0.34, 0.46, 0.34)
 const COLOR_VENTANA_BG: Color = Color(0.112, 0.149, 0.198, 0.96)
-const COLOR_VENTANA_BORDE: Color = Color(0.32, 0.42, 0.55, 0.86)
+const COLOR_VENTANA_BORDE: Color = Color(0.32, 0.42, 0.55, 0.36)
 const COLOR_CABECERA_BG: Color = Color(0.172, 0.224, 0.290, 0.98)
 const COLOR_CONSOLA_BG: Color = Color(0.068, 0.092, 0.125, 0.98)
 const COLOR_DOCK_BG: Color = Color(0.105, 0.140, 0.188, 0.90)
@@ -206,6 +206,7 @@ var _arrastre_movido: bool = false
 
 var _capa_escritorio: Control = null
 var _panel_estado_barra: PanelContainer = null
+var _ico_estado_barra: TextureRect = null
 var _etiqueta_estado_barra: Label = null
 var _lista_explorador: VBoxContainer = null
 var _etiqueta_ruta_exp: Label = null
@@ -215,8 +216,8 @@ var _prompt_terminal: Label = null
 var _entrada_terminal: LineEdit = null
 var _lbl_check_balance: Label = null
 var _lbl_check_fuga: Label = null
-var _icono_check_balance: Label = null
-var _icono_check_fuga: Label = null
+var _icono_check_balance: TextureRect = null
+var _icono_check_fuga: TextureRect = null
 var _boton_verificar: Button = null
 var _etiqueta_ruta_visor: Label = null
 class TiradorEsquinaEmpresa extends Control:
@@ -307,7 +308,7 @@ func _crear_stylebox(
 func _crear_stylebox_cabecera(expandida: bool) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = COLOR_CABECERA_BG
-	sb.border_color = Color(0.32, 0.43, 0.56, 0.85)
+	sb.border_color = Color(0.32, 0.43, 0.56, 0.36)
 	sb.border_width_bottom = 1 if expandida else 0
 	sb.corner_radius_top_left = 8
 	sb.corner_radius_top_right = 8
@@ -332,10 +333,30 @@ func _estilizar_boton_sistema(boton: Button, borde: Color = COLOR_VENTANA_BORDE,
 	boton.add_theme_color_override("font_disabled_color", Color(0.55, 0.64, 0.74, 0.85))
 
 
+func _cargar_icono(ruta: String) -> Texture2D:
+	if ResourceLoader.exists(ruta):
+		return load(ruta) as Texture2D
+	return null
+
+
+func _crear_icono_estado(ruta: String, tam: Vector2 = Vector2(14, 14)) -> TextureRect:
+	var tr: TextureRect = TextureRect.new()
+	tr.texture = _cargar_icono(ruta)
+	tr.custom_minimum_size = tam
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
 func _estilizar_boton_cabecera(boton: Button) -> void:
-	boton.add_theme_stylebox_override("normal", _crear_stylebox(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 3, 4, 1))
-	boton.add_theme_stylebox_override("hover", _crear_stylebox(Color(1.0, 1.0, 1.0, 0.14), Color(1.0, 1.0, 1.0, 0.22), 1, 3, 4, 1))
-	boton.add_theme_stylebox_override("pressed", _crear_stylebox(Color(1.0, 1.0, 1.0, 0.24), Color(1.0, 1.0, 1.0, 0.35), 1, 3, 4, 1))
+	boton.custom_minimum_size = Vector2(22, 20)
+	boton.expand_icon = true
+	boton.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boton.add_theme_stylebox_override("normal", _crear_stylebox(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 3, 2, 1))
+	boton.add_theme_stylebox_override("hover", _crear_stylebox(Color(1.0, 1.0, 1.0, 0.14), Color(1.0, 1.0, 1.0, 0.22), 1, 3, 2, 1))
+	boton.add_theme_stylebox_override("pressed", _crear_stylebox(Color(1.0, 1.0, 1.0, 0.24), Color(1.0, 1.0, 1.0, 0.35), 1, 3, 2, 1))
 	boton.add_theme_font_size_override("font_size", 11)
 	boton.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	boton.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
@@ -436,11 +457,18 @@ func _construir_barra_superior() -> PanelContainer:
 	_panel_estado_barra.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.32, 0.11, 0.13, 0.94), COLOR_ROJO, 1, 4, 8, 2))
 	hbox.add_child(_panel_estado_barra)
 
+	var h_estado_barra: HBoxContainer = HBoxContainer.new()
+	h_estado_barra.add_theme_constant_override("separation", 5)
+	_panel_estado_barra.add_child(h_estado_barra)
+
+	_ico_estado_barra = _crear_icono_estado("res://assets/icons/ui/status_alert.svg", Vector2(14, 14))
+	h_estado_barra.add_child(_ico_estado_barra)
+
 	_etiqueta_estado_barra = Label.new()
-	_etiqueta_estado_barra.text = "[!] INCIDENTE ACTIVO"
+	_etiqueta_estado_barra.text = "INCIDENTE ACTIVO"
 	_etiqueta_estado_barra.add_theme_font_size_override("font_size", 11)
 	_etiqueta_estado_barra.add_theme_color_override("font_color", Color(1.0, 0.56, 0.56, 1.0))
-	_panel_estado_barra.add_child(_etiqueta_estado_barra)
+	h_estado_barra.add_child(_etiqueta_estado_barra)
 
 	var reloj: Label = Label.new()
 	reloj.text = "21:05"
@@ -502,7 +530,7 @@ func _crear_icono_escritorio(tipo_icono: String, etiqueta: String, accion: Calla
 	var lbl: Label = Label.new()
 	lbl.text = etiqueta
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_font_size_override("font_size", 11)
 	lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0, 1.0))
 	lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 0.92))
 	lbl.add_theme_constant_override("outline_size", 3)
@@ -662,7 +690,8 @@ func _crear_ventana_os(
 	barra_panel.add_child(h_barra)
 
 	var btn_col: Button = Button.new()
-	btn_col.text = "[-]"
+	btn_col.text = ""
+	btn_col.icon = _cargar_icono("res://assets/icons/ui/win_minimize.svg")
 	btn_col.tooltip_text = "Encoger o expandir ventana"
 	_estilizar_boton_cabecera(btn_col)
 	btn_col.pressed.connect(func() -> void:
@@ -671,7 +700,8 @@ func _crear_ventana_os(
 	h_barra.add_child(btn_col)
 
 	var btn_cerrar: Button = Button.new()
-	btn_cerrar.text = "[x]"
+	btn_cerrar.text = ""
+	btn_cerrar.icon = _cargar_icono("res://assets/icons/ui/win_close.svg")
 	btn_cerrar.tooltip_text = "Minimizar ventana al dock"
 	_estilizar_boton_cabecera(btn_cerrar)
 	btn_cerrar.pressed.connect(func() -> void:
@@ -759,7 +789,7 @@ func _refrescar_cabecera_ventana(id: String) -> void:
 	var btn_col: Button = info["btn_col"]
 	barra_panel.add_theme_stylebox_override("panel", _crear_stylebox_cabecera(expandida))
 	lbl_titulo.text = str(info["titulo"])
-	btn_col.text = "[-]" if expandida else "[+]"
+	btn_col.icon = _cargar_icono("res://assets/icons/ui/win_minimize.svg" if expandida else "res://assets/icons/ui/win_restore.svg")
 
 
 func _on_cabecera_gui_input(event: InputEvent, id: String) -> void:
@@ -928,7 +958,7 @@ func _construir_ventana_terminal() -> void:
 	fila_input.add_child(_entrada_terminal)
 
 	var btn_ejecutar: Button = Button.new()
-	btn_ejecutar.text = "[EJECUTAR]"
+	btn_ejecutar.text = "Ejecutar"
 	_estilizar_boton_sistema(btn_ejecutar, COLOR_VERDE, 11)
 	btn_ejecutar.pressed.connect(func() -> void:
 		_on_terminal_text_submitted(_entrada_terminal.text)
@@ -983,21 +1013,25 @@ func _construir_ventana_explorador() -> void:
 	_etiqueta_ruta_exp = Label.new()
 	_etiqueta_ruta_exp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_etiqueta_ruta_exp.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_etiqueta_ruta_exp.add_theme_font_size_override("font_size", 10)
+	_etiqueta_ruta_exp.add_theme_font_size_override("font_size", 11)
 	_etiqueta_ruta_exp.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	pie.add_child(_etiqueta_ruta_exp)
 
 	var btn_home: Button = Button.new()
-	btn_home.text = "[ ~ Home ]"
-	_estilizar_boton_sistema(btn_home, COLOR_VENTANA_BORDE, 10)
+	btn_home.text = "Home"
+	btn_home.icon = _cargar_icono("res://assets/icons/dolphin/folder_home.svg")
+	btn_home.expand_icon = true
+	_estilizar_boton_sistema(btn_home, COLOR_VENTANA_BORDE, 11)
 	btn_home.pressed.connect(func() -> void:
 		_abrir_carpeta_en_explorador(IncidenteEmpresaFSScript.RUTA_HOME)
 	)
 	pie.add_child(btn_home)
 
 	var btn_subir: Button = Button.new()
-	btn_subir.text = "[ Subir ]"
-	_estilizar_boton_sistema(btn_subir, COLOR_VENTANA_BORDE, 10)
+	btn_subir.text = "Subir"
+	btn_subir.icon = _cargar_icono("res://assets/icons/dolphin/go-up.svg")
+	btn_subir.expand_icon = true
+	_estilizar_boton_sistema(btn_subir, COLOR_VENTANA_BORDE, 11)
 	btn_subir.pressed.connect(func() -> void:
 		if _ruta_explorador != IncidenteEmpresaFSScript.RUTA_HOME:
 			_abrir_carpeta_en_explorador(_ruta_explorador.get_base_dir())
@@ -1005,19 +1039,21 @@ func _construir_ventana_explorador() -> void:
 	pie.add_child(btn_subir)
 
 	var btn_pap: Button = Button.new()
-	btn_pap.text = "[ Papelera ]"
-	_estilizar_boton_sistema(btn_pap, COLOR_VENTANA_BORDE, 10)
+	btn_pap.text = "Papelera"
+	btn_pap.icon = _cargar_icono("res://assets/icons/papelera.svg")
+	btn_pap.expand_icon = true
+	_estilizar_boton_sistema(btn_pap, COLOR_VENTANA_BORDE, 11)
 	btn_pap.pressed.connect(func() -> void:
 		_abrir_carpeta_en_explorador(IncidenteEmpresaFSScript.RUTA_PAPELERA)
 	)
 	pie.add_child(btn_pap)
 
 	_boton_ocultos_exp = Button.new()
-	_boton_ocultos_exp.text = "[ Ocultos ]"
-	_estilizar_boton_sistema(_boton_ocultos_exp, COLOR_VENTANA_BORDE, 10)
+	_boton_ocultos_exp.text = "Ocultos"
+	_estilizar_boton_sistema(_boton_ocultos_exp, COLOR_VENTANA_BORDE, 11)
 	_boton_ocultos_exp.pressed.connect(func() -> void:
 		_mostrar_ocultos_explorador = not _mostrar_ocultos_explorador
-		_boton_ocultos_exp.text = "[ Ocultos* ]" if _mostrar_ocultos_explorador else "[ Ocultos ]"
+		_boton_ocultos_exp.text = "Ocultos *" if _mostrar_ocultos_explorador else "Ocultos"
 		_actualizar_explorador()
 		_reproducir_sfx("tecleo")
 	)
@@ -1028,17 +1064,14 @@ func _construir_ventana_integridad() -> void:
 	var cont: VBoxContainer = _crear_ventana_os("integridad", "Auditoría de Integridad // Contención", Rect2(714, 172, 392, 232), true)
 
 	var tarjeta_bal: PanelContainer = PanelContainer.new()
-	tarjeta_bal.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.085, 0.118, 0.160, 0.96), Color(0.28, 0.37, 0.48, 0.85), 1, 6, 10, 7))
+	tarjeta_bal.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.085, 0.118, 0.160, 0.96), Color(0.28, 0.37, 0.48, 0.38), 1, 6, 10, 7))
 	cont.add_child(tarjeta_bal)
 
 	var h_bal: HBoxContainer = HBoxContainer.new()
 	h_bal.add_theme_constant_override("separation", 8)
 	tarjeta_bal.add_child(h_bal)
 
-	_icono_check_balance = Label.new()
-	_icono_check_balance.text = "◯"
-	_icono_check_balance.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_icono_check_balance.add_theme_font_size_override("font_size", 15)
+	_icono_check_balance = _crear_icono_estado("res://assets/icons/ui/status_pending.svg", Vector2(16, 16))
 	h_bal.add_child(_icono_check_balance)
 
 	_lbl_check_balance = Label.new()
@@ -1048,17 +1081,14 @@ func _construir_ventana_integridad() -> void:
 	h_bal.add_child(_lbl_check_balance)
 
 	var tarjeta_fuga: PanelContainer = PanelContainer.new()
-	tarjeta_fuga.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.085, 0.118, 0.160, 0.96), Color(0.28, 0.37, 0.48, 0.85), 1, 6, 10, 7))
+	tarjeta_fuga.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.085, 0.118, 0.160, 0.96), Color(0.28, 0.37, 0.48, 0.38), 1, 6, 10, 7))
 	cont.add_child(tarjeta_fuga)
 
 	var h_fuga: HBoxContainer = HBoxContainer.new()
 	h_fuga.add_theme_constant_override("separation", 8)
 	tarjeta_fuga.add_child(h_fuga)
 
-	_icono_check_fuga = Label.new()
-	_icono_check_fuga.text = "◯"
-	_icono_check_fuga.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_icono_check_fuga.add_theme_font_size_override("font_size", 15)
+	_icono_check_fuga = _crear_icono_estado("res://assets/icons/ui/status_pending.svg", Vector2(16, 16))
 	h_fuga.add_child(_icono_check_fuga)
 
 	_lbl_check_fuga = Label.new()
@@ -1068,9 +1098,9 @@ func _construir_ventana_integridad() -> void:
 	h_fuga.add_child(_lbl_check_fuga)
 
 	_boton_verificar = Button.new()
-	_boton_verificar.text = "[ VERIFICAR INTEGRIDAD ]"
+	_boton_verificar.text = "Verificar integridad"
 	_boton_verificar.custom_minimum_size = Vector2(0, 32)
-	_estilizar_boton_sistema(_boton_verificar, Color(0.38, 0.50, 0.66, 0.9), 11)
+	_estilizar_boton_sistema(_boton_verificar, Color(0.38, 0.50, 0.66, 0.42), 11)
 	_boton_verificar.pressed.connect(func() -> void:
 		_mostrar_ventana("terminal", true)
 		_ejecutar_linea_terminal("verificar_integridad")
@@ -1080,7 +1110,7 @@ func _construir_ventana_integridad() -> void:
 
 	var nota: Label = Label.new()
 	nota.text = "Auditoría directa de integridad corporativa"
-	nota.add_theme_font_size_override("font_size", 10)
+	nota.add_theme_font_size_override("font_size", 11)
 	nota.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	cont.add_child(nota)
 
@@ -1099,7 +1129,7 @@ func _construir_ventana_visor() -> void:
 	_texto_visor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_texto_visor.selection_enabled = true
 	_texto_visor.scroll_active = true
-	_texto_visor.add_theme_stylebox_override("normal", _crear_stylebox(COLOR_CONSOLA_BG, Color(0.24, 0.34, 0.45, 0.85), 1, 5, 10, 8))
+	_texto_visor.add_theme_stylebox_override("normal", _crear_stylebox(COLOR_CONSOLA_BG, Color(0.24, 0.34, 0.45, 0.36), 1, 5, 10, 8))
 	_texto_visor.add_theme_font_size_override("normal_font_size", 11)
 	_texto_visor.add_theme_color_override("default_color", COLOR_TEXTO)
 	_texto_visor.add_theme_constant_override("line_separation", 3)
@@ -1427,36 +1457,30 @@ func _actualizar_panel_objetivos() -> void:
 
 	if is_instance_valid(_lbl_check_balance) and is_instance_valid(_icono_check_balance):
 		if ok_bal:
-			_icono_check_balance.text = "✓"
-			_icono_check_balance.add_theme_color_override("font_color", COLOR_VERDE)
-			_lbl_check_balance.text = "[ OK ] 1. Documento financiero íntegro restaurado (SHA-256 verificado)."
+			_icono_check_balance.texture = _cargar_icono("res://assets/icons/ui/status_ok.svg")
+			_lbl_check_balance.text = "1. Documento financiero íntegro restaurado (SHA-256 verificado)."
 			_lbl_check_balance.add_theme_color_override("font_color", COLOR_VERDE)
 		elif err_prelim:
-			_icono_check_balance.text = "!"
-			_icono_check_balance.add_theme_color_override("font_color", COLOR_ROJO)
-			_lbl_check_balance.text = "[ ERROR ] 1. Se copió versión preliminar; restaura el respaldo oficial de papelera."
+			_icono_check_balance.texture = _cargar_icono("res://assets/icons/ui/status_alert.svg")
+			_lbl_check_balance.text = "1. Se copió versión preliminar; restaura el respaldo oficial de papelera."
 			_lbl_check_balance.add_theme_color_override("font_color", COLOR_ROJO)
 		else:
-			_icono_check_balance.text = "◯"
-			_icono_check_balance.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
-			_lbl_check_balance.text = "[ PENDIENTE ] 1. Identificar y restaurar el documento alterado en ~/finanzas/"
+			_icono_check_balance.texture = _cargar_icono("res://assets/icons/ui/status_pending.svg")
+			_lbl_check_balance.text = "1. Identificar y restaurar el documento alterado en ~/finanzas/"
 			_lbl_check_balance.add_theme_color_override("font_color", COLOR_TEXTO)
 
 	if is_instance_valid(_lbl_check_fuga) and is_instance_valid(_icono_check_fuga):
 		if ok_fuga:
-			_icono_check_fuga.text = "✓"
-			_icono_check_fuga.add_theme_color_override("font_color", COLOR_VERDE)
-			_lbl_check_fuga.text = "[ OK ] 2. Paquete sospechoso eliminado o aislado en cuarentena."
+			_icono_check_fuga.texture = _cargar_icono("res://assets/icons/ui/status_ok.svg")
+			_lbl_check_fuga.text = "2. Paquete sospechoso eliminado o aislado en cuarentena."
 			_lbl_check_fuga.add_theme_color_override("font_color", COLOR_VERDE)
 		elif en_pap:
-			_icono_check_fuga.text = "◐"
-			_icono_check_fuga.add_theme_color_override("font_color", COLOR_AMBAR)
-			_lbl_check_fuga.text = "[ CASI ] 2. El paquete está en papelera; usa 'purgar' / 'rm -f' o 'aislar'."
+			_icono_check_fuga.texture = _cargar_icono("res://assets/icons/ui/status_partial.svg")
+			_lbl_check_fuga.text = "2. El paquete está en papelera; usa 'purgar' / 'rm -f' o 'aislar'."
 			_lbl_check_fuga.add_theme_color_override("font_color", COLOR_AMBAR)
 		else:
-			_icono_check_fuga.text = "◯"
-			_icono_check_fuga.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
-			_lbl_check_fuga.text = "[ PENDIENTE ] 2. Eliminar o aislar el paquete sospechoso de exfiltración"
+			_icono_check_fuga.texture = _cargar_icono("res://assets/icons/ui/status_pending.svg")
+			_lbl_check_fuga.text = "2. Eliminar o aislar el paquete sospechoso de exfiltración"
 			_lbl_check_fuga.add_theme_color_override("font_color", COLOR_TEXTO)
 
 
@@ -1565,12 +1589,14 @@ func _marcar_incidente_completado() -> void:
 	_actualizar_panel_objetivos()
 	if is_instance_valid(_panel_estado_barra):
 		_panel_estado_barra.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.08, 0.25, 0.16, 0.95), COLOR_VERDE, 1, 4, 8, 2))
+	if is_instance_valid(_ico_estado_barra):
+		_ico_estado_barra.texture = _cargar_icono("res://assets/icons/ui/status_ok.svg")
 	if is_instance_valid(_etiqueta_estado_barra):
-		_etiqueta_estado_barra.text = "[OK] INTEGRIDAD VERIFICADA"
+		_etiqueta_estado_barra.text = "INTEGRIDAD VERIFICADA"
 		_etiqueta_estado_barra.add_theme_color_override("font_color", COLOR_VERDE)
 	if is_instance_valid(_boton_verificar):
 		_boton_verificar.disabled = true
-		_boton_verificar.text = "[ VERIFICADO ]"
+		_boton_verificar.text = "Verificado"
 
 	var gestor: Node = get_node_or_null("/root/GestorProgreso")
 	if gestor != null and gestor.has_method("completar_incidente"):

@@ -638,10 +638,26 @@ func _listar_hijos(dir_abs: String, mostrar_ocultos: bool = false) -> Array[Dict
 	return resultado
 
 
+func _es_ruta_protegida_escritura(abs_r: String) -> bool:
+	if rutas_protegidas.has(abs_r):
+		return true
+	var p: String = abs_r.get_base_dir()
+	while not p.is_empty() and p != "/":
+		if rutas_protegidas.has(p):
+			return true
+		var next_p: String = p.get_base_dir()
+		if next_p == p:
+			break
+		p = next_p
+	return false
+
+
 func escribir_archivo(ruta_raw: String, contenido: String, modo_append: bool) -> Dictionary:
 	var dest: String = normalizar_ruta(ruta_raw)
 	if dest == "/":
 		return {"ok": false, "error": "bash: /: Es un directorio"}
+	if _es_ruta_protegida_escritura(dest):
+		return {"ok": false, "error": "bash: %s: Archivo crítico protegido contra escritura" % ruta_raw}
 	var padre: String = dest.get_base_dir()
 	if padre.is_empty():
 		padre = "/"
@@ -1582,6 +1598,8 @@ func _cmd_cp(args: Array[String]) -> Dictionary:
 	var dest: String = normalizar_ruta(rutas[1])
 	if _nodos.has(dest) and str((_nodos[dest] as Dictionary)["tipo"]) == "dir":
 		dest = ("/" if dest == "/" else dest + "/") + orig.get_file()
+	if _es_ruta_protegida_escritura(dest):
+		return {"ok": false, "stdout": "", "stderr": "cp: '%s': archivo crítico protegido contra sobrescritura\n" % rutas[1], "eventos": []}
 	var w: Dictionary = escribir_archivo(dest, str(lec["contenido"]), false)
 	if not bool(w["ok"]):
 		return {"ok": false, "stdout": "", "stderr": str(w["error"]) + "\n", "eventos": []}

@@ -4,11 +4,35 @@ const ESCENA_MENU: String = "res://scenes/menu_principal.tscn"
 const ESCENA_TERMINAL: String = "res://scenes/escritorio_os.tscn"
 const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
 
+const COLOR_TEXTO_PRINCIPAL: Color = Color(0.937, 0.941, 0.945, 0.98)
+const COLOR_TEXTO_SECUNDARIO: Color = Color(0.66, 0.76, 0.85, 0.90)
+const COLOR_TEXTO_ATENCION: Color = Color(0.82, 0.88, 0.93, 0.94)
+const COLOR_TEXTO_MUTED: Color = Color(0.58, 0.64, 0.72, 0.88)
+
+const COLOR_BORDE_ACENTO: Color = Color(0.239, 0.682, 0.914, 1.0) # #3daee9
+const COLOR_CARD_BG: Color = Color(0.106, 0.129, 0.165, 0.90) # #1b212a
+
+const COLOR_ESTADO_OK: Color = Color(0.133, 0.827, 0.651, 1.0) # #22d3a6
+const COLOR_ESTADO_INFO: Color = Color(0.239, 0.682, 0.914, 1.0) # #3daee9
+const COLOR_ESTADO_LOCK: Color = Color(0.58, 0.639, 0.722, 1.0) # #94a3b8
+
+const ICONOS_SECTOR: Dictionary = {
+	"incidente_01": "res://assets/icons/sectors/hospital.svg",
+	"incidente_02": "res://assets/icons/sectors/empresa.svg",
+	"incidente_03": "res://assets/icons/sectors/electrica.svg",
+	"incidente_04": "res://assets/icons/sectors/aeroespacial.svg",
+}
+
+const ICONO_STATUS_OK: String = "res://assets/icons/ui/status_ok.svg"
+const ICONO_STATUS_INFO: String = "res://assets/icons/ui/status_info.svg"
+const ICONO_STATUS_LOCK: String = "res://assets/icons/ui/status_lock.svg"
+
 @onready var etiqueta_resumen: Label = %EstadoResumen
 @onready var lista_incidentes: VBoxContainer = %ListaIncidentes
 @onready var boton_volver: Button = %BotonVolver
 
 var _transicion_en_curso: bool = false
+var _cache_texturas: Dictionary = {}
 
 
 func _ready() -> void:
@@ -18,7 +42,6 @@ func _ready() -> void:
 		gestor.cargar_progreso_incidentes()
 	if is_instance_valid(boton_volver):
 		boton_volver.pressed.connect(_on_boton_volver_pressed)
-		_estilizar_boton(boton_volver)
 	_construir_lista_incidentes()
 
 
@@ -32,6 +55,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _obtener_gestor_progreso() -> Node:
 	return get_node_or_null("/root/GestorProgreso")
+
+
+func _cargar_icono(ruta: String) -> Texture2D:
+	if ruta.is_empty():
+		return null
+	if _cache_texturas.has(ruta):
+		return _cache_texturas[ruta] as Texture2D
+	if not ResourceLoader.exists(ruta):
+		return null
+	var tex: Texture2D = load(ruta) as Texture2D
+	if tex != null:
+		_cache_texturas[ruta] = tex
+	return tex
 
 
 func _construir_lista_incidentes() -> void:
@@ -81,7 +117,7 @@ func _construir_lista_incidentes() -> void:
 				primer_boton = btn
 
 	if is_instance_valid(etiqueta_resumen):
-		etiqueta_resumen.text = "Incidentes disponibles: %d / %d  |  Completados: %d / %d" % [desbloqueados, total, completados, total]
+		etiqueta_resumen.text = "Disponibles: %d / %d · Completados: %d / %d" % [desbloqueados, total, completados, total]
 
 	if primer_boton != null:
 		primer_boton.grab_focus()
@@ -89,78 +125,203 @@ func _construir_lista_incidentes() -> void:
 		boton_volver.grab_focus()
 
 
-func _crear_stylebox(bg: Color, border: Color, borde_px: int = 1, radio: int = 6) -> StyleBoxFlat:
+func _crear_stylebox_card(borde_alpha: float) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = COLOR_CARD_BG
+	sb.border_color = Color(COLOR_BORDE_ACENTO.r, COLOR_BORDE_ACENTO.g, COLOR_BORDE_ACENTO.b, borde_alpha)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 18.0
+	sb.content_margin_top = 14.0
+	sb.content_margin_right = 18.0
+	sb.content_margin_bottom = 14.0
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.34)
+	sb.shadow_size = 12
+	sb.shadow_offset = Vector2(0, 4)
+	return sb
+
+
+func _crear_stylebox_pill(color_acento: Color) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(color_acento.r, color_acento.g, color_acento.b, 0.14)
+	sb.border_color = Color(color_acento.r, color_acento.g, color_acento.b, 0.48)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(999)
+	sb.content_margin_left = 10.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_bottom = 4.0
+	return sb
+
+
+func _crear_stylebox_boton(bg: Color, border: Color, borde_px: int = 1, radio: int = 8) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border
 	sb.set_border_width_all(borde_px)
 	sb.set_corner_radius_all(radio)
+	sb.content_margin_left = 18.0
+	sb.content_margin_top = 9.0
+	sb.content_margin_right = 18.0
+	sb.content_margin_bottom = 9.0
 	return sb
 
 
-func _estilizar_boton(boton: Button) -> void:
+func _estilizar_boton_primario(boton: Button) -> void:
 	if not is_instance_valid(boton):
 		return
-	boton.add_theme_stylebox_override("normal", _crear_stylebox(Color(0.025, 0.050, 0.040, 0.95), Color(0.16, 0.62, 0.42, 0.78)))
-	boton.add_theme_stylebox_override("hover", _crear_stylebox(Color(0.050, 0.120, 0.088, 0.98), Color(0.24, 0.90, 0.56, 0.92)))
-	boton.add_theme_stylebox_override("pressed", _crear_stylebox(Color(0.075, 0.190, 0.135, 1.0), Color(0.35, 1.0, 0.65, 1.0), 2))
-	boton.add_theme_stylebox_override("focus", _crear_stylebox(Color(0.045, 0.105, 0.078, 0.98), Color(0.32, 0.96, 0.60, 0.95), 2))
-	boton.add_theme_stylebox_override("disabled", _crear_stylebox(Color(0.022, 0.032, 0.028, 0.65), Color(0.16, 0.30, 0.24, 0.40)))
-	boton.add_theme_color_override("font_color", Color(0.84, 0.97, 0.89, 1.0))
-	boton.add_theme_color_override("font_disabled_color", Color(0.45, 0.56, 0.50, 0.75))
+	var sb_normal: StyleBoxFlat = _crear_stylebox_boton(Color(0.161, 0.502, 0.725, 0.96), Color(0.239, 0.682, 0.914, 0.88))
+	sb_normal.shadow_color = Color(0.05, 0.18, 0.30, 0.35)
+	sb_normal.shadow_size = 8
+	sb_normal.shadow_offset = Vector2(0, 2)
+
+	var sb_hover: StyleBoxFlat = _crear_stylebox_boton(Color(0.208, 0.62, 0.875, 1.0), Color(0.49, 0.835, 1.0, 1.0))
+	sb_hover.shadow_color = Color(0.239, 0.682, 0.914, 0.32)
+	sb_hover.shadow_size = 12
+	sb_hover.shadow_offset = Vector2(0, 3)
+
+	var sb_pressed: StyleBoxFlat = _crear_stylebox_boton(Color(0.122, 0.388, 0.569, 1.0), Color(0.239, 0.682, 0.914, 0.72))
+	var sb_focus: StyleBoxFlat = _crear_stylebox_boton(Color(0.161, 0.502, 0.725, 0.96), Color(0.49, 0.84, 1.0, 0.92), 2, 9)
+	var sb_disabled: StyleBoxFlat = _crear_stylebox_boton(Color(0.09, 0.115, 0.149, 0.60), Color(0.36, 0.44, 0.52, 0.30))
+
+	boton.add_theme_stylebox_override("normal", sb_normal)
+	boton.add_theme_stylebox_override("hover", sb_hover)
+	boton.add_theme_stylebox_override("pressed", sb_pressed)
+	boton.add_theme_stylebox_override("focus", sb_focus)
+	boton.add_theme_stylebox_override("disabled", sb_disabled)
+	boton.add_theme_color_override("font_color", Color(0.965, 0.985, 1.0, 1.0))
+	boton.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
+	boton.add_theme_color_override("font_pressed_color", Color(0.88, 0.95, 1.0, 1.0))
+	boton.add_theme_color_override("font_disabled_color", Color(0.58, 0.64, 0.72, 0.75))
+	boton.add_theme_font_size_override("font_size", 13)
+
+
+func _crear_badge_estado(texto: String, color_acento: Color, ruta_icono: String) -> PanelContainer:
+	var pill: PanelContainer = PanelContainer.new()
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pill.add_theme_stylebox_override("panel", _crear_stylebox_pill(color_acento))
+
+	var hbox: HBoxContainer = HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 6)
+	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	pill.add_child(hbox)
+
+	var tex_estado: Texture2D = _cargar_icono(ruta_icono)
+	if tex_estado != null:
+		var icono: TextureRect = TextureRect.new()
+		icono.custom_minimum_size = Vector2(14, 14)
+		icono.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icono.texture = tex_estado
+		icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hbox.add_child(icono)
+
+	var lbl: Label = Label.new()
+	lbl.text = texto
+	lbl.add_theme_color_override("font_color", color_acento)
+	lbl.add_theme_font_size_override("font_size", 11)
+	hbox.add_child(lbl)
+
+	return pill
+
+
+func _crear_icono_sector(id_incidente: String, desbloqueado: bool) -> PanelContainer:
+	var contenedor: PanelContainer = PanelContainer.new()
+	contenedor.custom_minimum_size = Vector2(46, 46)
+	contenedor.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.086, 0.125, 0.173, 0.90) if desbloqueado else Color(0.075, 0.098, 0.129, 0.70)
+	sb.border_color = Color(COLOR_BORDE_ACENTO.r, COLOR_BORDE_ACENTO.g, COLOR_BORDE_ACENTO.b, 0.42 if desbloqueado else 0.22)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(10)
+	contenedor.add_theme_stylebox_override("panel", sb)
+
+	var center: CenterContainer = CenterContainer.new()
+	contenedor.add_child(center)
+
+	var ruta_icono: String = str(ICONOS_SECTOR.get(id_incidente, ""))
+	var tex: Texture2D = _cargar_icono(ruta_icono)
+	if tex != null:
+		var icono: TextureRect = TextureRect.new()
+		icono.custom_minimum_size = Vector2(24, 24)
+		icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icono.texture = tex
+		icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		if not desbloqueado:
+			icono.modulate = Color(1.0, 1.0, 1.0, 0.45)
+		center.add_child(icono)
+
+	return contenedor
 
 
 func _crear_tarjeta_incidente(item: Dictionary, indice_slot: int, desbloqueado: bool, completado: bool) -> PanelContainer:
 	var id_incidente: String = str(item.get("id", ""))
 
-	var estado_texto: String = "BLOQUEADO"
-	var color_estado: Color = Color(0.58, 0.64, 0.60)
+	var estado_texto: String = "Bloqueado"
+	var color_estado: Color = COLOR_ESTADO_LOCK
+	var ruta_status: String = ICONO_STATUS_LOCK
 	if completado:
-		estado_texto = "COMPLETADO"
-		color_estado = Color(0.3, 1.0, 0.5)
+		estado_texto = "Completado"
+		color_estado = COLOR_ESTADO_OK
+		ruta_status = ICONO_STATUS_OK
 	elif desbloqueado:
-		estado_texto = "DISPONIBLE"
-		color_estado = Color(0.2, 0.9, 1.0)
+		estado_texto = "Disponible"
+		color_estado = COLOR_ESTADO_INFO
+		ruta_status = ICONO_STATUS_INFO
+
+	var sb_reposo: StyleBoxFlat = _crear_stylebox_card(0.55 if desbloqueado else 0.30)
+	var sb_hover: StyleBoxFlat = _crear_stylebox_card(0.55)
 
 	var panel: PanelContainer = PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var color_borde: Color = Color(0.16, 0.58, 0.38, 0.72) if desbloqueado else Color(0.18, 0.28, 0.24, 0.55)
-	panel.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.022, 0.042, 0.034, 0.94), color_borde, 1, 6))
-
-	var margen: MarginContainer = MarginContainer.new()
-	margen.add_theme_constant_override("margin_left", 14)
-	margen.add_theme_constant_override("margin_top", 12)
-	margen.add_theme_constant_override("margin_right", 14)
-	margen.add_theme_constant_override("margin_bottom", 12)
-	panel.add_child(margen)
+	panel.add_theme_stylebox_override("panel", sb_reposo)
+	if not desbloqueado:
+		panel.mouse_entered.connect(func() -> void: panel.add_theme_stylebox_override("panel", sb_hover))
+		panel.mouse_exited.connect(func() -> void: panel.add_theme_stylebox_override("panel", sb_reposo))
 
 	var fila: HBoxContainer = HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 12)
-	margen.add_child(fila)
+	fila.add_theme_constant_override("separation", 16)
+	panel.add_child(fila)
+
+	var badge_sector: PanelContainer = _crear_icono_sector(id_incidente, desbloqueado)
+	fila.add_child(badge_sector)
 
 	var info: VBoxContainer = VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 4)
+	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	info.add_theme_constant_override("separation", 5)
 	fila.add_child(info)
+
+	var cabecera: HBoxContainer = HBoxContainer.new()
+	cabecera.add_theme_constant_override("separation", 10)
+	info.add_child(cabecera)
 
 	var lbl_titulo: Label = Label.new()
 	if desbloqueado:
-		var titulo: String = str(item.get("titulo", id_incidente))
-		lbl_titulo.text = "%s  [%s]" % [titulo, estado_texto]
+		lbl_titulo.text = str(item.get("titulo", id_incidente))
+		lbl_titulo.add_theme_color_override("font_color", COLOR_TEXTO_PRINCIPAL)
 	else:
-		lbl_titulo.text = "INCIDENTE #%02d  [%s]" % [indice_slot, estado_texto]
-	lbl_titulo.self_modulate = color_estado
-	info.add_child(lbl_titulo)
+		lbl_titulo.text = "Incidente #%02d" % indice_slot
+		lbl_titulo.add_theme_color_override("font_color", COLOR_TEXTO_MUTED)
+	lbl_titulo.add_theme_font_size_override("font_size", 15)
+	cabecera.add_child(lbl_titulo)
+
+	cabecera.add_child(_crear_badge_estado(estado_texto, color_estado, ruta_status))
 
 	var lbl_meta: Label = Label.new()
 	if desbloqueado:
 		var sector: String = str(item.get("sector", "General"))
 		var dificultad: String = str(item.get("dificultad", "Media"))
-		lbl_meta.text = "Sector: %s | Dificultad: %s" % [sector, dificultad]
+		lbl_meta.text = "Sector: %s · Dificultad: %s" % [sector, dificultad]
+		lbl_meta.add_theme_color_override("font_color", COLOR_TEXTO_SECUNDARIO)
 	else:
 		var es_desbloqueable: bool = bool(item.get("desbloqueable", false))
-		lbl_meta.text = "Completa el incidente anterior para desbloquear." if es_desbloqueable else "Acceso restringido — Pendiente de habilitación"
-		lbl_meta.self_modulate = Color(0.55, 0.62, 0.58)
+		lbl_meta.text = "Completa el incidente anterior para desbloquear." if es_desbloqueable else "Acceso restringido · Pendiente de habilitación"
+		lbl_meta.add_theme_color_override("font_color", COLOR_TEXTO_MUTED)
+	lbl_meta.add_theme_font_size_override("font_size", 12)
 	info.add_child(lbl_meta)
 
 	if desbloqueado:
@@ -169,16 +330,17 @@ func _crear_tarjeta_incidente(item: Dictionary, indice_slot: int, desbloqueado: 
 			var lbl_resumen: Label = Label.new()
 			lbl_resumen.text = resumen
 			lbl_resumen.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			lbl_resumen.self_modulate = Color(0.82, 0.88, 0.84)
+			lbl_resumen.add_theme_color_override("font_color", COLOR_TEXTO_ATENCION)
+			lbl_resumen.add_theme_font_size_override("font_size", 12)
 			info.add_child(lbl_resumen)
 
 	var boton_iniciar: Button = Button.new()
 	boton_iniciar.name = "BotonIniciar"
-	boton_iniciar.custom_minimum_size = Vector2(130, 44)
+	boton_iniciar.custom_minimum_size = Vector2(132, 40)
 	boton_iniciar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	boton_iniciar.disabled = not desbloqueado
-	boton_iniciar.text = "REJUGAR" if completado else ("INICIAR" if desbloqueado else "BLOQUEADO")
-	_estilizar_boton(boton_iniciar)
+	boton_iniciar.text = "Rejugar" if completado else ("Iniciar" if desbloqueado else "Bloqueado")
+	_estilizar_boton_primario(boton_iniciar)
 	boton_iniciar.pressed.connect(_on_iniciar_incidente_pressed.bind(id_incidente))
 	fila.add_child(boton_iniciar)
 

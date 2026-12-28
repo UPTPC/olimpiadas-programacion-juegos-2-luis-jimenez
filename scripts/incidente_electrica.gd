@@ -12,9 +12,9 @@ const COLOR_PANEL: Color = Color(0.094, 0.110, 0.133, 0.96)
 const COLOR_PANEL_INTERNO: Color = Color(0.055, 0.067, 0.082, 0.98)
 const COLOR_CABECERA: Color = Color(0.137, 0.161, 0.196, 0.98)
 const COLOR_RIEL: Color = Color(0.075, 0.086, 0.106, 0.98)
-const COLOR_ACERO: Color = Color(0.298, 0.345, 0.408, 0.88)
+const COLOR_ACERO: Color = Color(0.298, 0.345, 0.408, 0.36)
 const COLOR_AMBAR: Color = Color(0.961, 0.651, 0.137, 1.0)
-const COLOR_AMBAR_BORDE: Color = Color(0.898, 0.608, 0.157, 0.88)
+const COLOR_AMBAR_BORDE: Color = Color(0.898, 0.608, 0.157, 0.40)
 const COLOR_VERDE: Color = Color(0.204, 0.827, 0.600, 1.0)
 const COLOR_ROJO: Color = Color(0.937, 0.267, 0.267, 1.0)
 const COLOR_CIAN: Color = Color(0.220, 0.741, 0.973, 1.0)
@@ -220,6 +220,7 @@ var _tam_inicio_redim: Vector2 = Vector2.ZERO
 var _capa_trabajo: Control = null
 var _lbl_telemetria_sup: Label = null
 var _panel_estado_sup: PanelContainer = null
+var _ico_estado_sup: TextureRect = null
 var _lbl_estado_sup: Label = null
 
 var _diagrama_red: DiagramaRedElectrica = null
@@ -238,11 +239,11 @@ var _btn_ocultos: Button = null
 var _lbl_archivo_visor: Label = null
 var _texto_visor: RichTextLabel = null
 
-var _ico_check_desvio: Label = null
+var _ico_check_desvio: TextureRect = null
 var _lbl_check_desvio: Label = null
-var _ico_check_perfil: Label = null
+var _ico_check_perfil: TextureRect = null
 var _lbl_check_perfil: Label = null
-var _ico_check_estab: Label = null
+var _ico_check_estab: TextureRect = null
 var _lbl_check_estab: Label = null
 var _btn_verificar: Button = null
 var _lbl_feedback_aud: Label = null
@@ -349,11 +350,31 @@ func _estilizar_boton(btn: Button, borde: Color = COLOR_ACERO, tam_f: int = 11, 
 	btn.add_theme_color_override("font_disabled_color", Color(0.55, 0.62, 0.68, 0.8))
 
 
+func _cargar_icono(ruta: String) -> Texture2D:
+	if ResourceLoader.exists(ruta):
+		return load(ruta) as Texture2D
+	return null
+
+
+func _crear_icono_estado(ruta: String, tam: Vector2 = Vector2(14, 14)) -> TextureRect:
+	var tr: TextureRect = TextureRect.new()
+	tr.texture = _cargar_icono(ruta)
+	tr.custom_minimum_size = tam
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
 func _estilizar_boton_cabecera(btn: Button) -> void:
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_stylebox_override("normal", _crear_sb(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 2, 4, 1))
-	btn.add_theme_stylebox_override("hover", _crear_sb(Color(1.0, 1.0, 1.0, 0.14), COLOR_AMBAR, 1, 2, 4, 1))
-	btn.add_theme_stylebox_override("pressed", _crear_sb(Color(1.0, 1.0, 1.0, 0.24), COLOR_VERDE, 1, 2, 4, 1))
+	btn.custom_minimum_size = Vector2(22, 20)
+	btn.expand_icon = true
+	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	btn.add_theme_stylebox_override("normal", _crear_sb(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 2, 2, 1))
+	btn.add_theme_stylebox_override("hover", _crear_sb(Color(1.0, 1.0, 1.0, 0.14), COLOR_AMBAR, 1, 2, 2, 1))
+	btn.add_theme_stylebox_override("pressed", _crear_sb(Color(1.0, 1.0, 1.0, 0.24), COLOR_VERDE, 1, 2, 2, 1))
 	btn.add_theme_font_size_override("font_size", 11)
 	btn.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	btn.add_theme_color_override("font_hover_color", Color.WHITE)
@@ -410,8 +431,11 @@ func _construir_barra_superior() -> PanelContainer:
 	h.add_theme_constant_override("separation", 10)
 	barra.add_child(h)
 
+	var ico_sector: TextureRect = _crear_icono_estado("res://assets/icons/sectors/electrica.svg", Vector2(22, 22))
+	h.add_child(ico_sector)
+
 	var marca: Label = Label.new()
-	marca.text = "⚡ SCADA-RED 9.1 | CENTRO DE DESPACHO NACIONAL"
+	marca.text = "SCADA-RED 9.1 | CENTRO DE DESPACHO NACIONAL"
 	marca.add_theme_font_size_override("font_size", 12)
 	marca.add_theme_color_override("font_color", COLOR_AMBAR)
 	h.add_child(marca)
@@ -429,11 +453,18 @@ func _construir_barra_superior() -> PanelContainer:
 	_panel_estado_sup.add_theme_stylebox_override("panel", _crear_sb(Color(0.28, 0.09, 0.10, 0.95), COLOR_ROJO, 1, 3, 8, 2))
 	h.add_child(_panel_estado_sup)
 
+	var h_estado_sup: HBoxContainer = HBoxContainer.new()
+	h_estado_sup.add_theme_constant_override("separation", 5)
+	_panel_estado_sup.add_child(h_estado_sup)
+
+	_ico_estado_sup = _crear_icono_estado("res://assets/icons/ui/status_alert.svg", Vector2(14, 14))
+	h_estado_sup.add_child(_ico_estado_sup)
+
 	_lbl_estado_sup = Label.new()
-	_lbl_estado_sup.text = "[!] ALERTA DE FRECUENCIA"
+	_lbl_estado_sup.text = "ALERTA DE FRECUENCIA"
 	_lbl_estado_sup.add_theme_font_size_override("font_size", 11)
 	_lbl_estado_sup.add_theme_color_override("font_color", Color(1.0, 0.65, 0.65, 1.0))
-	_panel_estado_sup.add_child(_lbl_estado_sup)
+	h_estado_sup.add_child(_lbl_estado_sup)
 
 	var hora: Label = Label.new()
 	hora.text = "19:30 PICO"
@@ -593,19 +624,22 @@ func _crear_ventana_scada(
 	h_bar.add_child(lbl_tit)
 
 	var btn_col: Button = Button.new()
-	btn_col.text = "[-]"
+	btn_col.text = ""
+	btn_col.icon = _cargar_icono("res://assets/icons/ui/win_minimize.svg")
 	_estilizar_boton_cabecera(btn_col)
 	btn_col.pressed.connect(func() -> void: _alternar_colapso(id))
 	h_bar.add_child(btn_col)
 
 	var btn_max: Button = Button.new()
-	btn_max.text = "[▢]"
+	btn_max.text = ""
+	btn_max.icon = _cargar_icono("res://assets/icons/ui/win_maximize.svg")
 	_estilizar_boton_cabecera(btn_max)
 	btn_max.pressed.connect(func() -> void: _alternar_maximizar(id))
 	h_bar.add_child(btn_max)
 
 	var btn_x: Button = Button.new()
-	btn_x.text = "[x]"
+	btn_x.text = ""
+	btn_x.icon = _cargar_icono("res://assets/icons/ui/win_close.svg")
 	_estilizar_boton_cabecera(btn_x)
 	btn_x.pressed.connect(func() -> void: _cerrar_ventana(id))
 	h_bar.add_child(btn_x)
@@ -693,8 +727,8 @@ func _refrescar_cabecera(id: String) -> void:
 	var max_on: bool = bool(info["maximizada"])
 	(info["barra"] as PanelContainer).add_theme_stylebox_override("panel", _crear_sb_cabecera(exp_on))
 	(info["lbl_tit"] as Label).text = str(info["titulo"])
-	(info["btn_col"] as Button).text = "[-]" if exp_on else "[+]"
-	(info["btn_max"] as Button).text = "[❐]" if max_on else "[▢]"
+	(info["btn_col"] as Button).icon = _cargar_icono("res://assets/icons/ui/win_minimize.svg" if exp_on else "res://assets/icons/ui/win_restore.svg")
+	(info["btn_max"] as Button).icon = _cargar_icono("res://assets/icons/ui/win_restore.svg" if max_on else "res://assets/icons/ui/win_maximize.svg")
 	var tir_on: bool = exp_on and not max_on
 	(info["b_der"] as Control).visible = tir_on
 	(info["b_abajo"] as Control).visible = tir_on
@@ -992,7 +1026,7 @@ func _construir_ventana_simulador() -> void:
 	h_d.add_child(_lbl_desvio_sim)
 
 	_btn_aislar_desvio = Button.new()
-	_btn_aislar_desvio.text = "[ AISLAR DESVÍO ]"
+	_btn_aislar_desvio.text = "Aislar desvío"
 	_estilizar_boton(_btn_aislar_desvio, COLOR_ROJO, 11, 8, 2)
 	_btn_aislar_desvio.pressed.connect(_on_aislar_desvio_pressed)
 	h_d.add_child(_btn_aislar_desvio)
@@ -1043,7 +1077,7 @@ func _construir_ventana_consola() -> void:
 	fila.add_child(_entrada_consola)
 
 	var btn_run: Button = Button.new()
-	btn_run.text = "[EJECUTAR]"
+	btn_run.text = "Ejecutar"
 	_estilizar_boton(btn_run, COLOR_AMBAR, 11, 8, 4)
 	btn_run.pressed.connect(func() -> void: _on_consola_text_submitted(_entrada_consola.text))
 	fila.add_child(btn_run)
@@ -1141,19 +1175,19 @@ func _construir_ventana_auditoria() -> void:
 	)
 
 	var par_desvio: Array = _crear_fila_auditoria(cont)
-	_ico_check_desvio = par_desvio[0] as Label
+	_ico_check_desvio = par_desvio[0] as TextureRect
 	_lbl_check_desvio = par_desvio[1] as Label
 
 	var par_perfil: Array = _crear_fila_auditoria(cont)
-	_ico_check_perfil = par_perfil[0] as Label
+	_ico_check_perfil = par_perfil[0] as TextureRect
 	_lbl_check_perfil = par_perfil[1] as Label
 
 	var par_estab: Array = _crear_fila_auditoria(cont)
-	_ico_check_estab = par_estab[0] as Label
+	_ico_check_estab = par_estab[0] as TextureRect
 	_lbl_check_estab = par_estab[1] as Label
 
 	_btn_verificar = Button.new()
-	_btn_verificar.text = "[ VERIFICAR DESPACHO ]"
+	_btn_verificar.text = "Verificar despacho"
 	_btn_verificar.custom_minimum_size = Vector2(0, 30)
 	_estilizar_boton(_btn_verificar, COLOR_AMBAR, 11, 10, 4)
 	_btn_verificar.pressed.connect(func() -> void: _mostrar_ventana("consola", true); _ejecutar_linea_consola("verificar_despacho"); _enfocar_entrada_consola())
@@ -1181,10 +1215,7 @@ func _crear_fila_auditoria(contenedor: VBoxContainer) -> Array:
 	h.add_theme_constant_override("separation", 8)
 	card.add_child(h)
 
-	var ico: Label = Label.new()
-	ico.text = "◯"
-	ico.add_theme_font_size_override("font_size", 14)
-	ico.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
+	var ico: TextureRect = _crear_icono_estado("res://assets/icons/ui/status_pending.svg", Vector2(16, 16))
 	h.add_child(ico)
 
 	var lbl: Label = Label.new()
@@ -1379,7 +1410,7 @@ func _on_toggle_subestacion(id_nodo: String) -> void:
 	var res: Dictionary = _fs.cambiar_estado_subestacion(id_nodo, activar)
 	_reproducir_sfx(str(res.get("audio", "tecleo")))
 	if is_instance_valid(_salida_consola):
-		_salida_consola.append_text("[color=#38bdf8][SIMULADOR][/color] %s\n" % str(res.get("mensaje", "")))
+		_salida_consola.append_text("[color=#38bdf8][SCADA][/color] %s\n" % str(res.get("mensaje", "")))
 	_actualizar_todo_estado()
 
 
@@ -1577,12 +1608,12 @@ func _actualizar_todo_estado() -> void:
 			_lbl_desvio_sim.text = "RAMAL DESVÍO-AUX (Occidente +240 MW): CONECTADO"
 			_lbl_desvio_sim.add_theme_color_override("font_color", Color(1.0, 0.68, 0.68, 1.0))
 			_btn_aislar_desvio.disabled = false
-			_btn_aislar_desvio.text = "[ AISLAR DESVÍO ]"
+			_btn_aislar_desvio.text = "Aislar desvío"
 		else:
 			_lbl_desvio_sim.text = "RAMAL DESVÍO-AUX: AISLADO PERMANENTEMENTE"
 			_lbl_desvio_sim.add_theme_color_override("font_color", COLOR_VERDE)
 			_btn_aislar_desvio.disabled = true
-			_btn_aislar_desvio.text = "[ DESVÍO AISLADO ]"
+			_btn_aislar_desvio.text = "Desvío aislado"
 
 	# Actualizar checks de Auditoria
 	var ok_desvio: bool = bool(est["desvio_neutralizado"])
@@ -1595,8 +1626,8 @@ func _actualizar_todo_estado() -> void:
 		_lbl_check_desvio,
 		ok_desvio,
 		false,
-		"[ OK ] 1. Desvío neutralizado (regla eliminada y DESVÍO-AUX aislado).",
-		"[ PENDIENTE ] 1. Eliminar/aislar regla_desvio_nocturno.cfg y aislar DESVÍO-AUX."
+		"1. Desvío neutralizado (regla eliminada y DESVÍO-AUX aislado).",
+		"1. Eliminar/aislar regla_desvio_nocturno.cfg y aislar DESVÍO-AUX."
 	)
 	if es_baja:
 		_pintar_check(
@@ -1605,7 +1636,7 @@ func _actualizar_todo_estado() -> void:
 			false,
 			true,
 			"",
-			"[ ALERTA ] 2. Perfil temporada baja activo en hora pico: déficit registrado en alerta_desvio.log."
+			"2. Perfil temporada baja activo en hora pico: déficit registrado en alerta_desvio.log."
 		)
 	else:
 		_pintar_check(
@@ -1613,16 +1644,16 @@ func _actualizar_todo_estado() -> void:
 			_lbl_check_perfil,
 			ok_perfil,
 			false,
-			"[ OK ] 2. Perfil de balanceo hora pico íntegro (SHA-256 oficial).",
-			"[ PENDIENTE ] 2. Restaurar perfil_balanceo_pico.cfg.bak en ~/despacho/perfil_balanceo.cfg."
+			"2. Perfil de balanceo hora pico íntegro (SHA-256 oficial).",
+			"2. Restaurar perfil_balanceo_pico.cfg.bak en ~/despacho/perfil_balanceo.cfg."
 		)
 	_pintar_check(
 		_ico_check_estab,
 		_lbl_check_estab,
 		ok_estab,
 		false,
-		"[ OK ] 3. 4 subestaciones activas, sin sobrecargas y %.2f Hz estables." % frec,
-		"[ PENDIENTE ] 3. Estabilizar red: 4 nodos activos, sin sobrecarga y 59.85–60.15 Hz (actual %.2f Hz)." % frec
+		"3. 4 subestaciones activas, sin sobrecargas y %.2f Hz estables." % frec,
+		"3. Estabilizar red: 4 nodos activos, sin sobrecarga y 59.85–60.15 Hz (actual %.2f Hz)." % frec
 	)
 
 	if not _ruta_archivo_visor.is_empty():
@@ -1630,22 +1661,19 @@ func _actualizar_todo_estado() -> void:
 	_actualizar_explorador()
 
 
-func _pintar_check(ico: Label, lbl: Label, ok: bool, alerta: bool, txt_ok: String, txt_pend: String) -> void:
+func _pintar_check(ico: TextureRect, lbl: Label, ok: bool, alerta: bool, txt_ok: String, txt_pend: String) -> void:
 	if not is_instance_valid(ico) or not is_instance_valid(lbl):
 		return
 	if ok:
-		ico.text = "✓"
-		ico.add_theme_color_override("font_color", COLOR_VERDE)
+		ico.texture = _cargar_icono("res://assets/icons/ui/status_ok.svg")
 		lbl.text = txt_ok
 		lbl.add_theme_color_override("font_color", COLOR_VERDE)
 	elif alerta:
-		ico.text = "!"
-		ico.add_theme_color_override("font_color", COLOR_AMBAR)
+		ico.texture = _cargar_icono("res://assets/icons/ui/status_alert.svg")
 		lbl.text = txt_pend
 		lbl.add_theme_color_override("font_color", COLOR_AMBAR)
 	else:
-		ico.text = "◯"
-		ico.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
+		ico.texture = _cargar_icono("res://assets/icons/ui/status_pending.svg")
 		lbl.text = txt_pend
 		lbl.add_theme_color_override("font_color", COLOR_TEXTO)
 
@@ -1754,12 +1782,14 @@ func _marcar_incidente_completado() -> void:
 	_actualizar_todo_estado()
 	if is_instance_valid(_panel_estado_sup):
 		_panel_estado_sup.add_theme_stylebox_override("panel", _crear_sb(Color(0.08, 0.24, 0.16, 0.96), COLOR_VERDE, 1, 3, 8, 2))
+	if is_instance_valid(_ico_estado_sup):
+		_ico_estado_sup.texture = _cargar_icono("res://assets/icons/ui/status_ok.svg")
 	if is_instance_valid(_lbl_estado_sup):
-		_lbl_estado_sup.text = "[OK] RED ESTABILIZADA"
+		_lbl_estado_sup.text = "RED ESTABILIZADA"
 		_lbl_estado_sup.add_theme_color_override("font_color", COLOR_VERDE)
 	if is_instance_valid(_btn_verificar):
 		_btn_verificar.disabled = true
-		_btn_verificar.text = "[ DESPACHO VERIFICADO ]"
+		_btn_verificar.text = "Despacho verificado"
 	if is_instance_valid(_lbl_feedback_aud):
 		_lbl_feedback_aud.text = "Cierre completado: 60.00 Hz nominal y sin desvíos."
 		_lbl_feedback_aud.add_theme_color_override("font_color", COLOR_VERDE)

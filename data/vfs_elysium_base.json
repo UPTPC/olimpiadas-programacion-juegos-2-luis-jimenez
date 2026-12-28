@@ -45,7 +45,7 @@
       "grupo": "root",
       "fecha": "dic 21 08:00",
       "readonly": true,
-      "contenido": "============================================================\n  [E] CORPORACIÓN ELYSIUM — DSI-OS-K-7.1 (NODE-S7)\n  PROYECTO QUIMERA :: SISTEMA OPERATIVO DE SEGURIDAD\n  Acceso monitoreado. Toda actividad queda en /var/log/elysium.log\n============================================================\n"
+      "contenido": "============================================================\n  [E] CORPORACIÓN ELYSIUM — Elysium OS (Sector Siete) (NODE-S7)\n  PROYECTO QUIMERA :: SISTEMA OPERATIVO DE SEGURIDAD\n  Acceso monitoreado. Toda actividad queda en /var/log/elysium.log\n============================================================\n"
     },
     "/dev": {
       "tipo": "dir",
@@ -81,7 +81,7 @@
       "grupo": "root",
       "fecha": "dic 21 08:00",
       "readonly": true,
-      "contenido": "PRETTY_NAME=\"Elysium OS (Sector Siete) 2.4\"\nNAME=\"Elysium OS\"\nVERSION_ID=\"2.4\"\nVERSION=\"2.4 (Quimera)\"\nID=elysium\nID_LIKE=arch\nHOME_URL=\"https://intranet.elysium.s7/\"\nSUPPORT_URL=\"https://mesa-ayuda.elysium.s7/\"\nBUILD_ID=\"DSI-OS-K-7.1\"\n"
+      "contenido": "PRETTY_NAME=\"Elysium OS (Sector Siete) 2.4\"\nNAME=\"Elysium OS\"\nVERSION_ID=\"2.4\"\nVERSION=\"2.4 (Quimera)\"\nID=elysium\nID_LIKE=arch\nHOME_URL=\"https://intranet.elysium.s7/\"\nSUPPORT_URL=\"https://mesa-ayuda.elysium.s7/\"\nBUILD_ID=\"rolling\"\n"
     },
     "/etc/passwd": {
       "tipo": "file",
@@ -318,7 +318,7 @@
       "grupo": "soporte",
       "fecha": "dic 21 07:45",
       "readonly": false,
-      "contenido": "#!/bin/bash\n# Parche rápido de autocompletado — DSI-OS-K-7.1\necho \"[INFO] Verificando entorno Konsole Sector Siete...\"\necho \"[OK] Parche v2.0 ya aplicado en el sistema.\"\n"
+      "contenido": "#!/bin/bash\n# Parche rápido de autocompletado — Elysium OS (Sector Siete)\necho \"[INFO] Verificando entorno Konsole Sector Siete...\"\necho \"[OK] Parche v2.0 ya aplicado en el sistema.\"\n"
     },
     "/home/soporte/Descargas/reporte_preliminar_s7.log": {
       "tipo": "file",

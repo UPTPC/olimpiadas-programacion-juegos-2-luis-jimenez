@@ -65,13 +65,39 @@ func reiniciar() -> void:
 	_autocompletado.reiniciar_estado()
 
 
+func _mapa_protegidos_shell() -> Dictionary:
+	var m: Dictionary = {}
+	for k: Variant in _archivos.keys():
+		var rk: String = str(k)
+		var nom: String = rk.get_file()
+		if nom == "token_respaldo.b64":
+			m[rk] = "rm_only"
+		elif nom == "lista_comandos.txt":
+			m[rk] = true
+	return m
+
+
+func _asegurar_token_respaldo_integro() -> bool:
+	var esperado: String = _contenido_token_respaldo()
+	for k: Variant in _archivos.keys():
+		var rk: String = str(k)
+		if rk.get_file() == "token_respaldo.b64":
+			if str(_archivos[rk]) == esperado:
+				return false
+			_archivos[rk] = esperado
+			return true
+	_archivos[RUTA_PAPELERA + "/token_respaldo.b64"] = esperado
+	_origen_papelera["token_respaldo.b64"] = RUTA_REGISTROS
+	return true
+
+
 func _sincronizar_hacia_shell() -> void:
 	if _shell == null:
 		return
 	var dirs_arr: Array[String] = []
 	for d: Variant in _directorios.keys():
 		dirs_arr.append(str(d))
-	_shell.reiniciar_vfs_aislado(dirs_arr, _archivos, "medico", "estacion-04", RUTA_HOME)
+	_shell.reiniciar_vfs_aislado(dirs_arr, _archivos, "medico", "estacion-04", RUTA_HOME, _mapa_protegidos_shell())
 	_shell.cwd = ruta_actual
 	_shell.entorno["PWD"] = ruta_actual
 
@@ -229,12 +255,35 @@ func _manejar_comando_extra_shell(cmd: String, args: Array[String], _stdin: Stri
 			_sincronizar_desde_shell()
 			return _convertir_res_a_shell(_cmd_validar(args))
 		"base64":
-			if not viene_de_pipe and args.size() >= 2 and (args[0] == "-d" or args[0] == "--decode"):
-				var obj_b64: String = args[1]
-				var ruta_b64: String = _shell.normalizar_ruta(obj_b64)
-				if ruta_b64.ends_with("token_respaldo.b64") and _archivos.has(ruta_b64):
+			var tiene_flag_d: bool = false
+			var obj_b64: String = ""
+			var flag_invalido: bool = false
+			for a_b64: String in args:
+				if a_b64 == "-d" or a_b64 == "--decode":
+					tiene_flag_d = true
+				elif a_b64.begins_with("-"):
+					flag_invalido = true
+					break
+				elif obj_b64.is_empty():
+					obj_b64 = a_b64
+			if tiene_flag_d and not flag_invalido:
+				if viene_de_pipe and obj_b64.is_empty():
+					if _stdin.contains("TOKEN_CODIFICADO=") or _stdin.contains("TOKEN_CIFRADO=") or _stdin.strip_edges().begins_with("#"):
+						var limpio_pipe: String = _extraer_payload_texto(_stdin)
+						var res_pipe: Dictionary = _decodificar_base64_seguro(limpio_pipe)
+						if bool(res_pipe["ok"]):
+							var txt_pipe: String = str(res_pipe["texto"])
+							return _convertir_res_a_shell(_res(
+								true,
+								"[color=#6ce6a8]Resultado Base64:[/color] [color=#ffffff][b]%s[/b][/color]\n[color=#8fb3c9]Si es el token de recuperación, ejecútalo con: validar %s[/color]\n" % [_esc(txt_pipe), _esc(txt_pipe)],
+								"exito"
+							))
+						return _convertir_res_a_shell(_res(false, "[color=#ff7b72]Error Base64: %s[/color]\n" % _esc(str(res_pipe["error"])), "error"))
+				elif not obj_b64.is_empty():
 					_sincronizar_desde_shell()
-					return _convertir_res_a_shell(_cmd_base64(args))
+					var ruta_b64: String = _shell.normalizar_ruta(obj_b64)
+					if ruta_b64.ends_with("token_respaldo.b64") and _archivos.has(ruta_b64):
+						return _convertir_res_a_shell(_cmd_base64(args))
 			return {}
 		"nmap", "ssh", "ping", "curl", "wget", "bloquear", "cortar", "aislar", "netstat", "iptables":
 			return _convertir_res_a_shell(_res(
@@ -262,6 +311,9 @@ func ejecutar_comando(linea: String) -> Dictionary:
 
 	var r_sh: Dictionary = _shell.ejecutar_linea(limpia)
 	_sincronizar_desde_shell()
+	if _asegurar_token_respaldo_integro():
+		_ev_fs_cambiado = true
+		_sincronizar_hacia_shell()
 
 	var fs_cambio: bool = _ev_fs_cambiado or (_shell.cwd != cwd_prev) or (_shell._nodos.size() != cant_prev)
 	var ok_r: bool = bool(r_sh.get("ok", false))
@@ -796,17 +848,21 @@ func _cmd_validar(args: Array[String]) -> Dictionary:
 	)
 
 
+func _extraer_payload_texto(contenido: String) -> String:
+	for linea: String in contenido.split("\n"):
+		var limpia: String = linea.strip_edges()
+		if limpia.is_empty() or limpia.begins_with("#"):
+			continue
+		if limpia.begins_with("TOKEN_CODIFICADO=") or limpia.begins_with("TOKEN_CIFRADO="):
+			return limpia.get_slice("=", 1).strip_edges()
+		return limpia
+	return ""
+
+
 func _extraer_payload(entrada: String) -> String:
 	var ruta: String = resolver_ruta(entrada)
 	if _archivos.has(ruta):
-		var contenido: String = str(_archivos[ruta])
-		for linea: String in contenido.split("\n"):
-			var limpia: String = linea.strip_edges()
-			if limpia.is_empty() or limpia.begins_with("#"):
-				continue
-			if limpia.begins_with("TOKEN_CODIFICADO=") or limpia.begins_with("TOKEN_CIFRADO="):
-				return limpia.get_slice("=", 1).strip_edges()
-			return limpia
+		return _extraer_payload_texto(str(_archivos[ruta]))
 	var bruto: String = entrada.strip_edges()
 	if bruto.begins_with("TOKEN_CODIFICADO=") or bruto.begins_with("TOKEN_CIFRADO="):
 		return bruto.get_slice("=", 1).strip_edges()

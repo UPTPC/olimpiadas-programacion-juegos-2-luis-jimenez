@@ -213,9 +213,20 @@ func _mapa_protegidos_shell() -> Dictionary:
 	var m: Dictionary = {}
 	for k: Variant in _archivos.keys():
 		var rk: String = str(k)
-		if _archivos_protegidos.has(rk.get_file()):
+		var nom: String = rk.get_file()
+		if _archivos_protegidos.has(nom):
 			m[rk] = true
+		elif nom == NOMBRE_PERFIL_PICO_BAK:
+			m[rk] = "rm_only"
 	return m
+
+
+func _hash_primer_archivo_por_nombre(nombre: String) -> String:
+	for k: Variant in _archivos.keys():
+		var rk: String = str(k)
+		if rk.get_file() == nombre:
+			return str(_archivos[rk]).sha256_text()
+	return ""
 
 
 func _sincronizar_hacia_shell() -> void:
@@ -471,6 +482,11 @@ func _manejar_comando_extra_shell(cmd: String, args: Array[String], _stdin: Stri
 			var r_rest: Dictionary = _cmd_restaurar(args)
 			_sincronizar_hacia_shell()
 			return _convertir_res_a_shell(r_rest)
+		"rm":
+			_sincronizar_desde_shell()
+			var r_rm: Dictionary = _cmd_rm(args)
+			_sincronizar_hacia_shell()
+			return _convertir_res_a_shell(r_rm)
 		"aislar", "cuarentena":
 			_sincronizar_desde_shell()
 			var r_ais: Dictionary = _cmd_aislar(args)
@@ -500,14 +516,17 @@ func ejecutar_comando(linea_raw: String) -> Dictionary:
 	var cwd_prev: String = _shell.cwd
 	var cant_prev: int = _shell._nodos.size()
 	var perfil_prev: String = str(_archivos.get(RUTA_PERFIL_ACTIVO, ""))
+	var bak_hash_prev: String = _hash_primer_archivo_por_nombre(NOMBRE_PERFIL_PICO_BAK)
 	var regla_prev: bool = _archivos.has(RUTA_REGLA_DESVIO)
 
 	var r_sh: Dictionary = _shell.ejecutar_linea(limpia)
 	_sincronizar_desde_shell()
 
 	var perfil_act: String = str(_archivos.get(RUTA_PERFIL_ACTIVO, ""))
+	var bak_hash_act: String = _hash_primer_archivo_por_nombre(NOMBRE_PERFIL_PICO_BAK)
 	var regla_act: bool = _archivos.has(RUTA_REGLA_DESVIO)
-	if perfil_act != perfil_prev or regla_act != regla_prev or _shell._nodos.size() != cant_prev:
+	var bak_corrupto_o_cambio: bool = (bak_hash_act != bak_hash_prev) or (bak_hash_act != _hash_perfil_pico and _obtener_tipo_perfil_activo() != "pico")
+	if perfil_act != perfil_prev or regla_act != regla_prev or _shell._nodos.size() != cant_prev or bak_corrupto_o_cambio:
 		_procesar_efectos_archivo(RUTA_REGLA_DESVIO if (regla_prev and not regla_act) else "", RUTA_PERFIL_ACTIVO if (perfil_act != perfil_prev) else "")
 		_sincronizar_hacia_shell()
 
@@ -516,7 +535,7 @@ func ejecutar_comando(linea_raw: String) -> Dictionary:
 		incidente_resuelto = true
 		_ev_incidente_resuelto = true
 
-	var fs_cambio: bool = _ev_fs_cambiado or (_shell.cwd != cwd_prev) or (_shell._nodos.size() != cant_prev) or (perfil_act != perfil_prev) or (regla_act != regla_prev)
+	var fs_cambio: bool = _ev_fs_cambiado or (_shell.cwd != cwd_prev) or (_shell._nodos.size() != cant_prev) or (perfil_act != perfil_prev) or (regla_act != regla_prev) or (bak_hash_act != bak_hash_prev)
 	var ok_r: bool = bool(r_sh.get("ok", false))
 	var out_s: String = str(r_sh.get("stdout", ""))
 	var err_s: String = str(r_sh.get("stderr", ""))
