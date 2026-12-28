@@ -27,18 +27,24 @@ func _ready() -> void:
 
 	if is_instance_valid(boton_volver):
 		var sb_norm: StyleBoxFlat = StyleBoxFlat.new()
-		sb_norm.bg_color = Color(0.025, 0.050, 0.040, 0.95)
-		sb_norm.border_color = Color(0.16, 0.62, 0.42, 0.78)
+		sb_norm.bg_color = Color(0.08627451, 0.105882354, 0.13333334, 1.0)
+		sb_norm.border_color = Color(0.54509807, 0.5803922, 0.61960787, 0.5)
 		sb_norm.set_border_width_all(1)
 		sb_norm.set_corner_radius_all(6)
+		sb_norm.content_margin_left = 18
+		sb_norm.content_margin_right = 18
+		sb_norm.content_margin_top = 10
+		sb_norm.content_margin_bottom = 10
 		var sb_focus: StyleBoxFlat = sb_norm.duplicate() as StyleBoxFlat
-		sb_focus.bg_color = Color(0.045, 0.110, 0.082, 0.98)
-		sb_focus.border_color = Color(0.30, 0.95, 0.58, 0.95)
-		sb_focus.set_border_width_all(2)
+		sb_focus.bg_color = Color(0.11764706, 0.16078432, 0.21960784, 1.0)
+		sb_focus.border_color = Color(0.23921569, 0.68235296, 0.9137255, 1.0)
 		boton_volver.add_theme_stylebox_override("normal", sb_norm)
 		boton_volver.add_theme_stylebox_override("hover", sb_focus)
+		boton_volver.add_theme_stylebox_override("pressed", sb_focus)
 		boton_volver.add_theme_stylebox_override("focus", sb_focus)
-		boton_volver.add_theme_color_override("font_color", Color(0.84, 0.97, 0.89, 1.0))
+		boton_volver.add_theme_color_override("font_color", Color(0.9019608, 0.92941177, 0.9529412, 1.0))
+		boton_volver.add_theme_color_override("font_hover_color", Color(0.9019608, 0.92941177, 0.9529412, 1.0))
+		boton_volver.add_theme_color_override("font_focus_color", Color(0.9019608, 0.92941177, 0.9529412, 1.0))
 
 	slider_sfx.grab_focus()
 

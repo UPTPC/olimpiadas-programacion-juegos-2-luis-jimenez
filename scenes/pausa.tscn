@@ -1,6 +1,27 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/pausa.gd" id="1_pausa"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 32.0
+content_margin_top = 26.0
+content_margin_right = 32.0
+content_margin_bottom = 26.0
+bg_color = Color(0.105882354, 0.12941177, 0.16470589, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.23921569, 0.68235296, 0.9137255, 0.4)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 18
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_sep"]
+color = Color(0.1882353, 0.21176471, 0.23921569, 1)
 
 [node name="Pausa" type="CanvasLayer"]
 process_mode = 3
@@ -13,7 +34,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.7)
+color = Color(0.050980393, 0.06666667, 0.09019608, 0.82)
 
 [node name="Centrador" type="CenterContainer" parent="."]
 anchors_preset = 15
@@ -22,22 +43,45 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="Centrador"]
+[node name="PanelPausa" type="PanelContainer" parent="Centrador"]
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Centrador/PanelPausa"]
+layout_mode = 2
+theme_override_constants/separation = 12
 alignment = 1
 
-[node name="BotonReanudar" type="Button" parent="Centrador/VBoxContainer"]
+[node name="LabelSistema" type="Label" parent="Centrador/PanelPausa/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.23921569, 0.68235296, 0.9137255, 1)
+theme_override_font_sizes/font_size = 11
+text = "ELYSIUM OS // SECTOR SIETE"
+horizontal_alignment = 1
+
+[node name="LabelTitulo" type="Label" parent="Centrador/PanelPausa/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9019608, 0.92941177, 0.9529412, 1)
+theme_override_font_sizes/font_size = 20
+text = "SESIÓN EN PAUSA"
+horizontal_alignment = 1
+
+[node name="Separador" type="HSeparator" parent="Centrador/PanelPausa/VBoxContainer"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("StyleBoxLine_sep")
+
+[node name="BotonReanudar" type="Button" parent="Centrador/PanelPausa/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "[ VOLVER A LA TERMINAL ]"
 
-[node name="BotonGuardar" type="Button" parent="Centrador/VBoxContainer"]
+[node name="BotonGuardar" type="Button" parent="Centrador/PanelPausa/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "[ GUARDAR PARTIDA ]"
 
-[node name="BotonSalir" type="Button" parent="Centrador/VBoxContainer"]
+[node name="BotonSalir" type="Button" parent="Centrador/PanelPausa/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "[ SALIR AL MENÚ PRINCIPAL ]"

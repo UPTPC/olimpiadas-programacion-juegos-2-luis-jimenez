@@ -4,17 +4,22 @@ const ESCENA_MENU: String = "res://scenes/menu_principal.tscn"
 const ESCENA_TERMINAL: String = "res://scenes/escritorio_os.tscn"
 const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
 
-const COLOR_TEXTO_PRINCIPAL: Color = Color(0.937, 0.941, 0.945, 0.98)
-const COLOR_TEXTO_SECUNDARIO: Color = Color(0.66, 0.76, 0.85, 0.90)
-const COLOR_TEXTO_ATENCION: Color = Color(0.82, 0.88, 0.93, 0.94)
-const COLOR_TEXTO_MUTED: Color = Color(0.58, 0.64, 0.72, 0.88)
+const COLOR_TEXTO_PRINCIPAL: Color = Color(0.902, 0.929, 0.953, 1.0) # #e6edf3
+const COLOR_TEXTO_SECUNDARIO: Color = Color(0.545, 0.580, 0.620, 1.0) # #8b949e
+const COLOR_TEXTO_ATENCION: Color = Color(0.84, 0.88, 0.92, 0.92)
+const COLOR_TEXTO_MUTED: Color = Color(0.545, 0.580, 0.620, 0.85) # #8b949e
 
 const COLOR_BORDE_ACENTO: Color = Color(0.239, 0.682, 0.914, 1.0) # #3daee9
-const COLOR_CARD_BG: Color = Color(0.106, 0.129, 0.165, 0.90) # #1b212a
+const COLOR_BORDE_SEC: Color = Color(0.188, 0.212, 0.239, 1.0) # #30363d
+const COLOR_CARD_BG: Color = Color(0.106, 0.129, 0.165, 0.96) # #1b212a
+const COLOR_BTN_PRIMARIO: Color = Color(0.239, 0.682, 0.914, 1.0) # #3daee9
+const COLOR_BTN_PRIMARIO_HOVER: Color = Color(0.345, 0.753, 0.961, 1.0) # #58c0f5
+const COLOR_BTN_PRIMARIO_PRESSED: Color = Color(0.180, 0.560, 0.780, 1.0)
+const COLOR_TEXTO_OSCURO: Color = Color(0.051, 0.067, 0.090, 1.0) # #0d1117
 
 const COLOR_ESTADO_OK: Color = Color(0.133, 0.827, 0.651, 1.0) # #22d3a6
 const COLOR_ESTADO_INFO: Color = Color(0.239, 0.682, 0.914, 1.0) # #3daee9
-const COLOR_ESTADO_LOCK: Color = Color(0.58, 0.639, 0.722, 1.0) # #94a3b8
+const COLOR_ESTADO_LOCK: Color = Color(0.545, 0.580, 0.620, 1.0) # #8b949e
 
 const ICONOS_SECTOR: Dictionary = {
 	"incidente_01": "res://assets/icons/sectors/hospital.svg",
@@ -170,29 +175,33 @@ func _crear_stylebox_boton(bg: Color, border: Color, borde_px: int = 1, radio: i
 func _estilizar_boton_primario(boton: Button) -> void:
 	if not is_instance_valid(boton):
 		return
-	var sb_normal: StyleBoxFlat = _crear_stylebox_boton(Color(0.161, 0.502, 0.725, 0.96), Color(0.239, 0.682, 0.914, 0.88))
-	sb_normal.shadow_color = Color(0.05, 0.18, 0.30, 0.35)
+	var sb_normal: StyleBoxFlat = _crear_stylebox_boton(COLOR_BTN_PRIMARIO, COLOR_BTN_PRIMARIO)
+	sb_normal.shadow_color = Color(0.05, 0.18, 0.30, 0.28)
 	sb_normal.shadow_size = 8
 	sb_normal.shadow_offset = Vector2(0, 2)
 
-	var sb_hover: StyleBoxFlat = _crear_stylebox_boton(Color(0.208, 0.62, 0.875, 1.0), Color(0.49, 0.835, 1.0, 1.0))
-	sb_hover.shadow_color = Color(0.239, 0.682, 0.914, 0.32)
-	sb_hover.shadow_size = 12
-	sb_hover.shadow_offset = Vector2(0, 3)
+	var sb_hover: StyleBoxFlat = _crear_stylebox_boton(COLOR_BTN_PRIMARIO_HOVER, COLOR_BTN_PRIMARIO_HOVER)
+	sb_hover.shadow_color = Color(0.239, 0.682, 0.914, 0.30)
+	sb_hover.shadow_size = 10
+	sb_hover.shadow_offset = Vector2(0, 2)
 
-	var sb_pressed: StyleBoxFlat = _crear_stylebox_boton(Color(0.122, 0.388, 0.569, 1.0), Color(0.239, 0.682, 0.914, 0.72))
-	var sb_focus: StyleBoxFlat = _crear_stylebox_boton(Color(0.161, 0.502, 0.725, 0.96), Color(0.49, 0.84, 1.0, 0.92), 2, 9)
-	var sb_disabled: StyleBoxFlat = _crear_stylebox_boton(Color(0.09, 0.115, 0.149, 0.60), Color(0.36, 0.44, 0.52, 0.30))
+	var sb_pressed: StyleBoxFlat = _crear_stylebox_boton(COLOR_BTN_PRIMARIO_PRESSED, COLOR_BTN_PRIMARIO_PRESSED)
+	var sb_focus: StyleBoxFlat = _crear_stylebox_boton(COLOR_BTN_PRIMARIO, Color(0.902, 0.929, 0.953, 0.85), 2, 8)
+	var sb_disabled: StyleBoxFlat = _crear_stylebox_boton(Color(0.086, 0.106, 0.133, 0.88), COLOR_BORDE_SEC)
 
 	boton.add_theme_stylebox_override("normal", sb_normal)
 	boton.add_theme_stylebox_override("hover", sb_hover)
 	boton.add_theme_stylebox_override("pressed", sb_pressed)
 	boton.add_theme_stylebox_override("focus", sb_focus)
 	boton.add_theme_stylebox_override("disabled", sb_disabled)
-	boton.add_theme_color_override("font_color", Color(0.965, 0.985, 1.0, 1.0))
-	boton.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
-	boton.add_theme_color_override("font_pressed_color", Color(0.88, 0.95, 1.0, 1.0))
-	boton.add_theme_color_override("font_disabled_color", Color(0.58, 0.64, 0.72, 0.75))
+	boton.add_theme_color_override("font_color", COLOR_TEXTO_OSCURO)
+	boton.add_theme_color_override("font_hover_color", COLOR_TEXTO_OSCURO)
+	boton.add_theme_color_override("font_pressed_color", COLOR_TEXTO_OSCURO)
+	boton.add_theme_color_override("font_focus_color", COLOR_TEXTO_OSCURO)
+	boton.add_theme_color_override("font_disabled_color", COLOR_TEXTO_MUTED)
+	var fuente_bold: FontVariation = FontVariation.new()
+	fuente_bold.variation_embolden = 0.55
+	boton.add_theme_font_override("font", fuente_bold)
 	boton.add_theme_font_size_override("font_size", 13)
 
 
@@ -272,8 +281,8 @@ func _crear_tarjeta_incidente(item: Dictionary, indice_slot: int, desbloqueado: 
 		color_estado = COLOR_ESTADO_INFO
 		ruta_status = ICONO_STATUS_INFO
 
-	var sb_reposo: StyleBoxFlat = _crear_stylebox_card(0.55 if desbloqueado else 0.30)
-	var sb_hover: StyleBoxFlat = _crear_stylebox_card(0.55)
+	var sb_reposo: StyleBoxFlat = _crear_stylebox_card(0.40 if desbloqueado else 0.22)
+	var sb_hover: StyleBoxFlat = _crear_stylebox_card(0.42)
 
 	var panel: PanelContainer = PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL

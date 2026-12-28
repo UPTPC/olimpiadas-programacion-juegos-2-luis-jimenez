@@ -7,29 +7,13 @@ extends Control
 
 const ESCENA_MENU: String = "res://scenes/menu_principal.tscn"
 
+
 func _ready() -> void:
 	boton_volver.pressed.connect(_on_boton_volver_pressed)
+	_estilizar_boton_volver()
 	_cargar_trofeos()
-	if is_instance_valid(boton_volver):
-		var sb_norm: StyleBoxFlat = StyleBoxFlat.new()
-		sb_norm.bg_color = Color(0.025, 0.050, 0.040, 0.95)
-		sb_norm.border_color = Color(0.16, 0.62, 0.42, 0.78)
-		sb_norm.set_border_width_all(1)
-		sb_norm.set_corner_radius_all(6)
-		var sb_focus: StyleBoxFlat = sb_norm.duplicate() as StyleBoxFlat
-		sb_focus.bg_color = Color(0.045, 0.110, 0.082, 0.98)
-		sb_focus.border_color = Color(0.30, 0.95, 0.58, 0.95)
-		sb_focus.set_border_width_all(2)
-		boton_volver.add_theme_stylebox_override("normal", sb_norm)
-		boton_volver.add_theme_stylebox_override("hover", sb_focus)
-		boton_volver.add_theme_stylebox_override("focus", sb_focus)
-		boton_volver.add_theme_color_override("font_color", Color(0.84, 0.97, 0.89, 1.0))
-	var filtro_crt: ColorRect = get_node_or_null("CapaCRT/FiltroCRT") as ColorRect
-	if is_instance_valid(filtro_crt) and filtro_crt.material is ShaderMaterial:
-		var mat_crt: ShaderMaterial = filtro_crt.material as ShaderMaterial
-		mat_crt.set_shader_parameter("vignette_intensity", 0.12)
-		mat_crt.set_shader_parameter("vignette_smoothness", 0.28)
 	boton_volver.grab_focus()
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -37,6 +21,33 @@ func _unhandled_input(event: InputEvent) -> void:
 		if evento_tecla.keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			_on_boton_volver_pressed()
+
+
+func _crear_stylebox(bg: Color, border: Color, radio: int = 8, pad_x: int = 14, pad_y: int = 9) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(radio)
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	return sb
+
+
+func _estilizar_boton_volver() -> void:
+	if not is_instance_valid(boton_volver):
+		return
+	boton_volver.add_theme_font_size_override("font_size", 12)
+	boton_volver.add_theme_stylebox_override("normal", _crear_stylebox(Color("161b22"), Color("30363d"), 6, 16, 7))
+	boton_volver.add_theme_stylebox_override("hover", _crear_stylebox(Color("1e2938"), Color("3daee9"), 6, 16, 7))
+	boton_volver.add_theme_stylebox_override("pressed", _crear_stylebox(Color("1e2938"), Color("5fc2f4"), 6, 16, 7))
+	boton_volver.add_theme_stylebox_override("focus", _crear_stylebox(Color("1e2938"), Color("3daee9"), 6, 16, 7))
+	boton_volver.add_theme_color_override("font_color", Color("e6edf3"))
+	boton_volver.add_theme_color_override("font_hover_color", Color("ffffff"))
+	boton_volver.add_theme_color_override("font_focus_color", Color("ffffff"))
+
 
 func _cargar_trofeos() -> void:
 	var gestor_logros: Node = get_node_or_null("/root/GestorLogros")
@@ -55,25 +66,43 @@ func _cargar_trofeos() -> void:
 		var info: Dictionary = gestor_logros.CATALOGO_LOGROS[id_logro]
 		var obtenido: bool = gestor_logros.esta_desbloqueado(id_logro)
 
-		var item: Label = Label.new()
-		item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var prefijo: String = "[DESBLOQUEADO]" if obtenido else "[BLOQUEADO]"
-		item.text = "%s %s" % [prefijo, str(info["nombre"])]
+		var card: PanelContainer = PanelContainer.new()
 		if obtenido:
-			item.add_theme_color_override("font_color", Color(0.0, 1.0, 0.4, 1.0))
+			card.add_theme_stylebox_override("panel", _crear_stylebox(Color("1e2938"), Color(0.239, 0.682, 0.914, 0.48), 8, 14, 9))
 		else:
-			item.add_theme_color_override("font_color", Color(0.45, 0.48, 0.5, 1.0))
-		lista_trofeos.add_child(item)
+			card.add_theme_stylebox_override("panel", _crear_stylebox(Color("161b22"), Color("30363d"), 8, 14, 9))
+
+		var fila: HBoxContainer = HBoxContainer.new()
+		fila.add_theme_constant_override("separation", 12)
+		card.add_child(fila)
+
+		var badge: Label = Label.new()
+		badge.text = "[DESBLOQUEADO]" if obtenido else "[BLOQUEADO]"
+		badge.custom_minimum_size = Vector2(128, 0)
+		badge.add_theme_font_size_override("font_size", 11)
+		badge.add_theme_color_override("font_color", Color("3daee9") if obtenido else Color("6e7681"))
+		fila.add_child(badge)
+
+		var nombre: Label = Label.new()
+		nombre.text = str(info["nombre"])
+		nombre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nombre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nombre.add_theme_font_size_override("font_size", 13)
+		nombre.add_theme_color_override("font_color", Color("e6edf3") if obtenido else Color("8b949e"))
+		fila.add_child(nombre)
+
+		lista_trofeos.add_child(card)
 
 	var id_esp: String = gestor_logros.ID_LOGRO_ESPECIAL
 	var info_esp: Dictionary = gestor_logros.CATALOGO_LOGROS[id_esp]
 	var esp_obtenido: bool = gestor_logros.esta_desbloqueado(id_esp)
 	if esp_obtenido:
 		etiqueta_especial.text = "[DESBLOQUEADO] %s" % str(info_esp["nombre"])
-		etiqueta_especial.add_theme_color_override("font_color", Color(0.0, 1.0, 0.4, 1.0))
+		etiqueta_especial.add_theme_color_override("font_color", Color("3daee9"))
 	else:
-		etiqueta_especial.text = "[BLOQUEADO / CANDADO] TROFEO ESPECIAL"
-		etiqueta_especial.add_theme_color_override("font_color", Color(0.45, 0.48, 0.5, 1.0))
+		etiqueta_especial.text = "[BLOQUEADO] TROFEO ESPECIAL"
+		etiqueta_especial.add_theme_color_override("font_color", Color("8b949e"))
+
 
 func _on_boton_volver_pressed() -> void:
 	get_tree().change_scene_to_file(ESCENA_MENU)

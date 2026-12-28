@@ -1,0 +1,178 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/cierre_dia.gd" id="1_cierre"]
+
+[sub_resource type="Gradient" id="Gradient_bg"]
+colors = PackedColorArray(0.078431375, 0.101960786, 0.13333334, 1, 0.050980393, 0.06666667, 0.09019608, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_bg"]
+gradient = SubResource("Gradient_bg")
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 34.0
+content_margin_top = 28.0
+content_margin_right = 34.0
+content_margin_bottom = 26.0
+bg_color = Color(0.105882354, 0.12941177, 0.16470589, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.23921569, 0.68235296, 0.9137255, 0.4)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.23921569, 0.68235296, 0.9137255, 0.12)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.23921569, 0.68235296, 0.9137255, 0.42)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_sep"]
+color = Color(0.1882353, 0.21176471, 0.23921569, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_normal"]
+content_margin_left = 22.0
+content_margin_top = 11.0
+content_margin_right = 22.0
+content_margin_bottom = 11.0
+bg_color = Color(0.23921569, 0.68235296, 0.9137255, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.23921569, 0.68235296, 0.9137255, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_hover"]
+content_margin_left = 22.0
+content_margin_top = 11.0
+content_margin_right = 22.0
+content_margin_bottom = 11.0
+bg_color = Color(0.34509805, 0.7529412, 0.9607843, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.34509805, 0.7529412, 0.9607843, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="CierreDia" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_cierre")
+
+[node name="Fondo" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("GradientTexture2D_bg")
+expand_mode = 1
+
+[node name="Centro" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelCierre" type="PanelContainer" parent="Centro"]
+custom_minimum_size = Vector2(680, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Layout" type="VBoxContainer" parent="Centro/PanelCierre"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Badge" type="PanelContainer" parent="Centro/PanelCierre/Layout"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="LabelEncabezado" type="Label" parent="Centro/PanelCierre/Layout/Badge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.23921569, 0.68235296, 0.9137255, 1)
+theme_override_font_sizes/font_size = 12
+text = "CIERRE DE TURNO — DÍA 1 COMPLETADO"
+
+[node name="LabelSubtitulo" type="Label" parent="Centro/PanelCierre/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9019608, 0.92941177, 0.9529412, 1)
+theme_override_font_sizes/font_size = 16
+text = "INDUCCIÓN LINUX · 6 / 6 PASOS FINALIZADOS"
+
+[node name="TextoResumen" type="RichTextLabel" parent="Centro/PanelCierre/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+theme_override_colors/default_color = Color(0.84, 0.88, 0.92, 1)
+theme_override_font_sizes/font_size = 13
+fit_content = true
+text = "Has completado la inducción del turno Nivel 1."
+
+[node name="Separador" type="HSeparator" parent="Centro/PanelCierre/Layout"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("StyleBoxLine_sep")
+
+[node name="FilaAcciones" type="HBoxContainer" parent="Centro/PanelCierre/Layout"]
+layout_mode = 2
+alignment = 2
+
+[node name="BotonContinuar" type="Button" parent="Centro/PanelCierre/Layout/FilaAcciones"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.050980393, 0.06666667, 0.09019608, 1)
+theme_override_colors/font_hover_color = Color(0.050980393, 0.06666667, 0.09019608, 1)
+theme_override_colors/font_pressed_color = Color(0.050980393, 0.06666667, 0.09019608, 1)
+theme_override_colors/font_focus_color = Color(0.050980393, 0.06666667, 0.09019608, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_hover")
+text = "[ CONTINUAR AL DÍA SIGUIENTE ]"
+
+[node name="CapaTransicion" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.050980393, 0.06666667, 0.09019608, 1)

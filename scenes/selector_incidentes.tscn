@@ -1,19 +1,15 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/selector_incidentes.gd" id="1_selector"]
 [ext_resource type="Texture2D" path="res://assets/icons/elysium_logo.svg" id="2_logo"]
+[ext_resource type="Shader" path="res://shaders/fondo_elysium.gdshader" id="3_fondo"]
 
-[sub_resource type="Gradient" id="Gradient_fondo"]
-offsets = PackedFloat32Array(0, 1)
-colors = PackedColorArray(0.086, 0.106, 0.133, 1, 0.051, 0.067, 0.09, 1)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_fondo"]
-gradient = SubResource("Gradient_fondo")
-width = 128
-height = 128
-fill = 1
-fill_from = Vector2(0.5, 0.12)
-fill_to = Vector2(1.1, 0.95)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fondo"]
+shader = ExtResource("3_fondo")
+shader_parameter/color_top = Color(0.078, 0.102, 0.133, 1)
+shader_parameter/color_bottom = Color(0.051, 0.067, 0.09, 1)
+shader_parameter/color_glow = Color(0.239, 0.682, 0.914, 1)
+shader_parameter/glow_strength = 0.09
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_resumen_pill"]
 content_margin_left = 14.0
@@ -36,50 +32,44 @@ content_margin_left = 24.0
 content_margin_top = 10.0
 content_margin_right = 24.0
 content_margin_bottom = 10.0
-bg_color = Color(0.106, 0.129, 0.165, 0.88)
+bg_color = Color(0.086, 0.106, 0.133, 0.95)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.239, 0.682, 0.914, 0.42)
+border_color = Color(0.188, 0.212, 0.239, 1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
-shadow_color = Color(0, 0, 0, 0.28)
-shadow_size = 8
-shadow_offset = Vector2(0, 2)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_volver_hover"]
 content_margin_left = 24.0
 content_margin_top = 10.0
 content_margin_right = 24.0
 content_margin_bottom = 10.0
-bg_color = Color(0.145, 0.192, 0.251, 0.96)
+bg_color = Color(0.118, 0.161, 0.22, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.239, 0.682, 0.914, 0.72)
+border_color = Color(0.545, 0.58, 0.62, 0.85)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
-shadow_color = Color(0.239, 0.682, 0.914, 0.18)
-shadow_size = 10
-shadow_offset = Vector2(0, 2)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_volver_pressed"]
 content_margin_left = 24.0
 content_margin_top = 10.0
 content_margin_right = 24.0
 content_margin_bottom = 10.0
-bg_color = Color(0.086, 0.114, 0.153, 1)
+bg_color = Color(0.051, 0.067, 0.09, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.239, 0.682, 0.914, 0.85)
+border_color = Color(0.239, 0.682, 0.914, 0.72)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
@@ -90,16 +80,16 @@ content_margin_left = 24.0
 content_margin_top = 10.0
 content_margin_right = 24.0
 content_margin_bottom = 10.0
-bg_color = Color(0, 0, 0, 0)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.49, 0.84, 1, 0.92)
-corner_radius_top_left = 9
-corner_radius_top_right = 9
-corner_radius_bottom_right = 9
-corner_radius_bottom_left = 9
+bg_color = Color(0.118, 0.161, 0.22, 0.35)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [node name="SelectorIncidentes" type="Control"]
 layout_mode = 3
@@ -110,7 +100,8 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_selector")
 
-[node name="Fondo" type="TextureRect" parent="."]
+[node name="Fondo" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_fondo")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -118,8 +109,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = SubResource("GradientTexture2D_fondo")
-expand_mode = 1
+color = Color(0.078, 0.102, 0.133, 1)
 
 [node name="AcentoSuperior" type="ColorRect" parent="."]
 layout_mode = 1
@@ -173,13 +163,13 @@ theme_override_constants/separation = 1
 [node name="TituloPantalla" type="Label" parent="Margen/ContenedorPrincipal/HeaderSuperior/IdentidadSO/TextosTitulo"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.937, 0.941, 0.945, 0.98)
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
 theme_override_font_sizes/font_size = 20
 text = "Incidentes Independientes"
 
 [node name="SubtituloPantalla" type="Label" parent="Margen/ContenedorPrincipal/HeaderSuperior/IdentidadSO/TextosTitulo"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.75, 0.84, 0.88)
+theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 0.92)
 theme_override_font_sizes/font_size = 12
 text = "Elysium OS (Sector Siete) · Escenarios aislados de respuesta forense"
 
@@ -191,7 +181,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_resumen_pill")
 [node name="EstadoResumen" type="Label" parent="Margen/ContenedorPrincipal/HeaderSuperior/ResumenPill"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.49, 0.83, 0.98, 0.96)
+theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 1)
 theme_override_font_sizes/font_size = 12
 text = "Disponibles: 0 / 0 · Completados: 0 / 0"
 
@@ -218,9 +208,9 @@ alignment = 1
 unique_name_in_owner = true
 custom_minimum_size = Vector2(210, 42)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.937, 0.941, 0.945, 0.96)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_colors/font_pressed_color = Color(0.84, 0.92, 0.98, 1)
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_colors/font_hover_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_colors/font_pressed_color = Color(0.239, 0.682, 0.914, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_volver_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_btn_volver_hover")
