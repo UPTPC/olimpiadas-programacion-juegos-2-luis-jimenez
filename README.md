@@ -1,74 +1,168 @@
-# Nombre del Proyecto
-proyeto quimera
+<div align="center">
 
-# Nombre del Equipo
-luis jimenez
+# PROYECTO QUIMERA
 
-# Integrantes
-- luisjimenez31377-tech (@luisjimenez31377-tech)
+### *Elysium OS // Sector Siete*
 
-# Descripción del Proyecto
-Proyecto Quimera es un juego de investigación, deducción y ciberseguridad ambientado en una terminal retro estilo Linux (DSI-OS-K-7.1) dentro de la corporación ELYSIUM GROUP.
+![Godot](https://img.shields.io/badge/Godot-4.8.stable-478CBF?style=for-the-badge&logo=godotengine&logoColor=white)
+![Web Export](https://img.shields.io/badge/Build-Web%20(WASM)-00C853?style=for-the-badge&logo=webassembly&logoColor=white)
+![Vercel](https://img.shields.io/badge/Backend-Vercel%20Serverless-000000?style=for-the-badge&logo=vercel&logoColor=white)
+![Turso](https://img.shields.io/badge/DB-Turso%20%2F%20libSQL-4FF8D2?style=for-the-badge&logo=sqlite&logoColor=000000)
+![Licencia](https://img.shields.io/badge/Licencia-GNU%20GPLv3-blue?style=for-the-badge)
 
-En el rol de operador de seguridad del Sector 7, debes analizar registros del sistema, cruzar pistas en logs operativos, extraer metadatos ocultos en evidencias visuales ASCII y resolver bloqueos mientras contienes una intrusión activa en tiempo real. El juego ofrece dos estilos de juego adaptables —uno accesible asistido por doble clic y otro exigente mediante comandos reales de consola Linux— junto con múltiples desenlaces que van revelando progresivamente el misterio oculto detrás de Proyecto Quimera.
+**Thriller narrativo de investigación, deducción y ciberseguridad en consola Linux simulada.**
 
-# Despliegue
-- **Repositorio oficial:** https://github.com/UPTPC/olimpiadas-programacion-juegos-2-luis-jimenez
-- **Olimpiada:** Olimpiadas de Programación de Juegos 2027
-- **Rama de despliegue en tiempo real:** `produccion`
-- **URL de despliegue en vivo:** *(Colocar aquí el enlace del despliegue cuando esté disponible)*
+[Jugar en Producción](https://proyecto-quimera.vercel.app) · [Repositorio Oficial](https://github.com/UPTPC/olimpiadas-programacion-juegos-2-luis-jimenez)
 
-# Tecnologia Utilizada
-- *(Indicar lenguajes, frameworks, bases de datos y herramientas utilizadas por el equipo)*
+</div>
 
 ---
 
-## Reglas Oficiales de Participación y Evaluación
+## Descripción General
 
-### 1. Licencia de Software Libre
-Todo el código fuente, documentación y entregables de este repositorio deben publicarse y mantenerse bajo la **Licencia Pública General de GNU v3.0 (GNU GPL v3.0)**.
+**Proyecto Quimera — Elysium OS // Sector Siete** es un juego narrativo de terminal y ciberseguridad desarrollado en **Godot 4.8.stable** con backend serverless en **Vercel** y base de datos **Turso / libSQL**.
 
-### 2. Propiedad Intelectual de Terceros
-Se sugiere y advierte estrictamente **no utilizar audios, músicas, imágenes, tipografías ni videos que violen derechos de propiedad intelectual de terceros**. El uso de recursos sin licencia o con derechos de autor restringidos puede ser **causal directa de descalificación** de la competencia. Utiliza únicamente recursos propios, libres de regalías o con licencias compatibles verificables.
-
-### 3. Criterios de Evaluación del Desarrollo
-Durante la competencia se evaluará de forma continua:
-- **Historial y calidad de los commits** (mensajes claros, progresión real del trabajo y participación de los integrantes).
-- **Organización de las ramas** y flujo de integración.
-- **Limpieza, orden y documentación** del código en producción.
-
-### 4. Estructura y Uso Obligatorio de Ramas
-- **`main` (Rama de Evaluación):** **Siempre se evalúa únicamente lo entregado en la rama `main`.** Asegúrate de fusionar (`merge`) aquí la versión estable y funcional antes del cierre de la competencia.
-- **`avance` (Opcional):** Pueden utilizar de forma opcional una rama llamada `avance` para integrar y probar adelantos del equipo antes de pasarlos a `main`.
-- **`produccion` (Despliegues en tiempo real):** Para realizar despliegues en tiempo real (Vercel, GitHub Pages u otro entorno), deben utilizar una rama llamada `produccion`.
+- **Resolución base:** `1152x648` (adaptada a escritorio y exportación Web)
+- **Despliegue en vivo:** https://proyecto-quimera.vercel.app
+- **Competencia:** Olimpiadas de Programación de Juegos 2027
+- **Rama de producción:** `produccion` · **Rama de evaluación:** `main` · **Desarrollo:** `avance`
+- **Estado actual:** Campaña completa (Días 1–7), dos finales interactivos con escenas cinematográficas e ilustraciones SVG, pantalla de créditos, 4 escenarios en Modo Incidentes, Sistema de Trofeos v2 y sincronización multiusuario operativos.
 
 ---
 
-## Guía Rápida de Trabajo con Git (HTTPS)
+## Lore y Premisa
 
-1. **Aceptar la invitación:** Antes de hacer `push`, acepta la invitación al repositorio en https://github.com/UPTPC/olimpiadas-programacion-juegos-2-luis-jimenez/invitations.
-2. **Clonar el repositorio:**
+Dentro de **Corporación Elysium**, asumes el turno de operador técnico en **NODE-S7 (Elysium OS)**. Lo que comienza como una rutina de soporte y auditoría Linux pronto revela registros alterados, accesos internos encubiertos y una intrusión fantasma que apunta a un programa clasificado: **Proyecto Quimera (`Q-PROJECT`)**.
+
+A medida que avanzas por los 7 días de campaña —inspeccionando bitácoras, decodificando capas criptográficas, aislando procesos y sellando evidencias— descubres que Quimera no es una simple herramienta defensiva: detrás del velo corporativo se oculta una arquitectura clandestina de **control mental, reescritura de conciencia y poda de recuerdos** ejecutada sobre los propios operadores y sujetos de prueba de Elysium.
+
+*(Sin spoilers de los desenlaces: el cierre del Día 7 te pone frente a la decisión final sobre el destino del expediente.)*
+
+---
+
+## Qué está listo y funcional
+
+### 1. Modo Historia — Campaña (Días 1–7)
+- Progresión estructurada en **7 días** dentro del entorno de escritorio **Elysium OS** (`scenes/escritorio_os.tscn`) con ventanas redimensionables, explorador de archivos y terminal Linux simulada (`scripts/shell_linux.gd`).
+- Autocompletado con `Tab`, historial de comandos, sugerencias estilo *fish* (`scripts/fish_input_helper.gd`), permisos POSIX por día y sistema de archivos virtual en `data/vfs_elysium_base.json`.
+- Persistencia automática al cerrar o avanzar de día, incluyendo pasos completados y estado heredado entre turnos (`integridad` / `amenaza`).
+- Pantalla de inicio de sesión **Elysium OS** (`scenes/pantalla_login_so.tscn`) al comenzar el Día 1 y transiciones narrativas de entrada/cierre por jornada (`scenes/intro_dia.tscn`, `scenes/cierre_dia.tscn`).
+
+### 2. Finales Múltiples y Créditos
+- **Bifurcación en el Día 7** desde `cierre_dia.tscn` con dos decisiones excluyentes:
+  - **Blindar y Sellar · Corporativo** → `scenes/final_corporativo.tscn`
+  - **Liberar y Publicar · Hacker** → `scenes/final_hacker.tscn`
+- **Dos escenas cinematográficas e interactivas** con secuencias *typewriter*, mini-protocolos interactivos en vivo e ilustraciones SVG vectoriales propias:
+  - `assets/final_corporativo_iceberg.svg`
+  - `assets/final_hacker_p2p.svg`
+- **Pantalla de Créditos dedicada** (`scenes/creditos.tscn` + `scripts/creditos.gd`), cuyo encabezado, acento visual y mensaje final se adaptan al desenlace elegido (`corporativo`, `hacker` o `general`), y que también es accesible directamente desde el **Menú Principal** (`KEY_7`).
+
+### 3. Modo Incidentes
+Selector dedicado (`scenes/selector_incidentes.tscn`) con **4 escenarios aislados** de respuesta a incidentes y seguimiento de progreso:
+
+| ID | Escenario | Escena |
+| :--- | :--- | :--- |
+| `incidente_01` | **Hospital San Lucas** — Bloqueo por Phishing | `scenes/incidente_hospital.tscn` |
+| `incidente_02` | **Grupo Andina S.A.** — Fuga y Alteración Contable | `scenes/incidente_empresa.tscn` |
+| `incidente_03` | **Red Eléctrica Nacional** — Despacho y Subestaciones | `scenes/incidente_electrica.tscn` |
+| `incidente_04` | **Centro Aeroespacial** — Telemetría Orbital y Resincronización | `scenes/incidente_aeroespacial.tscn` |
+
+### 4. Sistema de Trofeos v2
+- **14 trofeos** por un total de **475 puntos** distribuidos entre **Historia** e **Incidentes** (`scripts/gestor_logros.gd` y `scenes/trofeos.tscn`).
+- Seguimiento y desbloqueo persistido de forma aislada por cuenta.
+
+### 5. Autenticación y Guardado Multiusuario
+- Registro e inicio de sesión mediante cookies **`HttpOnly` (`pq_session`)** (`api/auth/*`, `api/session/me.ts`), además de soporte **local / invitado offline** desde `scenes/pantalla_acceso.tscn`.
+- **Aislamiento total en disco por usuario** para evitar mezclas de partidas en el mismo equipo o navegador:
+  - `user://progreso_u_<hash16>.cfg`
+  - `user://trofeos_u_<hash16>.json`
+  - `user://sync_queue_u_<hash16>.json`
+- Sincronización atómica con control de concurrencia optimista (`revision`) hacia **Turso** mediante `PUT /api/progress/sync`.
+- Panel de administración (`scenes/panel_admin.tscn`) y endpoints `api/admin/*` protegidos por rol `superadmin`.
+
+### 6. Ciberarena *(en desarrollo en `avance`)*
+- Los módulos `ciberarena.tscn`, `liga_sector7.tscn`, `liga_mision_runner.tscn`, `brecha_directa.tscn` y `brecha_duelo.tscn` están en desarrollo activo en la rama **`avance`**, controlados por el flag `CIBERARENA_ENABLED` en `scripts/menu_principal.gd`:
+  - `avance`: `CIBERARENA_ENABLED = true`
+  - `main` / `produccion`: `CIBERARENA_ENABLED = false`
+
+---
+
+## Arquitectura y Stack Técnico
+
+| Capa | Tecnología / Detalle |
+| :--- | :--- |
+| **Motor de juego** | **Godot 4.8.stable** (GDScript, exportación Web/WASM) |
+| **Frontend Web** | Build exportada en `public/` (`public/index.html`, `public/index.pck`, `public/index.wasm`) |
+| **Backend Serverless** | **Vercel Serverless Functions** en TypeScript (`api/`, hasta **12 endpoints** en producción bajo plan Hobby) |
+| **Base de Datos** | **Turso / libSQL** (`db/schema.sql`) |
+| **Autenticación** | Sesiones en cookie `HttpOnly` (`pq_session`) + cliente offline-first (`scripts/ApiClient.gd`) |
+| **Gráficos y UI** | SVGs propios (`assets/`), shaders propios (`shaders/fondo_elysium.gdshader`), tema Elysium OS |
+
+### Estructura Principal del Repositorio
+
+```text
+├── api/          # Endpoints serverless (auth, session, progress/sync, admin, liga)
+├── assets/       # Ilustraciones SVG (finales corporativo/hacker) y recursos visuales
+├── data/         # Sistema de archivos virtual (vfs_elysium_base.json)
+├── db/           # Esquema SQL de Turso / libSQL (schema.sql)
+├── docs/         # Documentación técnica interna (CONTEXTO_RAPIDO, comandos, Ciberarena)
+├── public/       # Build Web exportada de Godot para Vercel (en rama produccion)
+├── scenes/       # Escenas .tscn (escritorio, campaña, finales, créditos, incidentes, menús)
+├── scripts/      # Lógica GDScript (shell Linux, misiones, UI, ApiClient, persistencia, trofeos)
+├── shaders/      # Shaders de interfaz Elysium OS
+└── verify_*.gd   # Scripts de verificación headless (días 5–7 y persistencia)
+```
+
+---
+
+## Ejecución Local y Despliegue
+
+### Requisitos
+- **Godot 4.8.stable** (con plantillas de exportación Web para generar `public/`).
+- **Node.js** (para dependencias de TypeScript y CLI de Vercel en desarrollo local).
+- **Turso CLI** (opcional, solo si se desea levantar una instancia propia de la base de datos con `db/schema.sql`).
+
+### Ejecutar en local
+1. Clona el repositorio y ubica la rama de trabajo:
    ```bash
    git clone https://github.com/UPTPC/olimpiadas-programacion-juegos-2-luis-jimenez.git
    cd olimpiadas-programacion-juegos-2-luis-jimenez
+   git checkout avance
    ```
-   *(Al hacer `push` por HTTPS, utiliza tu usuario de GitHub y tu Personal Access Token o el gestor de credenciales de tu editor).*
-3. **Crear ramas de trabajo / `avance` / `produccion`:**
+2. Abre `project.godot` en **Godot 4.8.stable** y presiona **F5** (o ejecuta desde consola):
    ```bash
-   git checkout -b avance
-   git push -u origin avance
+   godot --path .
    ```
-4. **Guardar avances y actualizar cambios del equipo:**
-   ```bash
-   git pull origin main
-   git add .
-   git commit -m "Descripción clara del avance"
-   git push
-   ```
-5. **Entregar en `main`:**
-   ```bash
-   git checkout main
-   git pull origin main
-   git merge avance
-   git push origin main
-   ```
+3. *(Opcional)* Si vas a levantar el backend serverless en local, copia `.env.example` a `.env.local`, configura las variables de Turso y aplica `db/schema.sql`.
+
+### Pruebas Headless
+```bash
+godot --headless --path . --quit
+godot --headless --path . --script verify_dia5.gd
+godot --headless --path . --script verify_dia6.gd
+godot --headless --path . --script verify_dia7.gd
+godot --headless --path . --script verify_persistencia_barras.gd
+```
+
+### Exportación Web (Vercel)
+Con las plantillas Web de Godot 4.8 instaladas, exporta el preset **Web** hacia `public/` (`public/index.html`, `public/index.pck`, `public/index.wasm`).
+
+### Flujo de Ramas
+```text
+avance (desarrollo activo)  ──►  main (evaluación estable)  ──►  produccion (deploy Vercel)
+```
+
+---
+
+## Créditos del Equipo
+
+- **Presenta:** LJ Studio — *Proyecto Quimera*
+- **Desarrollo:** Luis Jiménez & DeepSync
+- **Agradecimientos:** José Herrera & Equipo Ciencia y Tecnología
+- **Motor:** Godot Engine 4.8.stable
+
+---
+
+## Licencia
+
+Este proyecto se distribuye bajo la **Licencia Pública General de GNU v3.0 (GNU GPL v3.0)**. Consulta el archivo [LICENSE](LICENSE) para más detalles.
