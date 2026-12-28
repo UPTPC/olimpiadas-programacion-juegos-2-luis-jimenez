@@ -935,6 +935,12 @@ func finalizar_dia_actual() -> void:
 		GestorProgreso.establecer_dia(dia_actual)
 		if GestorProgreso.has_method("guardar_estado_heredado"):
 			GestorProgreso.guardar_estado_heredado(integridad_actual, amenaza_actual)
+	var es_auditor: bool = false
+	if has_node("/root/GestorProgreso") and GestorProgreso.has_method("es_modo_instructor_activo"):
+		es_auditor = not bool(GestorProgreso.es_modo_instructor_activo())
+	var gestor_logros: Node = get_node_or_null("/root/GestorLogros")
+	if gestor_logros != null and gestor_logros.has_method("registrar_dia_completado"):
+		gestor_logros.registrar_dia_completado(dia_actual, integridad_actual, es_auditor)
 	if get_tree() != null:
 		get_tree().set_meta("dia_completado", dia_actual)
 		get_tree().set_meta("dia_campana", dia_actual)

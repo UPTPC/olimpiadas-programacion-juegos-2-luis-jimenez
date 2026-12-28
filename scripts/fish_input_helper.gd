@@ -48,6 +48,12 @@ func _registrar_comando(nombre: String) -> void:
 		_lista_comandos.append(nombre)
 
 
+func registrar_comandos(lista: Array) -> void:
+	for item: Variant in lista:
+		_registrar_comando(str(item))
+	_lista_comandos.sort()
+
+
 func es_comando_valido(nombre: String) -> bool:
 	return _comandos_validos.has(nombre)
 

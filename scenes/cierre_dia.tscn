@@ -134,10 +134,15 @@ theme_override_colors/font_color = Color(0.9019608, 0.92941177, 0.9529412, 1)
 theme_override_font_sizes/font_size = 16
 text = "INDUCCIÓN LINUX · 6 / 6 PASOS FINALIZADOS"
 
-[node name="TextoResumen" type="RichTextLabel" parent="Centro/PanelCierre/Layout"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 140)
+[node name="ScrollResumen" type="ScrollContainer" parent="Centro/PanelCierre/Layout"]
+custom_minimum_size = Vector2(0, 300)
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="TextoResumen" type="RichTextLabel" parent="Centro/PanelCierre/Layout/ScrollResumen"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/default_color = Color(0.84, 0.88, 0.92, 1)
 theme_override_font_sizes/font_size = 13
 fit_content = true

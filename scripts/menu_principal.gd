@@ -20,6 +20,7 @@ const ESCENA_INTRO_DIA: String = "res://scenes/intro_dia.tscn"
 const ESCENA_OPCIONES: PackedScene = preload("res://scenes/opciones.tscn")
 const ESCENA_TROFEOS: String = "res://scenes/trofeos.tscn"
 const ESCENA_CIBERARENA: String = "res://scenes/ciberarena.tscn"
+const CIBERARENA_ENABLED: bool = false
 const ESCENA_SELECTOR_INCIDENTES: String = "res://scenes/selector_incidentes.tscn"
 const ESCENA_PANEL_ADMIN: String = "res://scenes/panel_admin.tscn"
 const ESCENA_PANTALLA_ACCESO: String = "res://scenes/pantalla_acceso.tscn"
@@ -91,6 +92,11 @@ func _ready() -> void:
 	boton_opciones.pressed.connect(_on_boton_opciones_pressed)
 	boton_trofeos.pressed.connect(_on_boton_trofeos_pressed)
 	boton_ciberarena.pressed.connect(_on_boton_ciberarena_pressed)
+	if not CIBERARENA_ENABLED and is_instance_valid(boton_ciberarena):
+		boton_ciberarena.disabled = true
+		boton_ciberarena.text = "Ciberarena [ EN DESARROLLO ]"
+		boton_ciberarena.tooltip_text = "Ciberarena está en desarrollo y se habilitará próximamente."
+		boton_ciberarena.modulate = Color(0.65, 0.72, 0.68, 0.85)
 	boton_salir.pressed.connect(_on_boton_salir_pressed)
 	boton_modo_operador.pressed.connect(_iniciar_nueva_partida.bind(false))
 	boton_modo_auditor.pressed.connect(_iniciar_nueva_partida.bind(true))
@@ -405,7 +411,7 @@ func _on_boton_trofeos_pressed() -> void:
 
 
 func _on_boton_ciberarena_pressed() -> void:
-	if transicion_en_curso:
+	if not CIBERARENA_ENABLED or transicion_en_curso:
 		return
 	transicion_en_curso = true
 	_bloquear_botones()
@@ -474,12 +480,13 @@ func _construir_ui_cuenta_sync() -> void:
 	add_child(barra_cuenta)
 
 	var fila: HBoxContainer = HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 10)
+	fila.add_theme_constant_override("separation", 8)
 	fila.alignment = BoxContainer.ALIGNMENT_END
 	barra_cuenta.add_child(fila)
 
 	label_cuenta = Label.new()
 	label_cuenta.text = "MODO LOCAL"
+	label_cuenta.size_flags_horizontal = Control.SIZE_SHRINK_END
 	label_cuenta.add_theme_color_override("font_color", Color("e6edf3"))
 	label_cuenta.add_theme_font_size_override("font_size", 12)
 	fila.add_child(label_cuenta)
@@ -701,16 +708,21 @@ func _actualizar_ui_cuenta_sync() -> void:
 	var es_superadmin: bool = api != null and api.has_method("is_superadmin") and bool(api.is_superadmin())
 
 	if autenticado and not username.is_empty():
+		var username_visible: String = username
+		if username_visible.length() > 16:
+			username_visible = username_visible.left(15) + "…"
 		if es_superadmin:
-			label_cuenta.text = "CUENTA: %s [SUPERADMIN]" % username
+			label_cuenta.text = "CUENTA: %s [ADMIN]" % username_visible
 		else:
-			label_cuenta.text = "CUENTA: %s" % username
+			label_cuenta.text = "CUENTA: %s" % username_visible
+		label_cuenta.tooltip_text = username + (" (superadmin)" if es_superadmin else "")
 		if is_instance_valid(auth_boton_logout):
 			auth_boton_logout.visible = true
 		if is_instance_valid(boton_cuenta):
 			boton_cuenta.text = "[ CERRAR SESIÓN ]"
 	else:
 		label_cuenta.text = "MODO LOCAL"
+		label_cuenta.tooltip_text = ""
 		if is_instance_valid(auth_boton_logout):
 			auth_boton_logout.visible = false
 		if is_instance_valid(boton_cuenta):

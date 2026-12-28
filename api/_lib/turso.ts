@@ -370,7 +370,10 @@ export function getDbClient(): DbClient {
   }
 
   if (rawUrl === ":memory:" || rawUrl.startsWith("file:")) {
-    if (process.env.NODE_ENV === "production") {
+    const isProductionRuntime =
+      process.env.VERCEL_ENV === "production" ||
+      (process.env.NODE_ENV === "production" && process.env.ALLOW_LOCALHOST_DEV !== "true");
+    if (isProductionRuntime) {
       throw new DatabaseError("SQLite local no está permitido en producción.", "DB_CONFIG");
     }
     const location = rawUrl === ":memory:" ? ":memory:" : rawUrl.slice("file:".length);

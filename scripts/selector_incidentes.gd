@@ -287,7 +287,7 @@ func _crear_tarjeta_incidente(item: Dictionary, indice_slot: int, desbloqueado: 
 	var panel: PanelContainer = PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.add_theme_stylebox_override("panel", sb_reposo)
-	if not desbloqueado:
+	if desbloqueado:
 		panel.mouse_entered.connect(func() -> void: panel.add_theme_stylebox_override("panel", sb_hover))
 		panel.mouse_exited.connect(func() -> void: panel.add_theme_stylebox_override("panel", sb_reposo))
 

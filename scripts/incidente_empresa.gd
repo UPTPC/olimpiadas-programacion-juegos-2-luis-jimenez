@@ -2,6 +2,9 @@ extends Control
 
 const ESCENA_SELECTOR_INCIDENTES: String = "res://scenes/selector_incidentes.tscn"
 const IncidenteEmpresaFSScript = preload("res://scripts/incidente_empresa_fs.gd")
+const FishInputHelperScript: GDScript = preload("res://scripts/fish_input_helper.gd")
+const FUENTE_MONO: FontFile = preload("res://assets/fonts/JetBrainsMono-VariableFont_wght.ttf")
+const COLOR_TERM_KONSOLE_BG: Color = Color(0.086, 0.098, 0.125, 1.0)
 
 const COLOR_TOP_BAR: Color = Color(0.088, 0.122, 0.168, 0.96)
 const COLOR_TOP_BORDE: Color = Color(0.24, 0.34, 0.46, 0.34)
@@ -212,8 +215,13 @@ var _lista_explorador: VBoxContainer = null
 var _etiqueta_ruta_exp: Label = null
 var _boton_ocultos_exp: Button = null
 var _salida_terminal: RichTextLabel = null
-var _prompt_terminal: Label = null
+var _prompt_box: VBoxContainer = null
+var _lbl_prompt_top: RichTextLabel = null
+var _lbl_prompt: RichTextLabel = null
+var _overlay_fish: RichTextLabel = null
 var _entrada_terminal: LineEdit = null
+var _fish: FishInputHelperScript = null
+var _sugerencia_actual: String = ""
 var _lbl_check_balance: Label = null
 var _lbl_check_fuga: Label = null
 var _icono_check_balance: TextureRect = null
@@ -243,12 +251,15 @@ var _redim_tam_ini: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
+	_fish = FishInputHelperScript.new()
+	_fish.registrar_comandos(IncidenteEmpresaFSScript.COMANDOS_AUTOCOMPLETADO)
 	_cargar_audio()
 	_construir_interfaz()
 	_actualizar_explorador()
 	_actualizar_panel_objetivos()
 	_abrir_archivo_en_visor(IncidenteEmpresaFSScript.RUTA_GUIA_COMANDOS, false)
 	_imprimir_bienvenida_terminal()
+	_actualizar_prompt_terminal()
 	call_deferred("_ordenar_ventanas", false)
 
 
@@ -927,43 +938,117 @@ func _ordenar_ventanas(restaurar_visibles: bool) -> void:
 func _construir_ventana_terminal() -> void:
 	var cont: VBoxContainer = _crear_ventana_os("terminal", "Terminal Bash - ANDINA-OS", Rect2(232, 28, 456, 268), true)
 
+	var panel_term: PanelContainer = PanelContainer.new()
+	panel_term.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_term.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sb_term: StyleBoxFlat = StyleBoxFlat.new()
+	sb_term.bg_color = COLOR_TERM_KONSOLE_BG
+	sb_term.border_color = Color(0.239, 0.682, 0.914, 0.18)
+	sb_term.set_border_width_all(1)
+	sb_term.set_corner_radius_all(6)
+	sb_term.content_margin_left = 12.0
+	sb_term.content_margin_right = 12.0
+	sb_term.content_margin_top = 10.0
+	sb_term.content_margin_bottom = 10.0
+	panel_term.add_theme_stylebox_override("panel", sb_term)
+	cont.add_child(panel_term)
+
+	var vbox_term: VBoxContainer = VBoxContainer.new()
+	vbox_term.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox_term.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox_term.add_theme_constant_override("separation", 4)
+	panel_term.add_child(vbox_term)
+
 	_salida_terminal = RichTextLabel.new()
 	_salida_terminal.bbcode_enabled = true
 	_salida_terminal.scroll_following = true
 	_salida_terminal.selection_enabled = true
+	_salida_terminal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_salida_terminal.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_salida_terminal.add_theme_stylebox_override("normal", _crear_stylebox(COLOR_CONSOLA_BG, Color(0.20, 0.28, 0.38, 0.8), 1, 5, 8, 6))
-	_salida_terminal.add_theme_font_size_override("normal_font_size", 11)
-	_salida_terminal.add_theme_font_size_override("bold_font_size", 11)
-	_salida_terminal.add_theme_color_override("default_color", COLOR_TEXTO)
+	_salida_terminal.add_theme_font_override("normal_font", FUENTE_MONO)
+	_salida_terminal.add_theme_font_override("bold_font", FUENTE_MONO)
+	_salida_terminal.add_theme_font_size_override("normal_font_size", 12)
+	_salida_terminal.add_theme_font_size_override("bold_font_size", 12)
+	_salida_terminal.add_theme_color_override("default_color", Color(0.918, 0.941, 0.961, 1.0))
 	_salida_terminal.add_theme_constant_override("line_separation", 2)
-	cont.add_child(_salida_terminal)
+	_salida_terminal.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			_enfocar_entrada_terminal()
+	)
+	vbox_term.add_child(_salida_terminal)
+
+	_prompt_box = VBoxContainer.new()
+	_prompt_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_prompt_box.add_theme_constant_override("separation", 0)
+	vbox_term.add_child(_prompt_box)
+
+	_lbl_prompt_top = RichTextLabel.new()
+	_lbl_prompt_top.bbcode_enabled = true
+	_lbl_prompt_top.fit_content = true
+	_lbl_prompt_top.scroll_active = false
+	_lbl_prompt_top.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_lbl_prompt_top.selection_enabled = false
+	_lbl_prompt_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl_prompt_top.add_theme_font_override("normal_font", FUENTE_MONO)
+	_lbl_prompt_top.add_theme_font_size_override("normal_font_size", 12)
+	_prompt_box.add_child(_lbl_prompt_top)
 
 	var fila_input: HBoxContainer = HBoxContainer.new()
-	fila_input.add_theme_constant_override("separation", 6)
-	cont.add_child(fila_input)
+	fila_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fila_input.add_theme_constant_override("separation", 0)
+	_prompt_box.add_child(fila_input)
 
-	_prompt_terminal = Label.new()
-	_prompt_terminal.text = "analista@andina:~$"
-	_prompt_terminal.add_theme_font_size_override("font_size", 11)
-	_prompt_terminal.add_theme_color_override("font_color", COLOR_VERDE)
-	fila_input.add_child(_prompt_terminal)
+	_lbl_prompt = RichTextLabel.new()
+	_lbl_prompt.bbcode_enabled = true
+	_lbl_prompt.fit_content = true
+	_lbl_prompt.scroll_active = false
+	_lbl_prompt.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_lbl_prompt.selection_enabled = false
+	_lbl_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl_prompt.add_theme_font_override("normal_font", FUENTE_MONO)
+	_lbl_prompt.add_theme_font_size_override("normal_font_size", 12)
+	_lbl_prompt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fila_input.add_child(_lbl_prompt)
 
+	var input_stack: Control = Control.new()
+	input_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	input_stack.custom_minimum_size = Vector2(0, 20)
+	input_stack.clip_contents = true
+	fila_input.add_child(input_stack)
+
+	_overlay_fish = RichTextLabel.new()
+	_overlay_fish.bbcode_enabled = true
+	_overlay_fish.scroll_active = false
+	_overlay_fish.fit_content = false
+	_overlay_fish.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_overlay_fish.selection_enabled = false
+	_overlay_fish.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay_fish.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay_fish.offset_top = 1.0
+	_overlay_fish.add_theme_font_override("normal_font", FUENTE_MONO)
+	_overlay_fish.add_theme_font_size_override("normal_font_size", 12)
+	_overlay_fish.add_theme_color_override("default_color", Color(0.937, 0.941, 0.945, 1.0))
+	input_stack.add_child(_overlay_fish)
+
+	var sb_vacio: StyleBoxEmpty = StyleBoxEmpty.new()
 	_entrada_terminal = LineEdit.new()
-	_entrada_terminal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_entrada_terminal.placeholder_text = "[ Escribe comando (ej. ls, sha256sum, diff) ]"
-	_estilizar_line_edit(_entrada_terminal)
+	_entrada_terminal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_entrada_terminal.flat = true
+	_entrada_terminal.caret_blink = true
+	_entrada_terminal.placeholder_text = ""
+	_entrada_terminal.add_theme_stylebox_override("normal", sb_vacio)
+	_entrada_terminal.add_theme_stylebox_override("focus", sb_vacio)
+	_entrada_terminal.add_theme_stylebox_override("read_only", sb_vacio)
+	_entrada_terminal.add_theme_font_override("font", FUENTE_MONO)
+	_entrada_terminal.add_theme_font_size_override("font_size", 12)
+	_entrada_terminal.add_theme_color_override("font_color", Color(0.0, 0.0, 0.0, 0.0))
+	_entrada_terminal.add_theme_color_override("font_selected_color", Color(0.0, 0.0, 0.0, 0.0))
+	_entrada_terminal.add_theme_color_override("caret_color", Color(0.239, 0.682, 0.914, 1.0))
+	_entrada_terminal.add_theme_color_override("selection_color", Color(0.239, 0.682, 0.914, 0.30))
 	_entrada_terminal.text_submitted.connect(_on_terminal_text_submitted)
+	_entrada_terminal.text_changed.connect(_on_terminal_text_changed)
 	_entrada_terminal.gui_input.connect(_on_terminal_gui_input)
-	fila_input.add_child(_entrada_terminal)
-
-	var btn_ejecutar: Button = Button.new()
-	btn_ejecutar.text = "Ejecutar"
-	_estilizar_boton_sistema(btn_ejecutar, COLOR_VERDE, 11)
-	btn_ejecutar.pressed.connect(func() -> void:
-		_on_terminal_text_submitted(_entrada_terminal.text)
-	)
-	fila_input.add_child(btn_ejecutar)
+	input_stack.add_child(_entrada_terminal)
 
 
 func _construir_ventana_explorador() -> void:
@@ -1484,10 +1569,49 @@ func _actualizar_panel_objetivos() -> void:
 			_lbl_check_fuga.add_theme_color_override("font_color", COLOR_TEXTO)
 
 
+func _formatear_prompt_fish_top_bbcode() -> String:
+	var ruta_p: String = _fs.obtener_ruta_corta()
+	return "[color=#3daee9]╭─[/color] [color=#22d3a6]%s[/color][color=#64748b]@[/color][color=#8aa6b8]%s[/color] [color=#64748b]in[/color] [color=#f5b971]%s[/color]" % [
+		"analista",
+		"andina",
+		ruta_p.replace("[", "[lb]")
+	]
+
+
+func _formatear_prompt_fish_bbcode() -> String:
+	return "[color=#3daee9]╰─[/color] [color=#22d3a6]λ[/color] "
+
+
+func _actualizar_prompt_terminal() -> void:
+	if is_instance_valid(_lbl_prompt_top):
+		_lbl_prompt_top.text = _formatear_prompt_fish_top_bbcode()
+	if is_instance_valid(_lbl_prompt):
+		_lbl_prompt.text = _formatear_prompt_fish_bbcode()
+
+
+func _on_terminal_text_changed(_nuevo: String) -> void:
+	_actualizar_overlay_fish()
+
+
+func _actualizar_overlay_fish() -> void:
+	if not is_instance_valid(_entrada_terminal) or not is_instance_valid(_overlay_fish) or _fish == null:
+		return
+	var txt: String = _entrada_terminal.text
+	if txt.is_empty():
+		_sugerencia_actual = ""
+		_overlay_fish.text = ""
+		return
+	_sugerencia_actual = _fish.buscar_sugerencia(txt, _historial_comandos)
+	_overlay_fish.text = _fish.formatear_bbcode_linea(txt, _sugerencia_actual)
+
+
 func _on_terminal_text_submitted(texto: String) -> void:
 	var limpio: String = texto.strip_edges()
 	if is_instance_valid(_entrada_terminal):
 		_entrada_terminal.clear()
+	_sugerencia_actual = ""
+	if is_instance_valid(_overlay_fish):
+		_overlay_fish.text = ""
 	if limpio.is_empty():
 		_enfocar_entrada_terminal()
 		return
@@ -1530,8 +1654,18 @@ func _on_terminal_gui_input(event: InputEvent) -> void:
 			var sugs: Array = comp.get("sugerencias", [])
 			if not sugs.is_empty():
 				_salida_terminal.append_text("[color=#92a8ff]%s[/color]\n" % "  ".join(PackedStringArray(sugs)))
+		_actualizar_overlay_fish()
 		get_viewport().set_input_as_handled()
 		return
+	if (key_event.keycode == KEY_RIGHT or key_event.keycode == KEY_END) and not _sugerencia_actual.is_empty():
+		if _entrada_terminal.caret_column >= _entrada_terminal.text.length() and not key_event.shift_pressed:
+			_entrada_terminal.text += _sugerencia_actual
+			_entrada_terminal.caret_column = _entrada_terminal.text.length()
+			_sugerencia_actual = ""
+			_actualizar_overlay_fish()
+			_fs.reiniciar_autocompletado()
+			get_viewport().set_input_as_handled()
+			return
 	if key_event.keycode != KEY_UP and key_event.keycode != KEY_DOWN:
 		_fs.reiniciar_autocompletado()
 		return
@@ -1541,18 +1675,24 @@ func _on_terminal_gui_input(event: InputEvent) -> void:
 		_indice_historial = maxi(_indice_historial - 1, 0)
 		_entrada_terminal.text = _historial_comandos[_indice_historial]
 		_entrada_terminal.caret_column = _entrada_terminal.text.length()
+		_actualizar_overlay_fish()
 		get_viewport().set_input_as_handled()
 	elif key_event.keycode == KEY_DOWN:
 		_indice_historial = mini(_indice_historial + 1, _historial_comandos.size())
 		_entrada_terminal.text = "" if _indice_historial >= _historial_comandos.size() else _historial_comandos[_indice_historial]
 		_entrada_terminal.caret_column = _entrada_terminal.text.length()
+		_actualizar_overlay_fish()
 		get_viewport().set_input_as_handled()
 
 
 func _ejecutar_linea_terminal(linea: String) -> void:
-	var prompt_actual: String = "analista@andina:%s$" % _fs.obtener_ruta_corta()
 	if is_instance_valid(_salida_terminal):
-		_salida_terminal.append_text("[color=#47df8f]%s[/color] [color=#ffffff]%s[/color]\n" % [prompt_actual, linea.replace("[", "[lb]")])
+		var cmd_echo: String = _fish.formatear_bbcode_linea(linea, "") if (_fish != null and not linea.is_empty()) else linea.replace("[", "[lb]")
+		_salida_terminal.append_text("%s\n%s%s\n" % [
+			_formatear_prompt_fish_top_bbcode(),
+			_formatear_prompt_fish_bbcode(),
+			cmd_echo
+		])
 
 	var res: Dictionary = _fs.ejecutar_comando(linea)
 	if bool(res.get("limpiar", false)) and is_instance_valid(_salida_terminal):
@@ -1562,8 +1702,7 @@ func _ejecutar_linea_terminal(linea: String) -> void:
 		if not salida.is_empty() and is_instance_valid(_salida_terminal):
 			_salida_terminal.append_text(salida + "\n")
 
-	if is_instance_valid(_prompt_terminal):
-		_prompt_terminal.text = "analista@andina:%s$" % _fs.obtener_ruta_corta()
+	_actualizar_prompt_terminal()
 
 	var audio: String = str(res.get("audio", ""))
 	if not audio.is_empty():

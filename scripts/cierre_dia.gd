@@ -43,7 +43,7 @@ const RESUMEN_DIAS: Dictionary = {
 	},
 	7: {
 		"titulo": "EXPEDIENTE SELLADO — AUDITORÍA CERRADA",
-		"subtitulo": "PROYECTO QUIMERA EXPUESTO · 20 / 20 PASOS FINALIZADOS",
+		"subtitulo": "PROYECTO QUIMERA EXPUESTO · 14 / 14 PASOS FINALIZADOS",
 		"resumen": "Veredicto final del expediente:\n• Proyecto Quimera (Q-PROJECT) era un sistema interno de IA de vigilancia y filtrado autorizado por el propio comité de Corporación Elysium (d_castellanos · Comite_S7).\n• La presunta intrusión desde 10.7.0.15 fue un señuelo interno diseñado para justificar la purga de registros.\n• El demonio vigilante (PID 7701) fue neutralizado y la prueba maestra quedó sellada con hash SHA-256 en /home/operador/boveda_d6/manifiesto_quimera.txt (modo 400).\n\nEstado de transmisión:\n• Copia de respaldo enviada fuera de NODE-S7 antes de la desconexión.\n• Última entrada detectada en pts/2: \"m_valdez (ALFA-6) — Gracias, ALFA-7. Esta vez el expediente no se borra.\"\n• Supervisión ha cerrado tu sesión.",
 		"boton": "[ VOLVER AL MENÚ PRINCIPAL ]",
 	},

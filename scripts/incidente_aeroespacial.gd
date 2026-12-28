@@ -6,6 +6,8 @@ extends Control
 
 const ESCENA_SELECTOR_INCIDENTES: String = "res://scenes/selector_incidentes.tscn"
 const IncidenteAeroespacialFSScript = preload("res://scripts/incidente_aeroespacial_fs.gd")
+const FishInputHelperScript: GDScript = preload("res://scripts/fish_input_helper.gd")
+const FUENTE_MONO: FontFile = preload("res://assets/fonts/JetBrainsMono-VariableFont_wght.ttf")
 
 const COLOR_COSMOS: Color = Color(0.035, 0.043, 0.086, 1.0)
 const COLOR_PANEL: Color = Color(0.067, 0.082, 0.157, 0.96)
@@ -197,9 +199,13 @@ var _radar: RadarAzimutOrbital = null
 var _lbl_metricas_az: Label = null
 var _btn_resinc: Button = null
 
+var _fish: FishInputHelperScript = null
 var _salida_consola: RichTextLabel = null
-var _prompt_consola: Label = null
+var _lbl_prompt_top: RichTextLabel = null
+var _lbl_prompt: RichTextLabel = null
+var _overlay_fish: RichTextLabel = null
 var _entrada_consola: LineEdit = null
+var _sugerencia_actual: String = ""
 
 var _lista_explorador: VBoxContainer = null
 var _lbl_ruta_exp: Label = null
@@ -221,11 +227,14 @@ var _panel_exito: Control = null
 
 
 func _ready() -> void:
+	_fish = FishInputHelperScript.new()
+	_fish.registrar_comandos(IncidenteAeroespacialFSScript.COMANDOS_AUTOCOMPLETADO)
 	_cargar_audio()
 	_construir_interfaz()
 	_actualizar_explorador()
 	_abrir_archivo_en_visor(IncidenteAeroespacialFSScript.RUTA_LOG_DERIVA)
 	_actualizar_todo_estado()
+	_actualizar_prompt_consola()
 	_imprimir_bienvenida_consola()
 	call_deferred("_ordenar_ventanas", false)
 
@@ -902,47 +911,117 @@ func _construir_ventana_consola() -> void:
 		Vector2(380, 210)
 	)
 
+	var panel_term: PanelContainer = PanelContainer.new()
+	panel_term.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_term.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sb_term: StyleBoxFlat = StyleBoxFlat.new()
+	sb_term.bg_color = Color(0.086, 0.098, 0.125, 1.0)
+	sb_term.border_color = Color(0.239, 0.682, 0.914, 0.18)
+	sb_term.set_border_width_all(1)
+	sb_term.set_corner_radius_all(6)
+	sb_term.content_margin_left = 12.0
+	sb_term.content_margin_right = 12.0
+	sb_term.content_margin_top = 10.0
+	sb_term.content_margin_bottom = 10.0
+	panel_term.add_theme_stylebox_override("panel", sb_term)
+	cont.add_child(panel_term)
+
+	var vbox_term: VBoxContainer = VBoxContainer.new()
+	vbox_term.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox_term.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox_term.add_theme_constant_override("separation", 4)
+	panel_term.add_child(vbox_term)
+
 	_salida_consola = RichTextLabel.new()
 	_salida_consola.bbcode_enabled = true
 	_salida_consola.scroll_following = true
 	_salida_consola.selection_enabled = true
 	_salida_consola.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_salida_consola.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_salida_consola.add_theme_stylebox_override("normal", _crear_sb(COLOR_PANEL_INT, COLOR_BORDE, 1, 4, 8, 6))
-	_salida_consola.add_theme_font_size_override("normal_font_size", 11)
-	_salida_consola.add_theme_font_size_override("bold_font_size", 11)
-	_salida_consola.add_theme_color_override("default_color", COLOR_TEXTO)
+	_salida_consola.add_theme_font_override("normal_font", FUENTE_MONO)
+	_salida_consola.add_theme_font_override("bold_font", FUENTE_MONO)
+	_salida_consola.add_theme_font_size_override("normal_font_size", 12)
+	_salida_consola.add_theme_font_size_override("bold_font_size", 12)
+	_salida_consola.add_theme_color_override("default_color", Color(0.918, 0.941, 0.961, 1.0))
 	_salida_consola.add_theme_constant_override("line_separation", 2)
-	cont.add_child(_salida_consola)
+	_salida_consola.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			_enfocar_entrada_consola()
+	)
+	vbox_term.add_child(_salida_consola)
 
-	var fila: HBoxContainer = HBoxContainer.new()
-	fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fila.add_theme_constant_override("separation", 6)
-	cont.add_child(fila)
+	var prompt_box: VBoxContainer = VBoxContainer.new()
+	prompt_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	prompt_box.add_theme_constant_override("separation", 0)
+	vbox_term.add_child(prompt_box)
 
-	_prompt_consola = Label.new()
-	_prompt_consola.text = "vuelo@orbit-t09:~$"
-	_prompt_consola.add_theme_font_size_override("font_size", 11)
-	_prompt_consola.add_theme_color_override("font_color", COLOR_CIAN)
-	fila.add_child(_prompt_consola)
+	_lbl_prompt_top = RichTextLabel.new()
+	_lbl_prompt_top.bbcode_enabled = true
+	_lbl_prompt_top.fit_content = true
+	_lbl_prompt_top.scroll_active = false
+	_lbl_prompt_top.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_lbl_prompt_top.selection_enabled = false
+	_lbl_prompt_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl_prompt_top.add_theme_font_override("normal_font", FUENTE_MONO)
+	_lbl_prompt_top.add_theme_font_size_override("normal_font_size", 12)
+	prompt_box.add_child(_lbl_prompt_top)
 
+	var fila_in: HBoxContainer = HBoxContainer.new()
+	fila_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fila_in.add_theme_constant_override("separation", 0)
+	prompt_box.add_child(fila_in)
+
+	_lbl_prompt = RichTextLabel.new()
+	_lbl_prompt.bbcode_enabled = true
+	_lbl_prompt.fit_content = true
+	_lbl_prompt.scroll_active = false
+	_lbl_prompt.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_lbl_prompt.selection_enabled = false
+	_lbl_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl_prompt.add_theme_font_override("normal_font", FUENTE_MONO)
+	_lbl_prompt.add_theme_font_size_override("normal_font_size", 12)
+	_lbl_prompt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fila_in.add_child(_lbl_prompt)
+
+	var input_stack: Control = Control.new()
+	input_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	input_stack.custom_minimum_size = Vector2(0, 20)
+	input_stack.clip_contents = true
+	fila_in.add_child(input_stack)
+
+	_overlay_fish = RichTextLabel.new()
+	_overlay_fish.bbcode_enabled = true
+	_overlay_fish.scroll_active = false
+	_overlay_fish.fit_content = false
+	_overlay_fish.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_overlay_fish.selection_enabled = false
+	_overlay_fish.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay_fish.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay_fish.offset_top = 1.0
+	_overlay_fish.add_theme_font_override("normal_font", FUENTE_MONO)
+	_overlay_fish.add_theme_font_size_override("normal_font_size", 12)
+	_overlay_fish.add_theme_color_override("default_color", Color(0.937, 0.941, 0.945, 1.0))
+	input_stack.add_child(_overlay_fish)
+
+	var sb_vacio: StyleBoxEmpty = StyleBoxEmpty.new()
 	_entrada_consola = LineEdit.new()
-	_entrada_consola.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_entrada_consola.placeholder_text = "ls, cat, grep, diff, sha256sum, rm, verificar_enlace..."
-	_entrada_consola.add_theme_stylebox_override("normal", _crear_sb(COLOR_PANEL_INT, COLOR_BORDE, 1, 4, 8, 4))
-	_entrada_consola.add_theme_stylebox_override("focus", _crear_sb(COLOR_PANEL_INT, COLOR_CIAN, 1, 4, 8, 4))
-	_entrada_consola.add_theme_font_size_override("font_size", 11)
-	_entrada_consola.add_theme_color_override("font_color", COLOR_TEXTO)
-	_entrada_consola.add_theme_color_override("font_placeholder_color", COLOR_TEXTO_SUAVE)
+	_entrada_consola.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_entrada_consola.flat = true
+	_entrada_consola.caret_blink = true
+	_entrada_consola.placeholder_text = ""
+	_entrada_consola.add_theme_stylebox_override("normal", sb_vacio)
+	_entrada_consola.add_theme_stylebox_override("focus", sb_vacio)
+	_entrada_consola.add_theme_stylebox_override("read_only", sb_vacio)
+	_entrada_consola.add_theme_font_override("font", FUENTE_MONO)
+	_entrada_consola.add_theme_font_size_override("font_size", 12)
+	_entrada_consola.add_theme_color_override("font_color", Color(0.0, 0.0, 0.0, 0.0))
+	_entrada_consola.add_theme_color_override("font_selected_color", Color(0.0, 0.0, 0.0, 0.0))
+	_entrada_consola.add_theme_color_override("caret_color", Color(0.239, 0.682, 0.914, 1.0))
+	_entrada_consola.add_theme_color_override("selection_color", Color(0.239, 0.682, 0.914, 0.30))
 	_entrada_consola.text_submitted.connect(_on_consola_text_submitted)
+	_entrada_consola.text_changed.connect(_on_consola_text_changed)
 	_entrada_consola.gui_input.connect(_on_consola_gui_input)
-	fila.add_child(_entrada_consola)
-
-	var btn_run: Button = Button.new()
-	btn_run.text = "Ejecutar"
-	_estilizar_boton(btn_run, COLOR_CIAN, 11, 8, 4)
-	btn_run.pressed.connect(func() -> void: _on_consola_text_submitted(_entrada_consola.text))
-	fila.add_child(btn_run)
+	input_stack.add_child(_entrada_consola)
 
 
 func _construir_ventana_explorador() -> void:
@@ -1511,10 +1590,49 @@ func _pintar_check(ico: TextureRect, lbl: Label, ok: bool, alerta: bool, txt_ok:
 		lbl.add_theme_color_override("font_color", COLOR_TEXTO)
 
 
+func _formatear_prompt_fish_top_bbcode() -> String:
+	var ruta_p: String = _fs.obtener_ruta_corta().replace("[", "[lb]")
+	return "[color=#3daee9]╭─[/color] [color=#22d3a6]%s[/color][color=#64748b]@[/color][color=#8aa6b8]%s[/color] [color=#64748b]in[/color] [color=#f5b971]%s[/color]" % [
+		"vuelo",
+		"orbit-t09",
+		ruta_p,
+	]
+
+
+func _formatear_prompt_fish_bbcode() -> String:
+	return "[color=#3daee9]╰─[/color] [color=#22d3a6]λ[/color] "
+
+
+func _actualizar_prompt_consola() -> void:
+	if is_instance_valid(_lbl_prompt_top):
+		_lbl_prompt_top.text = _formatear_prompt_fish_top_bbcode()
+	if is_instance_valid(_lbl_prompt):
+		_lbl_prompt.text = _formatear_prompt_fish_bbcode()
+
+
+func _on_consola_text_changed(_nuevo: String) -> void:
+	_actualizar_overlay_fish()
+
+
+func _actualizar_overlay_fish() -> void:
+	if not is_instance_valid(_entrada_consola) or not is_instance_valid(_overlay_fish) or _fish == null:
+		return
+	var txt: String = _entrada_consola.text
+	if txt.is_empty():
+		_sugerencia_actual = ""
+		_overlay_fish.text = ""
+		return
+	_sugerencia_actual = _fish.buscar_sugerencia(txt, _historial_comandos)
+	_overlay_fish.text = _fish.formatear_bbcode_linea(txt, _sugerencia_actual)
+
+
 func _on_consola_text_submitted(texto: String) -> void:
 	var limpio: String = texto.strip_edges()
 	if is_instance_valid(_entrada_consola):
 		_entrada_consola.clear()
+	_sugerencia_actual = ""
+	if is_instance_valid(_overlay_fish):
+		_overlay_fish.text = ""
 	if limpio.is_empty():
 		_enfocar_entrada_consola()
 		return
@@ -1548,11 +1666,18 @@ func _on_consola_gui_input(event: InputEvent) -> void:
 	var k: InputEventKey = event as InputEventKey
 	if not k.pressed:
 		return
+	if (k.keycode == KEY_RIGHT or k.keycode == KEY_END) and not _sugerencia_actual.is_empty() and _entrada_consola.caret_column == _entrada_consola.text.length():
+		_entrada_consola.text += _sugerencia_actual
+		_entrada_consola.caret_column = _entrada_consola.text.length()
+		_actualizar_overlay_fish()
+		get_viewport().set_input_as_handled()
+		return
 	if k.keycode == KEY_TAB:
 		var comp: Dictionary = _fs.autocompletar(_entrada_consola.text, _entrada_consola.caret_column)
 		if bool(comp.get("modificado", false)):
 			_entrada_consola.text = str(comp["nuevo_texto"])
 			_entrada_consola.caret_column = int(comp["nuevo_caret"])
+			_actualizar_overlay_fish()
 		elif bool(comp.get("mostrar_sugerencias", false)) and is_instance_valid(_salida_consola):
 			var sugs: Array = comp.get("sugerencias", [])
 			if not sugs.is_empty():
@@ -1568,18 +1693,24 @@ func _on_consola_gui_input(event: InputEvent) -> void:
 		_indice_historial = maxi(_indice_historial - 1, 0)
 		_entrada_consola.text = _historial_comandos[_indice_historial]
 		_entrada_consola.caret_column = _entrada_consola.text.length()
+		_actualizar_overlay_fish()
 		get_viewport().set_input_as_handled()
 	elif k.keycode == KEY_DOWN:
 		_indice_historial = mini(_indice_historial + 1, _historial_comandos.size())
 		_entrada_consola.text = "" if _indice_historial >= _historial_comandos.size() else _historial_comandos[_indice_historial]
 		_entrada_consola.caret_column = _entrada_consola.text.length()
+		_actualizar_overlay_fish()
 		get_viewport().set_input_as_handled()
 
 
 func _ejecutar_linea_consola(linea: String) -> void:
-	var prompt_actual: String = "vuelo@orbit-t09:%s$" % _fs.obtener_ruta_corta()
 	if is_instance_valid(_salida_consola):
-		_salida_consola.append_text("[color=#66e3ff]%s[/color] [color=#ffffff]%s[/color]\n" % [prompt_actual, linea.replace("[", "[lb]")])
+		var cmd_echo: String = _fish.formatear_bbcode_linea(linea, "") if (_fish != null and not linea.is_empty()) else linea.replace("[", "[lb]")
+		_salida_consola.append_text("%s\n%s%s\n" % [
+			_formatear_prompt_fish_top_bbcode(),
+			_formatear_prompt_fish_bbcode(),
+			cmd_echo,
+		])
 
 	var res: Dictionary = _fs.ejecutar_comando(linea)
 	if bool(res.get("limpiar", false)) and is_instance_valid(_salida_consola):
@@ -1589,8 +1720,7 @@ func _ejecutar_linea_consola(linea: String) -> void:
 		if not salida.is_empty() and is_instance_valid(_salida_consola):
 			_salida_consola.append_text(salida + "\n")
 
-	if is_instance_valid(_prompt_consola):
-		_prompt_consola.text = "vuelo@orbit-t09:%s$" % _fs.obtener_ruta_corta()
+	_actualizar_prompt_consola()
 
 	var audio: String = str(res.get("audio", ""))
 	if not audio.is_empty():

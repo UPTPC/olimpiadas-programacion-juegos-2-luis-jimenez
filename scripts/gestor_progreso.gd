@@ -217,6 +217,9 @@ func completar_incidente(id_incidente: String, siguiente_incidente: String = "")
 		desbloquear_incidente(siguiente)
 	guardar_progreso()
 	progreso_actualizado.emit()
+	var gestor_logros: Node = get_node_or_null("/root/GestorLogros")
+	if gestor_logros != null and gestor_logros.has_method("registrar_incidente_completado"):
+		gestor_logros.registrar_incidente_completado(id_incidente)
 
 
 func descontar_vida(cantidad: int = 1) -> int:
