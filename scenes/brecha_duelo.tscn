@@ -1,0 +1,285 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/brecha_duelo.gd" id="1_duelo"]
+[ext_resource type="Shader" path="res://shaders/fondo_elysium.gdshader" id="2_elysium"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_elysium"]
+shader = ExtResource("2_elysium")
+shader_parameter/color_top = Color(0.0784314, 0.101961, 0.133333, 1)
+shader_parameter/color_bottom = Color(0.0509804, 0.0666667, 0.0901961, 1)
+shader_parameter/color_glow = Color(0.941176, 0.721569, 0.286275, 1)
+shader_parameter/glow_strength = 0.08
+
+[node name="BrechaDuelo" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_duelo")
+
+[node name="Fondo" type="ColorRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_elysium")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0509804, 0.0666667, 0.0901961, 1)
+
+[node name="VBoxPantalla" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="BarraSuperior" type="PanelContainer" parent="VBoxPantalla"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HBoxSuperior" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="EtiquetaRuta" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.901961, 0.929412, 0.952941, 1)
+theme_override_font_sizes/font_size = 12
+text = "> BRECHA DIRECTA // DUELO LOCAL VS IA"
+vertical_alignment = 1
+
+[node name="EtiquetaRonda" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.721569, 0.286275, 1)
+theme_override_font_sizes/font_size = 12
+text = "RONDA 01 / 20"
+vertical_alignment = 1
+
+[node name="BadgeEstadoDuelo" type="PanelContainer" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TextoBadgeEstadoDuelo" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/BadgeEstadoDuelo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.721569, 0.286275, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ EN CURSO ]"
+
+[node name="MargenCentro" type="MarginContainer" parent="VBoxPantalla"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 18
+
+[node name="VBoxCentro" type="VBoxContainer" parent="VBoxPantalla/MargenCentro"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="HBoxNodos" type="HBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 24
+
+[node name="PanelJugador" type="PanelContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxNodos"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBoxJugador" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxNodos/PanelJugador"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TituloJugador" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxNodos/PanelJugador/VBoxJugador"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239216, 0.682353, 0.913725, 1)
+theme_override_font_sizes/font_size = 14
+text = "TU NODO // OPERADOR"
+
+[node name="BarraJugador" type="ProgressBar" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxNodos/PanelJugador/VBoxJugador"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+max_value = 100.0
+step = 1.0
+value = 100.0
+show_percentage = false
+
+[node name="HBoxInfoJugador" type="HBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxNodos/PanelJugador/VBoxJugador"]
+layout_mode = 2
+
+[node name="TextoIntegridadJugador" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxNodos/PanelJugador/VBoxJugador/HBoxInfoJugador"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.901961, 0.929412, 0.952941, 1)
+theme_override_font_sizes/font_size = 13
+text = "INTEGRIDAD: 100 / 100"
+
+[node name="EstadoJugador" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxNodos/PanelJugador/VBoxJugador/HBoxInfoJugador"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
+theme_override_font_sizes/font_size = 11
+text = "SIN BUFF"
+
+[node name="PanelIA" type="PanelContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxNodos"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBoxIA" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxNodos/PanelIA"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TituloIA" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxNodos/PanelIA/VBoxIA"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.721569, 0.286275, 1)
+theme_override_font_sizes/font_size = 14
+text = "NODO RIVAL // IA DETERMINISTA"
+
+[node name="BarraIA" type="ProgressBar" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxNodos/PanelIA/VBoxIA"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+max_value = 100.0
+step = 1.0
+value = 100.0
+show_percentage = false
+
+[node name="HBoxInfoIA" type="HBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxNodos/PanelIA/VBoxIA"]
+layout_mode = 2
+
+[node name="TextoIntegridadIA" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxNodos/PanelIA/VBoxIA/HBoxInfoIA"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.901961, 0.929412, 0.952941, 1)
+theme_override_font_sizes/font_size = 13
+text = "INTEGRIDAD: 100 / 100"
+
+[node name="EstadoIA" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxNodos/PanelIA/VBoxIA/HBoxInfoIA"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
+theme_override_font_sizes/font_size = 11
+text = "SIN ESCANEAR"
+
+[node name="PanelLog" type="PanelContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="VBoxLog" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/PanelLog"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="CabeceraLog" type="HBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/PanelLog/VBoxLog"]
+layout_mode = 2
+
+[node name="TituloLog" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/PanelLog/VBoxLog/CabeceraLog"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.941176, 0.721569, 0.286275, 1)
+theme_override_font_sizes/font_size = 12
+text = "[ REGISTRO DE TURNOS ]"
+
+[node name="EtiquetaIntencionIA" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/PanelLog/VBoxLog/CabeceraLog"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
+theme_override_font_sizes/font_size = 11
+text = "PRÓXIMA ACCIÓN IA: [ OCULTA — USA ESCANEAR ]"
+
+[node name="TextoLog" type="RichTextLabel" parent="VBoxPantalla/MargenCentro/VBoxCentro/PanelLog/VBoxLog"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_colors/default_color = Color(0.901961, 0.929412, 0.952941, 1)
+theme_override_font_sizes/normal_font_size = 13
+scroll_following = true
+selection_enabled = true
+
+[node name="PanelResultado" type="PanelContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HBoxResultado" type="HBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/PanelResultado"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="TextoResultado" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/PanelResultado/HBoxResultado"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.941176, 0.721569, 0.286275, 1)
+theme_override_font_sizes/font_size = 15
+text = "RESULTADO"
+
+[node name="BotonRevancha" type="Button" parent="VBoxPantalla/MargenCentro/VBoxCentro/PanelResultado/HBoxResultado"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 0)
+layout_mode = 2
+text = "[ REVANCHA ]"
+
+[node name="BotonVolverResultado" type="Button" parent="VBoxPantalla/MargenCentro/VBoxCentro/PanelResultado/HBoxResultado"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+text = "[ VOLVER A BRECHA ]"
+
+[node name="HBoxAcciones" type="HBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="BotonAtacar" type="Button" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxAcciones"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "[1] ATACAR (18 daño)"
+
+[node name="BotonDefender" type="Button" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxAcciones"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "[2] DEFENDER / PARCHEAR (+10 / escudo 50%)"
+
+[node name="BotonEscanear" type="Button" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxAcciones"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "[3] ESCANEAR (+8 próximo ataque / ver IA)"
+
+[node name="BotonVolver" type="Button" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxAcciones"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "[ ESC: SALIR ]"

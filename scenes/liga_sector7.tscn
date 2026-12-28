@@ -81,10 +81,11 @@ layout_mode = 2
 theme_override_constants/separation = 16
 
 [node name="EstadoSup" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoEstado"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 1)
 theme_override_font_sizes/font_size = 11
-text = "[ EN DESARROLLO ]"
+text = "[ CARGANDO ]"
 vertical_alignment = 1
 
 [node name="EtiquetaOperadorSup" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoEstado"]
@@ -154,23 +155,26 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="TextoPill" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/FilaPill/PillDesafio"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 1)
 theme_override_font_sizes/font_size = 11
-text = "(()) DESAFÍO ACTIVO // SECTOR 7 ]"
+text = "[ DESAFÍO CTF // SECTOR 7 ]"
 
 [node name="TituloDesafio" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
 theme_override_font_sizes/font_size = 24
-text = "[ DESAFÍO 01 // OPERACIÓN CRIPTO-S7 ]"
+text = "[ CARGANDO OLEADA ]"
 autowrap_mode = 2
 
 [node name="SubtituloDesafio" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 0.92)
 theme_override_font_sizes/font_size = 12
-text = "CTF: Banderas en capas (Base64 / ROT13), metadatos de imágenes simuladas y semillas dinámicas"
+text = "Sincronizando catálogo de Liga Sector 7..."
 autowrap_mode = 2
 
 [node name="DivisorDesafio" type="HSeparator" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
@@ -190,11 +194,12 @@ theme_override_font_sizes/font_size = 12
 text = "⚙ PROTOCOLO:"
 
 [node name="VProtocolo" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
 theme_override_font_sizes/font_size = 12
-text = "Detección y descifrado de vectores"
+text = "-"
 autowrap_mode = 2
 
 [node name="KDificultad" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
@@ -204,11 +209,12 @@ theme_override_font_sizes/font_size = 12
 text = "◈ DIFICULTAD:"
 
 [node name="VDificultad" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
 theme_override_font_sizes/font_size = 12
-text = "Clasificada // Nivel Operativo"
+text = "-"
 autowrap_mode = 2
 
 [node name="KEntorno" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
@@ -218,11 +224,12 @@ theme_override_font_sizes/font_size = 12
 text = "▣ ENTORNO:"
 
 [node name="VEntorno" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
 theme_override_font_sizes/font_size = 12
-text = "Terminal virtualizada con semillas aleatorias"
+text = "-"
 autowrap_mode = 2
 
 [node name="KCondiciones" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
@@ -232,11 +239,12 @@ theme_override_font_sizes/font_size = 12
 text = "◷ CONDICIONES:"
 
 [node name="VCondiciones" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
 theme_override_font_sizes/font_size = 12
-text = "8+ vectores posibles, rotación por semilla dinámica"
+text = "-"
 autowrap_mode = 2
 
 [node name="KRecompensa" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
@@ -246,11 +254,12 @@ theme_override_font_sizes/font_size = 12
 text = "◆ RECOMPENSA:"
 
 [node name="VRecompensa" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/GridMetadatos"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
 theme_override_font_sizes/font_size = 12
-text = "+500 PTS base // Bono de rapidez"
+text = "-"
 autowrap_mode = 2
 
 [node name="EspaciadorBadge" type="Control" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
@@ -265,10 +274,11 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="TextoBadgeEstado" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio/FilaBadgeEstado/BadgeEstado"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.67, 0.28, 1)
+theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 1)
 theme_override_font_sizes/font_size = 13
-text = "[ ESTADO: EN DESARROLLO ]"
+text = "[ ESTADO: VERIFICANDO ]"
 
 [node name="EspaciadorFlex" type="Control" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
 layout_mode = 2
@@ -290,7 +300,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(248, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "[ INICIAR ENTORNO OS ]"
+text = "[ INICIAR DESAFÍO CTF ]"
 
 [node name="AvisoEntorno" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelDesafio/VBoxDesafio"]
 unique_name_in_owner = true
@@ -386,7 +396,7 @@ theme_override_constants/separation = 12
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
-text = "[ ESC: VOLVER AL MENÚ ]"
+text = "[ ESC: VOLVER A CIBERARENA ]"
 
 [node name="EspaciadorInf" type="Control" parent="VBoxPantalla/BarraInferior/HBoxInferior"]
 layout_mode = 2

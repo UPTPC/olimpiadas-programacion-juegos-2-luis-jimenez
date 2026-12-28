@@ -3,6 +3,7 @@
 // Licencia: GNU GPL v3.0 (ver LICENSE)
 
 import { authenticateSession } from "../_lib/auth.js";
+import { getValidOleadaIds } from "../_lib/liga_catalog.js";
 import {
   enforceRateLimit,
   handleCorsAndOrigin,
@@ -20,12 +21,6 @@ import type {
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
-// Catálogo sincronizado con data/liga_oleadas.json
-const VALID_OLEADA_IDS: ReadonlySet<string> = new Set(["med_os_01", "scada_red_01"]);
-
-function getValidOleadaIds(): ReadonlySet<string> {
-  return VALID_OLEADA_IDS;
-}
 
 function parseQueryParams(req: ApiRequest): {
   oleadaId: string | null;

@@ -23,6 +23,7 @@ signal sync_succeeded(snapshot: Dictionary)
 signal sync_conflict(server_snapshot: Dictionary, pending_payload: Dictionary)
 signal request_failed(endpoint: String, status_code: int, message: String, is_network_error: bool)
 signal liga_ranking_loaded(oleada_id: String, rows: Array)
+signal liga_attempt_started(payload: Dictionary)
 signal liga_submission_accepted(oleada_id: String, result: Dictionary)
 signal admin_overview_loaded(data: Dictionary)
 signal admin_users_loaded(data: Dictionary)
@@ -311,6 +312,34 @@ func fetch_liga_ranking(oleada_id: String, limit: int = 20, offset: int = 0) -> 
 		"body": null,
 		"tag": "liga",
 		"kind": "liga_ranking",
+		"oleada_id": clean_oleada,
+		"epoch": _session_epoch,
+		"attempt": 0,
+	})
+
+
+func start_liga_attempt(oleada_id: String) -> void:
+	var clean_oleada: String = oleada_id.strip_edges()
+	var endpoint: String = "/api/liga/start"
+
+	if clean_oleada.is_empty():
+		call_deferred("emit_signal", "request_failed", endpoint, 400, "oleada_id requerido.", false)
+		return
+
+	if not _is_api_configured():
+		call_deferred("emit_signal", "request_failed", endpoint, 0, "API no configurada (modo local).", true)
+		return
+
+	if not is_authenticated():
+		call_deferred("emit_signal", "request_failed", endpoint, 401, "Sesión requerida para iniciar un intento en la Liga.", false)
+		return
+
+	_enqueue_request({
+		"endpoint": endpoint,
+		"method": HTTPClient.METHOD_POST,
+		"body": {"oleada_id": clean_oleada},
+		"tag": "liga_start",
+		"kind": "liga_start",
 		"oleada_id": clean_oleada,
 		"epoch": _session_epoch,
 		"attempt": 0,
@@ -682,6 +711,11 @@ func _manejar_exito(job: Dictionary, data: Dictionary) -> void:
 				entries = (entries_raw as Array).duplicate(true)
 			var resp_oleada: String = str(data.get("oleada_id", job.get("oleada_id", "")))
 			liga_ranking_loaded.emit(resp_oleada, entries)
+		"liga_start":
+			var start_result: Dictionary = data.duplicate(true)
+			if not start_result.has("ok"):
+				start_result["ok"] = true
+			liga_attempt_started.emit(start_result)
 		"liga_submit":
 			var resp_oleada: String = str(job.get("oleada_id", ""))
 			var result: Dictionary = data.duplicate(true)
@@ -757,7 +791,7 @@ func _manejar_fallo(job: Dictionary, status_code: int, message: String, is_netwo
 		)
 		return
 
-	if status_code == 401 and (kind == "me" or kind == "sync" or kind == "liga_submit" or kind == "admin_overview" or kind == "admin_users" or kind == "admin_update_user"):
+	if status_code == 401 and (kind == "me" or kind == "sync" or kind == "liga_start" or kind == "liga_submit" or kind == "admin_overview" or kind == "admin_users" or kind == "admin_update_user"):
 		_current_user = {}
 		_session_token = ""
 		if not _is_web:

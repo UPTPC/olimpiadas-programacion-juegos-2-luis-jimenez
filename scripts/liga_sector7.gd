@@ -2,6 +2,7 @@ extends Control
 
 const LigaTelemetriaScript = preload("res://scripts/liga_telemetria.gd")
 const ESCENA_CIBERARENA: String = "res://scenes/ciberarena.tscn"
+const ESCENA_RUNNER: String = "res://scenes/liga_mision_runner.tscn"
 
 # Paleta unificada Elysium OS // Sector Siete (#141a22 -> #0d1117, #1b212a, #3daee9, #e6edf3, #8b949e).
 const COL_PANEL_BG: Color = Color(0.106, 0.129, 0.165, 0.96) # #1b212a
@@ -22,12 +23,12 @@ const COL_TEXTO_SEC: Color = Color(0.545, 0.580, 0.620, 1.0) # #8b949e
 const COL_TEXTO_OSCURO: Color = Color(0.051, 0.067, 0.090, 1.0) # #0d1117
 
 const BOTS_REFERENCIA: Array[Dictionary] = [
-	{"operador_id": "bot_node_04", "nombre": "BOT_NODE_04", "puntaje_total": 420, "checks_completados": 3, "reintentos": 0, "tiempo_seg": 42.1, "timestamp_unix": 100},
-	{"operador_id": "bot_orbit_88", "nombre": "BOT_ORBIT_88", "puntaje_total": 390, "checks_completados": 3, "reintentos": 1, "tiempo_seg": 51.4, "timestamp_unix": 110},
-	{"operador_id": "bot_grid_02", "nombre": "BOT_GRID_02", "puntaje_total": 0, "checks_completados": 0, "reintentos": 0, "tiempo_seg": 0.0, "timestamp_unix": 120},
-	{"operador_id": "bot_scada_x", "nombre": "BOT_SCADA_X", "puntaje_total": 0, "checks_completados": 0, "reintentos": 0, "tiempo_seg": 0.0, "timestamp_unix": 130},
-	{"operador_id": "bot_cyber_99", "nombre": "BOT_CYBER_99", "puntaje_total": 0, "checks_completados": 0, "reintentos": 0, "tiempo_seg": 0.0, "timestamp_unix": 140},
-	{"operador_id": "bot_andina_01", "nombre": "BOT_ANDINA_01", "puntaje_total": 0, "checks_completados": 0, "reintentos": 0, "tiempo_seg": 0.0, "timestamp_unix": 150},
+	{"operador_id": "bot_node_04", "nombre": "[BOT] NODE_04", "puntaje_total": 1240, "checks_completados": 3, "reintentos": 0, "tiempo_seg": 72.1, "timestamp_unix": 100},
+	{"operador_id": "bot_orbit_88", "nombre": "[BOT] ORBIT_88", "puntaje_total": 1125, "checks_completados": 3, "reintentos": 1, "tiempo_seg": 90.4, "timestamp_unix": 110},
+	{"operador_id": "bot_grid_02", "nombre": "[BOT] GRID_02", "puntaje_total": 980, "checks_completados": 3, "reintentos": 2, "tiempo_seg": 121.0, "timestamp_unix": 120},
+	{"operador_id": "bot_scada_x", "nombre": "[BOT] SCADA_X", "puntaje_total": 845, "checks_completados": 2, "reintentos": 0, "tiempo_seg": 95.8, "timestamp_unix": 130},
+	{"operador_id": "bot_cyber_99", "nombre": "[BOT] CYBER_99", "puntaje_total": 720, "checks_completados": 2, "reintentos": 1, "tiempo_seg": 144.2, "timestamp_unix": 140},
+	{"operador_id": "bot_andina_01", "nombre": "[BOT] ANDINA_01", "puntaje_total": 650, "checks_completados": 2, "reintentos": 2, "tiempo_seg": 168.5, "timestamp_unix": 150},
 ]
 
 
@@ -80,12 +81,22 @@ class ReglaCalibracion extends Control:
 @onready var barra_superior: PanelContainer = %BarraSuperior
 @onready var contenedor_regla: Control = %ContenedorRegla
 @onready var indicador_online: Panel = %IndicadorOnline
+@onready var estado_sup: Label = %EstadoSup
 @onready var etiqueta_operador_sup: Label = %EtiquetaOperadorSup
 @onready var etiqueta_puntos_sup: Label = %EtiquetaPuntosSup
 @onready var etiqueta_tiempo_sup: Label = %EtiquetaTiempoSup
 @onready var panel_desafio: PanelContainer = %PanelDesafio
 @onready var pill_desafio: PanelContainer = %PillDesafio
+@onready var texto_pill: Label = %TextoPill
+@onready var titulo_desafio: Label = %TituloDesafio
+@onready var subtitulo_desafio: Label = %SubtituloDesafio
+@onready var v_protocolo: Label = %VProtocolo
+@onready var v_dificultad: Label = %VDificultad
+@onready var v_entorno: Label = %VEntorno
+@onready var v_condiciones: Label = %VCondiciones
+@onready var v_recompensa: Label = %VRecompensa
 @onready var badge_estado: PanelContainer = %BadgeEstado
+@onready var texto_badge_estado: Label = %TextoBadgeEstado
 @onready var marco_boton_iniciar: MarginContainer = %MarcoBotonIniciar
 @onready var boton_iniciar: Button = %BotonIniciarEntorno
 @onready var aviso_entorno: Label = %AvisoEntorno
@@ -95,19 +106,29 @@ class ReglaCalibracion extends Control:
 @onready var barra_inferior: PanelContainer = %BarraInferior
 @onready var boton_volver: Button = %BotonVolver
 
-const OLEADA_ID_DEFAULT: String = "med_os_01"
+enum EstadoRanking {
+	LOCAL_OFFLINE,
+	GLOBAL_VACIO,
+	GLOBAL,
+}
+
+const OLEADA_ID_DEFAULT: String = "ctf_forense_01"
 const RANKING_LIMIT_DEFAULT: int = 20
 
 var _estado_local: Dictionary = {}
 var _saliendo: bool = false
 var _oleada_id_activa: String = OLEADA_ID_DEFAULT
-var _usando_ranking_global: bool = false
+var _oleada_activa: Dictionary = {}
+var _estado_ranking: EstadoRanking = EstadoRanking.LOCAL_OFFLINE
 var _ranking_global_rows: Array = []
 
 
 func _ready() -> void:
 	_estado_local = LigaTelemetriaScript.cargar_estado_local()
-	_oleada_id_activa = _resolver_oleada_activa()
+	_oleada_activa = _resolver_oleada_activa_dict()
+	_oleada_id_activa = str(_oleada_activa.get("id", OLEADA_ID_DEFAULT)).strip_edges()
+	if _oleada_id_activa.is_empty():
+		_oleada_id_activa = OLEADA_ID_DEFAULT
 
 	if is_instance_valid(boton_iniciar):
 		boton_iniciar.pressed.connect(_on_boton_iniciar_pressed)
@@ -116,6 +137,7 @@ func _ready() -> void:
 
 	_conectar_api_signals()
 	_aplicar_estilo_visual()
+	_poblar_panel_desafio()
 	_poblar_cabecera_y_ranking()
 	refrescar_ranking_oleada(_oleada_id_activa)
 
@@ -159,19 +181,87 @@ func _desconectar_api_signals() -> void:
 		api.disconnect("request_failed", _on_api_request_failed)
 
 
-func _resolver_oleada_activa() -> String:
+func _resolver_oleada_activa_dict() -> Dictionary:
 	var oleadas: Array[Dictionary] = LigaTelemetriaScript.cargar_oleadas()
 	for oleada: Dictionary in oleadas:
 		var estado: Dictionary = LigaTelemetriaScript.evaluar_estado_ventana(oleada)
 		if bool(estado.get("activa", false)):
 			var oid: String = str(oleada.get("id", "")).strip_edges()
 			if not oid.is_empty():
-				return oid
+				return oleada
 	if not oleadas.is_empty():
-		var primer_id: String = str(oleadas[0].get("id", "")).strip_edges()
-		if not primer_id.is_empty():
-			return primer_id
-	return OLEADA_ID_DEFAULT
+		return oleadas[0]
+	return {}
+
+
+func _resolver_oleada_activa() -> String:
+	var oleada: Dictionary = _resolver_oleada_activa_dict()
+	var oid: String = str(oleada.get("id", "")).strip_edges()
+	return oid if not oid.is_empty() else OLEADA_ID_DEFAULT
+
+
+func _poblar_panel_desafio() -> void:
+	if _oleada_activa.is_empty():
+		if is_instance_valid(estado_sup):
+			estado_sup.text = "[ SIN OLEADA ]"
+		if is_instance_valid(titulo_desafio):
+			titulo_desafio.text = "[ SIN OLEADA ACTIVA ]"
+		if is_instance_valid(subtitulo_desafio):
+			subtitulo_desafio.text = "No se encontraron oleadas en data/liga_oleadas.json."
+		if is_instance_valid(texto_badge_estado):
+			texto_badge_estado.text = "[ ESTADO: NO DISPONIBLE ]"
+		if is_instance_valid(boton_iniciar):
+			boton_iniciar.disabled = true
+		return
+
+	var codigo: String = str(_oleada_activa.get("codigo", _oleada_id_activa)).to_upper()
+	var titulo: String = str(_oleada_activa.get("titulo", _oleada_id_activa))
+	var descripcion: String = str(_oleada_activa.get("descripcion", ""))
+	var modo: String = str(_oleada_activa.get("mode", "ranked")).to_upper()
+	var formato_bandera: String = str(_oleada_activa.get("formato_bandera", "S7{...}"))
+	var dificultad: String = str(_oleada_activa.get("dificultad", "Nivel Operativo"))
+	var entorno: String = str(_oleada_activa.get("entorno", "Runner CTF aislado"))
+	var condiciones: String = str(_oleada_activa.get("condiciones", "Formato bandera %s" % formato_bandera))
+	var puntos_base: int = int(_oleada_activa.get("puntos_base", 0))
+	var bono_max: int = int(_oleada_activa.get("bono_tiempo_max", 0))
+	var pen_reintento: int = int(_oleada_activa.get("penalizacion_reintento", 0))
+	var checks: Array[Dictionary] = LigaTelemetriaScript.obtener_checks_ordenados(_oleada_activa)
+	var ventana_eval: Dictionary = LigaTelemetriaScript.evaluar_estado_ventana(_oleada_activa)
+	var activa: bool = bool(ventana_eval.get("activa", false))
+
+	if is_instance_valid(estado_sup):
+		estado_sup.text = "[ OLEADA ACTIVA ]" if activa else "[ VENTANA CERRADA ]"
+		estado_sup.add_theme_color_override("font_color", COL_ACENTO if activa else COL_AMBAR)
+
+	if is_instance_valid(texto_pill):
+		texto_pill.text = "[ %s // %s // %s ]" % [codigo, modo, _oleada_id_activa]
+
+	if is_instance_valid(titulo_desafio):
+		titulo_desafio.text = titulo
+
+	if is_instance_valid(subtitulo_desafio):
+		subtitulo_desafio.text = descripcion
+
+	if is_instance_valid(v_protocolo):
+		v_protocolo.text = "CTF (%d checks) // Bandera %s" % [checks.size(), formato_bandera]
+	if is_instance_valid(v_dificultad):
+		v_dificultad.text = dificultad
+	if is_instance_valid(v_entorno):
+		v_entorno.text = entorno
+	if is_instance_valid(v_condiciones):
+		v_condiciones.text = condiciones
+	if is_instance_valid(v_recompensa):
+		v_recompensa.text = "+%d PTS base // Bono máx +%d // -%d por reintento" % [puntos_base, bono_max, pen_reintento]
+
+	if is_instance_valid(badge_estado):
+		var col_bg: Color = Color(COL_ACENTO.r, COL_ACENTO.g, COL_ACENTO.b, 0.12) if activa else COL_AMBAR_BG
+		var col_bd: Color = COL_BORDE_ACENTO if activa else COL_AMBAR_BORDE
+		badge_estado.add_theme_stylebox_override("panel", _crear_stylebox(col_bg, col_bd, 1, 6, 14, 6))
+	if is_instance_valid(texto_badge_estado):
+		texto_badge_estado.text = "[ ESTADO: ACTIVA — ABIERTA ]" if activa else "[ ESTADO: VENTANA CERRADA ]"
+		texto_badge_estado.add_theme_color_override("font_color", COL_ACENTO if activa else COL_AMBAR)
+	if is_instance_valid(boton_iniciar):
+		boton_iniciar.disabled = false
 
 
 func _obtener_alias_operador() -> String:
@@ -197,19 +287,27 @@ func refrescar_ranking_oleada(oleada_id: String = "") -> void:
 
 
 func enviar_resultado_liga(
-	checks_evidencia: Array,
+	checks: Array,
 	tiempo_seg: float,
 	reintentos: int,
 	attempt_nonce: String = "",
-	idempotency_key: String = ""
+	idempotency_key: String = "",
+	flag: String = ""
 ) -> bool:
+	# Guardar siempre respaldo local antes de intentar envío remoto
+	if not _oleada_activa.is_empty():
+		LigaTelemetriaScript.registrar_progreso_oleada(_estado_local, _oleada_activa, checks.size(), tiempo_seg, reintentos)
+		LigaTelemetriaScript.guardar_estado_local(_estado_local)
+
 	var api: Node = _obtener_api_client()
 	if not is_instance_valid(api) or not api.has_method("is_authenticated") or not bool(api.call("is_authenticated")):
+		_mostrar_aviso("> Resultado guardado localmente. Inicia sesión para subirlo al ranking global.", false)
 		return false
 	if not api.has_method("submit_liga_attempt"):
+		_mostrar_aviso("> Cliente API no disponible. Resultado conservado en almacenamiento local.", true)
 		return false
 	var payload: Dictionary = {
-		"checks_evidencia": checks_evidencia.duplicate(true),
+		"checks": checks.duplicate(true),
 		"tiempo_seg": maxf(0.0, tiempo_seg),
 		"reintentos": maxi(0, reintentos),
 	}
@@ -219,8 +317,19 @@ func enviar_resultado_liga(
 	var clean_idem: String = idempotency_key.strip_edges()
 	if not clean_idem.is_empty():
 		payload["idempotency_key"] = clean_idem
+	var clean_flag: String = flag.strip_edges()
+	if not clean_flag.is_empty():
+		payload["flag"] = clean_flag
 	api.call("submit_liga_attempt", _oleada_id_activa, payload)
 	return true
+
+
+func _mostrar_aviso(texto: String, es_error: bool = false) -> void:
+	if not is_instance_valid(aviso_entorno):
+		return
+	aviso_entorno.text = texto
+	aviso_entorno.add_theme_color_override("font_color", Color(0.95, 0.42, 0.40, 1.0) if es_error else COL_AMBAR)
+	aviso_entorno.visible = true
 
 
 func _on_auth_state_changed(_new_state: int, _user: Dictionary) -> void:
@@ -232,9 +341,11 @@ func _on_liga_ranking_loaded(oleada_id: String, rows: Array) -> void:
 	if not oleada_id.is_empty() and oleada_id != _oleada_id_activa:
 		return
 	if rows.is_empty():
-		_activar_fallback_local()
+		_estado_ranking = EstadoRanking.GLOBAL_VACIO
+		_ranking_global_rows = []
+		_poblar_cabecera_y_ranking()
 		return
-	_usando_ranking_global = true
+	_estado_ranking = EstadoRanking.GLOBAL
 	_ranking_global_rows = rows.duplicate(true)
 	_poblar_cabecera_y_ranking()
 
@@ -243,16 +354,31 @@ func _on_liga_submission_accepted(oleada_id: String, result: Dictionary) -> void
 	if not oleada_id.is_empty() and oleada_id != _oleada_id_activa:
 		return
 	if bool(result.get("ok", false)):
+		_mostrar_aviso("> Envío aceptado en ranking global: %d PTS (puesto #%d)." % [
+			int(result.get("puntaje_total", 0)),
+			int(result.get("rank_actual", 0)),
+		], false)
 		refrescar_ranking_oleada(_oleada_id_activa)
 
 
-func _on_api_request_failed(endpoint: String, _status_code: int, _message: String, _is_network_error: bool) -> void:
+func _on_api_request_failed(endpoint: String, status_code: int, message: String, is_network_error: bool) -> void:
 	if endpoint.begins_with("/api/liga/ranking"):
 		_activar_fallback_local()
+		return
+	if endpoint.begins_with("/api/liga/submit"):
+		var detalle: String = message if not message.is_empty() else "Error al enviar resultado."
+		if status_code == 401:
+			_mostrar_aviso("> [ERROR 401] Sesión expirada. Resultado conservado en local. (%s)" % detalle, true)
+		elif status_code == 409:
+			_mostrar_aviso("> [ERROR 409] Conflicto de intento/nonce. Resultado conservado en local. (%s)" % detalle, true)
+		elif status_code >= 500 or is_network_error:
+			_mostrar_aviso("> [ERROR %d] Servidor no disponible. Resultado conservado en local. (%s)" % [status_code, detalle], true)
+		else:
+			_mostrar_aviso("> [ERROR %d] %s (respaldo local conservado)" % [status_code, detalle], true)
 
 
 func _activar_fallback_local() -> void:
-	_usando_ranking_global = false
+	_estado_ranking = EstadoRanking.LOCAL_OFFLINE
 	_ranking_global_rows = []
 	_poblar_cabecera_y_ranking()
 
@@ -377,41 +503,44 @@ func _poblar_cabecera_y_ranking() -> void:
 	var nombre_operador: String = _obtener_alias_operador()
 
 	var filas: Array[Dictionary] = []
-	if _usando_ranking_global and not _ranking_global_rows.is_empty():
-		for item: Variant in _ranking_global_rows:
-			if not (item is Dictionary):
-				continue
-			var entry: Dictionary = item as Dictionary
-			var uname: String = str(entry.get("username", entry.get("nombre", "OPERADOR")))
-			var es_propio: bool = (uname == nombre_operador)
-			var pts_entry: int = maxi(0, int(entry.get("puntaje_total", 0)))
-			var tmp_entry: float = maxf(0.0, float(entry.get("tiempo_seg", 0.0)))
-			if es_propio:
-				pts_sup = pts_entry
-				tiempo_sup = tmp_entry
+	match _estado_ranking:
+		EstadoRanking.GLOBAL:
+			for item: Variant in _ranking_global_rows:
+				if not (item is Dictionary):
+					continue
+				var entry: Dictionary = item as Dictionary
+				var uname: String = str(entry.get("username", entry.get("nombre", "OPERADOR")))
+				var es_propio: bool = (uname == nombre_operador)
+				var pts_entry: int = maxi(0, int(entry.get("puntaje_total", 0)))
+				var tmp_entry: float = maxf(0.0, float(entry.get("tiempo_seg", 0.0)))
+				if es_propio:
+					pts_sup = pts_entry
+					tiempo_sup = tmp_entry
+				filas.append({
+					"rank": int(entry.get("rank", filas.size() + 1)),
+					"nombre": ("[OP] %s" % uname) if es_propio else uname,
+					"es_local": es_propio,
+					"puntaje_total": pts_entry,
+					"tiempo_seg": tmp_entry,
+				})
+		EstadoRanking.GLOBAL_VACIO:
+			pass
+		EstadoRanking.LOCAL_OFFLINE:
+			for bot: Dictionary in BOTS_REFERENCIA:
+				var copia: Dictionary = bot.duplicate(true)
+				copia["es_local"] = false
+				filas.append(copia)
 			filas.append({
-				"rank": int(entry.get("rank", filas.size() + 1)),
-				"nombre": ("[OP] %s" % uname) if es_propio else uname,
-				"es_local": es_propio,
-				"puntaje_total": pts_entry,
-				"tiempo_seg": tmp_entry,
+				"operador_id": "operador_local",
+				"nombre": "[OP] %s" % nombre_operador,
+				"es_local": true,
+				"puntaje_total": pts_sup,
+				"checks_completados": int(local_reg.get("checks_completados", 0)),
+				"reintentos": int(local_reg.get("reintentos", 0)),
+				"tiempo_seg": tiempo_sup,
+				"timestamp_unix": int(local_reg.get("timestamp_unix", 0)),
 			})
-	else:
-		for bot: Dictionary in BOTS_REFERENCIA:
-			var copia: Dictionary = bot.duplicate(true)
-			copia["es_local"] = false
-			filas.append(copia)
-		filas.append({
-			"operador_id": "operador_local",
-			"nombre": "[OP] %s" % nombre_operador,
-			"es_local": true,
-			"puntaje_total": pts_sup,
-			"checks_completados": int(local_reg.get("checks_completados", 0)),
-			"reintentos": int(local_reg.get("reintentos", 0)),
-			"tiempo_seg": tiempo_sup,
-			"timestamp_unix": int(local_reg.get("timestamp_unix", 0)),
-		})
-		filas.sort_custom(LigaTelemetriaScript.comparar_resultados)
+			filas.sort_custom(LigaTelemetriaScript.comparar_resultados)
 
 	if is_instance_valid(etiqueta_operador_sup):
 		etiqueta_operador_sup.text = "OPERADOR: %s" % nombre_operador
@@ -421,17 +550,30 @@ func _poblar_cabecera_y_ranking() -> void:
 		etiqueta_tiempo_sup.text = "TIEMPO: %.1fs" % tiempo_sup
 
 	if is_instance_valid(nota_ranking):
-		if _usando_ranking_global:
-			nota_ranking.text = "[RANKING GLOBAL // %s]" % _oleada_id_activa
-			nota_ranking.add_theme_color_override("font_color", COL_ACENTO)
-		else:
-			nota_ranking.text = "[MODO LOCAL / OFFLINE: user://liga_sector7_local.json]"
-			nota_ranking.add_theme_color_override("font_color", COL_TEXTO_SEC)
+		match _estado_ranking:
+			EstadoRanking.GLOBAL:
+				nota_ranking.text = "[RANKING GLOBAL // %s]" % _oleada_id_activa
+				nota_ranking.add_theme_color_override("font_color", COL_ACENTO)
+			EstadoRanking.GLOBAL_VACIO:
+				nota_ranking.text = "[RANKING GLOBAL // %s — SIN REGISTROS AÚN]" % _oleada_id_activa
+				nota_ranking.add_theme_color_override("font_color", COL_TEXTO_SEC)
+			EstadoRanking.LOCAL_OFFLINE:
+				nota_ranking.text = "[LOCAL / OFFLINE: user://liga_sector7_local.json — [BOT]]"
+				nota_ranking.add_theme_color_override("font_color", COL_AMBAR)
 
 	if not is_instance_valid(lista_filas):
 		return
 	for hijo: Node in lista_filas.get_children():
 		hijo.queue_free()
+
+	if _estado_ranking == EstadoRanking.GLOBAL_VACIO:
+		var vacio_label: Label = Label.new()
+		vacio_label.text = "> Aún no hay envíos verificados para %s.\n> Sé el primero en capturar la bandera." % _oleada_id_activa
+		vacio_label.add_theme_font_size_override("font_size", 12)
+		vacio_label.add_theme_color_override("font_color", COL_TEXTO_SEC)
+		vacio_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lista_filas.add_child(vacio_label)
+		return
 
 	for i: int in range(filas.size()):
 		var f: Dictionary = filas[i]
@@ -505,9 +647,16 @@ func _poblar_cabecera_y_ranking() -> void:
 func _on_boton_iniciar_pressed() -> void:
 	if _saliendo:
 		return
-	if is_instance_valid(aviso_entorno):
-		aviso_entorno.text = "> Entorno OS del Desafío 01 en desarrollo. Próximamente disponible."
-		aviso_entorno.visible = true
+	if _oleada_activa.is_empty():
+		_mostrar_aviso("> No hay oleada activa disponible para iniciar.", true)
+		return
+	_saliendo = true
+	if is_instance_valid(boton_iniciar):
+		boton_iniciar.disabled = true
+	if is_instance_valid(boton_volver):
+		boton_volver.disabled = true
+	get_tree().set_meta("liga_oleada_id", _oleada_id_activa)
+	get_tree().change_scene_to_file(ESCENA_RUNNER)
 
 
 func _unhandled_input(event: InputEvent) -> void:

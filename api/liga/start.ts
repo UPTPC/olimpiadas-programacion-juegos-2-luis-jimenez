@@ -4,6 +4,7 @@
 
 import { randomBytes, randomUUID } from "node:crypto";
 import { authenticateSession } from "../_lib/auth.js";
+import { getOleada, validateOleadaWindow } from "../_lib/liga_catalog.js";
 import {
   buildClearSessionCookie,
   enforceRateLimit,
@@ -21,12 +22,6 @@ import type {
 } from "../_lib/types.js";
 
 const ATTEMPT_TTL_SECONDS = 3600;
-// Catálogo sincronizado con data/liga_oleadas.json
-const VALID_OLEADA_IDS: ReadonlySet<string> = new Set(["med_os_01", "scada_red_01"]);
-
-function getValidOleadaIds(): ReadonlySet<string> {
-  return VALID_OLEADA_IDS;
-}
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (!handleCorsAndOrigin(req, res, ["POST"])) {
@@ -63,13 +58,25 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
 
     const rawOleadaId = parsed.data["oleada_id"];
-    if (typeof rawOleadaId !== "string" || !getValidOleadaIds().has(rawOleadaId.trim())) {
+    if (typeof rawOleadaId !== "string") {
       sendJson(res, 400, { error: "oleada_id no es válido o no pertenece al catálogo." });
       return;
     }
     const oleadaId = rawOleadaId.trim();
+    const oleada = getOleada(oleadaId);
+    if (!oleada) {
+      sendJson(res, 400, { error: "oleada_id no es válido o no pertenece al catálogo." });
+      return;
+    }
 
     const now = nowUnixSeconds();
+    const windowCheck = validateOleadaWindow(oleada, now);
+    if (!windowCheck.ok) {
+      sendJson(res, 403, {
+        error: `La oleada ${oleadaId} no está activa (${windowCheck.status}).`,
+      });
+      return;
+    }
     const expiresAt = now + ATTEMPT_TTL_SECONDS;
     const attemptId = randomUUID();
     const nonce = randomBytes(24).toString("base64url");

@@ -68,10 +68,11 @@ layout_mode = 2
 theme_override_constants/separation = 18
 
 [node name="EstadoEntorno" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoEstado"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.239216, 0.682353, 0.913725, 1)
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
 theme_override_font_sizes/font_size = 11
-text = "[ ENTORNO COMPETITIVO ACTIVO ]"
+text = "[ VERIFICANDO ENLACE ]"
 vertical_alignment = 1
 
 [node name="EtiquetaOperador" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoEstado"]
@@ -83,10 +84,11 @@ text = "OPERADOR: USER_LOCAL"
 vertical_alignment = 1
 
 [node name="EtiquetaConexion" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior/GrupoEstado"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
 theme_override_font_sizes/font_size = 11
-text = "CONEXIÓN: ESTABLE"
+text = "CONEXIÓN: COMPROBANDO"
 vertical_alignment = 1
 
 [node name="ContenedorRegla" type="Control" parent="VBoxPantalla"]
@@ -166,7 +168,7 @@ layout_mode = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.239216, 0.682353, 0.913725, 1)
 theme_override_font_sizes/font_size = 11
-text = "[ 01 // COMPETITIVO - RANKING GLOBAL ]"
+text = "[ 01 // RETOS CTF / BANDERAS ]"
 
 [node name="TituloLiga" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga"]
 layout_mode = 2
@@ -179,7 +181,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.239216, 0.682353, 0.913725, 0.92)
 theme_override_font_sizes/font_size = 12
-text = "Todos contra todos // Operaciones de Telemetría"
+text = "Ranking Global // Requiere sesión"
 horizontal_alignment = 1
 
 [node name="SlotGraficoLiga" type="Control" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaLiga/VBoxLiga"]
@@ -274,7 +276,7 @@ layout_mode = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941176, 0.721569, 0.286275, 1)
 theme_override_font_sizes/font_size = 11
-text = "[ 02 // COMBATE DIRECTO - DUELO DE NODOS ]"
+text = "[ 02 // DUELO TÁCTICO - PRÁCTICA ]"
 
 [node name="TituloBrecha" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha"]
 layout_mode = 2
@@ -287,7 +289,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941176, 0.721569, 0.286275, 0.92)
 theme_override_font_sizes/font_size = 12
-text = "PvP - 1 vs 1 // Integridad Simétrica"
+text = "1 vs 1 vs IA // Offline OK"
 horizontal_alignment = 1
 
 [node name="SlotGraficoBrecha" type="Control" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha"]
@@ -305,21 +307,21 @@ theme_override_constants/separation = 5
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.84, 0.79, 1)
 theme_override_font_sizes/font_size = 12
-text = "• Modalidad: Enfrentamiento táctico en tiempo real"
+text = "• Modalidad: Duelo táctico por turnos vs IA"
 autowrap_mode = 2
 
 [node name="SpecB2" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha/SpecsBrecha"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.84, 0.79, 1)
 theme_override_font_sizes/font_size = 12
-text = "• Estado de Red: Simulando sincronización de sockets"
+text = "• Disponibilidad: Práctica local (Offline OK)"
 autowrap_mode = 2
 
 [node name="SpecB3" type="Label" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha/SpecsBrecha"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.84, 0.79, 1)
 theme_override_font_sizes/font_size = 12
-text = "• Recompensa: Reputación táctica de nodo"
+text = "• Aislamiento: Sin impacto en campaña ni Liga"
 autowrap_mode = 2
 
 [node name="FilaEstadoBrecha" type="HBoxContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha/SpecsBrecha"]
@@ -340,7 +342,7 @@ layout_mode = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941176, 0.721569, 0.286275, 1)
 theme_override_font_sizes/font_size = 11
-text = "[ EN DESARROLLO ]"
+text = "[ OFFLINE OK ]"
 
 [node name="FlexBrecha" type="Control" parent="VBoxPantalla/MargenCentro/VBoxCentro/HBoxTarjetas/TarjetaBrecha/VBoxBrecha"]
 layout_mode = 2
@@ -357,7 +359,7 @@ text = "[ ACCEDER A BRECHA DIRECTA ]"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941176, 0.721569, 0.286275, 0.85)
 theme_override_font_sizes/font_size = 10
-text = "[ EN DESARROLLO ]"
+text = "Motor local vs IA determinista"
 horizontal_alignment = 1
 
 [node name="CenterVolver" type="CenterContainer" parent="VBoxPantalla/MargenCentro/VBoxCentro"]

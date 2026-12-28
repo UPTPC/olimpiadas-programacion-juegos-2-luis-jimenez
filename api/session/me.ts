@@ -3,6 +3,7 @@
 // Licencia: GNU GPL v3.0 (ver LICENSE)
 
 import { authenticateSession, loadProgressSnapshot } from "../_lib/auth.js";
+import { buildUserCapabilities } from "../_lib/entitlements.js";
 import {
   buildClearSessionCookie,
   enforceRateLimit,
@@ -47,6 +48,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       user: snapshot.user,
       story: snapshot.story,
       incidents: snapshot.incidents,
+      capabilities: buildUserCapabilities(snapshot.user),
     });
   } catch {
     sendJson(res, 500, { error: "No se pudo verificar la sesión." });

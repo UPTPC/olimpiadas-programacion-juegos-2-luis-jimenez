@@ -1,0 +1,245 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/liga_mision_runner.gd" id="1_runner"]
+[ext_resource type="Shader" path="res://shaders/fondo_elysium.gdshader" id="2_fondo"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fondo"]
+shader = ExtResource("2_fondo")
+shader_parameter/color_top = Color(0.078, 0.102, 0.133, 1)
+shader_parameter/color_bottom = Color(0.051, 0.067, 0.09, 1)
+shader_parameter/color_glow = Color(0.239, 0.682, 0.914, 1)
+shader_parameter/glow_strength = 0.08
+
+[node name="LigaMisionRunner" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_runner")
+
+[node name="Fondo" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_fondo")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.078, 0.102, 0.133, 1)
+
+[node name="VBoxPantalla" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="BarraSuperior" type="PanelContainer" parent="VBoxPantalla"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HBoxSuperior" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="EtiquetaTituloSup" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_font_sizes/font_size = 12
+text = "> LIGA SECTOR 7 // RUNNER CTF"
+vertical_alignment = 1
+
+[node name="EtiquetaSesionSup" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.67, 0.28, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ MODO LOCAL ]"
+vertical_alignment = 1
+
+[node name="EtiquetaCronometro" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 1)
+theme_override_font_sizes/font_size = 12
+text = "TIEMPO: 00:00.0"
+vertical_alignment = 1
+
+[node name="EtiquetaReintentos" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545, 0.58, 0.62, 1)
+theme_override_font_sizes/font_size = 12
+text = "REINTENTOS: 0"
+vertical_alignment = 1
+
+[node name="MargenCentro" type="MarginContainer" parent="VBoxPantalla"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 18
+
+[node name="HBoxCentro" type="HBoxContainer" parent="VBoxPantalla/MargenCentro"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 18
+
+[node name="PanelEvidencia" type="PanelContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.6
+
+[node name="VBoxEvidencia" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TituloOleada" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia/VBoxEvidencia"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_font_sizes/font_size = 20
+text = "Oleada CTF"
+autowrap_mode = 2
+
+[node name="EncabezadoEvidencia" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia/VBoxEvidencia"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ EVIDENCIA DE CAMPO ]"
+
+[node name="TextoEvidencia" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia/VBoxEvidencia"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_font_sizes/font_size = 12
+text = "-"
+autowrap_mode = 2
+
+[node name="TextoPista" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia/VBoxEvidencia"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545, 0.58, 0.62, 1)
+theme_override_font_sizes/font_size = 11
+text = "PISTA: -"
+autowrap_mode = 2
+
+[node name="SepChecks" type="HSeparator" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia/VBoxEvidencia"]
+layout_mode = 2
+
+[node name="EncabezadoChecks" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia/VBoxEvidencia"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ CHECKS DE AUDITORÍA ]"
+
+[node name="ListaChecks" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia/VBoxEvidencia"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="PanelEnvio" type="PanelContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.4
+
+[node name="VBoxEnvio" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TituloEnvio" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_font_sizes/font_size = 15
+text = "[ VALIDACIÓN Y ENVÍO ]"
+
+[node name="EtiquetaNonce" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545, 0.58, 0.62, 1)
+theme_override_font_sizes/font_size = 11
+text = "NONCE: sin sesión"
+autowrap_mode = 2
+
+[node name="LabelBandera" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_font_sizes/font_size = 12
+text = "BANDERA CTF (formato S7{...}):"
+
+[node name="InputBandera" type="LineEdit" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "S7{...}"
+
+[node name="BotonValidar" type="Button" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "[ VALIDAR BANDERA ]"
+
+[node name="SepEnvio" type="HSeparator" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+layout_mode = 2
+
+[node name="BotonEnviar" type="Button" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "[ ENVIAR RESULTADO ]"
+
+[node name="EtiquetaEstado" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 1)
+theme_override_font_sizes/font_size = 12
+text = ""
+autowrap_mode = 2
+
+[node name="EspaciadorEnvio" type="Control" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BarraInferior" type="PanelContainer" parent="VBoxPantalla"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HBoxInferior" type="HBoxContainer" parent="VBoxPantalla/BarraInferior"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BotonVolver" type="Button" parent="VBoxPantalla/BarraInferior/HBoxInferior"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "[ ESC: VOLVER A LIGA SECTOR 7 ]"
+
+[node name="EspaciadorInf" type="Control" parent="VBoxPantalla/BarraInferior/HBoxInferior"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="EtiquetaPie" type="Label" parent="VBoxPantalla/BarraInferior/HBoxInferior"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545, 0.58, 0.62, 1)
+theme_override_font_sizes/font_size = 11
+text = "-- RUNNER AISLADO // SIN DEPENDENCIA DE CAMPAÑA --"
+vertical_alignment = 1

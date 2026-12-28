@@ -5,6 +5,12 @@
 import { createHash, randomUUID } from "node:crypto";
 import { authenticateSession } from "../_lib/auth.js";
 import {
+  getCatalog,
+  validateFlagFormat,
+  validateOleadaWindow,
+  type OleadaCatalogEntry,
+} from "../_lib/liga_catalog.js";
+import {
   buildClearSessionCookie,
   enforceRateLimit,
   getHeaderValue,
@@ -27,45 +33,7 @@ import type {
 const MAX_REINTENTOS = 50;
 const MAX_IDEMPOTENCY_KEY_LEN = 128;
 const MAX_NONCE_LEN = 128;
-
-interface OleadaCatalogEntry {
-  id: string;
-  puntos_base: number;
-  bono_tiempo_max: number;
-  penalizacion_reintento: number;
-  duracion_objetivo_seg: number;
-  check_ids: ReadonlySet<string>;
-}
-
-// Catálogo autoritativo sincronizado con data/liga_oleadas.json
-const OLEADA_CATALOG: ReadonlyMap<string, OleadaCatalogEntry> = new Map([
-  [
-    "med_os_01",
-    {
-      id: "med_os_01",
-      puntos_base: 1000,
-      bono_tiempo_max: 400,
-      penalizacion_reintento: 75,
-      duracion_objetivo_seg: 180,
-      check_ids: new Set(["med_check_1", "med_check_2", "med_check_3"]),
-    },
-  ],
-  [
-    "scada_red_01",
-    {
-      id: "scada_red_01",
-      puntos_base: 1200,
-      bono_tiempo_max: 500,
-      penalizacion_reintento: 100,
-      duracion_objetivo_seg: 240,
-      check_ids: new Set(["scada_check_1", "scada_check_2", "scada_check_3"]),
-    },
-  ],
-]);
-
-function getCatalog(): ReadonlyMap<string, OleadaCatalogEntry> {
-  return OLEADA_CATALOG;
-}
+const MAX_FLAG_LEN = 128;
 
 interface ScoreBreakdown {
   puntaje_total: number;
@@ -283,6 +251,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       return;
     }
 
+    const now = nowUnixSeconds();
+    const windowCheck = validateOleadaWindow(oleada, now);
+    if (!windowCheck.ok) {
+      sendJson(res, 403, {
+        error: `La oleada ${oleadaId} no está activa (${windowCheck.status}).`,
+      });
+      return;
+    }
+
     const rawTiempo = body["tiempo_seg"];
     const maxTiempoSeg = Math.max(3600, oleada.duracion_objetivo_seg * 20);
     if (typeof rawTiempo !== "number" || !Number.isFinite(rawTiempo) || rawTiempo < 0 || rawTiempo > maxTiempoSeg) {
@@ -343,18 +320,36 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       attemptNonce = trimmedNonce;
     }
 
+    let submittedFlag: string | null = null;
+    if (body["flag"] !== undefined && body["flag"] !== null) {
+      if (typeof body["flag"] !== "string") {
+        sendJson(res, 400, { error: "flag debe ser texto." });
+        return;
+      }
+      const trimmedFlag = body["flag"].trim();
+      if (trimmedFlag.length > 0) {
+        if (trimmedFlag.length > MAX_FLAG_LEN || !validateFlagFormat(trimmedFlag, oleada)) {
+          sendJson(res, 400, { error: "Formato de bandera inválido. Se espera S7{...}." });
+          return;
+        }
+        submittedFlag = trimmedFlag;
+      }
+    }
+
     const score = calcularPuntaje(oleada, normalizedChecks.length, rawTiempo, rawReintentos);
     const checksJson = JSON.stringify(normalizedChecks);
+    const hashPayload: Record<string, unknown> = {
+      oleada_id: oleadaId,
+      checks: normalizedChecks,
+      tiempo_seg: rawTiempo,
+      reintentos: rawReintentos,
+      attempt_nonce: attemptNonce,
+    };
+    if (submittedFlag !== null) {
+      hashPayload["flag"] = submittedFlag;
+    }
     const payloadHash = createHash("sha256")
-      .update(
-        JSON.stringify({
-          oleada_id: oleadaId,
-          checks: normalizedChecks,
-          tiempo_seg: rawTiempo,
-          reintentos: rawReintentos,
-          attempt_nonce: attemptNonce,
-        })
-      )
+      .update(JSON.stringify(hashPayload))
       .digest("hex");
 
     const existing = await findExistingSubmission(db, auth.user.id, idempotencyKey);
@@ -363,7 +358,31 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       return;
     }
 
-    const now = nowUnixSeconds();
+    if (attemptNonce) {
+      const attemptRes = await db.execute({
+        sql:
+          "SELECT started_at, expires_at, used_at FROM liga_attempts " +
+          "WHERE user_id = ?1 AND oleada_id = ?2 AND nonce = ?3 LIMIT 1",
+        args: [auth.user.id, oleadaId, attemptNonce],
+      });
+      const attemptRow = attemptRes.rows[0];
+      if (!attemptRow || attemptRow["used_at"] !== null || Number(attemptRow["expires_at"] ?? 0) <= now) {
+        sendJson(res, 409, {
+          error: "attempt_nonce no existe, no corresponde a la oleada, ya fue usado o expiró.",
+        });
+        return;
+      }
+      const startedAt = Number(attemptRow["started_at"] ?? now);
+      const serverElapsed = Math.max(0, now - startedAt);
+      const minExpected = Math.max(0, oleada.min_elapsed_sec);
+      if (serverElapsed >= 5 && minExpected > 0 && rawTiempo < minExpected) {
+        sendJson(res, 400, {
+          error: `tiempo_seg (${rawTiempo}s) es inferior al mínimo esperado para este intento.`,
+        });
+        return;
+      }
+    }
+
     const submissionId = randomUUID();
     const stmts: SqlStatement[] = [];
 
