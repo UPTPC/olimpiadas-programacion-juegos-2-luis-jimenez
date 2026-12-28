@@ -90,7 +90,11 @@ static func is_valid_password(password: String) -> bool:
 
 func _ready() -> void:
 	_is_web = OS.has_feature("web")
-	if not _is_web and OS.is_debug_build() and _base_url.is_empty():
+	if _is_web and _base_url.is_empty():
+		var origin_val: Variant = JavaScriptBridge.eval("window.location.origin", true)
+		if origin_val is String:
+			_base_url = (origin_val as String).strip_edges().trim_suffix("/")
+	elif not _is_web and OS.is_debug_build() and _base_url.is_empty():
 		_base_url = "http://localhost:3000"
 	_inicializar_pool()
 	if not _is_web:
@@ -814,6 +818,9 @@ func _manejar_fallo(job: Dictionary, status_code: int, message: String, is_netwo
 			_set_sync_state(SyncState.PENDING, "Sin conexión — guardado local")
 	elif kind == "sync":
 		_set_sync_state(SyncState.ERROR, message)
+
+	if endpoint.begins_with("/api/auth/"):
+		push_warning("ApiClient fallo %s (HTTP %d, red=%s): %s" % [endpoint, status_code, str(is_network_error), message])
 
 	request_failed.emit(endpoint, status_code, message, is_network_error)
 
