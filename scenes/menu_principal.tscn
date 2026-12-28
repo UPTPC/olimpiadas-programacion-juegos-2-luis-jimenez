@@ -63,13 +63,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 40
-theme_override_constants/margin_top = 74
+theme_override_constants/margin_top = 64
 theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 18
+theme_override_constants/margin_bottom = 12
 
 [node name="VBoxPrincipal" type="VBoxContainer" parent="MargenPrincipal" unique_id=1373707633]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 alignment = 1
 
 [node name="BloqueLogo" type="VBoxContainer" parent="MargenPrincipal/VBoxPrincipal" unique_id=1388776655]
@@ -119,7 +119,7 @@ size_flags_horizontal = 4
 
 [node name="ContenedorBotones" type="VBoxContainer" parent="MargenPrincipal/VBoxPrincipal/MarcoMenu" unique_id=27782215]
 layout_mode = 2
-theme_override_constants/separation = 7
+theme_override_constants/separation = 5
 alignment = 1
 
 [node name="BotonNuevaPartida" type="Button" parent="MargenPrincipal/VBoxPrincipal/MarcoMenu/ContenedorBotones" unique_id=1182100609]
@@ -158,6 +158,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(348, 34)
 layout_mode = 2
 text = "Archivo de Logros // Trofeos"
+
+[node name="BotonCreditos" type="Button" parent="MargenPrincipal/VBoxPrincipal/MarcoMenu/ContenedorBotones" unique_id=2078890307]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(348, 32)
+layout_mode = 2
+text = "Créditos"
 
 [node name="SeparadorSalir" type="ColorRect" parent="MargenPrincipal/VBoxPrincipal/MarcoMenu/ContenedorBotones" unique_id=2078890999]
 custom_minimum_size = Vector2(0, 1)

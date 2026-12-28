@@ -1128,7 +1128,7 @@ func aplicar_permisos_dia(dia: int) -> void:
 			var comp7: int = _misiones_dia7.contar_completados()
 			var tot7: int = MisionesDia7Script.PASOS.size()
 			estado_operaciones.text = (
-				"PROGRESO DÍA 7: %d / %d  |  ¡EXPEDIENTE MAESTRO SELLADO!" % [tot7, tot7]
+				"PROGRESO DÍA 7: %d / %d  |  ¡VERDAD DE QUIMERA EXPUESTA Y SELLADA!" % [tot7, tot7]
 				if _misiones_dia7.esta_completo()
 				else "PROGRESO DÍA 7: %d / %d PASOS COMPLETADOS" % [comp7, tot7]
 			)
@@ -1807,7 +1807,7 @@ func _preparar_misiones_dia7_ui() -> void:
 	var cont_der: Control = lista_requerimientos.get_parent().get_parent().get_parent() as Control
 	if cont_der != null:
 		var fin7: Dictionary = _crear_banner_finalizar(
-			"Proyecto Quimera expuesto y expediente maestro sellado con SHA-256 en boveda_d6.",
+			"Reescritura de conciencia expuesta: expediente maestro de Proyecto Quimera sellado con SHA-256 en boveda_d6.",
 			"[ FINALIZAR DÍA 7 ]"
 		)
 		_banner_dia7_completo = fin7["banner"] as PanelContainer

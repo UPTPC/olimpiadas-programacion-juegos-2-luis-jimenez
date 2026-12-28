@@ -77,7 +77,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Encadena cat, base64 -d y tr ROT13 sobre /root/manifiesto_quimera.b64 para retirar ambas capas de ofuscación.",
 		"ruta": "/root/manifiesto_quimera.b64",
 		"comando": "cat /root/manifiesto_quimera.b64 | base64 -d | tr 'A-Za-z' 'N-ZA-Mn-za-m'",
-		"hallazgo": "Verdad expuesta: Quimera (Q-PROJECT) es un sistema de vigilancia interno; 10.7.0.15 fue un señuelo.",
+		"hallazgo": "Verdad expuesta: Quimera (Q-PROJECT) es un programa de reescritura de conciencia y poda de recuerdos; 10.7.0.15 fue un señuelo.",
 	},
 	{
 		"id": "d7_paso_10",
