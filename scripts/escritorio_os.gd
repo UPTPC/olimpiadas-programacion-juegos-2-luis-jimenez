@@ -267,6 +267,8 @@ var _app_terminal: AppTerminalScript = null
 var _app_archivos: AppArchivosScript = null
 var _ventanas_apps: Dictionary = {}
 var _estado_ventanas: Dictionary = {"movihistoria": "activa"}
+var _escritorio_actual: int = 1
+var _escritorio_por_app: Dictionary = {"movihistoria": 1}
 var _indicadores_dock: Dictionary = {}
 var _apps_filtradas: Array[Dictionary] = []
 var _offset_cascada: int = 0
@@ -331,6 +333,14 @@ func _input(event: InputEvent) -> void:
 				return
 			if ev_key.ctrl_pressed and ev_key.keycode == KEY_SPACE:
 				alternar_lanzador()
+				get_viewport().set_input_as_handled()
+				return
+			if ev_key.ctrl_pressed and ev_key.keycode == KEY_1:
+				_marcar_pager(1)
+				get_viewport().set_input_as_handled()
+				return
+			if ev_key.ctrl_pressed and ev_key.keycode == KEY_2:
+				_marcar_pager(2)
 				get_viewport().set_input_as_handled()
 				return
 	elif event is InputEventMouseButton:
@@ -637,7 +647,7 @@ func _crear_fila_lanzador(app: Dictionary) -> Button:
 
 	var lbl_desc: Label = Label.new()
 	lbl_desc.text = str(app.get("descripcion", ""))
-	lbl_desc.add_theme_font_size_override("font_size", 10)
+	lbl_desc.add_theme_font_size_override("font_size", 11)
 	lbl_desc.add_theme_color_override("font_color", Color(0.56, 0.70, 0.78, 0.90))
 	lbl_desc.clip_text = true
 	lbl_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -650,7 +660,7 @@ func _crear_fila_lanzador(app: Dictionary) -> Button:
 		badge.add_theme_stylebox_override("panel", _estilo_badge_restringido)
 		var lbl_b: Label = Label.new()
 		lbl_b.text = "[ RESTRINGIDO ]"
-		lbl_b.add_theme_font_size_override("font_size", 10)
+		lbl_b.add_theme_font_size_override("font_size", 11)
 		lbl_b.add_theme_color_override("font_color", Color(0.984, 0.561, 0.584, 1.0))
 		lbl_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge.add_child(lbl_b)
@@ -695,12 +705,20 @@ func abrir_aplicacion(id_app: String) -> void:
 		if is_instance_valid(btn):
 			btn.add_theme_stylebox_override("normal", _estilo_icono_activo if clave == id_app else _estilo_icono_normal)
 
+	var escritorio_app: int = int(_escritorio_por_app.get(id_app, _escritorio_actual))
+	if not _escritorio_por_app.has(id_app) or str(_estado_ventanas.get(id_app, "cerrada")) == "cerrada":
+		escritorio_app = _escritorio_actual
+		_escritorio_por_app[id_app] = escritorio_app
+	elif escritorio_app != _escritorio_actual:
+		_marcar_pager(escritorio_app)
+
 	var ventana: VentanaBaseScript = _obtener_o_crear_ventana(id_app, datos)
 	if is_instance_valid(ventana):
 		if ventana.visible:
 			ventana.traer_al_frente()
 		else:
 			ventana.abrir_o_restaurar()
+	_actualizar_tooltips_pager()
 	aplicacion_solicitada.emit(id_app)
 
 
@@ -781,10 +799,48 @@ func _on_vfs_modificado() -> void:
 
 
 func _marcar_pager(escritorio: int) -> void:
+	_escritorio_actual = clampi(escritorio, 1, 2)
 	if is_instance_valid(pager_1):
-		pager_1.add_theme_stylebox_override("normal", _estilo_dia_activo if escritorio == 1 else _estilo_dia_normal)
+		var activo_1: bool = (_escritorio_actual == 1)
+		pager_1.add_theme_stylebox_override("normal", _estilo_dia_activo if activo_1 else _estilo_dia_normal)
+		pager_1.add_theme_color_override("font_color", Color(0.937, 0.941, 0.945, 1.0) if activo_1 else Color(0.663, 0.780, 0.855, 0.90))
 	if is_instance_valid(pager_2):
-		pager_2.add_theme_stylebox_override("normal", _estilo_dia_activo if escritorio == 2 else _estilo_dia_normal)
+		var activo_2: bool = (_escritorio_actual == 2)
+		pager_2.add_theme_stylebox_override("normal", _estilo_dia_activo if activo_2 else _estilo_dia_normal)
+		pager_2.add_theme_color_override("font_color", Color(0.937, 0.941, 0.945, 1.0) if activo_2 else Color(0.663, 0.780, 0.855, 0.90))
+
+	for k_var: Variant in _ventanas_apps.keys():
+		var id_win: String = str(k_var)
+		var win: Control = _ventanas_apps[id_win] as Control
+		if not is_instance_valid(win):
+			continue
+		var estado: String = str(_estado_ventanas.get(id_win, "cerrada"))
+		if estado != "abierta" and estado != "activa":
+			continue
+		var esc_win: int = int(_escritorio_por_app.get(id_win, 1))
+		win.visible = (esc_win == _escritorio_actual)
+
+	if int(_escritorio_por_app.get("terminal", 1)) == _escritorio_actual and str(_estado_ventanas.get("terminal", "cerrada")) == "activa" and is_instance_valid(_app_terminal):
+		_app_terminal.call_deferred("enfocar_entrada")
+	_actualizar_tooltips_pager()
+
+
+func _actualizar_tooltips_pager() -> void:
+	var c1: int = 0
+	var c2: int = 0
+	for k_var: Variant in _ventanas_apps.keys():
+		var id_win: String = str(k_var)
+		var estado: String = str(_estado_ventanas.get(id_win, "cerrada"))
+		if estado == "cerrada":
+			continue
+		if int(_escritorio_por_app.get(id_win, 1)) == 2:
+			c2 += 1
+		else:
+			c1 += 1
+	if is_instance_valid(pager_1):
+		pager_1.tooltip_text = "Escritorio 1 · %d ventana(s) (Ctrl+1)" % c1
+	if is_instance_valid(pager_2):
+		pager_2.tooltip_text = "Escritorio 2 · %d ventana(s) (Ctrl+2)" % c2
 
 
 func _on_ventana_enfocada(id_win: String) -> void:
@@ -792,7 +848,10 @@ func _on_ventana_enfocada(id_win: String) -> void:
 		if str(_estado_ventanas[k]) == "activa" and k != id_win:
 			_estado_ventanas[k] = "abierta"
 	_estado_ventanas[id_win] = "activa"
+	if not _escritorio_por_app.has(id_win):
+		_escritorio_por_app[id_win] = _escritorio_actual
 	_refrescar_dock_estados()
+	_actualizar_tooltips_pager()
 	if id_win == "terminal" and is_instance_valid(_app_terminal):
 		_app_terminal.call_deferred("enfocar_entrada")
 
@@ -800,11 +859,13 @@ func _on_ventana_enfocada(id_win: String) -> void:
 func _on_ventana_minimizada(id_win: String) -> void:
 	_estado_ventanas[id_win] = "minimizada"
 	_refrescar_dock_estados()
+	_actualizar_tooltips_pager()
 
 
 func _on_ventana_cerrada(id_win: String) -> void:
 	_estado_ventanas[id_win] = "cerrada"
 	_refrescar_dock_estados()
+	_actualizar_tooltips_pager()
 
 
 func _refrescar_dock_estados() -> void:
@@ -1400,7 +1461,7 @@ func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: Styl
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var lbl_est: Label = Label.new()
 	lbl_est.add_theme_font_override("font", FUENTE_MONO)
-	lbl_est.add_theme_font_size_override("font_size", 10)
+	lbl_est.add_theme_font_size_override("font_size", 11)
 	badge.add_child(lbl_est)
 	cabecera.add_child(badge)
 
@@ -1450,7 +1511,7 @@ func _crear_tarjeta_mision(paso: Dictionary, sb_card: StyleBoxFlat, sb_cmd: Styl
 	btn_cop.disabled = en_auditor_init
 	btn_cop.set_meta("paso_hecho", false)
 	btn_cop.add_theme_font_override("font", FUENTE_MONO)
-	btn_cop.add_theme_font_size_override("font_size", 10)
+	btn_cop.add_theme_font_size_override("font_size", 11)
 	btn_cop.add_theme_stylebox_override("normal", sb_copiar)
 	btn_cop.add_theme_stylebox_override("hover", sb_copiar_h)
 	btn_cop.pressed.connect(func() -> void:
@@ -1575,7 +1636,7 @@ func _preparar_misiones_dia2_ui() -> void:
 	var lbl_alerta_d2: Label = Label.new()
 	lbl_alerta_d2.text = "[!] ALERTA CRÍTICA: Acceso no autorizado detectado en NODE-S7"
 	lbl_alerta_d2.add_theme_font_override("font", FUENTE_MONO)
-	lbl_alerta_d2.add_theme_font_size_override("font_size", 10)
+	lbl_alerta_d2.add_theme_font_size_override("font_size", 11)
 	lbl_alerta_d2.add_theme_color_override("font_color", Color(1.0, 0.80, 0.82, 1.0))
 	lbl_alerta_d2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_alerta_d2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

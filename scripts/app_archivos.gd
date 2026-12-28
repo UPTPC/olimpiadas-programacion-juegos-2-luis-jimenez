@@ -81,9 +81,9 @@ func _init(p_shell: ShellLinuxScript = null, ruta_inicial: String = "/home/sopor
 
 
 func _ready() -> void:
-	_estilo_lugar_normal = _crear_estilo(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 4, 8, 4)
-	_estilo_lugar_hover = _crear_estilo(Color(0.063, 0.145, 0.188, 0.85), Color(0.165, 0.345, 0.435, 0.65), 1, 4, 8, 4)
-	_estilo_lugar_activo = _crear_estilo(Color(0.078, 0.220, 0.255, 0.90), Color(0.133, 0.827, 0.651, 0.85), 1, 4, 8, 4)
+	_estilo_lugar_normal = _crear_estilo(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 6, 10, 5)
+	_estilo_lugar_hover = _crear_estilo(Color(0.137, 0.200, 0.275, 0.56), Color(0.239, 0.682, 0.914, 0.42), 1, 6, 10, 5)
+	_estilo_lugar_activo = _crear_estilo(Color(0.137, 0.255, 0.365, 0.72), Color(0.239, 0.682, 0.914, 0.78), 1, 6, 10, 5)
 	_construir_ui()
 	navegar_a(_ruta_actual, false)
 
@@ -137,11 +137,17 @@ func _construir_ui() -> void:
 	_campo_ruta.text_submitted.connect(func(txt: String) -> void: navegar_a(txt.strip_edges()))
 	barra.add_child(_campo_ruta)
 
-	_btn_vista = _crear_boton_toolbar("☰ Lista", "Alternar vista Cuadrícula / Lista")
+	_btn_vista = _crear_boton_toolbar("Lista", "Alternar vista Cuadrícula / Lista")
+	_btn_vista.icon = load(RUTA_ICO_BASE + "view-list-details.svg")
+	_btn_vista.expand_icon = false
+	_btn_vista.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_btn_vista.pressed.connect(_alternar_vista)
 	barra.add_child(_btn_vista)
 
-	_btn_actualizar = _crear_boton_toolbar("↻", "Actualizar carpeta")
+	_btn_actualizar = _crear_boton_toolbar("", "Actualizar carpeta")
+	_btn_actualizar.icon = load(RUTA_ICO_BASE + "view-refresh.svg")
+	_btn_actualizar.expand_icon = false
+	_btn_actualizar.custom_minimum_size = Vector2(28, 24)
 	_btn_actualizar.pressed.connect(actualizar_vista)
 	barra.add_child(_btn_actualizar)
 
@@ -154,7 +160,7 @@ func _construir_ui() -> void:
 
 	var panel_izq: PanelContainer = PanelContainer.new()
 	panel_izq.custom_minimum_size = Vector2(162, 0)
-	panel_izq.add_theme_stylebox_override("panel", _crear_estilo(Color(0.035, 0.075, 0.106, 0.92), Color(0.141, 0.278, 0.353, 0.80), 1, 5, 6, 8))
+	panel_izq.add_theme_stylebox_override("panel", _crear_estilo(Color(0.082, 0.102, 0.129, 0.92), Color(0.239, 0.682, 0.914, 0.24), 1, 7, 8, 10))
 	cuerpo.add_child(panel_izq)
 
 	var scroll_lugares: ScrollContainer = ScrollContainer.new()
@@ -169,8 +175,8 @@ func _construir_ui() -> void:
 	for seccion: Dictionary in SECCIONES_LUGARES:
 		var lbl_sec: Label = Label.new()
 		lbl_sec.text = str(seccion["titulo"])
-		lbl_sec.add_theme_font_size_override("font_size", 10)
-		lbl_sec.add_theme_color_override("font_color", Color(0.490, 0.659, 0.745, 0.88))
+		lbl_sec.add_theme_font_size_override("font_size", 11)
+		lbl_sec.add_theme_color_override("font_color", Color(0.620, 0.740, 0.830, 0.90))
 		vbox_lugares.add_child(lbl_sec)
 
 		var items: Array = seccion["items"] as Array
@@ -209,10 +215,10 @@ func _construir_ui() -> void:
 	_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_lista.allow_reselect = true
 	_lista.add_theme_font_size_override("font_size", 11)
-	_lista.add_theme_color_override("font_color", Color(0.882, 0.949, 0.984, 1.0))
-	_lista.add_theme_color_override("font_selected_color", Color(0.878, 1.0, 0.961, 1.0))
-	_lista.add_theme_stylebox_override("panel", _crear_estilo(Color(0.043, 0.082, 0.118, 0.96), Color(0.145, 0.290, 0.369, 0.85), 1, 5, 10, 10))
-	_lista.add_theme_stylebox_override("selected", _crear_estilo(Color(0.082, 0.243, 0.275, 0.90), Color(0.133, 0.827, 0.651, 0.95), 1, 6, 4, 4))
+	_lista.add_theme_color_override("font_color", Color(0.937, 0.941, 0.945, 1.0))
+	_lista.add_theme_color_override("font_selected_color", Color(0.960, 0.985, 1.0, 1.0))
+	_lista.add_theme_stylebox_override("panel", _crear_estilo(Color(0.094, 0.118, 0.153, 0.95), Color(0.239, 0.682, 0.914, 0.26), 1, 7, 12, 12))
+	_lista.add_theme_stylebox_override("selected", _crear_estilo(Color(0.137, 0.255, 0.365, 0.78), Color(0.239, 0.682, 0.914, 0.85), 1, 6, 6, 5))
 	_lista.item_activated.connect(_on_item_activado)
 	panel_der.add_child(_lista)
 	_aplicar_modo_vista()
@@ -236,7 +242,7 @@ func _construir_ui() -> void:
 	_lbl_visor_titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_visor_titulo.add_theme_font_override("font", FUENTE_MONO)
 	_lbl_visor_titulo.add_theme_font_size_override("font_size", 11)
-	_lbl_visor_titulo.add_theme_color_override("font_color", Color(0.133, 0.827, 0.651, 1.0))
+	_lbl_visor_titulo.add_theme_color_override("font_color", Color(0.490, 0.835, 1.0, 1.0))
 	_lbl_visor_titulo.clip_text = true
 	barra_visor.add_child(_lbl_visor_titulo)
 
@@ -246,13 +252,13 @@ func _construir_ui() -> void:
 	_texto_visor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_texto_visor.add_theme_font_override("font", FUENTE_MONO)
 	_texto_visor.add_theme_font_size_override("font_size", 12)
-	_texto_visor.add_theme_color_override("font_readonly_color", Color(0.890, 0.953, 0.988, 1.0))
-	_texto_visor.add_theme_stylebox_override("normal", _crear_estilo(Color(0.031, 0.063, 0.090, 0.96), Color(0.145, 0.290, 0.369, 0.85), 1, 5, 10, 8))
+	_texto_visor.add_theme_color_override("font_readonly_color", Color(0.937, 0.941, 0.945, 1.0))
+	_texto_visor.add_theme_stylebox_override("normal", _crear_estilo(Color(0.078, 0.098, 0.125, 0.96), Color(0.239, 0.682, 0.914, 0.26), 1, 7, 12, 10))
 	_panel_visor.add_child(_texto_visor)
 
 	# 3. Barra de estado inferior + Filtrar en tiempo real
 	var panel_estado: PanelContainer = PanelContainer.new()
-	panel_estado.add_theme_stylebox_override("panel", _crear_estilo(Color(0.035, 0.078, 0.110, 0.94), Color(0.141, 0.278, 0.353, 0.80), 1, 4, 8, 4))
+	panel_estado.add_theme_stylebox_override("panel", _crear_estilo(Color(0.082, 0.102, 0.129, 0.94), Color(0.239, 0.682, 0.914, 0.24), 1, 6, 10, 5))
 	add_child(panel_estado)
 
 	var fila_estado: HBoxContainer = HBoxContainer.new()
@@ -271,10 +277,10 @@ func _construir_ui() -> void:
 	_campo_filtro.placeholder_text = "Filtrar..."
 	_campo_filtro.clear_button_enabled = true
 	_campo_filtro.add_theme_font_size_override("font_size", 11)
-	_campo_filtro.add_theme_color_override("font_color", Color(0.898, 0.961, 0.992, 1.0))
-	_campo_filtro.add_theme_color_override("font_placeholder_color", Color(0.490, 0.659, 0.745, 0.82))
-	_campo_filtro.add_theme_stylebox_override("normal", _crear_estilo(Color(0.027, 0.055, 0.078, 0.96), Color(0.165, 0.310, 0.400, 0.85), 1, 4, 8, 2))
-	_campo_filtro.add_theme_stylebox_override("focus", _crear_estilo(Color(0.039, 0.082, 0.118, 0.98), Color(0.133, 0.827, 0.651, 0.95), 1, 4, 8, 2))
+	_campo_filtro.add_theme_color_override("font_color", Color(0.937, 0.941, 0.945, 1.0))
+	_campo_filtro.add_theme_color_override("font_placeholder_color", Color(0.600, 0.710, 0.800, 0.82))
+	_campo_filtro.add_theme_stylebox_override("normal", _crear_estilo(Color(0.071, 0.086, 0.114, 0.96), Color(0.239, 0.682, 0.914, 0.28), 1, 6, 8, 3))
+	_campo_filtro.add_theme_stylebox_override("focus", _crear_estilo(Color(0.086, 0.118, 0.161, 0.98), Color(0.239, 0.682, 0.914, 0.85), 1, 6, 8, 3))
 	_campo_filtro.text_changed.connect(func(txt: String) -> void:
 		_filtro_actual = txt.strip_edges().to_lower()
 		actualizar_vista()
@@ -288,9 +294,9 @@ func _crear_boton_toolbar(texto: String, tip: String) -> Button:
 	b.tooltip_text = tip
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", 11)
-	b.add_theme_color_override("font_color", Color(0.867, 0.945, 0.988, 1.0))
-	b.add_theme_stylebox_override("normal", _crear_estilo(Color(0.059, 0.125, 0.173, 0.94), Color(0.184, 0.369, 0.467, 0.88), 1, 4, 8, 4))
-	b.add_theme_stylebox_override("hover", _crear_estilo(Color(0.090, 0.255, 0.282, 0.95), Color(0.133, 0.827, 0.651, 0.96), 1, 4, 8, 4))
+	b.add_theme_color_override("font_color", Color(0.937, 0.941, 0.945, 1.0))
+	b.add_theme_stylebox_override("normal", _crear_estilo(Color(0.106, 0.129, 0.165, 0.94), Color(0.239, 0.682, 0.914, 0.30), 1, 6, 9, 4))
+	b.add_theme_stylebox_override("hover", _crear_estilo(Color(0.137, 0.255, 0.365, 0.88), Color(0.239, 0.682, 0.914, 0.82), 1, 6, 9, 4))
 	return b
 
 
@@ -306,7 +312,8 @@ func _aplicar_modo_vista() -> void:
 		_lista.max_text_lines = 2
 		_lista.remove_theme_font_override("font")
 		if is_instance_valid(_btn_vista):
-			_btn_vista.text = "☰ Lista"
+			_btn_vista.text = "Lista"
+			_btn_vista.icon = load(RUTA_ICO_BASE + "view-list-details.svg")
 	else:
 		_lista.icon_mode = ItemList.ICON_MODE_LEFT
 		_lista.max_columns = 1
@@ -316,7 +323,8 @@ func _aplicar_modo_vista() -> void:
 		_lista.max_text_lines = 1
 		_lista.add_theme_font_override("font", FUENTE_MONO)
 		if is_instance_valid(_btn_vista):
-			_btn_vista.text = "⊞ Iconos"
+			_btn_vista.text = "Iconos"
+			_btn_vista.icon = load(RUTA_ICO_BASE + "view-grid.svg")
 
 
 func _alternar_vista() -> void:

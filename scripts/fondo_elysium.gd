@@ -3,16 +3,16 @@ extends Control
 # Capa procedural ligera (trazas PCB, blueprint y emblema central) sobre el degradado petróleo.
 
 const LOGO_ELYSIUM: Texture2D = preload("res://assets/logo.png")
-const COLOR_HALO_TEAL: Color = Color(0.133, 0.827, 0.651, 0.11)
-const COLOR_HALO_CYAN: Color = Color(0.220, 0.741, 0.973, 0.09)
-const COLOR_TRAZA: Color = Color(0.175, 0.445, 0.545, 0.34)
-const COLOR_TRAZA_SUAVE: Color = Color(0.145, 0.335, 0.425, 0.20)
-const COLOR_NODO: Color = Color(0.220, 0.741, 0.973, 0.48)
-const COLOR_ESCUDO_TEAL: Color = Color(0.133, 0.827, 0.651, 0.94)
-const COLOR_ESCUDO_CYAN: Color = Color(0.220, 0.741, 0.973, 0.84)
-const COLOR_ESCUDO_FONDO: Color = Color(0.043, 0.129, 0.176, 0.86)
-const COLOR_TEXTO_CREST: Color = Color(0.886, 0.941, 0.973, 0.96)
-const COLOR_SUBTEXTO_CREST: Color = Color(0.569, 0.769, 0.835, 0.86)
+const COLOR_HALO_TEAL: Color = Color(0.102, 0.212, 0.365, 0.14)
+const COLOR_HALO_CYAN: Color = Color(0.239, 0.682, 0.914, 0.08)
+const COLOR_TRAZA: Color = Color(0.239, 0.682, 0.914, 0.18)
+const COLOR_TRAZA_SUAVE: Color = Color(0.239, 0.682, 0.914, 0.09)
+const COLOR_NODO: Color = Color(0.239, 0.682, 0.914, 0.38)
+const COLOR_ESCUDO_TEAL: Color = Color(0.239, 0.682, 0.914, 0.86)
+const COLOR_ESCUDO_CYAN: Color = Color(0.490, 0.835, 1.0, 0.78)
+const COLOR_ESCUDO_FONDO: Color = Color(0.106, 0.129, 0.165, 0.88)
+const COLOR_TEXTO_CREST: Color = Color(0.937, 0.941, 0.945, 0.95)
+const COLOR_SUBTEXTO_CREST: Color = Color(0.680, 0.770, 0.850, 0.82)
 
 
 func _ready() -> void:
@@ -28,8 +28,8 @@ func _draw() -> void:
 
 	# Centro óptico del emblema entre la columna izquierda (20..156) y la ventana derecha (556..1134)
 	var centro_emblema: Vector2 = Vector2(w * 0.325, h * 0.49)
-	draw_circle(centro_emblema, minf(w, h) * 0.34, Color(0.086, 0.259, 0.310, 0.28))
-	draw_circle(Vector2(w * 0.82, h * 0.20), minf(w, h) * 0.28, Color(0.075, 0.212, 0.278, 0.20))
+	draw_circle(centro_emblema, minf(w, h) * 0.36, Color(0.102, 0.212, 0.365, 0.18))
+	draw_circle(Vector2(w * 0.82, h * 0.20), minf(w, h) * 0.28, Color(0.102, 0.212, 0.365, 0.12))
 
 	_dibujar_trazas_pcb(w, h)
 	_dibujar_blueprint_isometrico(Vector2(centro_emblema.x, h * 0.20), 0.86)
@@ -37,8 +37,8 @@ func _draw() -> void:
 
 
 func _dibujar_trazas_pcb(w: float, h: float) -> void:
-	var paso: float = 64.0
-	var col_rejilla: Color = Color(0.20, 0.46, 0.56, 0.055)
+	var paso: float = 52.0
+	var col_rejilla: Color = Color(0.239, 0.682, 0.914, 0.038)
 	var x: float = paso
 	while x < w:
 		draw_line(Vector2(x, 0.0), Vector2(x, h), col_rejilla, 1.0)
@@ -100,8 +100,8 @@ func _dibujar_emblema_elysium(centro: Vector2) -> void:
 	# Halo verde-cian multicapa
 	draw_circle(centro, r_ext + 42.0, COLOR_HALO_TEAL)
 	draw_circle(centro, r_ext + 22.0, COLOR_HALO_CYAN)
-	draw_circle(centro, r_ext + 6.0, Color(0.133, 0.827, 0.651, 0.14))
-	draw_arc(centro, r_ext + 6.0, 0.0, TAU, 48, Color(0.133, 0.827, 0.651, 0.34), 1.4, true)
+	draw_circle(centro, r_ext + 6.0, Color(0.239, 0.682, 0.914, 0.08))
+	draw_arc(centro, r_ext + 6.0, 0.0, TAU, 48, Color(0.239, 0.682, 0.914, 0.26), 1.2, true)
 
 	if LOGO_ELYSIUM != null:
 		var tex_sz: Vector2 = LOGO_ELYSIUM.get_size()
@@ -134,9 +134,9 @@ func _dibujar_emblema_elysium(centro: Vector2) -> void:
 		var w1: float = fuente.get_string_size(t1, HORIZONTAL_ALIGNMENT_LEFT, -1, s1).x
 		draw_string(fuente, centro + Vector2(-w1 * 0.5, 114.0), t1, HORIZONTAL_ALIGNMENT_LEFT, -1, s1, COLOR_TEXTO_CREST)
 		var t2: String = "PROYECTO QUIMERA —"
-		var s2: int = 10
+		var s2: int = 11
 		var w2: float = fuente.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, s2).x
-		draw_string(fuente, centro + Vector2(-w2 * 0.5, 132.0), t2, HORIZONTAL_ALIGNMENT_LEFT, -1, s2, COLOR_SUBTEXTO_CREST)
+		draw_string(fuente, centro + Vector2(-w2 * 0.5, 134.0), t2, HORIZONTAL_ALIGNMENT_LEFT, -1, s2, COLOR_SUBTEXTO_CREST)
 		var t3: String = "SISTEMA OPERATIVO DE SEGURIDAD"
 		var w3: float = fuente.get_string_size(t3, HORIZONTAL_ALIGNMENT_LEFT, -1, s2).x
-		draw_string(fuente, centro + Vector2(-w3 * 0.5, 146.0), t3, HORIZONTAL_ALIGNMENT_LEFT, -1, s2, COLOR_SUBTEXTO_CREST)
+		draw_string(fuente, centro + Vector2(-w3 * 0.5, 149.0), t3, HORIZONTAL_ALIGNMENT_LEFT, -1, s2, COLOR_SUBTEXTO_CREST)

@@ -1,6 +1,7 @@
 extends Control
 
 const ESCENA_ESCRITORIO: String = "res://scenes/escritorio_os.tscn"
+const ESCENA_LOGIN_SO: String = "res://scenes/pantalla_login_so.tscn"
 const VELOCIDAD_ESCRITURA: float = 0.016
 const DURACION_FADE: float = 0.32
 
@@ -294,4 +295,5 @@ func _ir_al_escritorio() -> void:
 		GestorProgreso.establecer_dia(_dia_actual)
 	if get_tree() != null:
 		get_tree().set_meta("dia_campana", _dia_actual)
-		get_tree().change_scene_to_file(ESCENA_ESCRITORIO)
+		var escena_destino: String = ESCENA_LOGIN_SO if _dia_actual == 1 else ESCENA_ESCRITORIO
+		get_tree().change_scene_to_file(escena_destino)
