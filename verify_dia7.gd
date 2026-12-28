@@ -129,11 +129,16 @@ func _ejecutar_pruebas() -> void:
 	root.add_child(cierre_inst)
 	await process_frame
 	var btn_cierre: Button = cierre_inst.get("boton_continuar") as Button
+	var btn_corp: Button = cierre_inst.get("_boton_corporativo") as Button
+	var btn_hacker: Button = cierre_inst.get("_boton_hacker") as Button
 	var txt_resumen: RichTextLabel = cierre_inst.get("texto_resumen") as RichTextLabel
-	_assert(btn_cierre != null and btn_cierre.text == "[ VOLVER AL MENÚ PRINCIPAL ]", "cierre_dia.tscn Día 7 muestra [ VOLVER AL MENÚ PRINCIPAL ]")
+	_assert(btn_corp != null and btn_corp.visible and btn_corp.text == "[ BLINDAR Y SELLAR · CORPORATIVO ]", "cierre_dia.tscn Día 7 muestra [ BLINDAR Y SELLAR · CORPORATIVO ]")
+	_assert(btn_hacker != null and btn_hacker.visible and btn_hacker.text == "[ LIBERAR Y PUBLICAR · HACKER ]", "cierre_dia.tscn Día 7 muestra [ LIBERAR Y PUBLICAR · HACKER ]")
+	_assert(btn_cierre != null and not btn_cierre.visible, "cierre_dia.tscn Día 7 oculta boton_continuar hasta elegir final")
 	_assert(txt_resumen != null and txt_resumen.text.contains("Integridad: 68%") and txt_resumen.text.contains("Amenaza: 70%"), "cierre_dia.tscn muestra barras finales reales 68% / 70%")
 	var cierre_const: Dictionary = (cierre_inst.get_script() as GDScript).get_script_constant_map()
-	_assert(str(cierre_const.get("ESCENA_MENU_PRINCIPAL", "")) == "res://scenes/menu_principal.tscn", "Destino final apunta a menu_principal.tscn")
+	_assert(str(cierre_const.get("ESCENA_CREDITOS", "")) == "res://scenes/creditos.tscn", "Destino final apunta a creditos.tscn")
+	_assert(str(cierre_const.get("ESCENA_MENU_PRINCIPAL", "")) == "res://scenes/menu_principal.tscn", "ESCENA_MENU_PRINCIPAL apunta a menu_principal.tscn")
 	cierre_inst.queue_free()
 	await process_frame
 

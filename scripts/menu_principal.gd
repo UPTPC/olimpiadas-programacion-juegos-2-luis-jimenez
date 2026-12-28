@@ -6,6 +6,7 @@ extends Control
 @onready var boton_continuar: Button = %BotonContinuar
 @onready var boton_opciones: Button = %BotonOpciones
 @onready var boton_trofeos: Button = %BotonTrofeos
+@onready var boton_creditos: Button = %BotonCreditos
 @onready var boton_ciberarena: Button = %BotonCiberarena
 @onready var boton_salir: Button = %BotonSalir
 @onready var capa_transicion: ColorRect = %CapaTransicion
@@ -19,6 +20,7 @@ const ESCENA_TERMINAL: String = "res://scenes/escritorio_os.tscn"
 const ESCENA_INTRO_DIA: String = "res://scenes/intro_dia.tscn"
 const ESCENA_OPCIONES: PackedScene = preload("res://scenes/opciones.tscn")
 const ESCENA_TROFEOS: String = "res://scenes/trofeos.tscn"
+const ESCENA_CREDITOS: String = "res://scenes/creditos.tscn"
 const ESCENA_CIBERARENA: String = "res://scenes/ciberarena.tscn"
 const CIBERARENA_ENABLED: bool = false
 const ESCENA_SELECTOR_INCIDENTES: String = "res://scenes/selector_incidentes.tscn"
@@ -91,6 +93,7 @@ func _ready() -> void:
 	boton_continuar.pressed.connect(_on_boton_continuar_pressed)
 	boton_opciones.pressed.connect(_on_boton_opciones_pressed)
 	boton_trofeos.pressed.connect(_on_boton_trofeos_pressed)
+	boton_creditos.pressed.connect(_on_boton_creditos_pressed)
 	boton_ciberarena.pressed.connect(_on_boton_ciberarena_pressed)
 	if not CIBERARENA_ENABLED and is_instance_valid(boton_ciberarena):
 		boton_ciberarena.disabled = true
@@ -217,7 +220,7 @@ func _estilizar_boton_menu(boton: Button, variante: String = "normal") -> void:
 
 func _aplicar_estilo_visual_menu() -> void:
 	_estilizar_boton_menu(boton_nueva_partida, "primary")
-	for btn: Button in [boton_continuar, boton_incidentes, boton_ciberarena, boton_opciones, boton_trofeos, boton_modo_operador, boton_modo_auditor, boton_volver_modo]:
+	for btn: Button in [boton_continuar, boton_incidentes, boton_ciberarena, boton_opciones, boton_trofeos, boton_creditos, boton_modo_operador, boton_modo_auditor, boton_volver_modo]:
 		_estilizar_boton_menu(btn, "normal")
 	_estilizar_boton_menu(boton_salir, "danger")
 	var marco_menu: PanelContainer = get_node_or_null("MargenPrincipal/VBoxPrincipal/MarcoMenu") as PanelContainer
@@ -285,6 +288,10 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 					_on_boton_trofeos_pressed()
 			KEY_7, KEY_KP_7:
+				if is_instance_valid(boton_creditos) and not boton_creditos.disabled:
+					get_viewport().set_input_as_handled()
+					_on_boton_creditos_pressed()
+			KEY_8, KEY_KP_8:
 				if not boton_salir.disabled:
 					get_viewport().set_input_as_handled()
 					_on_boton_salir_pressed()
@@ -294,6 +301,8 @@ func _bloquear_botones() -> void:
 	boton_continuar.disabled = true
 	boton_opciones.disabled = true
 	boton_trofeos.disabled = true
+	if is_instance_valid(boton_creditos):
+		boton_creditos.disabled = true
 	boton_ciberarena.disabled = true
 	boton_salir.disabled = true
 	if is_instance_valid(boton_incidentes):
@@ -408,6 +417,14 @@ func _on_boton_trofeos_pressed() -> void:
 		return
 	_reproducir_audio_ui()
 	get_tree().change_scene_to_file(ESCENA_TROFEOS)
+
+
+func _on_boton_creditos_pressed() -> void:
+	if transicion_en_curso:
+		return
+	_reproducir_audio_ui()
+	get_tree().set_meta("creditos_tipo_final", "general")
+	get_tree().change_scene_to_file(ESCENA_CREDITOS)
 
 
 func _on_boton_ciberarena_pressed() -> void:
