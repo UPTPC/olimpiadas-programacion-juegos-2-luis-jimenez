@@ -99,6 +99,8 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 		if tokens.is_empty():
 			continue
 		var cmd: String = str(tokens[0]).to_lower()
+		if cmd == "echo":
+			continue
 
 		# Paso 1: pwd y ls en /home/soporte (o ruta personal sin argumento distinto)
 		if ok_cmd and cmd == "pwd":
@@ -142,9 +144,21 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				estado["paso_6"] = true
 				cambio = true
 
-	# Paso 5: verificar creación efectiva de /home/soporte/Documentos/reporte_dia1.txt en VFS
-	if _archivo_no_vacio_en_shell(shell, RUTA_REPORTE_DIA1):
+	# Paso 5: verificar creación efectiva de /home/soporte/Documentos/reporte_dia1.txt en VFS (sin bypass por echo)
+	if not _es_solo_echo(subcomandos) and _archivo_no_vacio_en_shell(shell, RUTA_REPORTE_DIA1):
 		if not bool(estado["paso_5"]):
 			estado["paso_5"] = true
 			cambio = true
 	return cambio
+
+
+func _es_solo_echo(subcomandos: Array[String]) -> bool:
+	var tiene_algo: bool = false
+	for sub: String in subcomandos:
+		var tokens: PackedStringArray = sub.strip_edges().split(" ", false)
+		if tokens.is_empty():
+			continue
+		tiene_algo = true
+		if str(tokens[0]).to_lower() != "echo":
+			return false
+	return tiene_algo

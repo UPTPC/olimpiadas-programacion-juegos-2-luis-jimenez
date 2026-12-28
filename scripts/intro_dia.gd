@@ -58,7 +58,7 @@ const DATOS_INTRO: Dictionary = {
 		"bloques": [
 			{
 				"etiqueta": "01 / 03 · ASCENSO A AUDITOR NIVEL 3",
-				"texto": "Ascenso confirmado: tu sesión ahora opera como auditor (grupos: auditor, sector7, operador, soporte). El directorio /root/ permanece restringido para los días finales de la semana."
+				"texto": "Ascenso confirmado: tu sesión ahora opera como auditor (grupos: auditor, sector7, operador, soporte). El directorio /root/ permanece sellado bajo autorización de Supervisión."
 			},
 			{
 				"etiqueta": "02 / 03 · CANALES CIFRADOS EN /sector7/cripto/",
@@ -99,8 +99,8 @@ const DATOS_INTRO: Dictionary = {
 				"texto": "Tu objetivo hoy es crear una bóveda segura, neutralizar el proceso limpiador (ps, chmod, kill), respaldar tu expediente del Día 5 y aislar la evidencia crítica antes de que desaparezca."
 			},
 			{
-				"etiqueta": "03 / 03 · ACCESO FINAL EN EL DÍA 7",
-				"texto": "Advertencia: el directorio /root/ aún permanece sellado. El acceso total a /root/ y el archivo maestro se liberarán únicamente en el Día 7."
+				"etiqueta": "03 / 03 · BÓVEDA RESTRINGIDA",
+				"texto": "Advertencia: el directorio /root/ permanece sellado por orden de Supervisión. La autorización para abrir el archivo maestro aún está pendiente."
 			}
 		]
 	},
@@ -116,8 +116,8 @@ const DATOS_INTRO: Dictionary = {
 				"texto": "Las barreras de /root/ han caído. Adentro aguarda el archivo maestro de Proyecto Quimera junto con las pruebas binarias, metadatos EXIF y registros originales del comité."
 			},
 			{
-				"etiqueta": "03 / 03 · ÚLTIMA JORNADA · 20 PASOS",
-				"texto": "Esta es la jornada final de la semana. Integra todo lo aprendido en 20 pasos para descifrar la verdad, sellar el expediente maestro con SHA-256 y cerrar la investigación."
+				"etiqueta": "03 / 03 · CIERRE DEL EXPEDIENTE",
+				"texto": "Es el cierre de la investigación en NODE-S7. Reúne las pruebas restantes, sella el expediente maestro y deja constancia antes de que Supervisión revoque tu sesión."
 			}
 		]
 	}

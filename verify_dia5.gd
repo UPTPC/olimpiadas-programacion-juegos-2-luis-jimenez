@@ -67,7 +67,7 @@ func _init() -> void:
 		total_msgs += msgs.size()
 		if i == 11:
 			var rep_out: String = str(res_cmd.get("stdout", ""))
-			_assert(rep_out.contains("limpiar_qproject") and rep_out.contains("BORRADO_LOG_QPROJECT"), "reporte_dia5.txt conserva cron y anexo BORRADO con >>")
+			_assert(rep_out.contains("limpiador_qproject") and rep_out.contains("BORRADO_LOG_QPROJECT"), "reporte_dia5.txt conserva cron y anexo BORRADO con >>")
 
 	_assert(m5.esta_completo() and m5.contar_completados() == 12, "12/12 pasos del Día 5 completados")
 	_assert(total_msgs == 4, "4 interrupciones del hacker disparadas")

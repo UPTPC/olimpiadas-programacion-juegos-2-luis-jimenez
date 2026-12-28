@@ -6,7 +6,7 @@ extends RefCounted
 ## (Sección B) y referencia de comandos Arch / Coreutils / Redes / Ciberseguridad (Sección C).
 
 const OS_NOMBRE: String = "Elysium OS (Sector Siete)"
-const OS_PRETTY: String = "Elysium OS (Sector Siete) 2.4 LTS (Arch Linux x86_64)"
+const OS_PRETTY: String = "Elysium OS (Sector Siete) 2.4 (Arch Linux x86_64)"
 const KERNEL_VERSION: String = "6.12.6-arch1-1"
 const KERNEL_FULL: String = "6.12.6-arch1-1 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux"
 const DE_NOMBRE: String = "KDE Plasma 6.2.4"

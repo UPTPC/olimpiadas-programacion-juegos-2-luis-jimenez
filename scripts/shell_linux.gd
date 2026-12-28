@@ -27,8 +27,10 @@ var lista_archivos_externos: Callable = Callable()
 var proveedor_nmap: Callable = Callable()
 var proveedor_exif: Callable = Callable()
 # Extensiones opcionales para escenarios aislados (ej. modo Incidentes).
+const ComandosArchDataScript: GDScript = preload("res://scripts/comandos_arch_data.gd")
 var comandos_extra_handler: Callable = Callable()
 var rutas_protegidas: Dictionary = {}
+var _arch_data: RefCounted = ComandosArchDataScript.new()
 
 
 func _init(p_usuario: String = "soporte", p_host: String = "lab-soporte", p_home: String = "/home/soporte/practica_dia1") -> void:
@@ -127,6 +129,20 @@ func reiniciar_vfs_aislado(
 			"dia_minimo": 1,
 			"readonly": solo_lectura,
 		}
+	_asegurar_archivos_arch_base()
+
+
+func _asegurar_archivos_arch_base() -> void:
+	var base_arch: Dictionary = _arch_data.obtener_archivos_base_vfs()
+	for ruta_var: Variant in base_arch.keys():
+		var ruta_abs: String = str(ruta_var)
+		if _nodos.has(ruta_abs):
+			continue
+		var padre: String = ruta_abs.get_base_dir()
+		if padre.is_empty():
+			padre = "/"
+		_asegurar_dir(padre)
+		_crear_archivo_interno(ruta_abs, str(base_arch[ruta_var]), true)
 
 
 const DIRECTORIOS_FHS_BASE: Array[String] = [
@@ -349,7 +365,14 @@ func _inicializar_vfs() -> void:
 		}
 	if not _cargar_vfs_desde_json(RUTA_VFS_BASE):
 		_poblar_archivos_respaldo()
+	_asegurar_archivos_arch_base()
 	_asegurar_dir(home_dir)
+	rutas_protegidas = {
+		"/home/soporte/chequeo_red.log": true,
+		"/opt/elysium-suite/limpiador_qproject.sh": true,
+		"/sector7/evidencia_critica_d6.log": "rm_only",
+		"/root/nucleo_q.bin": true,
+	}
 
 
 func _cargar_vfs_desde_json(ruta_json: String) -> bool:
@@ -996,7 +1019,7 @@ func _ejecutar_comando_simple(cmd_str: String, stdin: String, viene_de_pipe: boo
 	var tokens: Array[String] = tokenizar(cmd_str)
 	if tokens.is_empty():
 		return {"ok": true, "stdout": "", "stderr": "", "clear": false, "eventos": []}
-	var cmd: String = tokens[0].to_lower()
+	var cmd: String = tokens[0]
 	var args: Array[String] = []
 	for i: int in range(1, tokens.size()):
 		args.append(tokens[i])
@@ -1005,7 +1028,7 @@ func _ejecutar_comando_simple(cmd_str: String, stdin: String, viene_de_pipe: boo
 		if args.is_empty():
 			return {"ok": false, "stdout": "", "stderr": "uso: sudo <comando> [argumentos]\n", "eventos": []}
 		es_sudo = true
-		cmd = args[0].to_lower()
+		cmd = args[0]
 		args = args.slice(1)
 
 	args = _expandir_globs_args(cmd, args)
@@ -1092,13 +1115,16 @@ func _ejecutar_comando_simple(cmd_str: String, stdin: String, viene_de_pipe: boo
 		"hostname":
 			return {"ok": true, "stdout": host + "\n", "stderr": "", "eventos": []}
 		"uname":
-			var todo: bool = args.has("-a")
-			if todo:
-				return {"ok": true, "stdout": "Linux %s 6.8.0-quimera #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux\n" % host, "stderr": "", "eventos": []}
+			if args.has("-a"):
+				return {"ok": true, "stdout": "Linux %s %s\n" % [host, ComandosArchDataScript.KERNEL_FULL], "stderr": "", "eventos": []}
 			if args.has("-r"):
-				return {"ok": true, "stdout": "6.8.0-quimera\n", "stderr": "", "eventos": []}
+				return {"ok": true, "stdout": ComandosArchDataScript.KERNEL_VERSION + "\n", "stderr": "", "eventos": []}
 			if args.has("-m"):
 				return {"ok": true, "stdout": "x86_64\n", "stderr": "", "eventos": []}
+			if args.has("-n"):
+				return {"ok": true, "stdout": host + "\n", "stderr": "", "eventos": []}
+			if args.has("-o"):
+				return {"ok": true, "stdout": "GNU/Linux\n", "stderr": "", "eventos": []}
 			return {"ok": true, "stdout": "Linux\n", "stderr": "", "eventos": []}
 		"date":
 			return {"ok": true, "stdout": Time.get_datetime_string_from_system().replace("T", " ") + " UTC\n", "stderr": "", "eventos": []}
@@ -1136,6 +1162,15 @@ func _ejecutar_comando_simple(cmd_str: String, stdin: String, viene_de_pipe: boo
 		"test_fin_dia", "test_maestro":
 			return _cmd_test_fin_dia(args)
 		_:
+			var res_prio: Variant = _arch_data.ejecutar_prioritario(cmd, args, usuario_actual, host, es_sudo, procesos)
+			if res_prio is Dictionary:
+				return res_prio as Dictionary
+			var res_cat: Variant = _arch_data.obtener_respuesta_catalogo(cmd, args)
+			if res_cat is Dictionary:
+				return res_cat as Dictionary
+			var cmd_lower: String = cmd.to_lower()
+			if cmd != cmd_lower and _arch_data.es_comando_conocido(cmd_lower):
+				return {"ok": false, "stdout": "", "stderr": "bash: %s: orden no encontrada — Linux distingue mayúsculas y minúsculas; prueba con '%s'\n" % [cmd, cmd_lower], "eventos": []}
 			return {"ok": false, "stdout": "", "stderr": "bash: %s: orden no encontrada\n" % cmd, "eventos": []}
 
 
@@ -1489,6 +1524,7 @@ func _cmd_rm(args: Array[String], es_sudo: bool) -> Dictionary:
 	if rutas.is_empty():
 		return {"ok": false, "stdout": "", "stderr": "rm: falta un operando\n", "eventos": []}
 	var salida_v: PackedStringArray = PackedStringArray()
+	var tiene_privilegios_root: bool = es_sudo or usuario_actual == "root"
 	for r: String in rutas:
 		var abs_r: String = normalizar_ruta(r)
 		if abs_r in ["/", "/etc", "/var", "/home"]:
@@ -1503,7 +1539,7 @@ func _cmd_rm(args: Array[String], es_sudo: bool) -> Dictionary:
 		var padre_rm: String = abs_r.get_base_dir()
 		if padre_rm.is_empty():
 			padre_rm = "/"
-		if not es_sudo:
+		if not tiene_privilegios_root:
 			if bool(n.get("readonly", false)) or not _tiene_permiso_acceso(abs_r, "w") or not _tiene_permiso_acceso(padre_rm, "w"):
 				return {"ok": false, "stdout": "", "stderr": "rm: '%s': Permission denied\n" % r, "eventos": []}
 		if str(n["tipo"]) == "dir" and not recursivo:
@@ -1516,7 +1552,7 @@ func _cmd_rm(args: Array[String], es_sudo: bool) -> Dictionary:
 				if ks == abs_r or ks.begins_with(pref):
 					if rutas_protegidas.has(ks):
 						return {"ok": false, "stdout": "", "stderr": "rm: '%s': contiene un archivo crítico protegido\n" % r, "eventos": []}
-					if not es_sudo:
+					if not tiene_privilegios_root:
 						var nk: Dictionary = _nodos[ks] as Dictionary
 						if bool(nk.get("readonly", false)) or not _tiene_permiso_acceso(ks, "w"):
 							return {"ok": false, "stdout": "", "stderr": "rm: '%s': Permission denied\n" % ks, "eventos": []}
@@ -1570,7 +1606,7 @@ func _cmd_mv(args: Array[String]) -> Dictionary:
 	var orig: String = normalizar_ruta(rutas[0])
 	if not _nodos.has(orig):
 		return {"ok": false, "stdout": "", "stderr": "mv: no se puede efectuar `stat' sobre '%s': No existe el fichero o el directorio\n" % rutas[0], "eventos": []}
-	if rutas_protegidas.has(orig):
+	if rutas_protegidas.has(orig) and str(rutas_protegidas[orig]) != "rm_only":
 		return {"ok": false, "stdout": "", "stderr": "mv: '%s': archivo crítico protegido contra traslado o renombre\n" % rutas[0], "eventos": []}
 	var nodo_orig: Dictionary = (_nodos[orig] as Dictionary).duplicate(true)
 	if bool(nodo_orig.get("readonly", false)) or not _tiene_permiso_acceso(orig, "w"):
@@ -1595,7 +1631,7 @@ func _cmd_mv(args: Array[String]) -> Dictionary:
 		for k: Variant in _nodos.keys():
 			var ks: String = str(k)
 			if ks == orig or ks.begins_with(pref_orig):
-				if rutas_protegidas.has(ks):
+				if rutas_protegidas.has(ks) and str(rutas_protegidas[ks]) != "rm_only":
 					return {"ok": false, "stdout": "", "stderr": "mv: '%s': contiene un archivo crítico protegido\n" % rutas[0], "eventos": []}
 				a_mover.append(ks)
 		var copia_nodos: Dictionary = {}
@@ -2707,7 +2743,7 @@ func _cmd_chmod(args: Array[String], es_sudo: bool) -> Dictionary:
 	if not _nodos.has(abs_r):
 		return {"ok": false, "stdout": "", "stderr": "chmod: no se puede acceder a '%s': No existe el fichero o el directorio\n" % args[1], "eventos": []}
 	var n: Dictionary = _nodos[abs_r] as Dictionary
-	if bool(n.get("readonly", false)) and not es_sudo:
+	if bool(n.get("readonly", false)) and not es_sudo and usuario_actual != "root":
 		return {"ok": false, "stdout": "", "stderr": "chmod: '%s': Permiso denegado\n" % args[1], "eventos": []}
 	var perm_previo: String = str(n.get("permisos", "drwxr-xr-x" if str(n.get("tipo", "file")) == "dir" else "-rw-r--r--"))
 	var perm_nuevo: String = _aplicar_modo_chmod(perm_previo, modo)
@@ -2721,7 +2757,7 @@ func _cmd_chmod(args: Array[String], es_sudo: bool) -> Dictionary:
 func _cmd_chown(args: Array[String], es_sudo: bool) -> Dictionary:
 	if args.size() < 2:
 		return {"ok": false, "stdout": "", "stderr": "uso: chown <usuario[:grupo]> <archivo>\n", "eventos": []}
-	if not es_sudo:
+	if not es_sudo and usuario_actual != "root":
 		return {"ok": false, "stdout": "", "stderr": "chown: cambiando el propietario de '%s': Operación no permitida (usa sudo)\n" % args[1], "eventos": []}
 	var abs_r: String = normalizar_ruta(args[1])
 	if not _nodos.has(abs_r):

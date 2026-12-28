@@ -74,7 +74,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "La memoria capturada guarda frases ocultas entre datos ilegibles. El comando strings saca el texto escondido dentro de un archivo binario.",
 		"ruta": "/sector7/dump_memoria.bin",
 		"comando": "strings /sector7/dump_memoria.bin",
-		"hallazgo": "NO_ES_UN_ATAQUE_EXTERNO — El rastro sigue en /sector7/cripto/ (Día 4).",
+		"hallazgo": "NO_ES_UN_ATAQUE_EXTERNO — El rastro sigue en el archivo cifrado (acceso Nivel 3+).",
 	},
 	{
 		"id": "d3_paso_10",
@@ -130,6 +130,8 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 		if tokens.is_empty():
 			continue
 		var cmd: String = str(tokens[0]).to_lower()
+		if cmd == "echo":
+			continue
 
 		# Paso 1: id
 		if ok_cmd and cmd == "id" and not bool(estado["d3_paso_1"]):
@@ -235,12 +237,12 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 					delta_integridad -= 2
 					mensajes_hacker.append({
 						"tipo": "critico",
-						"texto": "[ALERTA] Intruso intentando cortar tu sesión — 'Nos vemos en los archivos cifrados del Día 4, si es que te atreves a abrir /sector7/cripto.'",
+						"texto": "[ALERTA] Intruso intentando cortar tu sesión — 'Nos vemos en los archivos cifrados del Ciclo 03, si es que te atreves a abrir /sector7/cripto.'",
 						"alerta_audio": true,
 					})
 
-	# Paso 10: verificar creación efectiva de /home/operador/evidencia_dia3.txt (mitigación parcial de amenaza)
-	if shell != null and not bool(estado["d3_paso_10"]):
+	# Paso 10: verificar creación efectiva de /home/operador/evidencia_dia3.txt (sin bypass por echo)
+	if shell != null and not bool(estado["d3_paso_10"]) and not _es_solo_echo(subcomandos):
 		var nodos_raw: Variant = shell.get("_nodos")
 		if nodos_raw is Dictionary:
 			var nodos: Dictionary = nodos_raw as Dictionary
@@ -257,3 +259,15 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 		"delta_integridad": delta_integridad,
 		"delta_amenaza": delta_amenaza,
 	}
+
+
+func _es_solo_echo(subcomandos: Array[String]) -> bool:
+	var tiene_algo: bool = false
+	for sub: String in subcomandos:
+		var tokens: PackedStringArray = sub.strip_edges().split(" ", false)
+		if tokens.is_empty():
+			continue
+		tiene_algo = true
+		if str(tokens[0]).to_lower() != "echo":
+			return false
+	return tiene_algo
