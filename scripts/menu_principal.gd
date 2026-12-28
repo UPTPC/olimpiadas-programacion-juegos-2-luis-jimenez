@@ -22,6 +22,7 @@ const ESCENA_TROFEOS: String = "res://scenes/trofeos.tscn"
 const ESCENA_CIBERARENA: String = "res://scenes/ciberarena.tscn"
 const ESCENA_SELECTOR_INCIDENTES: String = "res://scenes/selector_incidentes.tscn"
 const ESCENA_PANEL_ADMIN: String = "res://scenes/panel_admin.tscn"
+const ESCENA_PANTALLA_ACCESO: String = "res://scenes/pantalla_acceso.tscn"
 const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
 const RUTA_CONFIG: String = "user://configuracion.cfg"
 const RUTA_GUARDADO_V2: String = "user://progreso_quimera_v2.cfg"
@@ -49,14 +50,13 @@ var modal_conflicto: Control = null
 var conflicto_label_detalle: Label = null
 var conflicto_snapshot_servidor: Dictionary = {}
 
-const ARTE_LOGO_ASCII: String = """[center][color=#00ff66]
- ██████╗ ██████╗  ██████╗ ██╗   ██╗███████╗ ██████╗████████╗ ██████╗ 
+const ARTE_LOGO_ASCII: String = """[center][color=#e6edf3] ██████╗ ██████╗  ██████╗ ██╗   ██╗███████╗ ██████╗████████╗ ██████╗ 
  ██╔══██╗██╔══██╗██╔═══██╗╚██╗ ██╔╝██╔════╝██╔════╝╚══██╔══╝██╔═══██╗
  ██████╔╝██████╔╝██║   ██║ ╚████╔╝ █████╗  ██║        ██║   ██║   ██║
  ██╔═══╝ ██╔══██╗██║   ██║  ╚██╔╝  ██╔══╝  ██║        ██║   ██║   ██║
  ██║     ██║  ██║╚██████╔╝   ██║   ███████╗╚██████╗   ██║   ╚██████╔╝
- ╚═╝     ╚═╝  ╚═╝ ╚═════╝    ╚═╝   ╚══════╝ ╚═════╝   ╚═╝    ╚═════╝ 
-  ██████╗ ██╗   ██╗██╗███╗   ███╗███████╗██████╗  █████╗ 
+ ╚═╝     ╚═╝  ╚═╝ ╚═════╝    ╚═╝   ╚══════╝ ╚═════╝   ╚═╝    ╚═════╝ [/color]
+[color=#3daee9]  ██████╗ ██╗   ██╗██╗███╗   ███╗███████╗██████╗  █████╗ 
  ██╔═══██╗██║   ██║██║████╗ ████║██╔════╝██╔══██╗██╔══██╗
  ██║   ██║██║   ██║██║██╔████╔██║█████╗  ██████╔╝███████║
  ██║▄▄ ██║██║   ██║██║██║╚██╔╝██║██╔══╝  ██╔══██╗██╔══██║
@@ -74,8 +74,9 @@ func _ready() -> void:
 
 
 
-	# 1. Renderizar el arte ASCII corporativo
+	# 1. Renderizar el arte ASCII recoloreado en paleta Elysium OS (#e6edf3 / #3daee9)
 	if is_instance_valid(logo_ascii):
+		logo_ascii.visible = true
 		logo_ascii.clear()
 		logo_ascii.append_text(ARTE_LOGO_ASCII)
 
@@ -144,32 +145,87 @@ func _crear_stylebox_menu(bg: Color, border: Color, borde_px: int = 1, radio: in
 	return sb
 
 
-func _estilizar_boton_menu(boton: Button) -> void:
+func _estilizar_boton_menu(boton: Button, variante: String = "normal") -> void:
 	if not is_instance_valid(boton):
 		return
-	boton.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	boton.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color(0.025, 0.050, 0.040, 0.95), Color(0.16, 0.62, 0.42, 0.78), 1, 6, 16, 5))
-	boton.add_theme_stylebox_override("hover", _crear_stylebox_menu(Color(0.050, 0.120, 0.088, 0.98), Color(0.24, 0.90, 0.56, 0.92), 1, 6, 16, 5))
-	boton.add_theme_stylebox_override("pressed", _crear_stylebox_menu(Color(0.075, 0.190, 0.135, 1.0), Color(0.35, 1.0, 0.65, 1.0), 2, 6, 16, 5))
-	boton.add_theme_stylebox_override("focus", _crear_stylebox_menu(Color(0.045, 0.105, 0.078, 0.98), Color(0.32, 0.96, 0.60, 0.95), 2, 6, 16, 5))
-	boton.add_theme_stylebox_override("disabled", _crear_stylebox_menu(Color(0.022, 0.032, 0.028, 0.65), Color(0.16, 0.30, 0.24, 0.40), 1, 6, 16, 5))
-	boton.add_theme_color_override("font_color", Color(0.84, 0.97, 0.89, 1.0))
-	boton.add_theme_color_override("font_hover_color", Color(0.95, 1.0, 0.97, 1.0))
-	boton.add_theme_color_override("font_focus_color", Color(0.95, 1.0, 0.97, 1.0))
-	boton.add_theme_color_override("font_disabled_color", Color(0.45, 0.56, 0.50, 0.75))
+	boton.add_theme_font_size_override("font_size", 13)
+	if variante == "primary":
+		var sb_p_norm: StyleBoxFlat = _crear_stylebox_menu(Color("3daee9"), Color("3daee9"), 0, 6, 16, 8)
+		sb_p_norm.shadow_color = Color(0.24, 0.68, 0.91, 0.25)
+		sb_p_norm.shadow_size = 8
+		var sb_p_hov: StyleBoxFlat = _crear_stylebox_menu(Color("5fc2f4"), Color("5fc2f4"), 0, 6, 16, 8)
+		sb_p_hov.shadow_color = Color(0.24, 0.68, 0.91, 0.35)
+		sb_p_hov.shadow_size = 10
+		boton.add_theme_stylebox_override("normal", sb_p_norm)
+		boton.add_theme_stylebox_override("hover", sb_p_hov)
+		boton.add_theme_stylebox_override("pressed", _crear_stylebox_menu(Color("2b95cf"), Color("5fc2f4"), 0, 6, 16, 8))
+		boton.add_theme_stylebox_override("focus", sb_p_hov)
+		boton.add_theme_stylebox_override("disabled", _crear_stylebox_menu(Color("2d3748"), Color("2d3748"), 0, 6, 16, 8))
+		boton.add_theme_color_override("font_color", Color("0d1117"))
+		boton.add_theme_color_override("font_hover_color", Color("0d1117"))
+		boton.add_theme_color_override("font_focus_color", Color("0d1117"))
+		boton.add_theme_color_override("font_disabled_color", Color("8b949e"))
+	elif variante == "danger":
+		boton.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color("161b22"), Color(0.973, 0.318, 0.286, 0.65), 1, 6, 16, 6))
+		boton.add_theme_stylebox_override("hover", _crear_stylebox_menu(Color(0.973, 0.318, 0.286, 0.14), Color("f85149"), 1, 6, 16, 6))
+		boton.add_theme_stylebox_override("pressed", _crear_stylebox_menu(Color(0.973, 0.318, 0.286, 0.24), Color("f85149"), 1, 6, 16, 6))
+		boton.add_theme_stylebox_override("focus", _crear_stylebox_menu(Color(0.973, 0.318, 0.286, 0.14), Color("f85149"), 1, 6, 16, 6))
+		boton.add_theme_stylebox_override("disabled", _crear_stylebox_menu(Color("161b22"), Color("30363d"), 1, 6, 16, 6))
+		boton.add_theme_color_override("font_color", Color("f85149"))
+		boton.add_theme_color_override("font_hover_color", Color("ff8079"))
+		boton.add_theme_color_override("font_focus_color", Color("ff8079"))
+		boton.add_theme_color_override("font_disabled_color", Color("6e7681"))
+	elif variante == "admin":
+		boton.add_theme_font_size_override("font_size", 11)
+		boton.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color(0.239, 0.682, 0.914, 0.12), Color("3daee9"), 1, 5, 10, 4))
+		boton.add_theme_stylebox_override("hover", _crear_stylebox_menu(Color(0.239, 0.682, 0.914, 0.24), Color("5fc2f4"), 1, 5, 10, 4))
+		boton.add_theme_stylebox_override("pressed", _crear_stylebox_menu(Color(0.239, 0.682, 0.914, 0.32), Color("5fc2f4"), 1, 5, 10, 4))
+		boton.add_theme_stylebox_override("focus", _crear_stylebox_menu(Color(0.239, 0.682, 0.914, 0.24), Color("5fc2f4"), 1, 5, 10, 4))
+		boton.add_theme_stylebox_override("disabled", _crear_stylebox_menu(Color("161b22"), Color("30363d"), 1, 5, 10, 4))
+		boton.add_theme_color_override("font_color", Color("3daee9"))
+		boton.add_theme_color_override("font_hover_color", Color("7fd1f8"))
+		boton.add_theme_color_override("font_focus_color", Color("7fd1f8"))
+		boton.add_theme_color_override("font_disabled_color", Color("6e7681"))
+	elif variante == "compact":
+		boton.add_theme_font_size_override("font_size", 11)
+		boton.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color("161b22"), Color("30363d"), 1, 5, 10, 4))
+		boton.add_theme_stylebox_override("hover", _crear_stylebox_menu(Color("1e2938"), Color("3daee9"), 1, 5, 10, 4))
+		boton.add_theme_stylebox_override("pressed", _crear_stylebox_menu(Color("1e2938"), Color("3daee9"), 1, 5, 10, 4))
+		boton.add_theme_stylebox_override("focus", _crear_stylebox_menu(Color("1e2938"), Color("3daee9"), 1, 5, 10, 4))
+		boton.add_theme_stylebox_override("disabled", _crear_stylebox_menu(Color("161b22"), Color("30363d"), 1, 5, 10, 4))
+		boton.add_theme_color_override("font_color", Color("d0d7de"))
+		boton.add_theme_color_override("font_hover_color", Color("ffffff"))
+		boton.add_theme_color_override("font_focus_color", Color("ffffff"))
+		boton.add_theme_color_override("font_disabled_color", Color("6e7681"))
+	else:
+		boton.add_theme_stylebox_override("normal", _crear_stylebox_menu(Color("161b22"), Color("30363d"), 1, 6, 16, 6))
+		boton.add_theme_stylebox_override("hover", _crear_stylebox_menu(Color("1e2938"), Color("3daee9"), 1, 6, 16, 6))
+		boton.add_theme_stylebox_override("pressed", _crear_stylebox_menu(Color("1e2938"), Color("5fc2f4"), 1, 6, 16, 6))
+		boton.add_theme_stylebox_override("focus", _crear_stylebox_menu(Color("1e2938"), Color("3daee9"), 1, 6, 16, 6))
+		boton.add_theme_stylebox_override("disabled", _crear_stylebox_menu(Color("161b22"), Color(0.188, 0.212, 0.239, 0.5), 1, 6, 16, 6))
+		boton.add_theme_color_override("font_color", Color("e6edf3"))
+		boton.add_theme_color_override("font_hover_color", Color("ffffff"))
+		boton.add_theme_color_override("font_focus_color", Color("ffffff"))
+		boton.add_theme_color_override("font_disabled_color", Color("6e7681"))
 
 
 func _aplicar_estilo_visual_menu() -> void:
-	for btn: Button in [boton_nueva_partida, boton_continuar, boton_incidentes, boton_ciberarena, boton_opciones, boton_trofeos, boton_salir, boton_modo_operador, boton_modo_auditor, boton_volver_modo]:
-		_estilizar_boton_menu(btn)
+	_estilizar_boton_menu(boton_nueva_partida, "primary")
+	for btn: Button in [boton_continuar, boton_incidentes, boton_ciberarena, boton_opciones, boton_trofeos, boton_modo_operador, boton_modo_auditor, boton_volver_modo]:
+		_estilizar_boton_menu(btn, "normal")
+	_estilizar_boton_menu(boton_salir, "danger")
+	var marco_menu: PanelContainer = get_node_or_null("MargenPrincipal/VBoxPrincipal/MarcoMenu") as PanelContainer
+	if is_instance_valid(marco_menu):
+		var sb_menu: StyleBoxFlat = _crear_stylebox_menu(Color(0.106, 0.129, 0.165, 0.94), Color(0.239, 0.682, 0.914, 0.40), 1, 12, 24, 20)
+		sb_menu.shadow_color = Color(0.24, 0.68, 0.91, 0.08)
+		sb_menu.shadow_size = 12
+		marco_menu.add_theme_stylebox_override("panel", sb_menu)
 	var marco_modo: PanelContainer = get_node_or_null("PanelModo/CentradorModo/MarcoModo") as PanelContainer
 	if is_instance_valid(marco_modo):
-		marco_modo.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.020, 0.038, 0.032, 0.97), Color(0.18, 0.78, 0.45, 0.92), 2, 8, 22, 18))
-	var filtro_crt: ColorRect = get_node_or_null("CapaCRT/FiltroCRT") as ColorRect
-	if is_instance_valid(filtro_crt) and filtro_crt.material is ShaderMaterial:
-		var mat_crt: ShaderMaterial = filtro_crt.material as ShaderMaterial
-		mat_crt.set_shader_parameter("vignette_intensity", 0.12)
-		mat_crt.set_shader_parameter("vignette_smoothness", 0.28)
+		var sb_modo: StyleBoxFlat = _crear_stylebox_menu(Color("1b212a"), Color(0.239, 0.682, 0.914, 0.40), 1, 12, 24, 20)
+		sb_modo.shadow_color = Color(0.24, 0.68, 0.91, 0.08)
+		sb_modo.shadow_size = 12
+		marco_modo.add_theme_stylebox_override("panel", sb_modo)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if transicion_en_curso:
@@ -409,12 +465,12 @@ func _construir_ui_cuenta_sync() -> void:
 	barra_cuenta.anchor_right = 1.0
 	barra_cuenta.anchor_top = 0.0
 	barra_cuenta.anchor_bottom = 0.0
-	barra_cuenta.offset_left = -380.0
-	barra_cuenta.offset_right = -18.0
-	barra_cuenta.offset_top = 14.0
-	barra_cuenta.offset_bottom = 54.0
+	barra_cuenta.offset_left = -460.0
+	barra_cuenta.offset_right = -24.0
+	barra_cuenta.offset_top = 18.0
+	barra_cuenta.offset_bottom = 50.0
 	barra_cuenta.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	barra_cuenta.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.020, 0.040, 0.032, 0.90), Color(0.16, 0.62, 0.42, 0.72), 1, 6, 10, 4))
+	barra_cuenta.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.106, 0.129, 0.165, 0.92), Color(0.239, 0.682, 0.914, 0.35), 1, 6, 12, 5))
 	add_child(barra_cuenta)
 
 	var fila: HBoxContainer = HBoxContainer.new()
@@ -424,28 +480,28 @@ func _construir_ui_cuenta_sync() -> void:
 
 	label_cuenta = Label.new()
 	label_cuenta.text = "MODO LOCAL"
-	label_cuenta.add_theme_color_override("font_color", Color(0.84, 0.97, 0.89, 1.0))
-	label_cuenta.add_theme_font_size_override("font_size", 13)
+	label_cuenta.add_theme_color_override("font_color", Color("e6edf3"))
+	label_cuenta.add_theme_font_size_override("font_size", 12)
 	fila.add_child(label_cuenta)
 
 	label_sync_chip = Label.new()
 	label_sync_chip.text = "[OFFLINE]"
-	label_sync_chip.add_theme_color_override("font_color", Color(0.65, 0.78, 0.72, 1.0))
-	label_sync_chip.add_theme_font_size_override("font_size", 12)
+	label_sync_chip.add_theme_color_override("font_color", Color("8b949e"))
+	label_sync_chip.add_theme_font_size_override("font_size", 11)
 	fila.add_child(label_sync_chip)
 
 	boton_panel_admin = Button.new()
 	boton_panel_admin.name = "BotonPanelAdmin"
-	boton_panel_admin.text = "PANEL ADMIN"
+	boton_panel_admin.text = "[ PANEL ADMIN ]"
 	boton_panel_admin.visible = false
 	boton_panel_admin.pressed.connect(_on_boton_panel_admin_pressed)
-	_estilizar_boton_menu(boton_panel_admin)
+	_estilizar_boton_menu(boton_panel_admin, "admin")
 	fila.add_child(boton_panel_admin)
 
 	boton_cuenta = Button.new()
-	boton_cuenta.text = "CUENTA"
+	boton_cuenta.text = "INICIAR SESIÓN"
 	boton_cuenta.pressed.connect(_abrir_modal_auth)
-	_estilizar_boton_menu(boton_cuenta)
+	_estilizar_boton_menu(boton_cuenta, "compact")
 	fila.add_child(boton_cuenta)
 
 	# Aviso compacto no intrusivo si must_change_password == true
@@ -478,14 +534,14 @@ func _construir_ui_cuenta_sync() -> void:
 	var btn_cambiar_pwd: Button = Button.new()
 	btn_cambiar_pwd.text = "CAMBIAR"
 	btn_cambiar_pwd.pressed.connect(_on_boton_panel_admin_pressed)
-	_estilizar_boton_menu(btn_cambiar_pwd)
+	_estilizar_boton_menu(btn_cambiar_pwd, "compact")
 	fila_aviso_pwd.add_child(btn_cambiar_pwd)
 
 	# Modal Auth (Login / Registro / Continuar sin cuenta / Cerrar sesión)
 	modal_auth = ColorRect.new()
 	modal_auth.name = "ModalAuth"
 	modal_auth.set_anchors_preset(Control.PRESET_FULL_RECT)
-	modal_auth.color = Color(0.0, 0.02, 0.015, 0.76)
+	modal_auth.color = Color(0.051, 0.067, 0.090, 0.84)
 	modal_auth.visible = false
 	add_child(modal_auth)
 
@@ -495,7 +551,7 @@ func _construir_ui_cuenta_sync() -> void:
 
 	var panel_auth: PanelContainer = PanelContainer.new()
 	panel_auth.custom_minimum_size = Vector2(440, 0)
-	panel_auth.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.020, 0.038, 0.032, 0.98), Color(0.18, 0.78, 0.45, 0.92), 2, 8, 22, 18))
+	panel_auth.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color("1b212a"), Color(0.239, 0.682, 0.914, 0.45), 1, 8, 22, 18))
 	centro_auth.add_child(panel_auth)
 
 	var vbox_auth: VBoxContainer = VBoxContainer.new()
@@ -503,15 +559,15 @@ func _construir_ui_cuenta_sync() -> void:
 	panel_auth.add_child(vbox_auth)
 
 	var titulo_auth: Label = Label.new()
-	titulo_auth.text = "[ CUENTA QUIMERA // SINCRONIZACIÓN ]"
+	titulo_auth.text = "CUENTA QUIMERA // SINCRONIZACIÓN"
 	titulo_auth.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo_auth.add_theme_color_override("font_color", Color(0.32, 0.96, 0.60, 1.0))
+	titulo_auth.add_theme_color_override("font_color", Color("3daee9"))
 	vbox_auth.add_child(titulo_auth)
 
 	var sub_auth: Label = Label.new()
 	sub_auth.text = "Opcional: puedes jugar 100% local sin cuenta."
 	sub_auth.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub_auth.add_theme_color_override("font_color", Color(0.72, 0.84, 0.78, 0.90))
+	sub_auth.add_theme_color_override("font_color", Color("8b949e"))
 	sub_auth.add_theme_font_size_override("font_size", 12)
 	vbox_auth.add_child(sub_auth)
 
@@ -568,7 +624,7 @@ func _construir_ui_cuenta_sync() -> void:
 	modal_conflicto = ColorRect.new()
 	modal_conflicto.name = "ModalConflictoSync"
 	modal_conflicto.set_anchors_preset(Control.PRESET_FULL_RECT)
-	modal_conflicto.color = Color(0.0, 0.02, 0.015, 0.80)
+	modal_conflicto.color = Color(0.051, 0.067, 0.090, 0.84)
 	modal_conflicto.visible = false
 	add_child(modal_conflicto)
 
@@ -578,7 +634,7 @@ func _construir_ui_cuenta_sync() -> void:
 
 	var panel_conf: PanelContainer = PanelContainer.new()
 	panel_conf.custom_minimum_size = Vector2(460, 0)
-	panel_conf.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.030, 0.030, 0.024, 0.98), Color(0.95, 0.65, 0.22, 0.95), 2, 8, 22, 18))
+	panel_conf.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color("1b212a"), Color(0.239, 0.682, 0.914, 0.55), 1, 8, 24, 20))
 	centro_conf.add_child(panel_conf)
 
 	var vbox_conf: VBoxContainer = VBoxContainer.new()
@@ -586,16 +642,16 @@ func _construir_ui_cuenta_sync() -> void:
 	panel_conf.add_child(vbox_conf)
 
 	var titulo_conf: Label = Label.new()
-	titulo_conf.text = "[ CONFLICTO DE SINCRONIZACIÓN (409) ]"
+	titulo_conf.text = "CONFLICTO DE SINCRONIZACIÓN (409)"
 	titulo_conf.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo_conf.add_theme_color_override("font_color", Color(1.0, 0.78, 0.30, 1.0))
+	titulo_conf.add_theme_color_override("font_color", Color("3daee9"))
 	vbox_conf.add_child(titulo_conf)
 
 	conflicto_label_detalle = Label.new()
 	conflicto_label_detalle.text = "Se detectó progreso distinto en la nube. Tu copia local está respaldada."
 	conflicto_label_detalle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	conflicto_label_detalle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	conflicto_label_detalle.add_theme_color_override("font_color", Color(0.92, 0.94, 0.90, 1.0))
+	conflicto_label_detalle.add_theme_color_override("font_color", Color("e6edf3"))
 	vbox_conf.add_child(conflicto_label_detalle)
 
 	var fila_conf_btns: HBoxContainer = HBoxContainer.new()
@@ -606,13 +662,13 @@ func _construir_ui_cuenta_sync() -> void:
 	var btn_local: Button = Button.new()
 	btn_local.text = "MANTENER LOCAL Y SUBIR"
 	btn_local.pressed.connect(_on_conflicto_mantener_local_pressed)
-	_estilizar_boton_menu(btn_local)
+	_estilizar_boton_menu(btn_local, "primary")
 	fila_conf_btns.add_child(btn_local)
 
 	var btn_nube: Button = Button.new()
 	btn_nube.text = "USAR NUBE"
 	btn_nube.pressed.connect(_on_conflicto_usar_nube_pressed)
-	_estilizar_boton_menu(btn_nube)
+	_estilizar_boton_menu(btn_nube, "normal")
 	fila_conf_btns.add_child(btn_nube)
 
 
@@ -642,20 +698,24 @@ func _actualizar_ui_cuenta_sync() -> void:
 	var usuario: Dictionary = api.get_current_user() if (api != null and api.has_method("get_current_user")) else {}
 	var username: String = str(usuario.get("username", ""))
 
+	var es_superadmin: bool = api != null and api.has_method("is_superadmin") and bool(api.is_superadmin())
+
 	if autenticado and not username.is_empty():
-		label_cuenta.text = "CUENTA: %s" % username
+		if es_superadmin:
+			label_cuenta.text = "CUENTA: %s [SUPERADMIN]" % username
+		else:
+			label_cuenta.text = "CUENTA: %s" % username
 		if is_instance_valid(auth_boton_logout):
 			auth_boton_logout.visible = true
 		if is_instance_valid(boton_cuenta):
-			boton_cuenta.text = "SESIÓN"
+			boton_cuenta.text = "[ CERRAR SESIÓN ]"
 	else:
 		label_cuenta.text = "MODO LOCAL"
 		if is_instance_valid(auth_boton_logout):
 			auth_boton_logout.visible = false
 		if is_instance_valid(boton_cuenta):
-			boton_cuenta.text = "CUENTA"
+			boton_cuenta.text = "[ INICIAR SESIÓN ]"
 
-	var es_superadmin: bool = api != null and api.has_method("is_superadmin") and bool(api.is_superadmin())
 	if is_instance_valid(boton_panel_admin):
 		boton_panel_admin.visible = es_superadmin
 	if is_instance_valid(aviso_cambiar_password):
@@ -673,19 +733,19 @@ func _actualizar_ui_cuenta_sync() -> void:
 		label_sync_chip.add_theme_color_override("font_color", Color(1.0, 0.72, 0.25, 1.0))
 	elif sync_state == 2 and not tiene_pendientes and autenticado:
 		label_sync_chip.text = "[SINCRONIZADO]"
-		label_sync_chip.add_theme_color_override("font_color", Color(0.32, 0.96, 0.60, 1.0))
+		label_sync_chip.add_theme_color_override("font_color", Color("3daee9"))
 	elif sync_state == 1:
 		label_sync_chip.text = "[SINCRONIZANDO]"
-		label_sync_chip.add_theme_color_override("font_color", Color(0.45, 0.85, 1.0, 1.0))
+		label_sync_chip.add_theme_color_override("font_color", Color("5fc2f4"))
 	elif sync_state == 3 or (autenticado and tiene_pendientes):
 		label_sync_chip.text = "[PENDIENTE]"
-		label_sync_chip.add_theme_color_override("font_color", Color(0.95, 0.82, 0.35, 1.0))
+		label_sync_chip.add_theme_color_override("font_color", Color("f0b849"))
 	elif auth_state == 3 or not autenticado:
 		label_sync_chip.text = "[OFFLINE]"
-		label_sync_chip.add_theme_color_override("font_color", Color(0.65, 0.78, 0.72, 1.0))
+		label_sync_chip.add_theme_color_override("font_color", Color("8b949e"))
 	else:
 		label_sync_chip.text = "[ERROR]"
-		label_sync_chip.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45, 1.0))
+		label_sync_chip.add_theme_color_override("font_color", Color("f85149"))
 
 
 func _on_boton_panel_admin_pressed() -> void:
@@ -696,14 +756,14 @@ func _on_boton_panel_admin_pressed() -> void:
 
 
 func _abrir_modal_auth() -> void:
-	if transicion_en_curso or not is_instance_valid(modal_auth):
+	if transicion_en_curso:
 		return
 	_reproducir_audio_ui()
-	auth_label_estado.text = ""
-	modal_auth.visible = true
-	_actualizar_ui_cuenta_sync()
-	if is_instance_valid(auth_input_usuario):
-		auth_input_usuario.grab_focus()
+	var api: Node = get_node_or_null("/root/ApiClient")
+	if api != null and api.has_method("is_authenticated") and bool(api.is_authenticated()):
+		if api.has_method("logout"):
+			api.logout()
+	get_tree().change_scene_to_file(ESCENA_PANTALLA_ACCESO)
 
 
 func _cerrar_modal_auth() -> void:
@@ -758,9 +818,9 @@ func _on_auth_logout_pressed() -> void:
 	var api: Node = get_node_or_null("/root/ApiClient")
 	if api != null and api.has_method("logout"):
 		api.logout()
-	auth_input_password.text = ""
-	auth_label_estado.text = "Sesión cerrada. Progreso local conservado."
-	_actualizar_ui_cuenta_sync()
+	if is_instance_valid(auth_input_password):
+		auth_input_password.text = ""
+	get_tree().change_scene_to_file(ESCENA_PANTALLA_ACCESO)
 
 
 func _on_menu_auth_state_changed(_new_state: int, _user: Dictionary) -> void:

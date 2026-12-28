@@ -89,6 +89,8 @@ static func is_valid_password(password: String) -> bool:
 
 func _ready() -> void:
 	_is_web = OS.has_feature("web")
+	if not _is_web and OS.is_debug_build() and _base_url.is_empty():
+		_base_url = "http://localhost:3000"
 	_inicializar_pool()
 	if not _is_web:
 		_cargar_token_nativo()
@@ -215,7 +217,7 @@ func fetch_me() -> void:
 		return
 
 	_enqueue_request({
-		"endpoint": "/api/auth/me",
+		"endpoint": "/api/session/me",
 		"method": HTTPClient.METHOD_GET,
 		"body": null,
 		"tag": "auth",

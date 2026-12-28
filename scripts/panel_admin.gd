@@ -1,6 +1,7 @@
 extends Control
 
 const ESCENA_MENU: String = "res://scenes/menu_principal.tscn"
+const ESCENA_ACCESO: String = "res://scenes/pantalla_acceso.tscn"
 const PAGE_LIMIT: int = 50
 const PLANES_VALIDOS: Array[String] = ["free", "pro", "institution"]
 
@@ -60,9 +61,24 @@ var _btn_guardar_pwd: Button = null
 
 
 func _ready() -> void:
+	var api: Node = get_node_or_null("/root/ApiClient")
+	var autorizado: bool = (
+		api != null
+		and api.has_method("is_authenticated")
+		and bool(api.is_authenticated())
+		and api.has_method("is_superadmin")
+		and bool(api.is_superadmin())
+	)
+	if not autorizado:
+		call_deferred("_expulsar_a_acceso")
+		return
 	_construir_ui()
 	_conectar_senales_api()
 	_actualizar_acceso_y_datos(true)
+
+
+func _expulsar_a_acceso() -> void:
+	get_tree().change_scene_to_file(ESCENA_ACCESO)
 
 
 func _exit_tree() -> void:
