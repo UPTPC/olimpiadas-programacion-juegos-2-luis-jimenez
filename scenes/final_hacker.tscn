@@ -1,0 +1,562 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/final_hacker.gd" id="1_final_hacker"]
+[ext_resource type="Texture2D" path="res://assets/final_hacker_p2p.svg" id="2_mapa_p2p"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+bg_color = Color(0.0156863, 0.0509804, 0.0392157, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0.901961, 0.462745, 0.45)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 12.0
+content_margin_top = 5.0
+content_margin_right = 12.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_marco"]
+bg_color = Color(0.0235294, 0.0588235, 0.0470588, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0.901961, 0.462745, 0.48)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 24.0
+content_margin_top = 18.0
+content_margin_right = 24.0
+content_margin_bottom = 18.0
+shadow_color = Color(0, 0.901961, 0.462745, 0.12)
+shadow_size = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_interno"]
+bg_color = Color(0.0117647, 0.0313726, 0.0235294, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.0392157, 0.231373, 0.172549, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_barra_bg"]
+bg_color = Color(0.0156863, 0.0509804, 0.0392157, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.0392157, 0.231373, 0.172549, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_barra_fill"]
+bg_color = Color(0, 0.901961, 0.462745, 0.95)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_primario"]
+bg_color = Color(0, 0.901961, 0.462745, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 20.0
+content_margin_bottom = 8.0
+shadow_color = Color(0, 0.901961, 0.462745, 0.28)
+shadow_size = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_primario_hover"]
+bg_color = Color(0.0941176, 1, 1, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 20.0
+content_margin_bottom = 8.0
+shadow_color = Color(0.0941176, 1, 1, 0.35)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_nodo"]
+bg_color = Color(0.0392157, 0.160784, 0.121569, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0.901961, 0.462745, 0.65)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_nodo_hover"]
+bg_color = Color(0.0392157, 0.231373, 0.172549, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.0941176, 1, 1, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_secundario"]
+bg_color = Color(0.0156863, 0.0509804, 0.0392157, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.0941176, 1, 1, 0.42)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 16.0
+content_margin_top = 7.0
+content_margin_right = 16.0
+content_margin_bottom = 7.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_input"]
+bg_color = Color(0.0117647, 0.027451, 0.0235294, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0.690196, 1, 0.48)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+
+[node name="FinalHacker" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_final_hacker")
+
+[node name="Fondo" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0156863, 0.0392157, 0.0313726, 1)
+
+[node name="CapaAtmosfera" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BadgeSuperiorIzq" type="PanelContainer" parent="."]
+layout_mode = 1
+offset_left = 36.0
+offset_top = 14.0
+offset_right = 336.0
+offset_bottom = 44.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="LabelBadgeIzq" type="Label" parent="BadgeSuperiorIzq"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.901961, 0.462745, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "⬡  RED P2P // CANAL ALFA-6"
+
+[node name="BadgeSuperiorDer" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -316.0
+offset_top = 14.0
+offset_right = -36.0
+offset_bottom = 44.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="LabelBadgeDer" type="Label" parent="BadgeSuperiorDer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.0941176, 1, 1, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "● PROYECTO QUIMERA :: LIBERACIÓN"
+horizontal_alignment = 2
+
+[node name="MargenPrincipal" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 56
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 18
+
+[node name="MarcoPrincipal" type="PanelContainer" parent="MargenPrincipal"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_marco")
+
+[node name="VBoxMarco" type="VBoxContainer" parent="MargenPrincipal/MarcoPrincipal"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="VBoxTitulos" type="VBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="EtiquetaTitulo" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/HeaderRow/VBoxTitulos"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.901961, 0.462745, 1)
+theme_override_font_sizes/font_size = 20
+text = "PROTOCOLO DE LIBERACIÓN // CANAL P2P"
+
+[node name="EtiquetaSubtitulo" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/HeaderRow/VBoxTitulos"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.0941176, 1, 1, 0.85)
+theme_override_font_sizes/font_size = 12
+text = "FASE 1/3 · Estableciendo enlace descentralizado..."
+
+[node name="EtiquetaFaseBadge" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.690196, 1, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "[ ENLACE ACTIVO ]"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="SeparadorTop" type="ColorRect" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0, 0.901961, 0.462745, 0.35)
+
+[node name="ContenedorFases" type="Control" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PanelIntro" type="PanelContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel_interno")
+
+[node name="TextoIntro" type="RichTextLabel" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelIntro"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/line_separation = 8
+theme_override_font_sizes/normal_font_size = 16
+bbcode_enabled = true
+scroll_active = false
+
+[node name="PanelEmision" type="VBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="BarraEstadoRed" type="HBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelEmision"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="EtiquetaPeers" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelEmision/BarraEstadoRed"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(230, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.0941176, 1, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "PEERS CONECTADOS: 0"
+
+[node name="BarraProgreso" type="ProgressBar" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelEmision/BarraEstadoRed"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("StyleBoxFlat_barra_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_barra_fill")
+step = 0.5
+show_percentage = false
+
+[node name="EtiquetaProgreso" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelEmision/BarraEstadoRed"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.901961, 0.462745, 1)
+theme_override_font_sizes/font_size = 14
+text = "DIFUSIÓN: 0%"
+horizontal_alignment = 2
+
+[node name="FilaNodos" type="HBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelEmision"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BtnNodoEU" type="Button" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelEmision/FilaNodos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0, 0.901961, 0.462745, 1)
+theme_override_colors/font_hover_color = Color(0.0941176, 1, 1, 1)
+theme_override_colors/font_disabled_color = Color(0.45, 0.72, 0.6, 0.9)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_nodo")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_nodo_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_nodo_hover")
+text = "[1] Enrutar Nodo EU-04"
+
+[node name="BtnNodoAS" type="Button" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelEmision/FilaNodos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0, 0.901961, 0.462745, 1)
+theme_override_colors/font_hover_color = Color(0.0941176, 1, 1, 1)
+theme_override_colors/font_disabled_color = Color(0.45, 0.72, 0.6, 0.9)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_nodo")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_nodo_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_nodo_hover")
+text = "[2] Enrutar Nodo AS-12"
+
+[node name="BtnNodoAM" type="Button" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelEmision/FilaNodos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0, 0.901961, 0.462745, 1)
+theme_override_colors/font_hover_color = Color(0.0941176, 1, 1, 1)
+theme_override_colors/font_disabled_color = Color(0.45, 0.72, 0.6, 0.9)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_nodo")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_nodo_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_nodo_hover")
+text = "[3] Emitir a Red AM-09"
+
+[node name="MarcoLogEmision" type="PanelContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelEmision"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel_interno")
+
+[node name="LogEmision" type="RichTextLabel" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelEmision/MarcoLogEmision"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/line_separation = 4
+theme_override_font_sizes/normal_font_size = 13
+bbcode_enabled = true
+scroll_following = true
+
+[node name="FilaComando" type="HBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelEmision"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PromptLabel" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelEmision/FilaComando"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.901961, 0.462745, 0.95)
+theme_override_font_sizes/font_size = 13
+text = "alfa6@p2p:~$"
+
+[node name="InputComando" type="LineEdit" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelEmision/FilaComando"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.0941176, 1, 1, 1)
+theme_override_colors/font_placeholder_color = Color(0.45, 0.65, 0.6, 0.65)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_input")
+placeholder_text = "Opcional: escribe EMITIR_MANIFIESTO para activar todos los nodos"
+
+[node name="BtnEjecutarCmd" type="Button" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelEmision/FilaComando"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 34)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.0941176, 1, 1, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_secundario")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_nodo_hover")
+text = "[ EJECUTAR ]"
+
+[node name="PanelRevelacion" type="HBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 18
+
+[node name="ColumnaIzqSVG" type="PanelContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelRevelacion"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.08
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel_interno")
+
+[node name="VBoxSVG" type="VBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelRevelacion/ColumnaIzqSVG"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="ImagenRedP2P" type="TextureRect" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelRevelacion/ColumnaIzqSVG/VBoxSVG"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 302)
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("2_mapa_p2p")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PieSVG" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelRevelacion/ColumnaIzqSVG/VBoxSVG"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.901961, 0.462745, 0.85)
+theme_override_font_sizes/font_size = 11
+text = "RED P2P GLOBAL :: DIFUSIÓN 100% :: SINCRONÍA COMPLETA"
+horizontal_alignment = 1
+
+[node name="ColumnaDerEpilogo" type="PanelContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelRevelacion"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel_interno")
+
+[node name="VBoxEpilogo" type="VBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelRevelacion/ColumnaDerEpilogo"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="TextoEpilogo" type="RichTextLabel" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelRevelacion/ColumnaDerEpilogo/VBoxEpilogo"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/line_separation = 6
+theme_override_font_sizes/normal_font_size = 14
+bbcode_enabled = true
+scroll_active = false
+
+[node name="SeparadorEpilogo" type="ColorRect" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelRevelacion/ColumnaDerEpilogo/VBoxEpilogo"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.0392157, 0.231373, 0.172549, 1)
+
+[node name="EtiquetaStatsFinal" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/ContenedorFases/PanelRevelacion/ColumnaDerEpilogo/VBoxEpilogo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.690196, 1, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "PEERS: 18,402   |   PAQUETES: 100%   |   ESTADO: LIBERADO"
+horizontal_alignment = 1
+
+[node name="SeparadorBot" type="ColorRect" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.0392157, 0.231373, 0.172549, 1)
+
+[node name="FilaAcciones" type="HBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="BotonSaltar" type="Button" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/FilaAcciones"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 38)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.0941176, 1, 1, 0.95)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_secundario")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_nodo_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_nodo_hover")
+text = "[ SALTAR ]"
+
+[node name="BotonContinuar" type="Button" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/FilaAcciones"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(280, 40)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.0156863, 0.0392157, 0.0313726, 1)
+theme_override_colors/font_hover_color = Color(0.0156863, 0.0392157, 0.0313726, 1)
+theme_override_colors/font_focus_color = Color(0.0156863, 0.0392157, 0.0313726, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_primario")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_primario_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_primario_hover")
+text = "[ CONTINUAR A CRÉDITOS ]"
+
+[node name="EtiquetaAyuda" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.65, 0.6, 0.85)
+theme_override_font_sizes/font_size = 11
+text = "Puedes omitir la secuencia en cualquier momento con [ SALTAR ]"
+horizontal_alignment = 1
+
+[node name="CapaTransicion" type="ColorRect" parent="."]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0156863, 0.0392157, 0.0313726, 1)

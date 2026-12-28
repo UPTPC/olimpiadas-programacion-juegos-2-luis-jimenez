@@ -3,6 +3,8 @@ extends Control
 const ESCENA_INTRO: String = "res://scenes/intro_dia.tscn"
 const ESCENA_MENU_PRINCIPAL: String = "res://scenes/menu_principal.tscn"
 const ESCENA_CREDITOS: String = "res://scenes/creditos.tscn"
+const ESCENA_FINAL_CORPORATIVO: String = "res://scenes/final_corporativo.tscn"
+const ESCENA_FINAL_HACKER: String = "res://scenes/final_hacker.tscn"
 const DURACION_FADE: float = 0.28
 
 const FINAL_CORPORATIVO: String = "corporativo"
@@ -273,31 +275,28 @@ func _crear_boton_decision(
 func _seleccionar_final(tipo_final: String) -> void:
 	if _transicion_en_curso or not _en_decision_final:
 		return
+	_transicion_en_curso = true
 	_en_decision_final = false
 	_final_elegido = tipo_final
 
 	if is_instance_valid(_boton_corporativo):
-		_boton_corporativo.visible = false
+		_boton_corporativo.disabled = true
 	if is_instance_valid(_boton_hacker):
-		_boton_hacker.visible = false
+		_boton_hacker.disabled = true
 
-	var fila_acciones: HBoxContainer = get_node_or_null("Centro/PanelCierre/Layout/FilaAcciones") as HBoxContainer
-	if is_instance_valid(fila_acciones):
-		fila_acciones.alignment = BoxContainer.ALIGNMENT_END
+	if has_node("/root/GestorProgreso") and GestorProgreso.has_method("guardar_progreso"):
+		GestorProgreso.guardar_progreso()
 
-	if is_instance_valid(texto_resumen):
-		texto_resumen.bbcode_enabled = true
+	var escena_destino: String = ESCENA_FINAL_CORPORATIVO if tipo_final == FINAL_CORPORATIVO else ESCENA_FINAL_HACKER
+	if is_instance_valid(capa_transicion):
+		capa_transicion.visible = true
+		var tween: Tween = create_tween()
+		tween.tween_property(capa_transicion, "modulate:a", 1.0, DURACION_FADE).set_trans(Tween.TRANS_SINE)
+		await tween.finished
 
-	if tipo_final == FINAL_CORPORATIVO:
-		_mostrar_epilogo_corporativo()
-	else:
-		_mostrar_epilogo_hacker()
-
-	if is_instance_valid(boton_continuar):
-		boton_continuar.text = "[ VER CRÉDITOS ]"
-		boton_continuar.visible = true
-		boton_continuar.disabled = false
-		boton_continuar.grab_focus()
+	if get_tree() != null:
+		get_tree().set_meta("creditos_tipo_final", _final_elegido)
+		get_tree().change_scene_to_file(escena_destino)
 
 
 func _aplicar_estilo_epilogo(

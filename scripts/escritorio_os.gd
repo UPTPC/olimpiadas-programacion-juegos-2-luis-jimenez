@@ -277,6 +277,7 @@ var _en_pausa: bool = false
 
 func _ready() -> void:
 	shell_vfs = ShellLinuxScript.new("soporte", "elysium-s7-node01", "/home/soporte")
+	shell_vfs.comandos_dev_habilitados = _es_usuario_admin()
 	shell_vfs.configurar_permisos_dia(dia_actual, modo_prueba_sin_restricciones)
 	_misiones_dia1 = MisionesDia1Script.new()
 	_misiones_dia2 = MisionesDia2Script.new()
@@ -1331,18 +1332,27 @@ func obtener_progreso_dia7() -> Dictionary:
 	return _obtener_progreso_dia(_misiones_dia7, MisionesDia7Script.PASOS.size())
 
 
+func _es_usuario_admin() -> bool:
+	var api: Node = get_node_or_null("/root/ApiClient")
+	return api != null and api.has_method("is_superadmin") and bool(api.is_superadmin())
+
+
 func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual: String) -> void:
 	for ev_raw: Variant in resultado.get("eventos", []):
 		if ev_raw is Dictionary:
 			var ev: Dictionary = ev_raw as Dictionary
 			var tipo_ev: String = str(ev.get("tipo", ""))
 			if tipo_ev == "test_dia":
+				if not _es_usuario_admin():
+					return
 				var dia_dest: int = maxi(1, int(ev.get("dia", dia_actual)))
 				establecer_dia(dia_dest)
 				if is_instance_valid(toast_alerta):
 					toast_alerta.text = "[DEV] Día %d activo — Usuario: %s" % [dia_dest, usuario_actual]
 				return
 			elif tipo_ev == "test_fin_dia":
+				if not _es_usuario_admin():
+					return
 				var dia_fin: int = maxi(1, int(ev.get("dia", dia_actual)))
 				if dia_fin != dia_actual:
 					establecer_dia(dia_fin)
@@ -1364,6 +1374,24 @@ func registrar_comando_terminal(linea: String, resultado: Dictionary, cwd_actual
 				aplicar_permisos_dia(dia_fin)
 				if is_instance_valid(toast_alerta):
 					toast_alerta.text = "[DEV] Día %d completado — Listo para pasar al Día %d" % [dia_fin, mini(dia_fin + 1, 7)]
+				return
+			elif tipo_ev == "test_finales":
+				if not _es_usuario_admin():
+					return
+				var modo_final: String = str(ev.get("modo", "decision"))
+				if get_tree() != null:
+					get_tree().set_meta("dia_completado", 7)
+					get_tree().set_meta("dia_campana", 7)
+					get_tree().set_meta("integridad_final", integridad_actual)
+					get_tree().set_meta("amenaza_final", amenaza_actual)
+					if modo_final == "corporativo":
+						get_tree().set_meta("creditos_tipo_final", "corporativo")
+						get_tree().change_scene_to_file("res://scenes/final_corporativo.tscn")
+					elif modo_final == "hacker":
+						get_tree().set_meta("creditos_tipo_final", "hacker")
+						get_tree().change_scene_to_file("res://scenes/final_hacker.tscn")
+					else:
+						get_tree().change_scene_to_file("res://scenes/cierre_dia.tscn")
 				return
 
 	if dia_actual == 2 and _misiones_dia2 != null:
