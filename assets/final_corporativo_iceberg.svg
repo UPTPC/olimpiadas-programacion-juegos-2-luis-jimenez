@@ -1,0 +1,302 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
+  <defs>
+    <!-- Fondo profundo -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#070a0f"/>
+      <stop offset="30%" stop-color="#080d14"/>
+      <stop offset="31%" stop-color="#060c14"/>
+      <stop offset="100%" stop-color="#04080e"/>
+    </linearGradient>
+
+    <!-- Resplandor sonar radial detrás de la masa sumergida -->
+    <radialGradient id="sonarGlow" cx="50%" cy="64%" r="46%">
+      <stop offset="0%" stop-color="#1b5c7a" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#0f3246" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#070a0f" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Resplandor del nodo central Omega -->
+    <radialGradient id="omegaCoreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#c94a4a" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#f0b849" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#f0b849" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Gradientes punta emergida -->
+    <linearGradient id="tipLeft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3daee9" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#1b5c7a" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="tipRight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f0b849" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#274b63" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="tipCenter" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6cc7f2" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#1b5c7a" stop-opacity="0.50"/>
+    </linearGradient>
+
+    <!-- Gradientes masa sumergida -->
+    <linearGradient id="subDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#123a52" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#081622" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="subMid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1b5c7a" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#0c2638" stop-opacity="0.78"/>
+    </linearGradient>
+    <linearGradient id="subRight" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1b5c7a" stop-opacity="0.40"/>
+      <stop offset="60%" stop-color="#0e2c40" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#071520" stop-opacity="0.90"/>
+    </linearGradient>
+    <linearGradient id="subAccent" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1b5c7a" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#30181d" stop-opacity="0.55"/>
+    </linearGradient>
+
+    <!-- Gradiente agua superior -->
+    <linearGradient id="waterSurface" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1b5c7a" stop-opacity="0.1"/>
+      <stop offset="25%" stop-color="#3daee9" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#f0b849" stop-opacity="0.8"/>
+      <stop offset="75%" stop-color="#3daee9" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#1b5c7a" stop-opacity="0.1"/>
+    </linearGradient>
+
+    <!-- Gradiente sutil de profundidad -->
+    <linearGradient id="depthShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1b5c7a" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#04080e" stop-opacity="0.48"/>
+    </linearGradient>
+
+    <!-- Patrón de scanlines tenues -->
+    <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="4" height="1" fill="#3daee9" fill-opacity="0.032"/>
+    </pattern>
+
+    <!-- Patrón de rejilla táctica sutil -->
+    <pattern id="tacGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1b5c7a" stroke-width="0.6" stroke-opacity="0.18"/>
+    </pattern>
+  </defs>
+
+  <!-- Base -->
+  <rect x="0" y="0" width="640" height="420" fill="url(#bgGrad)"/>
+  <rect x="0" y="0" width="640" height="420" fill="url(#tacGrid)"/>
+  <rect x="0" y="128" width="640" height="292" fill="url(#depthShade)"/>
+  <rect x="0" y="128" width="640" height="292" fill="url(#sonarGlow)"/>
+
+  <!-- Anillos de radar / sonar centrados en el nodo Omega (320, 268) -->
+  <g fill="none" stroke="#3daee9">
+    <circle cx="320" cy="268" r="68" stroke-width="0.8" stroke-opacity="0.22" stroke-dasharray="4 4"/>
+    <circle cx="320" cy="268" r="118" stroke-width="0.8" stroke-opacity="0.16"/>
+    <circle cx="320" cy="268" r="168" stroke-width="0.7" stroke-opacity="0.12" stroke-dasharray="8 6"/>
+    <circle cx="320" cy="268" r="222" stroke-width="0.6" stroke-opacity="0.08"/>
+  </g>
+
+  <!-- Ejes de mira sutiles -->
+  <line x1="320" y1="22" x2="320" y2="404" stroke="#3daee9" stroke-width="0.6" stroke-opacity="0.16" stroke-dasharray="3 5"/>
+  <line x1="48" y1="268" x2="592" y2="268" stroke="#3daee9" stroke-width="0.6" stroke-opacity="0.14" stroke-dasharray="3 5"/>
+
+  <!-- Escala de profundidad izquierda -->
+  <g font-family="monospace" font-size="8.5" fill="#5e7c90" opacity="0.85">
+    <line x1="22" y1="128" x2="32" y2="128" stroke="#3daee9" stroke-width="1"/>
+    <text x="36" y="125">0m // N-4</text>
+
+    <line x1="22" y1="184" x2="29" y2="184" stroke="#1b5c7a" stroke-width="0.8"/>
+    <text x="34" y="187">-200m // N-6</text>
+
+    <line x1="22" y1="242" x2="29" y2="242" stroke="#1b5c7a" stroke-width="0.8"/>
+    <text x="34" y="245">-600m // N-8</text>
+
+    <line x1="22" y1="298" x2="29" y2="298" stroke="#c94a4a" stroke-width="0.9" opacity="0.8"/>
+    <text x="34" y="301" fill="#c94a4a">-1200m // OMEGA</text>
+
+    <line x1="22" y1="356" x2="29" y2="356" stroke="#1b5c7a" stroke-width="0.8"/>
+    <text x="34" y="359">-2400m // N-10</text>
+  </g>
+
+  <!-- ======================== -->
+  <!-- MASA SUMERGIDA DEL ICEBERG -->
+  <!-- ======================== -->
+  <!-- Halo / silueta exterior -->
+  <polygon points="244,128 190,156 146,204 128,266 154,322 218,368 318,390 416,368 486,320 512,262 490,202 444,154 396,128"
+           fill="url(#subDark)" stroke="#1b5c7a" stroke-width="1.2" stroke-opacity="0.75"/>
+
+  <!-- Facetas internas geométricas -->
+  <polygon points="244,128 190,156 232,202 276,162" fill="url(#subMid)" stroke="#3daee9" stroke-width="0.6" stroke-opacity="0.28"/>
+  <polygon points="276,162 232,202 320,214 320,128" fill="#133d57" fill-opacity="0.58" stroke="#3daee9" stroke-width="0.6" stroke-opacity="0.26"/>
+  <polygon points="320,128 320,214 404,200 364,158" fill="#0f344a" fill-opacity="0.62" stroke="#3daee9" stroke-width="0.6" stroke-opacity="0.26"/>
+  <polygon points="396,128 364,158 404,200 444,154" fill="url(#subRight)" stroke="#3daee9" stroke-width="0.6" stroke-opacity="0.24"/>
+
+  <polygon points="190,156 146,204 198,250 232,202" fill="#0b2435" fill-opacity="0.72" stroke="#1b5c7a" stroke-width="0.7" stroke-opacity="0.38"/>
+  <polygon points="146,204 128,266 198,250" fill="#081b28" fill-opacity="0.80" stroke="#1b5c7a" stroke-width="0.6" stroke-opacity="0.32"/>
+  <polygon points="128,266 154,322 224,316 198,250" fill="#091f2e" fill-opacity="0.82" stroke="#1b5c7a" stroke-width="0.6" stroke-opacity="0.34"/>
+  <polygon points="154,322 218,368 274,344 224,316" fill="#071724" fill-opacity="0.86" stroke="#1b5c7a" stroke-width="0.6" stroke-opacity="0.28"/>
+
+  <polygon points="444,154 490,202 436,248 404,200" fill="#0b2435" fill-opacity="0.72" stroke="#1b5c7a" stroke-width="0.7" stroke-opacity="0.38"/>
+  <polygon points="490,202 512,262 436,248" fill="#081a27" fill-opacity="0.82" stroke="#1b5c7a" stroke-width="0.6" stroke-opacity="0.32"/>
+  <polygon points="512,262 486,320 416,314 436,248" fill="#091d2b" fill-opacity="0.84" stroke="#1b5c7a" stroke-width="0.6" stroke-opacity="0.34"/>
+  <polygon points="486,320 416,368 364,344 416,314" fill="#071622" fill-opacity="0.88" stroke="#1b5c7a" stroke-width="0.6" stroke-opacity="0.28"/>
+
+  <!-- Cámara central sumergida alrededor de Omega -->
+  <polygon points="232,202 320,214 404,200 436,248 416,314 364,344 318,390 274,344 224,316 198,250"
+           fill="url(#subAccent)" stroke="#1b5c7a" stroke-width="0.8" stroke-opacity="0.45"/>
+  <polygon points="274,344 318,390 364,344 320,318" fill="#081520" fill-opacity="0.78" stroke="#c94a4a" stroke-width="0.6" stroke-opacity="0.28"/>
+
+  <!-- Aristas de realce inferior -->
+  <polyline points="244,128 190,156 146,204 128,266 154,322 218,368 318,390 416,368 486,320 512,262 490,202 444,154 396,128"
+            fill="none" stroke="#3daee9" stroke-width="1.1" stroke-opacity="0.42"/>
+
+  <!-- ======================== -->
+  <!-- RED INTERNA Y NODOS      -->
+  <!-- ======================== -->
+  <!-- Conexiones de red -->
+  <g stroke-width="1" fill="none">
+    <!-- Enlaces cian hacia nodos periféricos -->
+    <line x1="232" y1="202" x2="320" y2="268" stroke="#3daee9" stroke-opacity="0.52"/>
+    <line x1="404" y1="200" x2="320" y2="268" stroke="#3daee9" stroke-opacity="0.52"/>
+    <line x1="198" y1="250" x2="320" y2="268" stroke="#3daee9" stroke-opacity="0.42"/>
+    <line x1="436" y1="248" x2="320" y2="268" stroke="#3daee9" stroke-opacity="0.42"/>
+    <line x1="224" y1="316" x2="320" y2="268" stroke="#f0b849" stroke-opacity="0.40"/>
+    <line x1="416" y1="314" x2="320" y2="268" stroke="#f0b849" stroke-opacity="0.40"/>
+    <line x1="320" y1="128" x2="320" y2="268" stroke="#f0b849" stroke-opacity="0.55" stroke-dasharray="4 3"/>
+    <line x1="320" y1="268" x2="318" y2="390" stroke="#c94a4a" stroke-opacity="0.58" stroke-dasharray="3 3"/>
+
+    <!-- Enlaces secundarios entre nodos -->
+    <line x1="232" y1="202" x2="276" y2="162" stroke="#3daee9" stroke-opacity="0.34"/>
+    <line x1="404" y1="200" x2="364" y2="158" stroke="#3daee9" stroke-opacity="0.34"/>
+    <line x1="232" y1="202" x2="198" y2="250" stroke="#1b5c7a" stroke-opacity="0.65"/>
+    <line x1="404" y1="200" x2="436" y2="248" stroke="#1b5c7a" stroke-opacity="0.65"/>
+    <line x1="198" y1="250" x2="224" y2="316" stroke="#1b5c7a" stroke-opacity="0.62"/>
+    <line x1="436" y1="248" x2="416" y2="314" stroke="#1b5c7a" stroke-opacity="0.62"/>
+    <line x1="224" y1="316" x2="274" y2="344" stroke="#c94a4a" stroke-opacity="0.35"/>
+    <line x1="416" y1="314" x2="364" y2="344" stroke="#c94a4a" stroke-opacity="0.35"/>
+    <line x1="274" y1="344" x2="364" y2="344" stroke="#c94a4a" stroke-opacity="0.32"/>
+    <line x1="146" y1="204" x2="198" y2="250" stroke="#1b5c7a" stroke-opacity="0.45"/>
+    <line x1="490" y1="202" x2="436" y2="248" stroke="#1b5c7a" stroke-opacity="0.45"/>
+  </g>
+
+  <!-- Nodos periféricos -->
+  <g>
+    <!-- Superiores -->
+    <circle cx="276" cy="162" r="3" fill="#3daee9" opacity="0.85"/>
+    <circle cx="364" cy="158" r="3" fill="#3daee9" opacity="0.85"/>
+
+    <!-- Medios -->
+    <circle cx="232" cy="202" r="4" fill="#070a0f" stroke="#3daee9" stroke-width="1.5"/>
+    <circle cx="232" cy="202" r="1.6" fill="#3daee9"/>
+
+    <circle cx="404" cy="200" r="4" fill="#070a0f" stroke="#3daee9" stroke-width="1.5"/>
+    <circle cx="404" cy="200" r="1.6" fill="#3daee9"/>
+
+    <!-- Laterales -->
+    <circle cx="198" cy="250" r="3.5" fill="#070a0f" stroke="#f0b849" stroke-width="1.3"/>
+    <circle cx="436" cy="248" r="3.5" fill="#070a0f" stroke="#f0b849" stroke-width="1.3"/>
+
+    <!-- Inferiores -->
+    <circle cx="224" cy="316" r="4" fill="#070a0f" stroke="#f0b849" stroke-width="1.4"/>
+    <circle cx="224" cy="316" r="1.6" fill="#f0b849"/>
+
+    <circle cx="416" cy="314" r="4" fill="#070a0f" stroke="#f0b849" stroke-width="1.4"/>
+    <circle cx="416" cy="314" r="1.6" fill="#f0b849"/>
+
+    <circle cx="274" cy="344" r="3" fill="#c94a4a" opacity="0.85"/>
+    <circle cx="364" cy="344" r="3" fill="#c94a4a" opacity="0.85"/>
+    <circle cx="318" cy="390" r="2.8" fill="#c94a4a" opacity="0.78"/>
+  </g>
+
+  <!-- Etiquetas discretas de subnodos -->
+  <g font-family="monospace" font-size="7.5" fill="#6fa3bd" opacity="0.82">
+    <text x="166" y="198">NODE-S7</text>
+    <text x="414" y="196">PROMETEO</text>
+    <text x="148" y="253">ENLACE-K9</text>
+    <text x="444" y="251">RED-CRONOS</text>
+    <text x="168" y="320" fill="#c79e4a">VÍNCULO-03</text>
+    <text x="424" y="318" fill="#c79e4a">NÚCLEO-A</text>
+  </g>
+
+  <!-- ======================== -->
+  <!-- NODO CENTRAL OMEGA       -->
+  <!-- ======================== -->
+  <circle cx="320" cy="268" r="42" fill="url(#omegaCoreGlow)"/>
+
+  <!-- Anillo exterior táctico -->
+  <circle cx="320" cy="268" r="26" fill="none" stroke="#f0b849" stroke-width="1.1" stroke-opacity="0.72" stroke-dasharray="10 5"/>
+  <!-- Hexágono táctico -->
+  <polygon points="320,247 338,257.5 338,278.5 320,289 302,278.5 302,257.5"
+           fill="#160f13" fill-opacity="0.88" stroke="#c94a4a" stroke-width="1.6"/>
+  <!-- Rombo interno -->
+  <polygon points="320,256 332,268 320,280 308,268"
+           fill="#c94a4a" fill-opacity="0.34" stroke="#f0b849" stroke-width="1.3"/>
+  <!-- Núcleo -->
+  <circle cx="320" cy="268" r="4.5" fill="#f0b849"/>
+  <circle cx="320" cy="268" r="2.2" fill="#070a0f"/>
+
+  <!-- Callout central destacado -->
+  <line x1="338" y1="278" x2="366" y2="294" stroke="#f0b849" stroke-width="1" stroke-opacity="0.85"/>
+  <line x1="366" y1="294" x2="588" y2="294" stroke="#f0b849" stroke-width="0.9" stroke-opacity="0.72"/>
+  <rect x="372" y="274" width="218" height="32" rx="3" fill="#0a0e14" fill-opacity="0.92" stroke="#c94a4a" stroke-width="1.1"/>
+  <rect x="372" y="274" width="4" height="32" fill="#c94a4a"/>
+  <text x="383" y="287" font-family="monospace" font-size="9.5" font-weight="bold" fill="#f0b849">SECTOR OMEGA // PROYECTO MORFEO</text>
+  <text x="383" y="299" font-family="monospace" font-size="7.5" fill="#c94a4a">CONTROL COGNITIVO · NIVEL 10</text>
+
+  <!-- ======================== -->
+  <!-- PUNTA EMERGIDA           -->
+  <!-- ======================== -->
+  <!-- Contorno general de la punta -->
+  <polygon points="320,46 276,94 244,128 396,128 362,88"
+           fill="#163d55" fill-opacity="0.6" stroke="#3daee9" stroke-width="1.2" stroke-opacity="0.85"/>
+  <!-- Faceta izquierda -->
+  <polygon points="320,46 276,94 316,104" fill="url(#tipLeft)"/>
+  <!-- Faceta central -->
+  <polygon points="320,46 316,104 348,128 362,88" fill="url(#tipCenter)"/>
+  <!-- Faceta derecha (luz ámbar corporativa) -->
+  <polygon points="362,88 348,128 396,128" fill="url(#tipRight)"/>
+  <!-- Faceta baja izquierda -->
+  <polygon points="276,94 244,128 316,104" fill="#174561" fill-opacity="0.72" stroke="#3daee9" stroke-width="0.6" stroke-opacity="0.4"/>
+  <!-- Arista central brillante -->
+  <polyline points="244,128 276,94 320,46 362,88 396,128" fill="none" stroke="#85d3f5" stroke-width="1.3" stroke-opacity="0.85"/>
+  <line x1="320" y1="46" x2="316" y2="104" stroke="#f0b849" stroke-width="0.9" stroke-opacity="0.75"/>
+  <circle cx="320" cy="46" r="2.8" fill="#f0b849"/>
+
+  <!-- Etiqueta discreta punta emergida -->
+  <polyline points="348,70 374,56 574,56" fill="none" stroke="#3daee9" stroke-width="0.9" stroke-opacity="0.75"/>
+  <circle cx="348" cy="70" r="2.2" fill="#3daee9"/>
+  <rect x="380" y="42" width="198" height="22" rx="3" fill="#0a0e14" fill-opacity="0.88" stroke="#3daee9" stroke-width="0.9" stroke-opacity="0.75"/>
+  <text x="389" y="56" font-family="monospace" font-size="8.8" fill="#d8ecf7">PROYECTO QUIMERA // NIVEL 4</text>
+
+  <!-- ======================== -->
+  <!-- LÍNEA DE AGUA            -->
+  <!-- ======================== -->
+  <line x1="0" y1="128" x2="640" y2="128" stroke="#3daee9" stroke-width="5" stroke-opacity="0.10"/>
+  <line x1="0" y1="128" x2="640" y2="128" stroke="url(#waterSurface)" stroke-width="1.8"/>
+  <!-- Segmentos de onda sutiles -->
+  <path d="M 110 128 Q 140 124 170 128 T 230 128" fill="none" stroke="#3daee9" stroke-width="0.9" stroke-opacity="0.45"/>
+  <path d="M 410 128 Q 440 132 470 128 T 530 128" fill="none" stroke="#3daee9" stroke-width="0.9" stroke-opacity="0.45"/>
+  <text x="616" y="121" text-anchor="end" font-family="monospace" font-size="7.8" fill="#3daee9" opacity="0.82">SUPERFICIE // FACHADA PÚBLICA</text>
+
+  <!-- ======================== -->
+  <!-- MARCO TÁCTICO / HUD      -->
+  <!-- ======================== -->
+  <!-- Borde exterior sutil -->
+  <rect x="8" y="8" width="624" height="404" rx="4" fill="none" stroke="#1b5c7a" stroke-width="0.9" stroke-opacity="0.5"/>
+
+  <!-- Esquineros ámbar -->
+  <g fill="none" stroke="#f0b849" stroke-width="2" opacity="0.85">
+    <path d="M 8 28 L 8 8 L 28 8"/>
+    <path d="M 612 8 L 632 8 L 632 28"/>
+    <path d="M 8 392 L 8 412 L 28 412"/>
+    <path d="M 612 412 L 632 412 L 632 392"/>
+  </g>
+
+  <!-- Encabezado y pie discretos -->
+  <text x="20" y="24" font-family="monospace" font-size="8.5" fill="#f0b849" opacity="0.88">ELYSIUM GROUP // MAPA DE PROFUNDIDAD</text>
+  <text x="620" y="24" text-anchor="end" font-family="monospace" font-size="8.5" fill="#3daee9" opacity="0.72">SCAN: OMEGA-10</text>
+  <text x="20" y="403" font-family="monospace" font-size="7.8" fill="#6d8699" opacity="0.85">CLASIFICACIÓN: NIVEL 10  |  INFRAESTRUCTURA OCULTA</text>
+  <text x="620" y="403" text-anchor="end" font-family="monospace" font-size="7.8" fill="#c94a4a" opacity="0.88">ESTADO: SELLADO</text>
+
+  <!-- Scanlines globales muy tenues -->
+  <rect x="0" y="0" width="640" height="420" fill="url(#scanlines)"/>
+</svg>

@@ -1,0 +1,438 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/final_corporativo.gd" id="1_final_corp"]
+[ext_resource type="Shader" path="res://shaders/fondo_elysium.gdshader" id="2_elysium"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_elysium_corp"]
+shader = ExtResource("2_elysium")
+shader_parameter/color_top = Color(0.027451, 0.039216, 0.058824, 1)
+shader_parameter/color_bottom = Color(0.019608, 0.027451, 0.043137, 1)
+shader_parameter/color_glow = Color(0.105882, 0.360784, 0.478431, 1)
+shader_parameter/glow_strength = 0.22
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+bg_color = Color(0.043137, 0.062745, 0.090196, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.941176, 0.721569, 0.286275, 0.45)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 12.0
+content_margin_top = 5.0
+content_margin_right = 12.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_marco"]
+bg_color = Color(0.035294, 0.05098, 0.07451, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.941176, 0.721569, 0.286275, 0.42)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 24.0
+content_margin_top = 16.0
+content_margin_right = 24.0
+content_margin_bottom = 16.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_terminal"]
+bg_color = Color(0.023529, 0.035294, 0.054902, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.105882, 0.360784, 0.478431, 0.55)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_epilogo"]
+bg_color = Color(0.027451, 0.039216, 0.058824, 0.95)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.788235, 0.290196, 0.290196, 0.65)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.066667, 0.094118, 0.133333, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239216, 0.682353, 0.913725, 0.38)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_fill"]
+bg_color = Color(0.941176, 0.721569, 0.286275, 0.95)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_input"]
+bg_color = Color(0.023529, 0.035294, 0.054902, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239216, 0.682353, 0.913725, 0.45)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+
+[node name="FinalCorporativo" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_final_corp")
+
+[node name="Fondo" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_elysium_corp")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.027451, 0.039216, 0.058824, 1)
+
+[node name="CapaGrid" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BadgeSuperiorIzq" type="PanelContainer" parent="."]
+layout_mode = 1
+offset_left = 36.0
+offset_top = 14.0
+offset_right = 376.0
+offset_bottom = 44.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="LabelBadgeIzq" type="Label" parent="BadgeSuperiorIzq"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.721569, 0.286275, 0.96)
+theme_override_font_sizes/font_size = 12
+text = "⬡  ELYSIUM GROUP · NODE-S7"
+
+[node name="BadgeSuperiorDer" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -286.0
+offset_top = 14.0
+offset_right = -36.0
+offset_bottom = 44.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="LabelBadgeDer" type="Label" parent="BadgeSuperiorDer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239216, 0.682353, 0.913725, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "DIRECTIVA: BLINDAR Y SELLAR"
+horizontal_alignment = 2
+
+[node name="MargenPrincipal" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 56
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 20
+
+[node name="MarcoPrincipal" type="PanelContainer" parent="MargenPrincipal"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_marco")
+
+[node name="VBoxMarco" type="VBoxContainer" parent="MargenPrincipal/MarcoPrincipal"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="VBoxTitulo" type="VBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="EtiquetaTitulo" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/HeaderRow/VBoxTitulo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.721569, 0.286275, 1)
+theme_override_font_sizes/font_size = 19
+text = "PROTOCOLO DE SELLADO CORPORATIVO"
+
+[node name="EtiquetaSubtitulo" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/HeaderRow/VBoxTitulo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.560784, 0.658824, 0.729412, 0.92)
+theme_override_font_sizes/font_size = 12
+text = "ENLACE SEGURO CON EL COMITÉ EJECUTIVO // CLASIFICACIÓN NIVEL 4 -> OMEGA"
+
+[node name="BotonSaltar" type="Button" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 34)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 12
+text = "[ SALTAR ]"
+
+[node name="SeparadorTop" type="ColorRect" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.941176, 0.721569, 0.286275, 0.36)
+
+[node name="PanelFaseIntro" type="PanelContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_terminal")
+
+[node name="VBoxIntro" type="VBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseIntro"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TerminalIntro" type="RichTextLabel" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseIntro/VBoxIntro"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/line_separation = 6
+theme_override_font_sizes/normal_font_size = 15
+bbcode_enabled = true
+scroll_active = true
+
+[node name="LabelEstadoIntro" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseIntro/VBoxIntro"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239216, 0.682353, 0.913725, 0.85)
+theme_override_font_sizes/font_size = 12
+text = ">>> ESTABLECIENDO CANAL CIFRADO CON EL COMITÉ..."
+horizontal_alignment = 1
+
+[node name="PanelFaseSellado" type="VBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="FilaProgreso" type="HBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseSellado"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LabelProgreso" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseSellado/FilaProgreso"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.721569, 0.286275, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "PROGRESO DE CONTENCIÓN:"
+
+[node name="BarraSellado" type="ProgressBar" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseSellado/FilaProgreso"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bar_fill")
+show_percentage = false
+
+[node name="LabelPorcentaje" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseSellado/FilaProgreso"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(126, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.721569, 0.286275, 1)
+theme_override_font_sizes/font_size = 12
+text = "0% (0/3)"
+horizontal_alignment = 2
+
+[node name="MarcoLogSellado" type="PanelContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseSellado"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_terminal")
+
+[node name="LogSellado" type="RichTextLabel" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseSellado/MarcoLogSellado"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/line_separation = 5
+theme_override_font_sizes/normal_font_size = 13
+bbcode_enabled = true
+scroll_following = true
+
+[node name="HBoxCapas" type="HBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseSellado"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BtnCapa1" type="Button" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseSellado/HBoxCapas"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "[1] Purgar logs"
+
+[node name="BtnCapa2" type="Button" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseSellado/HBoxCapas"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "[2] Cifrar núcleo"
+
+[node name="BtnCapa3" type="Button" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseSellado/HBoxCapas"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "[3] Sellar expediente"
+
+[node name="HBoxComando" type="HBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseSellado"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PromptLabel" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseSellado/HBoxComando"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.721569, 0.286275, 0.9)
+theme_override_font_sizes/font_size = 13
+text = "COMANDO >"
+
+[node name="InputComando" type="LineEdit" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseSellado/HBoxComando"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.901961, 0.929412, 0.952941, 1)
+theme_override_colors/font_placeholder_color = Color(0.427451, 0.517647, 0.588235, 0.85)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_input")
+placeholder_text = "Opcional: escribe SELLO_OMEGA y pulsa Enter para confirmar las 3 capas"
+
+[node name="BtnEjecutarComando" type="Button" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseSellado/HBoxComando"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "EJECUTAR"
+
+[node name="PanelFaseRevelacion" type="HBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 18
+
+[node name="MarcoIceberg" type="PanelContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseRevelacion"]
+custom_minimum_size = Vector2(536, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_terminal")
+
+[node name="IcebergRect" type="TextureRect" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseRevelacion/MarcoIceberg"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(500, 328)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MarcoEpilogo" type="PanelContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseRevelacion"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_epilogo")
+
+[node name="TextoEpilogo" type="RichTextLabel" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/PanelFaseRevelacion/MarcoEpilogo"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/line_separation = 5
+theme_override_font_sizes/normal_font_size = 14
+bbcode_enabled = true
+scroll_active = true
+
+[node name="SeparadorBot" type="ColorRect" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.105882, 0.360784, 0.478431, 0.42)
+
+[node name="FilaAcciones" type="HBoxContainer" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="BotonContinuar" type="Button" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco/FilaAcciones"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "[ CONTINUAR A CRÉDITOS ]"
+
+[node name="EtiquetaAyuda" type="Label" parent="MargenPrincipal/MarcoPrincipal/VBoxMarco"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.517647, 0.603922, 0.67451, 0.85)
+theme_override_font_sizes/font_size = 11
+text = "ENTER / SPACE · Avanzar secuencia   |   [ SALTAR ] · Ir a revelación"
+horizontal_alignment = 1
+
+[node name="CapaTransicion" type="ColorRect" parent="."]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.027451, 0.039216, 0.058824, 1)

@@ -137,6 +137,8 @@ func _ejecutar_pruebas() -> void:
 	_assert(btn_cierre != null and not btn_cierre.visible, "cierre_dia.tscn Día 7 oculta boton_continuar hasta elegir final")
 	_assert(txt_resumen != null and txt_resumen.text.contains("Integridad: 68%") and txt_resumen.text.contains("Amenaza: 70%"), "cierre_dia.tscn muestra barras finales reales 68% / 70%")
 	var cierre_const: Dictionary = (cierre_inst.get_script() as GDScript).get_script_constant_map()
+	_assert(str(cierre_const.get("ESCENA_FINAL_CORPORATIVO", "")) == "res://scenes/final_corporativo.tscn" and ResourceLoader.exists("res://scenes/final_corporativo.tscn"), "Final corporativo apunta a final_corporativo.tscn y existe")
+	_assert(str(cierre_const.get("ESCENA_FINAL_HACKER", "")) == "res://scenes/final_hacker.tscn" and ResourceLoader.exists("res://scenes/final_hacker.tscn"), "Final hacker apunta a final_hacker.tscn y existe")
 	_assert(str(cierre_const.get("ESCENA_CREDITOS", "")) == "res://scenes/creditos.tscn", "Destino final apunta a creditos.tscn")
 	_assert(str(cierre_const.get("ESCENA_MENU_PRINCIPAL", "")) == "res://scenes/menu_principal.tscn", "ESCENA_MENU_PRINCIPAL apunta a menu_principal.tscn")
 	cierre_inst.queue_free()
