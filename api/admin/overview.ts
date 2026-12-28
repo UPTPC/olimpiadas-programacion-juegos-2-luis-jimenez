@@ -2,185 +2,130 @@
 // Copyright (C) 2026 Luis Jimenez
 // Licencia: GNU GPL v3.0 (ver LICENSE)
 
-import { requireSuperAdmin } from "../_lib/admin.js";
-import { nowUnixSeconds, sendJson } from "../_lib/security.js";
-import { INCIDENT_IDS, type ApiRequest, type ApiResponse, type IncidentId } from "../_lib/types.js";
+import { authenticateSession } from "../_lib/auth.js";
+import {
+  enforceRateLimit,
+  handleCorsAndOrigin,
+  nowUnixSeconds,
+  sendJson,
+} from "../_lib/security.js";
+import { getDbClient } from "../_lib/turso.js";
+import type { ApiRequest, ApiResponse, DbClient } from "../_lib/types.js";
 
-interface RateLimitAggregate {
-  scope: string;
-  active_buckets: number;
-  total_hits: number;
-  blocked_buckets: number;
-  max_blocked_until: number;
-  latest_activity: number;
+async function safeCountLigaSubmissions(db: DbClient): Promise<number> {
+  try {
+    const res = await db.execute({
+      sql: "SELECT COUNT(*) AS total FROM liga_submissions",
+    });
+    return Number(res.rows[0]?.["total"] ?? 0);
+  } catch {
+    // Tolerante si la tabla liga_submissions aún no existe en la base de datos
+    return 0;
+  }
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
-  const admin = await requireSuperAdmin(req, res, ["GET"]);
-  if (!admin) {
+  if (!handleCorsAndOrigin(req, res, ["GET"])) {
+    return;
+  }
+
+  let db: DbClient;
+  try {
+    db = getDbClient();
+  } catch {
+    sendJson(res, 500, { error: "Servicio de base de datos no disponible." });
     return;
   }
 
   try {
-    const startedAt = Date.now();
+    const auth = await authenticateSession(db, req);
+    if (!auth) {
+      sendJson(res, 401, { error: "No autenticado." });
+      return;
+    }
+
+    const rl = await enforceRateLimit(db, `admin:overview:${auth.user.id}`, 60, 60, 60);
+    if (!rl.allowed) {
+      res.setHeader("Retry-After", String(rl.retryAfter));
+      sendJson(res, 429, { error: "Demasiadas solicitudes. Intenta más tarde." });
+      return;
+    }
+
+    if (auth.user.role !== "superadmin") {
+      sendJson(res, 403, { error: "Acceso denegado: se requiere rol superadmin." });
+      return;
+    }
+
     const now = nowUnixSeconds();
-    const active15mCutoff = now - 900;
-    const online5mCutoff = now - 300;
-    const rateWindowCutoff = now - 3600;
+    const cutoff24h = now - 24 * 60 * 60;
+    const cutoff7d = now - 7 * 24 * 60 * 60;
 
-    const usersRes = await admin.db.execute({
+    const usersRes = await db.execute({
       sql:
         "SELECT " +
-        "COUNT(*) AS total, " +
-        "SUM(CASE WHEN role = 'superadmin' THEN 1 ELSE 0 END) AS superadmins, " +
-        "SUM(CASE WHEN last_seen_at >= ?1 THEN 1 ELSE 0 END) AS active_15m " +
+        "  COUNT(*) AS total_users, " +
+        "  COALESCE(SUM(CASE WHEN last_seen_at >= ?1 THEN 1 ELSE 0 END), 0) AS active_users_24h, " +
+        "  COALESCE(SUM(CASE WHEN last_seen_at >= ?2 THEN 1 ELSE 0 END), 0) AS active_users_7d " +
         "FROM users",
-      args: [active15mCutoff],
+      args: [cutoff24h, cutoff7d],
     });
+    const usersRow = usersRes.rows[0];
+    const totalUsers = Number(usersRow?.["total_users"] ?? 0);
+    const activeUsers24h = Number(usersRow?.["active_users_24h"] ?? 0);
+    const activeUsers7d = Number(usersRow?.["active_users_7d"] ?? 0);
 
-    const sessionsRes = await admin.db.execute({
+    const byDayRes = await db.execute({
       sql:
-        "SELECT " +
-        "SUM(CASE WHEN revoked_at IS NULL AND expires_at > ?1 THEN 1 ELSE 0 END) AS active, " +
-        "SUM(CASE WHEN revoked_at IS NULL AND expires_at > ?1 AND last_seen_at >= ?2 THEN 1 ELSE 0 END) AS online_5m, " +
-        "SUM(CASE WHEN revoked_at IS NOT NULL THEN 1 ELSE 0 END) AS revoked " +
-        "FROM sessions",
-      args: [now, online5mCutoff],
+        "SELECT COALESCE(sp.current_day, 1) AS day, COUNT(*) AS total " +
+        "FROM users u LEFT JOIN story_progress sp ON sp.user_id = u.id " +
+        "GROUP BY COALESCE(sp.current_day, 1)",
     });
-
-    const storyRes = await admin.db.execute({
-      sql:
-        "SELECT current_day, COUNT(*) AS users_count, " +
-        "ROUND(AVG(integrity), 1) AS avg_integrity, " +
-        "ROUND(AVG(flow_rate), 3) AS avg_flow_rate " +
-        "FROM story_progress GROUP BY current_day ORDER BY current_day ASC",
-    });
-
-    const incidentsRes = await admin.db.execute({
-      sql:
-        "SELECT incident_id, " +
-        "SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed, " +
-        "SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress, " +
-        "SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending " +
-        "FROM incident_progress GROUP BY incident_id",
-    });
-
-    const rateRes = await admin.db.execute({
-      sql:
-        "SELECT bucket_key, hit_count, blocked_until, updated_at " +
-        "FROM rate_limits WHERE updated_at >= ?1 OR blocked_until > ?2 " +
-        "ORDER BY updated_at DESC LIMIT 500",
-      args: [rateWindowCutoff, now],
-    });
-
-    const dbLatencyMs = Math.max(0, Date.now() - startedAt);
-
-    const uRow = usersRes.rows[0];
-    const sRow = sessionsRes.rows[0];
-
-    const storyByDay = [1, 2, 3, 4].map((day) => {
-      const match = storyRes.rows.find((r) => Number(r["current_day"] ?? 0) === day);
-      return {
-        current_day: day,
-        users_count: Number(match?.["users_count"] ?? 0),
-        avg_integrity: match ? Number(match["avg_integrity"] ?? 0) : 0,
-        avg_flow_rate: match ? Number(match["avg_flow_rate"] ?? 0) : 0,
-      };
-    });
-
-    const incMap = new Map<IncidentId, { completed: number; in_progress: number; pending: number }>();
-    for (const row of incidentsRes.rows) {
-      const idRaw = String(row["incident_id"] ?? "") as IncidentId;
-      if (INCIDENT_IDS.includes(idRaw)) {
-        incMap.set(idRaw, {
-          completed: Number(row["completed"] ?? 0),
-          in_progress: Number(row["in_progress"] ?? 0),
-          pending: Number(row["pending"] ?? 0),
-        });
-      }
+    const byDay: Record<string, number> = {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0,
+    };
+    for (const row of byDayRes.rows) {
+      const dayNum = Math.min(7, Math.max(1, Number(row["day"] ?? 1)));
+      const key = String(dayNum);
+      byDay[key] = (byDay[key] ?? 0) + Number(row["total"] ?? 0);
     }
-    const incidentsByCode = INCIDENT_IDS.map((code) => {
-      const stats = incMap.get(code) ?? { completed: 0, in_progress: 0, pending: 0 };
-      return {
-        incident_code: code,
-        completed: stats.completed,
-        in_progress: stats.in_progress,
-        pending: stats.pending,
-      };
+
+    const byPlanRes = await db.execute({
+      sql:
+        "SELECT COALESCE(p.plan, 'free') AS plan, COUNT(*) AS total " +
+        "FROM users u LEFT JOIN user_plans p ON p.user_id = u.id " +
+        "GROUP BY COALESCE(p.plan, 'free')",
     });
-
-    // Agrupa por prefijo de categoría ("auth:login", "progress:sync", etc.) sin exponer ip_hash ni user_id
-    const windowMap = new Map<string, RateLimitAggregate>();
-    let totalBlockedBuckets = 0;
-    for (const row of rateRes.rows) {
-      const rawKey = String(row["bucket_key"] ?? "");
-      const parts = rawKey.split(":");
-      const scope = parts.slice(0, 2).join(":") || "other";
-      const hits = Number(row["hit_count"] ?? 0);
-      const blockedUntil = Number(row["blocked_until"] ?? 0);
-      const updatedAt = Number(row["updated_at"] ?? 0);
-      const isBlocked = blockedUntil > now;
-      if (isBlocked) {
-        totalBlockedBuckets += 1;
-      }
-
-      const current = windowMap.get(scope);
-      if (!current) {
-        windowMap.set(scope, {
-          scope,
-          active_buckets: 1,
-          total_hits: hits,
-          blocked_buckets: isBlocked ? 1 : 0,
-          max_blocked_until: isBlocked ? blockedUntil : 0,
-          latest_activity: updatedAt,
-        });
-      } else {
-        current.active_buckets += 1;
-        current.total_hits += hits;
-        if (isBlocked) {
-          current.blocked_buckets += 1;
-          if (blockedUntil > current.max_blocked_until) {
-            current.max_blocked_until = blockedUntil;
-          }
-        }
-        if (updatedAt > current.latest_activity) {
-          current.latest_activity = updatedAt;
-        }
+    const byPlan: Record<"free" | "pro" | "institution", number> = {
+      free: 0,
+      pro: 0,
+      institution: 0,
+    };
+    for (const row of byPlanRes.rows) {
+      const plan = String(row["plan"] ?? "free");
+      const total = Number(row["total"] ?? 0);
+      if (plan === "pro" || plan === "institution" || plan === "free") {
+        byPlan[plan] = total;
       }
     }
 
-    const windows = Array.from(windowMap.values()).sort((a, b) => b.latest_activity - a.latest_activity);
+    const totalLigaSubmissions = await safeCountLigaSubmissions(db);
 
     sendJson(res, 200, {
       ok: true,
-      server_time: now,
-      db_latency_ms: dbLatencyMs,
-      actor: {
-        id: admin.user.id,
-        username: admin.user.username,
-        role: admin.user.role,
-      },
-      users: {
-        total: Number(uRow?.["total"] ?? 0),
-        superadmins: Number(uRow?.["superadmins"] ?? 0),
-        active_15m: Number(uRow?.["active_15m"] ?? 0),
-      },
-      sessions: {
-        active: Number(sRow?.["active"] ?? 0),
-        online_5m: Number(sRow?.["online_5m"] ?? 0),
-        revoked: Number(sRow?.["revoked"] ?? 0),
-      },
-      progress: {
-        story_by_day: storyByDay,
-        incidents_by_code: incidentsByCode,
-      },
-      rate_limits: {
-        total_buckets: rateRes.rows.length,
-        blocked_buckets: totalBlockedBuckets,
-        windows,
-      },
+      total_users: totalUsers,
+      active_users_24h: activeUsers24h,
+      active_users_7d: activeUsers7d,
+      total_liga_submissions: totalLigaSubmissions,
+      by_day: byDay,
+      by_plan: byPlan,
     });
   } catch {
-    sendJson(res, 500, { error: "No se pudo obtener la telemetría del sistema." });
+    sendJson(res, 500, { error: "No se pudo obtener el resumen administrativo." });
   }
 }

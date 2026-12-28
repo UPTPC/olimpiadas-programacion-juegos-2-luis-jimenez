@@ -137,6 +137,8 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 		if tokens.is_empty():
 			continue
 		var cmd: String = str(tokens[0]).to_lower()
+		if cmd == "echo":
+			continue
 		var en_cripto: bool = cwd_actual == "/sector7/cripto"
 
 		# Paso 1: id
@@ -245,8 +247,8 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 						"texto": "Deja de comparar esos logs. Hay un nodo que ni siquiera aparece en tu mapa.",
 					})
 
-	# Paso 10: verificar creación efectiva de /home/operador/reporte_dia4.txt
-	if shell != null and not bool(estado["d4_paso_10"]):
+	# Paso 10: verificar creación efectiva de /home/operador/reporte_dia4.txt (sin bypass por echo)
+	if shell != null and not bool(estado["d4_paso_10"]) and not _es_solo_echo(subcomandos):
 		var nodos_raw10: Variant = shell.get("_nodos")
 		if nodos_raw10 is Dictionary:
 			var nodos10: Dictionary = nodos_raw10 as Dictionary
@@ -256,8 +258,8 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 					estado["d4_paso_10"] = true
 					cambio = true
 
-	# Paso 11: verificar creación efectiva de /home/operador/reporte_dia4.b64
-	if shell != null and not bool(estado["d4_paso_11"]):
+	# Paso 11: verificar creación efectiva de /home/operador/reporte_dia4.b64 (sin bypass por echo)
+	if shell != null and not bool(estado["d4_paso_11"]) and not _es_solo_echo(subcomandos):
 		var nodos_raw11: Variant = shell.get("_nodos")
 		if nodos_raw11 is Dictionary:
 			var nodos11: Dictionary = nodos_raw11 as Dictionary
@@ -273,3 +275,15 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 		"delta_integridad": delta_integridad,
 		"delta_amenaza": delta_amenaza,
 	}
+
+
+func _es_solo_echo(subcomandos: Array[String]) -> bool:
+	var tiene_algo: bool = false
+	for sub: String in subcomandos:
+		var tokens: PackedStringArray = sub.strip_edges().split(" ", false)
+		if tokens.is_empty():
+			continue
+		tiene_algo = true
+		if str(tokens[0]).to_lower() != "echo":
+			return false
+	return tiene_algo

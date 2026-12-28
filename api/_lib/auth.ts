@@ -4,13 +4,12 @@
 
 import { randomUUID } from "node:crypto";
 import {
-  SESSION_COOKIE_NAME,
+  extractSessionToken,
   generateSessionToken,
   getHeaderValue,
   hashClientIp,
   hashSessionToken,
   nowUnixSeconds,
-  parseCookie,
 } from "./security.js";
 import {
   INCIDENT_IDS,
@@ -25,6 +24,10 @@ import {
   type UserPublic,
   type UserRole,
 } from "./types.js";
+
+export function normalizeUserRole(raw: unknown): UserRole {
+  return raw === "superadmin" ? "superadmin" : "player";
+}
 
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 días
 
@@ -46,10 +49,10 @@ export function validateCredentialsInput(
       error: "El username debe tener entre 3 y 24 caracteres válidos (letras, números, _ . -).",
     };
   }
-  if (rawPassword.length < 6 || rawPassword.length > 128) {
+  if (rawPassword.length < 10 || rawPassword.length > 128) {
     return {
       ok: false,
-      error: "La contraseña debe tener entre 6 y 128 caracteres.",
+      error: "La contraseña debe tener entre 10 y 128 caracteres.",
     };
   }
   return { ok: true, username, password: rawPassword };
@@ -95,7 +98,7 @@ export async function authenticateSession(
   db: DbClient,
   req: ApiRequest
 ): Promise<{ sessionId: string; user: UserPublic } | null> {
-  const rawToken = parseCookie(req, SESSION_COOKIE_NAME);
+  const rawToken = extractSessionToken(req);
   if (!rawToken) {
     return null;
   }
@@ -104,7 +107,7 @@ export async function authenticateSession(
 
   const res = await db.execute({
     sql:
-      "SELECT s.id AS session_id, u.id AS user_id, u.username, u.role, u.created_at, u.last_seen_at " +
+      "SELECT s.id AS session_id, u.id AS user_id, u.username, u.role, u.must_change_password, u.created_at, u.last_seen_at " +
       "FROM sessions s JOIN users u ON u.id = s.user_id " +
       "WHERE s.token_hash = ?1 AND s.revoked_at IS NULL AND s.expires_at > ?2 LIMIT 1",
     args: [tokenHash, now],
@@ -131,14 +134,13 @@ export async function authenticateSession(
     },
   ]);
 
-  const role: UserRole = row["role"] === "superadmin" ? "superadmin" : "user";
-
   return {
     sessionId,
     user: {
       id: userId,
       username: String(row["username"] ?? ""),
-      role,
+      role: normalizeUserRole(row["role"]),
+      must_change_password: Boolean(Number(row["must_change_password"] ?? 0)),
       created_at: Number(row["created_at"] ?? now),
       last_seen_at: now,
     },
@@ -161,11 +163,26 @@ function safeParseJsonObject(raw: unknown): Record<string, unknown> {
 }
 
 export async function loadProgressSnapshot(db: DbClient, user: UserPublic): Promise<SessionSnapshot> {
+  let resolvedUser: UserPublic = user;
+  if (user.role === undefined || user.must_change_password === undefined) {
+    const roleRes = await db.execute({
+      sql: "SELECT role, must_change_password FROM users WHERE id = ?1 LIMIT 1",
+      args: [user.id],
+    });
+    const roleRow = roleRes.rows[0];
+    resolvedUser = {
+      ...user,
+      role: user.role ?? normalizeUserRole(roleRow?.["role"]),
+      must_change_password:
+        user.must_change_password ?? Boolean(Number(roleRow?.["must_change_password"] ?? 0)),
+    };
+  }
+
   const storyRes = await db.execute({
     sql:
       "SELECT current_day, integrity, flow_rate, trace_marker, flags_json, revision, updated_at " +
       "FROM story_progress WHERE user_id = ?1 LIMIT 1",
-    args: [user.id],
+    args: [resolvedUser.id],
   });
   const storyRow = storyRes.rows[0];
   const story: StoryProgressDTO = {
@@ -175,14 +192,14 @@ export async function loadProgressSnapshot(db: DbClient, user: UserPublic): Prom
     trace_marker: String(storyRow?.["trace_marker"] ?? "[RASTRO S7]"),
     flags: safeParseJsonObject(storyRow?.["flags_json"]),
     revision: Number(storyRow?.["revision"] ?? 1),
-    updated_at: Number(storyRow?.["updated_at"] ?? user.created_at),
+    updated_at: Number(storyRow?.["updated_at"] ?? resolvedUser.created_at),
   };
 
   const incRes = await db.execute({
     sql:
       "SELECT incident_id, status, state_json, completed_at, revision, updated_at " +
       "FROM incident_progress WHERE user_id = ?1",
-    args: [user.id],
+    args: [resolvedUser.id],
   });
 
   const byId = new Map<IncidentId, IncidentProgressDTO>();
@@ -199,7 +216,7 @@ export async function loadProgressSnapshot(db: DbClient, user: UserPublic): Prom
       state: safeParseJsonObject(row["state_json"]),
       completed_at: completedRaw === null || completedRaw === undefined ? null : Number(completedRaw),
       revision: Number(row["revision"] ?? 1),
-      updated_at: Number(row["updated_at"] ?? user.created_at),
+      updated_at: Number(row["updated_at"] ?? resolvedUser.created_at),
     });
   }
 
@@ -214,9 +231,9 @@ export async function loadProgressSnapshot(db: DbClient, user: UserPublic): Prom
       state: {},
       completed_at: null,
       revision: 1,
-      updated_at: user.created_at,
+      updated_at: resolvedUser.created_at,
     };
   });
 
-  return { user, story, incidents };
+  return { user: resolvedUser, story, incidents };
 }

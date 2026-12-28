@@ -7,6 +7,7 @@ import {
   buildClearSessionCookie,
   enforceRateLimit,
   handleCorsAndOrigin,
+  hasDangerousKeys,
   isPlainObject,
   nowUnixSeconds,
   readJsonBody,
@@ -54,8 +55,8 @@ function parseStoryPatch(
   const flags = raw["flags"] ?? {};
   const expectedRevision = raw["expected_revision"];
 
-  if (typeof currentDay !== "number" || !Number.isInteger(currentDay) || currentDay < 1 || currentDay > 4) {
-    return { ok: false, error: "story.current_day debe ser un entero entre 1 y 4." };
+  if (typeof currentDay !== "number" || !Number.isInteger(currentDay) || currentDay < 1 || currentDay > 7) {
+    return { ok: false, error: "story.current_day debe ser un entero entre 1 y 7." };
   }
   if (typeof integrity !== "number" || !Number.isInteger(integrity) || integrity < 0 || integrity > 100) {
     return { ok: false, error: "story.integrity debe ser un entero entre 0 y 100." };
@@ -68,6 +69,9 @@ function parseStoryPatch(
   }
   if (!isPlainObject(flags)) {
     return { ok: false, error: "story.flags debe ser un objeto JSON." };
+  }
+  if (hasDangerousKeys(flags)) {
+    return { ok: false, error: "story.flags contiene claves no permitidas." };
   }
   const flagsJson = JSON.stringify(flags);
   if (Buffer.byteLength(flagsJson, "utf8") > MAX_STATE_JSON_BYTES) {
@@ -123,6 +127,9 @@ function parseIncidentPatch(
   }
   if (!isPlainObject(payloadValue)) {
     return { ok: false, error: "incident.payload debe ser un objeto JSON." };
+  }
+  if (hasDangerousKeys(payloadValue)) {
+    return { ok: false, error: "incident.payload contiene claves no permitidas." };
   }
   if (hasPayload && hasLegacyState) {
     if (!isPlainObject(raw["state"]) || JSON.stringify(raw["payload"]) !== JSON.stringify(raw["state"])) {
@@ -238,7 +245,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       stmts.push({
         sql:
           `UPDATE incident_progress SET status = ?3, state_json = ?4, completed_at = ${completedAtExpr}, revision = revision + 1, updated_at = ?6 ` +
-          "WHERE user_id = ?1 AND incident_id = ?2 AND revision = ?5 AND changes() = 1",
+          "WHERE user_id = ?1 AND incident_id = ?2 AND revision = ?5 AND changes() = 1 " +
+          "AND EXISTS (SELECT 1 FROM story_progress WHERE user_id = ?1 AND revision = ?7)",
         args: [
           auth.user.id,
           incidentPatch.incidentId,
@@ -246,6 +254,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
           incidentPatch.stateJson,
           incidentPatch.expectedRevision,
           now,
+          storyPatch.expectedRevision + 1,
         ],
       });
     } else if (storyPatch) {

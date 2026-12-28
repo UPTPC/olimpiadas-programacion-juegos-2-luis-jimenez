@@ -5,9 +5,13 @@ const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
 signal progreso_actualizado
 signal intrusion_completada
 signal vidas_agotadas
+signal conflicto_sync_detectado(server_snapshot: Dictionary, local_snapshot: Dictionary)
 
 const RUTA_GUARDADO: String = "user://progreso_quimera_v2.cfg"
 const RUTA_GUARDADO_JSON: String = "user://progreso_quimera.json"
+const RUTA_SYNC_QUEUE: String = "user://sync_queue.json"
+const RUTA_BACKUP_PRE_SYNC: String = "user://progreso_backup_pre_sync.cfg"
+const SYNC_DEBOUNCE_SEC: float = 1.5
 const DIA_MINIMO: int = 1
 const DIA_MAXIMO: int = 7
 const VELOCIDAD_MIN: float = 0.25
@@ -31,6 +35,28 @@ var incidentes_completados: Array[String] = []
 var vidas_maximas: int = VIDAS_POR_DEFECTO
 var vidas_actuales: int = VIDAS_POR_DEFECTO
 var incidente_actual: String = ""
+
+var _sync_queue: Dictionary = {
+	"user_id": "",
+	"story_revision": 0,
+	"incident_revisions": {},
+	"dirty": false,
+	"updated_at": 0,
+}
+var _sync_timer: Timer = null
+var _ultimo_conflicto_servidor: Dictionary = {}
+var _api_conectada: bool = false
+
+
+func _ready() -> void:
+	_cargar_cola_sync()
+	_sync_timer = Timer.new()
+	_sync_timer.name = "SyncDebounceTimer"
+	_sync_timer.one_shot = true
+	_sync_timer.wait_time = SYNC_DEBOUNCE_SEC
+	add_child(_sync_timer)
+	_sync_timer.timeout.connect(_on_sync_debounce_timeout)
+	call_deferred("_conectar_api_client")
 
 
 func _ready() -> void:
@@ -277,6 +303,9 @@ func completar_incidente(id_incidente: String, siguiente_incidente: String = "")
 			if not inc_patch.is_empty():
 				api.call("sync", {}, inc_patch)
 	progreso_actualizado.emit()
+	var gestor_logros: Node = get_node_or_null("/root/GestorLogros")
+	if gestor_logros != null and gestor_logros.has_method("registrar_incidente_completado"):
+		gestor_logros.registrar_incidente_completado(id_incidente)
 
 
 func descontar_vida(cantidad: int = 1) -> int:
@@ -310,7 +339,10 @@ func guardar_progreso() -> Error:
 	cfg.set_value("incidentes", "completados", incidentes_completados)
 	cfg.set_value("incidentes", "vidas_maximas", vidas_maximas)
 	cfg.set_value("incidentes", "vidas_actuales", vidas_actuales)
-	return cfg.save(RUTA_GUARDADO)
+	var err: Error = cfg.save(RUTA_GUARDADO)
+	if err == OK:
+		_marcar_sync_pendiente()
+	return err
 
 
 func _cargar_seccion_incidentes(cfg: ConfigFile) -> void:
@@ -379,3 +411,352 @@ func _normalizar_lista_strings(origen: Variant, respaldo: Array[String]) -> Arra
 	if resultado.is_empty():
 		return respaldo.duplicate()
 	return resultado
+
+
+func tiene_cambios_pendientes_sync() -> bool:
+	return bool(_sync_queue.get("dirty", false))
+
+
+func forzar_sync_nube() -> void:
+	if is_instance_valid(_sync_timer):
+		_sync_timer.stop()
+	_enviar_sync_nube()
+
+
+func exportar_snapshot_local_api() -> Dictionary:
+	var story_patch: Dictionary = {
+		"current_day": clampi(dia_actual, DIA_MINIMO, DIA_MAXIMO),
+		"instructor_mode": modo_instructor,
+		"inherited_integrity": clampi(integridad_heredada, 0, 100),
+		"inherited_threat": clampi(amenaza_heredada, 0, 100),
+		"has_inherited_state": tiene_estado_heredado,
+		"completed_steps": pasos_completados.duplicate(true),
+		"revision": int(_sync_queue.get("story_revision", 0)),
+	}
+
+	var incidents_patch: Dictionary = {}
+	var inc_revs: Dictionary = _obtener_incident_revisions()
+	var ids_locales: Array[String] = ["incidente_01", "incidente_02", "incidente_03", "incidente_04"]
+	for local_id: String in ids_locales:
+		var api_id: String = _local_a_api_incidente(local_id)
+		var status: String = "pending"
+		if incidentes_completados.has(local_id):
+			status = "completed"
+		elif incidente_actual == local_id:
+			status = "in_progress"
+		incidents_patch[api_id] = {
+			"status": status,
+			"unlocked": incidentes_desbloqueados.has(local_id),
+			"revision": int(inc_revs.get(api_id, 0)),
+		}
+
+	return {
+		"story": story_patch,
+		"incidents": incidents_patch,
+	}
+
+
+func resolver_conflicto_mantener_local() -> void:
+	if not _ultimo_conflicto_servidor.is_empty():
+		_actualizar_revisiones_desde_snapshot(_ultimo_conflicto_servidor)
+	_ultimo_conflicto_servidor = {}
+	_sync_queue["dirty"] = true
+	_sync_queue["updated_at"] = int(Time.get_unix_time_from_system())
+	_guardar_cola_sync()
+	_enviar_sync_nube()
+
+
+func resolver_conflicto_usar_nube(server_snapshot: Dictionary = {}) -> void:
+	var fuente: Dictionary = server_snapshot if not server_snapshot.is_empty() else _ultimo_conflicto_servidor
+	if fuente.is_empty():
+		return
+	_crear_backup_pre_sync()
+	_aplicar_snapshot_servidor(fuente)
+	_actualizar_revisiones_desde_snapshot(fuente)
+	_ultimo_conflicto_servidor = {}
+	_sync_queue["dirty"] = false
+	_sync_queue["updated_at"] = int(Time.get_unix_time_from_system())
+	_guardar_cola_sync()
+	_guardar_progreso_local_sin_sync()
+	progreso_actualizado.emit()
+
+
+func _conectar_api_client() -> void:
+	if _api_conectada:
+		return
+	var api: Node = get_node_or_null("/root/ApiClient")
+	if api == null:
+		return
+	_api_conectada = true
+	if api.has_signal("auth_state_changed"):
+		api.auth_state_changed.connect(_on_api_auth_state_changed)
+	if api.has_signal("session_loaded"):
+		api.session_loaded.connect(_on_api_session_loaded)
+	if api.has_signal("sync_succeeded"):
+		api.sync_succeeded.connect(_on_api_sync_succeeded)
+	if api.has_signal("sync_conflict"):
+		api.sync_conflict.connect(_on_api_sync_conflict)
+
+
+func _on_api_auth_state_changed(new_state: int, user: Dictionary) -> void:
+	# 2 == ApiClient.AuthState.AUTHENTICATED
+	if new_state == 2:
+		var uid: String = str(user.get("id", user.get("username", "")))
+		var prev_uid: String = str(_sync_queue.get("user_id", ""))
+		if not uid.is_empty():
+			if prev_uid != uid and not prev_uid.is_empty():
+				_sync_queue["story_revision"] = 0
+				_sync_queue["incident_revisions"] = {}
+			_sync_queue["user_id"] = uid
+			_guardar_cola_sync()
+
+
+func _on_api_session_loaded(snapshot: Dictionary) -> void:
+	var user_raw: Variant = snapshot.get("user", {})
+	if user_raw is Dictionary:
+		var uid: String = str((user_raw as Dictionary).get("id", (user_raw as Dictionary).get("username", "")))
+		if not uid.is_empty():
+			_sync_queue["user_id"] = uid
+
+	if snapshot.has("story") or snapshot.has("incidents"):
+		if not bool(_sync_queue.get("dirty", false)):
+			_actualizar_revisiones_desde_snapshot(snapshot)
+			_guardar_cola_sync()
+		else:
+			_on_sync_debounce_timeout()
+	elif bool(_sync_queue.get("dirty", false)):
+		_marcar_sync_pendiente()
+
+
+func _on_api_sync_succeeded(snapshot: Dictionary) -> void:
+	if snapshot.has("story") or snapshot.has("incidents"):
+		_actualizar_revisiones_desde_snapshot(snapshot)
+	elif snapshot.get("current") is Dictionary:
+		_actualizar_revisiones_desde_snapshot(snapshot["current"] as Dictionary)
+	_ultimo_conflicto_servidor = {}
+	_sync_queue["dirty"] = false
+	_sync_queue["updated_at"] = int(Time.get_unix_time_from_system())
+	_guardar_cola_sync()
+
+
+func _on_api_sync_conflict(server_snapshot: Dictionary, _pending_payload: Dictionary) -> void:
+	_crear_backup_pre_sync()
+	_actualizar_revisiones_desde_snapshot(server_snapshot)
+	var local_snapshot: Dictionary = exportar_snapshot_local_api()
+
+	var hay_conflicto_real: bool = _intentar_merge_aditivo_o_detectar_conflicto(server_snapshot)
+	_guardar_cola_sync()
+
+	if hay_conflicto_real:
+		_ultimo_conflicto_servidor = server_snapshot.duplicate(true)
+		_sync_queue["dirty"] = true
+		_guardar_cola_sync()
+		conflicto_sync_detectado.emit(server_snapshot.duplicate(true), local_snapshot)
+	else:
+		_ultimo_conflicto_servidor = {}
+		_guardar_progreso_local_sin_sync()
+		_sync_queue["dirty"] = true
+		_guardar_cola_sync()
+		progreso_actualizado.emit()
+		_enviar_sync_nube()
+
+
+func _intentar_merge_aditivo_o_detectar_conflicto(server_snapshot: Dictionary) -> bool:
+	var conflicto_real: bool = false
+
+	# Merge determinista aditivo de incidentes: completed gana sobre in_progress/pending
+	var inc_srv_raw: Variant = server_snapshot.get("incidents", {})
+	if inc_srv_raw is Dictionary:
+		var inc_srv: Dictionary = inc_srv_raw as Dictionary
+		for api_id_var: Variant in inc_srv.keys():
+			var api_id: String = str(api_id_var)
+			var local_id: String = _api_a_local_incidente(api_id)
+			var entry_raw: Variant = inc_srv[api_id_var]
+			if not (entry_raw is Dictionary):
+				continue
+			var entry: Dictionary = entry_raw as Dictionary
+			var srv_status: String = str(entry.get("status", "pending"))
+			var srv_unlocked: bool = bool(entry.get("unlocked", false))
+			if srv_unlocked and not incidentes_desbloqueados.has(local_id):
+				incidentes_desbloqueados.append(local_id)
+			if srv_status == "completed" and not incidentes_completados.has(local_id):
+				incidentes_completados.append(local_id)
+				var sig: String = DatosIncidentesScript.obtener_siguiente_id(local_id)
+				if not sig.is_empty() and not incidentes_desbloqueados.has(sig):
+					incidentes_desbloqueados.append(sig)
+
+	# Historia: si los días difieren sustancialmente o el estado difiere, reportar conflicto real
+	var story_srv_raw: Variant = server_snapshot.get("story", {})
+	if story_srv_raw is Dictionary:
+		var story_srv: Dictionary = story_srv_raw as Dictionary
+		var srv_day: int = clampi(int(story_srv.get("current_day", dia_actual)), DIA_MINIMO, DIA_MAXIMO)
+		var srv_mode: bool = bool(story_srv.get("instructor_mode", modo_instructor))
+		if srv_day != dia_actual:
+			conflicto_real = true
+		elif srv_mode != modo_instructor:
+			conflicto_real = true
+		else:
+			var srv_int: int = clampi(int(story_srv.get("inherited_integrity", integridad_heredada)), 0, 100)
+			var srv_thr: int = clampi(int(story_srv.get("inherited_threat", amenaza_heredada)), 0, 100)
+			if srv_int != integridad_heredada or srv_thr != amenaza_heredada:
+				conflicto_real = true
+
+	return conflicto_real
+
+
+func _aplicar_snapshot_servidor(snapshot: Dictionary) -> void:
+	var story_raw: Variant = snapshot.get("story", {})
+	if story_raw is Dictionary:
+		var story: Dictionary = story_raw as Dictionary
+		if story.has("current_day"):
+			dia_actual = clampi(int(story.get("current_day", 1)), DIA_MINIMO, DIA_MAXIMO)
+		if story.has("instructor_mode"):
+			modo_instructor = bool(story.get("instructor_mode", true))
+		if story.has("inherited_integrity"):
+			integridad_heredada = clampi(int(story.get("inherited_integrity", 100)), 0, 100)
+		if story.has("inherited_threat"):
+			amenaza_heredada = clampi(int(story.get("inherited_threat", 0)), 0, 100)
+		if story.has("has_inherited_state"):
+			tiene_estado_heredado = bool(story.get("has_inherited_state", false))
+		var steps_raw: Variant = story.get("completed_steps", null)
+		if steps_raw is Dictionary:
+			pasos_completados = (steps_raw as Dictionary).duplicate(true)
+
+	var inc_raw: Variant = snapshot.get("incidents", {})
+	if inc_raw is Dictionary:
+		var inc_dict: Dictionary = inc_raw as Dictionary
+		var nuevos_desbloqueados: Array[String] = [INCIDENTE_INICIAL]
+		var nuevos_completados: Array[String] = []
+		for api_id_var: Variant in inc_dict.keys():
+			var local_id: String = _api_a_local_incidente(str(api_id_var))
+			var entry_raw: Variant = inc_dict[api_id_var]
+			if not (entry_raw is Dictionary):
+				continue
+			var entry: Dictionary = entry_raw as Dictionary
+			if bool(entry.get("unlocked", false)) and not nuevos_desbloqueados.has(local_id):
+				nuevos_desbloqueados.append(local_id)
+			if str(entry.get("status", "pending")) == "completed":
+				if not nuevos_completados.has(local_id):
+					nuevos_completados.append(local_id)
+				if not nuevos_desbloqueados.has(local_id):
+					nuevos_desbloqueados.append(local_id)
+				var sig: String = DatosIncidentesScript.obtener_siguiente_id(local_id)
+				if not sig.is_empty() and not nuevos_desbloqueados.has(sig):
+					nuevos_desbloqueados.append(sig)
+		incidentes_desbloqueados = nuevos_desbloqueados
+		incidentes_completados = nuevos_completados
+
+
+func _actualizar_revisiones_desde_snapshot(snapshot: Dictionary) -> void:
+	var story_raw: Variant = snapshot.get("story", {})
+	if story_raw is Dictionary and (story_raw as Dictionary).has("revision"):
+		_sync_queue["story_revision"] = int((story_raw as Dictionary).get("revision", 0))
+
+	var inc_revs: Dictionary = _obtener_incident_revisions()
+	var inc_raw: Variant = snapshot.get("incidents", {})
+	if inc_raw is Dictionary:
+		var inc_dict: Dictionary = inc_raw as Dictionary
+		for api_id_var: Variant in inc_dict.keys():
+			var entry_raw: Variant = inc_dict[api_id_var]
+			if entry_raw is Dictionary and (entry_raw as Dictionary).has("revision"):
+				inc_revs[str(api_id_var)] = int((entry_raw as Dictionary).get("revision", 0))
+	_sync_queue["incident_revisions"] = inc_revs
+
+
+func _obtener_incident_revisions() -> Dictionary:
+	var revs_raw: Variant = _sync_queue.get("incident_revisions", {})
+	if revs_raw is Dictionary:
+		return (revs_raw as Dictionary).duplicate(true)
+	return {}
+
+
+func _marcar_sync_pendiente() -> void:
+	_sync_queue["dirty"] = true
+	_sync_queue["updated_at"] = int(Time.get_unix_time_from_system())
+	_guardar_cola_sync()
+	if is_instance_valid(_sync_timer):
+		_sync_timer.start(SYNC_DEBOUNCE_SEC)
+
+
+func _on_sync_debounce_timeout() -> void:
+	_enviar_sync_nube()
+
+
+func _enviar_sync_nube() -> void:
+	if not bool(_sync_queue.get("dirty", false)):
+		return
+	var api: Node = get_node_or_null("/root/ApiClient")
+	if api == null or not api.has_method("sync_progress"):
+		return
+	var snapshot: Dictionary = exportar_snapshot_local_api()
+	api.sync_progress(snapshot.get("story", {}), snapshot.get("incidents", {}))
+
+
+func _guardar_progreso_local_sin_sync() -> Error:
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.set_value("campana", "dia_actual", dia_actual)
+	cfg.set_value("campana", "modo_instructor", modo_instructor)
+	cfg.set_value("campana", "integridad_heredada", integridad_heredada)
+	cfg.set_value("campana", "amenaza_heredada", amenaza_heredada)
+	cfg.set_value("campana", "tiene_estado_heredado", tiene_estado_heredado)
+	cfg.set_value("incidentes", "desbloqueados", incidentes_desbloqueados)
+	cfg.set_value("incidentes", "completados", incidentes_completados)
+	cfg.set_value("incidentes", "vidas_maximas", vidas_maximas)
+	cfg.set_value("incidentes", "vidas_actuales", vidas_actuales)
+	return cfg.save(RUTA_GUARDADO)
+
+
+func _crear_backup_pre_sync() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.set_value("campana", "dia_actual", dia_actual)
+	cfg.set_value("campana", "modo_instructor", modo_instructor)
+	cfg.set_value("campana", "integridad_heredada", integridad_heredada)
+	cfg.set_value("campana", "amenaza_heredada", amenaza_heredada)
+	cfg.set_value("campana", "tiene_estado_heredado", tiene_estado_heredado)
+	cfg.set_value("incidentes", "desbloqueados", incidentes_desbloqueados)
+	cfg.set_value("incidentes", "completados", incidentes_completados)
+	cfg.set_value("incidentes", "vidas_maximas", vidas_maximas)
+	cfg.set_value("incidentes", "vidas_actuales", vidas_actuales)
+	cfg.set_value("backup", "timestamp", int(Time.get_unix_time_from_system()))
+	cfg.set_value("backup", "user_id", str(_sync_queue.get("user_id", "")))
+	cfg.save(RUTA_BACKUP_PRE_SYNC)
+
+
+func _cargar_cola_sync() -> void:
+	if not FileAccess.file_exists(RUTA_SYNC_QUEUE):
+		return
+	var f: FileAccess = FileAccess.open(RUTA_SYNC_QUEUE, FileAccess.READ)
+	if f == null:
+		return
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if parsed is Dictionary:
+		var d: Dictionary = parsed as Dictionary
+		_sync_queue["user_id"] = str(d.get("user_id", ""))
+		_sync_queue["story_revision"] = int(d.get("story_revision", 0))
+		var revs_raw: Variant = d.get("incident_revisions", {})
+		_sync_queue["incident_revisions"] = (revs_raw as Dictionary).duplicate(true) if revs_raw is Dictionary else {}
+		_sync_queue["dirty"] = bool(d.get("dirty", false))
+		_sync_queue["updated_at"] = int(d.get("updated_at", 0))
+
+
+func _guardar_cola_sync() -> void:
+	var f: FileAccess = FileAccess.open(RUTA_SYNC_QUEUE, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(_sync_queue, "\t"))
+	f.close()
+
+
+func _local_a_api_incidente(local_id: String) -> String:
+	var api: Node = get_node_or_null("/root/ApiClient")
+	if api != null and api.has_method("incident_id_to_api"):
+		return str(api.incident_id_to_api(local_id))
+	return local_id
+
+
+func _api_a_local_incidente(api_id: String) -> String:
+	var api: Node = get_node_or_null("/root/ApiClient")
+	if api != null and api.has_method("api_id_to_incident"):
+		return str(api.api_id_to_incident(api_id))
+	return api_id

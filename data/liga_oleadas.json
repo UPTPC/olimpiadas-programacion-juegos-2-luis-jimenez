@@ -1,15 +1,21 @@
 {
   "version": 1,
   "modo": "liga_sector_7",
-  "nota": "Catalogo local de oleadas de telemetria para simulacion. El ranking competitivo real debe validarse en backend.",
+  "nota": "Catalogo activo de oleadas CTF de Liga Sector 7. Sincronizado con api/_lib/liga_catalog.ts. El ranking competitivo real se valida en backend.",
   "oleadas": [
     {
-      "id": "med_os_01",
-      "codigo": "MED-OS",
-      "titulo": "Monitor Clínico MED-OS",
-      "descripcion": "Correlación de accesos y anomalías en terminal biomédica aislada.",
+      "id": "ctf_forense_01",
+      "codigo": "CTF-FOR-01",
+      "mode": "ranked",
+      "access_tier": "open",
+      "titulo": "Operación Bandera Fantasma",
+      "descripcion": "Análisis forense CTF en capas: extracción de metadatos, decodificación Base64 y captura de bandera S7{...}.",
+      "formato_bandera": "S7{...}",
+      "dificultad": "Nivel Operativo // Forense CTF",
+      "entorno": "Runner CTF aislado con cronómetro y evidencia",
+      "condiciones": "3 checks de auditoría // bandera S7{...}",
       "ventana": {
-        "inicio_utc": "2026-01-01T00:00:00Z",
+        "inicio_utc": "2025-01-01T00:00:00Z",
         "fin_utc": "2027-12-31T23:59:59Z",
         "duracion_objetivo_seg": 180
       },
@@ -19,23 +25,23 @@
       "checks": [
         {
           "orden": 1,
-          "id": "med_check_1",
-          "titulo": "Identificar sesión anómala",
-          "detalle": "Detectar el usuario de servicio fuera de horario en registros de acceso.",
+          "id": "ctf_for_01_meta",
+          "titulo": "Extraer metadato oculto",
+          "detalle": "Localizar el token Base64 incrustado en la cabecera de evidencia.",
           "peso": 1
         },
         {
           "orden": 2,
-          "id": "med_check_2",
-          "titulo": "Cruzar marca temporal con red",
-          "detalle": "Vincular el evento clínico con la conexión saliente cifrada.",
+          "id": "ctf_for_01_decode",
+          "titulo": "Decodificar vector en capas",
+          "detalle": "Convertir el payload Base64 a texto plano para reconstruir la bandera.",
           "peso": 1
         },
         {
           "orden": 3,
-          "id": "med_check_3",
-          "titulo": "Confirmar hash del volcado",
-          "detalle": "Validar la firma del archivo extraído antes de sellar el nodo.",
+          "id": "ctf_for_01_flag",
+          "titulo": "Validar bandera S7{...}",
+          "detalle": "Ingresar y confirmar la bandera en formato S7{...} para sellar el intento.",
           "peso": 1
         }
       ]
@@ -43,8 +49,14 @@
     {
       "id": "scada_red_01",
       "codigo": "SCADA-RED",
+      "mode": "ranked",
+      "access_tier": "open",
       "titulo": "Subestación SCADA-RED",
       "descripcion": "Trazado de comandos remotos sobre red industrial segmentada.",
+      "formato_bandera": "S7{...}",
+      "dificultad": "Nivel Avanzado // Red Industrial",
+      "entorno": "Runner CTF aislado sobre topología SCADA",
+      "condiciones": "3 checks de auditoría // ventana histórica",
       "ventana": {
         "inicio_utc": "2026-01-01T00:00:00Z",
         "fin_utc": "2026-01-07T23:59:59Z",

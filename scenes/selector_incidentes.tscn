@@ -1,6 +1,95 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/selector_incidentes.gd" id="1_selector"]
+[ext_resource type="Texture2D" path="res://assets/icons/elysium_logo.svg" id="2_logo"]
+[ext_resource type="Shader" path="res://shaders/fondo_elysium.gdshader" id="3_fondo"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fondo"]
+shader = ExtResource("3_fondo")
+shader_parameter/color_top = Color(0.078, 0.102, 0.133, 1)
+shader_parameter/color_bottom = Color(0.051, 0.067, 0.09, 1)
+shader_parameter/color_glow = Color(0.239, 0.682, 0.914, 1)
+shader_parameter/glow_strength = 0.09
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_resumen_pill"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.086, 0.125, 0.173, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.38)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_volver_normal"]
+content_margin_left = 24.0
+content_margin_top = 10.0
+content_margin_right = 24.0
+content_margin_bottom = 10.0
+bg_color = Color(0.086, 0.106, 0.133, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.188, 0.212, 0.239, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_volver_hover"]
+content_margin_left = 24.0
+content_margin_top = 10.0
+content_margin_right = 24.0
+content_margin_bottom = 10.0
+bg_color = Color(0.118, 0.161, 0.22, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.545, 0.58, 0.62, 0.85)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_volver_pressed"]
+content_margin_left = 24.0
+content_margin_top = 10.0
+content_margin_right = 24.0
+content_margin_bottom = 10.0
+bg_color = Color(0.051, 0.067, 0.09, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.72)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_volver_focus"]
+content_margin_left = 24.0
+content_margin_top = 10.0
+content_margin_right = 24.0
+content_margin_bottom = 10.0
+bg_color = Color(0.118, 0.161, 0.22, 0.35)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [node name="SelectorIncidentes" type="Control"]
 layout_mode = 3
@@ -12,13 +101,24 @@ grow_vertical = 2
 script = ExtResource("1_selector")
 
 [node name="Fondo" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_fondo")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.0235294, 0.0392157, 0.0313726, 1)
+mouse_filter = 2
+color = Color(0.078, 0.102, 0.133, 1)
+
+[node name="AcentoSuperior" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 2.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.239, 0.682, 0.914, 0.48)
 
 [node name="Margen" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -27,27 +127,67 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 36
 theme_override_constants/margin_bottom = 24
 
 [node name="ContenedorPrincipal" type="VBoxContainer" parent="Margen"]
 layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="HeaderSuperior" type="HBoxContainer" parent="Margen/ContenedorPrincipal"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 14
 
-[node name="TituloPantalla" type="Label" parent="Margen/ContenedorPrincipal"]
-unique_name_in_owner = true
+[node name="IdentidadSO" type="HBoxContainer" parent="Margen/ContenedorPrincipal/HeaderSuperior"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "MODO INDEPENDIENTE :: INCIDENTES"
-horizontal_alignment = 1
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
 
-[node name="EstadoResumen" type="Label" parent="Margen/ContenedorPrincipal"]
+[node name="LogoSO" type="TextureRect" parent="Margen/ContenedorPrincipal/HeaderSuperior/IdentidadSO"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("2_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TextosTitulo" type="VBoxContainer" parent="Margen/ContenedorPrincipal/HeaderSuperior/IdentidadSO"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 1
+
+[node name="TituloPantalla" type="Label" parent="Margen/ContenedorPrincipal/HeaderSuperior/IdentidadSO/TextosTitulo"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Incidentes completados: 0 / 0"
-horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_font_sizes/font_size = 20
+text = "Incidentes Independientes"
+
+[node name="SubtituloPantalla" type="Label" parent="Margen/ContenedorPrincipal/HeaderSuperior/IdentidadSO/TextosTitulo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 0.92)
+theme_override_font_sizes/font_size = 12
+text = "Elysium OS (Sector Siete) · Escenarios aislados de respuesta forense"
+
+[node name="ResumenPill" type="PanelContainer" parent="Margen/ContenedorPrincipal/HeaderSuperior"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_resumen_pill")
+
+[node name="EstadoResumen" type="Label" parent="Margen/ContenedorPrincipal/HeaderSuperior/ResumenPill"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 1)
+theme_override_font_sizes/font_size = 12
+text = "Disponibles: 0 / 0 · Completados: 0 / 0"
+
+[node name="SeparadorHeader" type="HSeparator" parent="Margen/ContenedorPrincipal"]
+modulate = Color(0.239, 0.682, 0.914, 0.24)
+layout_mode = 2
 
 [node name="ScrollIncidentes" type="ScrollContainer" parent="Margen/ContenedorPrincipal"]
 layout_mode = 2
@@ -58,7 +198,7 @@ horizontal_scroll_mode = 0
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
 [node name="BarraInferior" type="HBoxContainer" parent="Margen/ContenedorPrincipal"]
 layout_mode = 2
@@ -66,6 +206,14 @@ alignment = 1
 
 [node name="BotonVolver" type="Button" parent="Margen/ContenedorPrincipal/BarraInferior"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 44)
+custom_minimum_size = Vector2(210, 42)
 layout_mode = 2
-text = "VOLVER AL MENÚ"
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_colors/font_hover_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_colors/font_pressed_color = Color(0.239, 0.682, 0.914, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_volver_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_volver_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_volver_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_volver_focus")
+text = "Volver al menú"

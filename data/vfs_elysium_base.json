@@ -45,7 +45,7 @@
       "grupo": "root",
       "fecha": "dic 21 08:00",
       "readonly": true,
-      "contenido": "============================================================\n  [E] CORPORACIÓN ELYSIUM — DSI-OS-K-7.1 (NODE-S7)\n  PROYECTO QUIMERA :: SISTEMA OPERATIVO DE SEGURIDAD\n  Acceso monitoreado. Toda actividad queda en /var/log/elysium.log\n============================================================\n"
+      "contenido": "============================================================\n  [E] CORPORACIÓN ELYSIUM — Elysium OS (Sector Siete) (NODE-S7)\n  PROYECTO QUIMERA :: SISTEMA OPERATIVO DE SEGURIDAD\n  Acceso monitoreado. Toda actividad queda en /var/log/elysium.log\n============================================================\n"
     },
     "/dev": {
       "tipo": "dir",
@@ -81,7 +81,7 @@
       "grupo": "root",
       "fecha": "dic 21 08:00",
       "readonly": true,
-      "contenido": "PRETTY_NAME=\"Elysium OS (Sector Siete) 2.4 LTS\"\nNAME=\"Elysium OS\"\nVERSION_ID=\"2.4\"\nVERSION=\"2.4 LTS (Quimera)\"\nID=elysium\nID_LIKE=debian\nHOME_URL=\"https://intranet.elysium.s7/\"\nSUPPORT_URL=\"https://mesa-ayuda.elysium.s7/\"\nBUILD_ID=\"DSI-OS-K-7.1\"\n"
+      "contenido": "PRETTY_NAME=\"Elysium OS (Sector Siete) 2.4\"\nNAME=\"Elysium OS\"\nVERSION_ID=\"2.4\"\nVERSION=\"2.4 (Quimera)\"\nID=elysium\nID_LIKE=arch\nHOME_URL=\"https://intranet.elysium.s7/\"\nSUPPORT_URL=\"https://mesa-ayuda.elysium.s7/\"\nBUILD_ID=\"rolling\"\n"
     },
     "/etc/passwd": {
       "tipo": "file",
@@ -99,7 +99,7 @@
       "grupo": "root",
       "fecha": "dic 21 08:00",
       "readonly": true,
-      "contenido": "127.0.0.1\tlocalhost\n127.0.1.1\telysium-s7-node01.elysium.local elysium-s7-node01\n10.7.0.1\tgateway-s7.elysium.local\n10.7.0.21\tdb-movihistoria.elysium.local\n10.7.0.55\tnodo-legacy-23.elysium.local\n10.7.0.99\tnucleo-quimera.elysium.local\n"
+      "contenido": "127.0.0.1\tlocalhost\n127.0.1.1\telysium-s7-node01.elysium.local elysium-s7-node01\n10.7.0.1\tgateway-s7.elysium.local\n10.7.0.21\tdb-movihistoria.elysium.local\n10.7.0.55\tnodo-legacy-23.elysium.local\n10.7.0.99\tnodo-interno-s7.elysium.local\n"
     },
     "/etc/fstab": {
       "tipo": "file",
@@ -137,7 +137,7 @@
       "fecha": "dic 23 02:15",
       "dia_minimo": 5,
       "readonly": true,
-      "contenido": "# Tarea programada de mantenimiento interno — SIN TICKET\nSHELL=/bin/sh\nPATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin\n30 3 * * * root /opt/.oculto/limpiar_qproject.sh --silencioso --purgar-rastros\n"
+      "contenido": "# Tarea programada de mantenimiento interno — SIN TICKET\nSHELL=/bin/sh\nPATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin\n30 3 * * * root /opt/elysium-suite/limpiador_qproject.sh --silencioso --purgar-rastros\n"
     },
     "/etc/ssh": {
       "tipo": "dir",
@@ -318,7 +318,7 @@
       "grupo": "soporte",
       "fecha": "dic 21 07:45",
       "readonly": false,
-      "contenido": "#!/bin/bash\n# Parche rápido de autocompletado — DSI-OS-K-7.1\necho \"[INFO] Verificando entorno Konsole Sector Siete...\"\necho \"[OK] Parche v2.0 ya aplicado en el sistema.\"\n"
+      "contenido": "#!/bin/bash\n# Parche rápido de autocompletado — Elysium OS (Sector Siete)\necho \"[INFO] Verificando entorno Konsole Sector Siete...\"\necho \"[OK] Parche v2.0 ya aplicado en el sistema.\"\n"
     },
     "/home/soporte/Descargas/reporte_preliminar_s7.log": {
       "tipo": "file",
@@ -339,7 +339,7 @@
       "tipo_mime": "Archivo comprimido ZIP (application/zip)",
       "descripcion": "Respaldo comprimido de notas de turno anteriores (19/12–20/12). SHA256 verificado.",
       "readonly": false,
-      "contenido": "[ARCHIVO COMPRIMIDO SIMULADO] respaldo_notas.zip (48128 bytes) — Notas de turno 19/12–20/12\n"
+      "contenido": "[BLOB BINARIO · VISTA PREVIA DESHABILITADA] respaldo_notas.zip (48128 bytes) — Notas de turno 19/12–20/12\n"
     },
     "/home/soporte/Música": {
       "tipo": "dir",
@@ -358,9 +358,9 @@
       "tamano": 148224,
       "fecha": "dic 21 08:02",
       "tipo_mime": "Audio Ogg Vorbis (audio/ogg)",
-      "descripcion": "Señal acústica de advertencia del núcleo DSI-OS-K-7.1 (duración 0:04, 48 kHz estéreo).",
+      "descripcion": "Señal acústica de advertencia del núcleo Elysium OS (Sector Siete) (duración 0:04, 48 kHz estéreo).",
       "readonly": false,
-      "contenido": "[AUDIO SIMULADO] alerta_sistema.ogg — Señal acústica DSI-OS-K-7.1 (0:04, 48 kHz)\n"
+      "contenido": "[BLOB BINARIO · VISTA PREVIA DESHABILITADA] alerta_sistema.ogg — Señal acústica Elysium OS (Sector Siete) (0:04, 48 kHz)\n"
     },
     "/home/soporte/Música/elysium_ambient.mp3": {
       "tipo": "file",
@@ -372,7 +372,7 @@
       "tipo_mime": "Audio MP3 (audio/mpeg)",
       "descripcion": "Pista ambiental corporativa utilizada durante turnos de monitoreo en Sector Siete (duración 2:58, 192 kbps).",
       "readonly": false,
-      "contenido": "[AUDIO SIMULADO] elysium_ambient.mp3 — Ambiente monitoreo Sector Siete (2:58, 192 kbps)\n"
+      "contenido": "[BLOB BINARIO · VISTA PREVIA DESHABILITADA] elysium_ambient.mp3 — Ambiente monitoreo Sector Siete (2:58, 192 kbps)\n"
     },
     "/home/soporte/Música/radio_turno_s7.wav": {
       "tipo": "file",
@@ -384,7 +384,7 @@
       "tipo_mime": "Audio WAV PCM (audio/wav)",
       "descripcion": "Grabación de prueba del canal interno de soporte Sector Siete (duración 0:15, 44.1 kHz).",
       "readonly": false,
-      "contenido": "[AUDIO SIMULADO] radio_turno_s7.wav — Prueba de canal interno soporte S7 (0:15, 44.1 kHz)\n"
+      "contenido": "[BLOB BINARIO · VISTA PREVIA DESHABILITADA] radio_turno_s7.wav — Prueba de canal interno soporte S7 (0:15, 44.1 kHz)\n"
     },
     "/home/soporte/Imágenes": {
       "tipo": "dir",
@@ -416,7 +416,7 @@
         "Comment": "Emblema oficial Proyecto Quimera v2.0"
       },
       "readonly": false,
-      "contenido": "[IMAGEN SIMULADA] logo_elysium.png — Emblema Corporación Elysium (1024×1024, RGBA)\n"
+      "contenido": "[BLOB BINARIO · VISTA PREVIA DESHABILITADA] logo_elysium.png — Emblema Corporación Elysium (1024×1024, RGBA)\n"
     },
     "/home/soporte/Imágenes/mapa_red_s7.png": {
       "tipo": "file",
@@ -439,7 +439,7 @@
         "Comment": "Subred 10.7.0.0/24 — revisar nodo legacy 10.7.0.55"
       },
       "readonly": false,
-      "contenido": "[IMAGEN SIMULADA] mapa_red_s7.png — Topología SEC7-LAN (1920×1080)\n"
+      "contenido": "[BLOB BINARIO · VISTA PREVIA DESHABILITADA] mapa_red_s7.png — Topología SEC7-LAN (1920×1080)\n"
     },
     "/home/soporte/Imágenes/captura_auditoria_01.jpg": {
       "tipo": "file",
@@ -463,7 +463,7 @@
         "Comment": "[S7-NOTA] Conexion detectada desde nodo 10.7.0.55 hacia puerto 2323 (Sector Siete)"
       },
       "readonly": false,
-      "contenido": "[IMAGEN SIMULADA] captura_auditoria_01.jpg — Evidencia puerto 2323/tcp (1920×1080)\n"
+      "contenido": "[BLOB BINARIO · VISTA PREVIA DESHABILITADA] captura_auditoria_01.jpg — Evidencia puerto 2323/tcp (1920×1080)\n"
     },
     "/home/soporte/Imágenes/credencial_alfa7.png": {
       "tipo": "file",
@@ -486,7 +486,7 @@
         "Comment": "Acreditación ALFA-7 · Acceso restringido a /sector7 hasta Día 2"
       },
       "readonly": false,
-      "contenido": "[IMAGEN SIMULADA] credencial_alfa7.png — Acreditación Operador ALFA-7 (800×512)\n"
+      "contenido": "[BLOB BINARIO · VISTA PREVIA DESHABILITADA] credencial_alfa7.png — Acreditación Operador ALFA-7 (800×512)\n"
     },
     "/home/soporte/Vídeos": {
       "tipo": "dir",
@@ -507,7 +507,7 @@
       "tipo_mime": "Vídeo MP4 H.264 (video/mp4)",
       "descripcion": "Cápsula de bienvenida e inducción de seguridad para nuevos ingresos de Sector Siete (duración 3:42, 1080p).",
       "readonly": false,
-      "contenido": "[VÍDEO SIMULADO] induccion_operador_s7.mp4 — Inducción Sector Siete (3:42, 1080p)\n"
+      "contenido": "[BLOB BINARIO · VISTA PREVIA DESHABILITADA] induccion_operador_s7.mp4 — Inducción Sector Siete (3:42, 1080p)\n"
     },
     "/home/soporte/Vídeos/camara_pasillo_b2.mp4": {
       "tipo": "file",
@@ -519,7 +519,7 @@
       "tipo_mime": "Vídeo MP4 H.264 (video/mp4)",
       "descripcion": "Registro de cámara de acceso al cuarto de servidores B2 correspondiente a la ventana horaria del incidente Telnet (0:48, 720p).",
       "readonly": false,
-      "contenido": "[VÍDEO SIMULADO] camara_pasillo_b2.mp4 — CCTV acceso B2 03:12–03:13 (0:48, 720p)\n"
+      "contenido": "[BLOB BINARIO · VISTA PREVIA DESHABILITADA] camara_pasillo_b2.mp4 — CCTV acceso B2 03:12–03:13 (0:48, 720p)\n"
     },
     "/home/soporte/Vídeos/demo_terminal.webm": {
       "tipo": "file",
@@ -531,7 +531,7 @@
       "tipo_mime": "Vídeo WebM VP9 (video/webm)",
       "descripcion": "Demostración rápida de autocompletado Tab, tuberías y redirecciones en Konsole (1:25, 720p).",
       "readonly": false,
-      "contenido": "[VÍDEO SIMULADO] demo_terminal.webm — Demo Konsole (1:25, 720p)\n"
+      "contenido": "[BLOB BINARIO · VISTA PREVIA DESHABILITADA] demo_terminal.webm — Demo Konsole (1:25, 720p)\n"
     },
     "/home/soporte/practica_dia1": {
       "tipo": "dir",
@@ -873,7 +873,7 @@
       "fecha": "dic 25 00:05",
       "dia_minimo": 7,
       "readonly": true,
-      "contenido": "[DÍA 1] Usuario soporte inicia inducción en NODE-S7 y detecta anomalía en chequeo_red.log\n[DÍA 1] Metadatos de captura_auditoria_01.jpg apuntan a una sesión interna fuera de turno\n[DÍA 2] Ascenso a operador: intrusión simulada desde IP 10.7.0.15 hacia puerto 2323/tcp\n[DÍA 2] Contención aplicada sobre telnetd (PID 1088) y evidencia inicial sellada\n[DÍA 3] Acceso grupo sector7: hallazgo de dump_memoria.bin y archivo oculto .oculto_q3\n[DÍA 3] Cadenas forenses revelan etiqueta Q_STAGE=03 y pista no_es_externo\n[DÍA 4] Ascenso a auditor: descifrado de doble_capa.b64 en /sector7/cripto/\n[DÍA 4] Se descubre el nombre clave Q-PROJECT y la eliminación previa de autorizaciones\n[DÍA 5] Hash SHA-256 distinto entre respaldo_oficial.txt y config_activa.txt\n[DÍA 5] Tarea /etc/cron.d/elysium_sync y accesos_comite.csv exponen a d_castellanos\n[DÍA 5] Nota .firma_interna confirma uso de credenciales válidas del comité\n[DÍA 6] Purga nocturna activada mediante limpiador_qproject.sh --purge (PID 4127)\n[DÍA 6] Script deshabilitado (-x), PID 4127 detenido y evidencia resguardada en boveda_d6\n[DÍA 7] Acceso root liberado: archivo maestro manifiesto_quimera.b64 expuesto\n[DÍA 7] Confirmado: 10.7.0.15 fue un señuelo del propio comité de Corporación Elysium\n[DÍA 7] Veredicto listo para sellado SHA-256 y publicación del expediente final\n"
+      "contenido": "[DÍA 1] Usuario soporte inicia inducción en NODE-S7 y detecta anomalía en chequeo_red.log\n[DÍA 1] Metadatos de captura_auditoria_01.jpg apuntan a una sesión interna fuera de turno\n[DÍA 2] Ascenso a operador: intrusión no autorizada desde IP 10.7.0.15 hacia puerto 2323/tcp\n[DÍA 2] Contención aplicada sobre telnetd (PID 1088) y evidencia inicial sellada\n[DÍA 3] Acceso grupo sector7: hallazgo de dump_memoria.bin y archivo oculto .oculto_q3\n[DÍA 3] Cadenas forenses revelan etiqueta Q_STAGE=03 y pista no_es_externo\n[DÍA 4] Ascenso a auditor: descifrado de doble_capa.b64 en /sector7/cripto/\n[DÍA 4] Se descubre el nombre clave Q-PROJECT y la eliminación previa de autorizaciones\n[DÍA 5] Hash SHA-256 distinto entre respaldo_oficial.txt y config_activa.txt\n[DÍA 5] Tarea /etc/cron.d/elysium_sync y accesos_comite.csv exponen a d_castellanos\n[DÍA 5] Nota .firma_interna confirma uso de credenciales válidas del comité\n[DÍA 6] Purga nocturna activada mediante limpiador_qproject.sh --purge (PID 4127)\n[DÍA 6] Script deshabilitado (-x), PID 4127 detenido y evidencia resguardada en boveda_d6\n[DÍA 7] Acceso root liberado: archivo maestro manifiesto_quimera.b64 expuesto\n[DÍA 7] Confirmado: 10.7.0.15 fue un señuelo del propio comité de Corporación Elysium\n[DÍA 7] Veredicto listo para sellado SHA-256 y publicación del expediente final\n"
     },
     "/root/imagen_quimera.jpg": {
       "tipo": "file",
@@ -885,7 +885,7 @@
       "readonly": true,
       "tipo_mime": "image/jpeg",
       "tipo_file": "JPEG image data, Exif standard",
-      "contenido": "JFIF_SIMULATED_QUIMERA_MASTER",
+      "contenido": "[BLOB BINARIO · VISTA PREVIA DESHABILITADA] imagen_quimera.jpg — Vista binaria restringida\n",
       "metadata": {
         "File Name": "imagen_quimera.jpg",
         "MIME Type": "image/jpeg",
@@ -1114,14 +1114,14 @@
       "readonly": true,
       "contenido": "Dec 20 08:00:01 elysium-s7-node01 systemd[1]: Started Session Manager Sector 7.\nDec 20 08:05:12 elysium-s7-node01 cupsd[3410]: Cola inicializada en puerto 631/IPP\nDec 20 08:16:03 elysium-s7-node01 kernel: [WARN] HP-Laser-Piso3 toner=14%\nDec 21 08:01:00 elysium-s7-node01 elysium-guard[904]: Integridad de arranque verificada (NODE-S7)\n"
     },
-    "/var/log/dpkg.log": {
+    "/var/log/pacman.log": {
       "tipo": "file",
       "permisos": "-rw-r--r--",
       "propietario": "root",
       "grupo": "root",
       "fecha": "dic 21 07:55",
       "readonly": true,
-      "contenido": "2026-12-20 07:40:11 status installed openssh-server:amd64 1:9.6p1-elysium2\n2026-12-20 07:42:05 status installed ufw:amd64 0.36.2-elysium1\n2026-12-20 07:45:33 status installed nmap:amd64 7.95-elysium1\n2026-12-21 07:55:02 status installed elysium-movihistoria:amd64 2.0.4-s7\n"
+      "contenido": "[2026-12-20 07:40] [ALPM] installed openssh (9.9p1-2)\n[2026-12-20 07:42] [ALPM] installed ufw (0.36.2-1)\n[2026-12-20 07:45] [ALPM] installed nmap (7.95-1)\n[2026-12-21 07:55] [ALPM] installed elysium-movihistoria (2.0.4-1)\n"
     },
     "/var/log/elysium.log": {
       "tipo": "file",
@@ -1131,7 +1131,7 @@
       "fecha": "dic 21 09:10",
       "dia_minimo": 2,
       "readonly": true,
-      "contenido": "[2026-12-21 08:00:04] [INFO] DSI-OS-K-7.1 iniciado en elysium-s7-node01.\n[2026-12-21 08:14:22] [AUDIT] Sesión de inducción iniciada para usuario soporte (Día 1).\n[2026-12-21 08:31:05] [WARN] proc_id=0x71: referencia huérfana \"Q_SEED\" descartada\n[2026-12-21 08:47:11] [DEBUG] alias temporal \"quim_test\" eliminado por usuario interno\n[2026-12-21 09:02:18] [ERR] firma truncada en bloque 04 -- responsable: [REDACTADO]\n[2026-12-21 09:10:00] [NOTICE] Evidencia preliminar archivada en /sector7/registro_intrusiones.log.\n[2026-12-21 09:44:07] [CRITICAL] Intrusión lateral detectada desde 10.7.0.15 hacia puerto 2323.\n"
+      "contenido": "[2026-12-21 08:00:04] [INFO] Elysium OS (Sector Siete) iniciado en elysium-s7-node01.\n[2026-12-21 08:14:22] [AUDIT] Sesión de inducción iniciada para usuario soporte (Día 1).\n[2026-12-21 08:31:05] [WARN] proc_id=0x71: referencia huérfana \"Q_SEED\" descartada\n[2026-12-21 08:47:11] [DEBUG] alias temporal \"quim_test\" eliminado por usuario interno\n[2026-12-21 09:02:18] [ERR] firma truncada en bloque 04 -- responsable: [REDACTADO]\n[2026-12-21 09:10:00] [NOTICE] Evidencia preliminar archivada en /sector7/registro_intrusiones.log.\n[2026-12-21 09:44:07] [CRITICAL] Intrusión lateral detectada desde 10.7.0.15 hacia puerto 2323.\n"
     },
     "/var/backups": {
       "tipo": "dir",

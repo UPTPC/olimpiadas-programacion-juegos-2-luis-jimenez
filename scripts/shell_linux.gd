@@ -26,6 +26,11 @@ var lector_archivo_externo: Callable = Callable()
 var lista_archivos_externos: Callable = Callable()
 var proveedor_nmap: Callable = Callable()
 var proveedor_exif: Callable = Callable()
+# Extensiones opcionales para escenarios aislados (ej. modo Incidentes).
+const ComandosArchDataScript: GDScript = preload("res://scripts/comandos_arch_data.gd")
+var comandos_extra_handler: Callable = Callable()
+var rutas_protegidas: Dictionary = {}
+var _arch_data: RefCounted = ComandosArchDataScript.new()
 
 
 func _init(p_usuario: String = "soporte", p_host: String = "lab-soporte", p_home: String = "/home/soporte/practica_dia1") -> void:
@@ -61,6 +66,83 @@ func establecer_contexto_directorio(p_home: String, p_host: String) -> void:
 		prev_cwd = p_home
 		entorno["PWD"] = cwd
 		entorno["OLDPWD"] = prev_cwd
+
+
+func reiniciar_vfs_aislado(
+	dirs: Array[String],
+	archivos: Dictionary,
+	p_usuario: String,
+	p_host: String,
+	p_home: String,
+	p_protegidos: Dictionary = {}
+) -> void:
+	usuario = p_usuario
+	usuario_actual = p_usuario
+	grupos_actuales = [p_usuario]
+	host = p_host
+	home_dir = p_home
+	cwd = p_home
+	prev_cwd = p_home
+	modo_prueba_sin_restricciones = true
+	rutas_protegidas = p_protegidos.duplicate()
+	entorno = {
+		"USER": usuario,
+		"HOME": home_dir,
+		"PWD": cwd,
+		"OLDPWD": prev_cwd,
+		"SHELL": "/bin/bash",
+		"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+		"LANG": "es_ES.UTF-8",
+		"HOSTNAME": host,
+	}
+	_nodos.clear()
+	_asegurar_dir("/")
+	for d_raw: String in dirs:
+		var d_abs: String = normalizar_ruta(d_raw, "/")
+		_asegurar_dir(d_abs)
+	for r_var: Variant in archivos.keys():
+		var r_abs: String = normalizar_ruta(str(r_var), "/")
+		var padre: String = r_abs.get_base_dir()
+		if padre.is_empty():
+			padre = "/"
+		_asegurar_dir(padre)
+		var val: Variant = archivos[r_var]
+		var contenido: String = ""
+		var solo_lectura: bool = false
+		var permisos: String = "-rw-r--r--"
+		var mtime: String = "dic 27 10:00"
+		if val is Dictionary:
+			var vd: Dictionary = val as Dictionary
+			contenido = str(vd.get("contenido", ""))
+			solo_lectura = bool(vd.get("readonly", false))
+			permisos = str(vd.get("permisos", permisos))
+			mtime = str(vd.get("mtime", mtime))
+		else:
+			contenido = str(val)
+		_nodos[r_abs] = {
+			"tipo": "file",
+			"permisos": permisos,
+			"owner": usuario_actual,
+			"group": usuario_actual,
+			"contenido": contenido,
+			"mtime": mtime,
+			"dia_minimo": 1,
+			"readonly": solo_lectura,
+		}
+	_asegurar_archivos_arch_base()
+
+
+func _asegurar_archivos_arch_base() -> void:
+	var base_arch: Dictionary = _arch_data.obtener_archivos_base_vfs()
+	for ruta_var: Variant in base_arch.keys():
+		var ruta_abs: String = str(ruta_var)
+		if _nodos.has(ruta_abs):
+			continue
+		var padre: String = ruta_abs.get_base_dir()
+		if padre.is_empty():
+			padre = "/"
+		_asegurar_dir(padre)
+		_crear_archivo_interno(ruta_abs, str(base_arch[ruta_var]), true)
 
 
 const DIRECTORIOS_FHS_BASE: Array[String] = [
@@ -283,7 +365,14 @@ func _inicializar_vfs() -> void:
 		}
 	if not _cargar_vfs_desde_json(RUTA_VFS_BASE):
 		_poblar_archivos_respaldo()
+	_asegurar_archivos_arch_base()
 	_asegurar_dir(home_dir)
+	rutas_protegidas = {
+		"/home/soporte/chequeo_red.log": true,
+		"/opt/elysium-suite/limpiador_qproject.sh": true,
+		"/sector7/evidencia_critica_d6.log": "rm_only",
+		"/root/nucleo_q.bin": true,
+	}
 
 
 func _cargar_vfs_desde_json(ruta_json: String) -> bool:
@@ -549,10 +638,26 @@ func _listar_hijos(dir_abs: String, mostrar_ocultos: bool = false) -> Array[Dict
 	return resultado
 
 
+func _es_ruta_protegida_escritura(abs_r: String) -> bool:
+	if rutas_protegidas.has(abs_r):
+		return true
+	var p: String = abs_r.get_base_dir()
+	while not p.is_empty() and p != "/":
+		if rutas_protegidas.has(p):
+			return true
+		var next_p: String = p.get_base_dir()
+		if next_p == p:
+			break
+		p = next_p
+	return false
+
+
 func escribir_archivo(ruta_raw: String, contenido: String, modo_append: bool) -> Dictionary:
 	var dest: String = normalizar_ruta(ruta_raw)
 	if dest == "/":
 		return {"ok": false, "error": "bash: /: Es un directorio"}
+	if _es_ruta_protegida_escritura(dest):
+		return {"ok": false, "error": "bash: %s: Archivo crítico protegido contra escritura" % ruta_raw}
 	var padre: String = dest.get_base_dir()
 	if padre.is_empty():
 		padre = "/"
@@ -735,15 +840,20 @@ func ejecutar_linea(linea: String) -> Dictionary:
 	if historial.size() > 200:
 		historial.pop_front()
 
-	var bloques: Array[String] = _dividir_encadenado_and(limpia)
+	var bloques: Array[Dictionary] = _dividir_encadenado(limpia)
 	if bloques.size() > 1:
 		var out_acc: String = ""
 		var err_acc: String = ""
 		var limpiar_acc: bool = false
 		var ev_acc: Array[Dictionary] = []
 		var ok_acc: bool = true
-		for bloque: String in bloques:
-			var r_b: Dictionary = _ejecutar_pipeline_simple(bloque)
+		var omitir_siguiente: bool = false
+		for bloque: Dictionary in bloques:
+			if omitir_siguiente:
+				if str(bloque.get("sep_prev", ";")) == "&&":
+					continue
+				omitir_siguiente = false
+			var r_b: Dictionary = _ejecutar_pipeline_simple(str(bloque.get("cmd", "")))
 			out_acc += str(r_b.get("stdout", ""))
 			err_acc += str(r_b.get("stderr", ""))
 			if bool(r_b.get("clear", false)):
@@ -751,17 +861,19 @@ func ejecutar_linea(linea: String) -> Dictionary:
 			for ev: Variant in r_b.get("eventos", []):
 				if ev is Dictionary:
 					ev_acc.append(ev as Dictionary)
-			if not bool(r_b.get("ok", false)):
-				ok_acc = false
-				break
+			var ok_b: bool = bool(r_b.get("ok", false))
+			ok_acc = ok_b
+			if not ok_b:
+				omitir_siguiente = true
 		return {"ok": ok_acc, "stdout": out_acc, "stderr": err_acc, "clear": limpiar_acc, "eventos": ev_acc}
 
 	return _ejecutar_pipeline_simple(limpia)
 
 
-func _dividir_encadenado_and(linea: String) -> Array[String]:
-	var partes: Array[String] = []
+func _dividir_encadenado(linea: String) -> Array[Dictionary]:
+	var partes: Array[Dictionary] = []
 	var actual: String = ""
+	var sep_prev: String = ""
 	var en_comilla: String = ""
 	var escape: bool = false
 	var i: int = 0
@@ -785,9 +897,16 @@ func _dividir_encadenado_and(linea: String) -> Array[String]:
 			elif ch == "&" and i + 1 < n and linea[i + 1] == "&":
 				var seg: String = actual.strip_edges()
 				if not seg.is_empty():
-					partes.append(seg)
+					partes.append({"cmd": seg, "sep_prev": sep_prev})
 				actual = ""
+				sep_prev = "&&"
 				i += 1
+			elif ch == ";":
+				var seg_s: String = actual.strip_edges()
+				if not seg_s.is_empty():
+					partes.append({"cmd": seg_s, "sep_prev": sep_prev})
+				actual = ""
+				sep_prev = ";"
 			else:
 				actual += ch
 		else:
@@ -797,8 +916,72 @@ func _dividir_encadenado_and(linea: String) -> Array[String]:
 		i += 1
 	var ultimo: String = actual.strip_edges()
 	if not ultimo.is_empty():
-		partes.append(ultimo)
+		partes.append({"cmd": ultimo, "sep_prev": sep_prev})
 	return partes
+
+
+func _expandir_globs_args(cmd: String, args: Array[String]) -> Array[String]:
+	if args.is_empty() or cmd in ["echo", "printf"]:
+		return args
+	var out: Array[String] = []
+	var omitir_siguiente: bool = false
+	var grep_vio_patron: bool = false
+	for i: int in range(args.size()):
+		var a: String = args[i]
+		if omitir_siguiente:
+			out.append(a)
+			omitir_siguiente = false
+			continue
+		if cmd == "find" and a in ["-name", "-iname", "-path"]:
+			out.append(a)
+			omitir_siguiente = true
+			continue
+		if cmd == "grep" and not a.begins_with("-") and not grep_vio_patron:
+			grep_vio_patron = true
+			out.append(a)
+			continue
+		if cmd == "awk" and i == 0 and not a.begins_with("-"):
+			out.append(a)
+			continue
+		if cmd == "awk" and a == "-F":
+			out.append(a)
+			omitir_siguiente = true
+			continue
+		if (a.contains("*") or a.contains("?")) and not a.begins_with("-"):
+			var hits: Array[String] = _expandir_glob_token(a)
+			if hits.is_empty():
+				out.append(a)
+			else:
+				for h: String in hits:
+					out.append(h)
+		else:
+			out.append(a)
+	return out
+
+
+func _expandir_glob_token(tok: String) -> Array[String]:
+	var last_slash: int = tok.rfind("/")
+	var dir_pref: String = tok.substr(0, last_slash + 1) if last_slash != -1 else ""
+	var patron: String = tok.substr(last_slash + 1) if last_slash != -1 else tok
+	var dir_abs: String = normalizar_ruta(dir_pref) if not dir_pref.is_empty() else cwd
+	if not _nodos.has(dir_abs) or str((_nodos[dir_abs] as Dictionary).get("tipo", "")) != "dir":
+		return []
+	var incluir_ocultos: bool = patron.begins_with(".")
+	var pref_abs: String = "/" if dir_abs == "/" else (dir_abs + "/")
+	var hits: Array[String] = []
+	for k: Variant in _nodos.keys():
+		var rk: String = str(k)
+		if not rk.begins_with(pref_abs):
+			continue
+		var resto: String = rk.substr(pref_abs.length())
+		if resto.is_empty() or resto.contains("/"):
+			continue
+		if not incluir_ocultos and resto.begins_with("."):
+			continue
+		if resto.match(patron):
+			hits.append(dir_pref + resto)
+	hits.sort()
+	return hits
 
 
 func _ejecutar_pipeline_simple(limpia: String) -> Dictionary:
@@ -852,7 +1035,7 @@ func _ejecutar_comando_simple(cmd_str: String, stdin: String, viene_de_pipe: boo
 	var tokens: Array[String] = tokenizar(cmd_str)
 	if tokens.is_empty():
 		return {"ok": true, "stdout": "", "stderr": "", "clear": false, "eventos": []}
-	var cmd: String = tokens[0].to_lower()
+	var cmd: String = tokens[0]
 	var args: Array[String] = []
 	for i: int in range(1, tokens.size()):
 		args.append(tokens[i])
@@ -861,8 +1044,14 @@ func _ejecutar_comando_simple(cmd_str: String, stdin: String, viene_de_pipe: boo
 		if args.is_empty():
 			return {"ok": false, "stdout": "", "stderr": "uso: sudo <comando> [argumentos]\n", "eventos": []}
 		es_sudo = true
-		cmd = args[0].to_lower()
+		cmd = args[0]
 		args = args.slice(1)
+
+	args = _expandir_globs_args(cmd, args)
+	if comandos_extra_handler.is_valid():
+		var res_extra: Variant = comandos_extra_handler.call(cmd, args, stdin, viene_de_pipe, es_sudo)
+		if res_extra is Dictionary and not (res_extra as Dictionary).is_empty():
+			return res_extra as Dictionary
 
 	match cmd:
 		"clear":
@@ -909,6 +1098,8 @@ func _ejecutar_comando_simple(cmd_str: String, stdin: String, viene_de_pipe: boo
 			return _cmd_diff(args)
 		"cut":
 			return _cmd_cut(args, stdin, viene_de_pipe)
+		"awk":
+			return _cmd_awk(args, stdin, viene_de_pipe)
 		"strings":
 			return _cmd_strings(args, stdin, viene_de_pipe)
 		"base64":
@@ -940,13 +1131,16 @@ func _ejecutar_comando_simple(cmd_str: String, stdin: String, viene_de_pipe: boo
 		"hostname":
 			return {"ok": true, "stdout": host + "\n", "stderr": "", "eventos": []}
 		"uname":
-			var todo: bool = args.has("-a")
-			if todo:
-				return {"ok": true, "stdout": "Linux %s 6.8.0-quimera #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux\n" % host, "stderr": "", "eventos": []}
+			if args.has("-a"):
+				return {"ok": true, "stdout": "Linux %s %s\n" % [host, ComandosArchDataScript.KERNEL_FULL], "stderr": "", "eventos": []}
 			if args.has("-r"):
-				return {"ok": true, "stdout": "6.8.0-quimera\n", "stderr": "", "eventos": []}
+				return {"ok": true, "stdout": ComandosArchDataScript.KERNEL_VERSION + "\n", "stderr": "", "eventos": []}
 			if args.has("-m"):
 				return {"ok": true, "stdout": "x86_64\n", "stderr": "", "eventos": []}
+			if args.has("-n"):
+				return {"ok": true, "stdout": host + "\n", "stderr": "", "eventos": []}
+			if args.has("-o"):
+				return {"ok": true, "stdout": "GNU/Linux\n", "stderr": "", "eventos": []}
 			return {"ok": true, "stdout": "Linux\n", "stderr": "", "eventos": []}
 		"date":
 			return {"ok": true, "stdout": Time.get_datetime_string_from_system().replace("T", " ") + " UTC\n", "stderr": "", "eventos": []}
@@ -984,6 +1178,15 @@ func _ejecutar_comando_simple(cmd_str: String, stdin: String, viene_de_pipe: boo
 		"test_fin_dia", "test_maestro":
 			return _cmd_test_fin_dia(args)
 		_:
+			var res_prio: Variant = _arch_data.ejecutar_prioritario(cmd, args, usuario_actual, host, es_sudo, procesos)
+			if res_prio is Dictionary:
+				return res_prio as Dictionary
+			var res_cat: Variant = _arch_data.obtener_respuesta_catalogo(cmd, args)
+			if res_cat is Dictionary:
+				return res_cat as Dictionary
+			var cmd_lower: String = cmd.to_lower()
+			if cmd != cmd_lower and _arch_data.es_comando_conocido(cmd_lower):
+				return {"ok": false, "stdout": "", "stderr": "bash: %s: orden no encontrada — Linux distingue mayúsculas y minúsculas; prueba con '%s'\n" % [cmd, cmd_lower], "eventos": []}
 			return {"ok": false, "stdout": "", "stderr": "bash: %s: orden no encontrada\n" % cmd, "eventos": []}
 
 
@@ -1051,6 +1254,28 @@ func _cmd_ls(args: Array[String]) -> Dictionary:
 				humano = true
 		else:
 			rutas.append(a)
+	if rutas.size() > 1:
+		var out_multi: PackedStringArray = PackedStringArray()
+		var err_multi: String = ""
+		var ok_multi: bool = true
+		for r_m: String in rutas:
+			var sub_args: Array[String] = []
+			if largo:
+				sub_args.append("-l")
+			if ocultos:
+				sub_args.append("-a")
+			if humano:
+				sub_args.append("-h")
+			sub_args.append(r_m)
+			var r_sub: Dictionary = _cmd_ls(sub_args)
+			if not bool(r_sub.get("ok", false)):
+				ok_multi = false
+				err_multi += str(r_sub.get("stderr", ""))
+			else:
+				var so_sub: String = str(r_sub.get("stdout", "")).trim_suffix("\n")
+				if not so_sub.is_empty():
+					out_multi.append(so_sub)
+		return {"ok": ok_multi, "stdout": ("\n".join(out_multi) + "\n") if not out_multi.is_empty() else "", "stderr": err_multi, "eventos": []}
 	var objetivo: String = cwd if rutas.is_empty() else normalizar_ruta(rutas[0])
 	if not _nodos.has(objetivo):
 		return {"ok": false, "stdout": "", "stderr": "ls: no se puede acceder a '%s': No existe el fichero o el directorio\n" % objetivo, "eventos": []}
@@ -1292,21 +1517,36 @@ func _cmd_mkdir(args: Array[String]) -> Dictionary:
 func _cmd_rm(args: Array[String], es_sudo: bool) -> Dictionary:
 	var recursivo: bool = false
 	var force: bool = false
+	var verbose: bool = false
 	var rutas: Array[String] = []
 	for a: String in args:
-		if a.begins_with("-") and a.length() > 1:
+		if a == "--force":
+			force = true
+		elif a == "--recursive":
+			recursivo = true
+		elif a == "--verbose":
+			verbose = true
+		elif a == "--interactive":
+			pass
+		elif a.begins_with("-") and a.length() > 1 and not a.begins_with("--"):
 			if a.contains("r") or a.contains("R"):
 				recursivo = true
 			if a.contains("f"):
 				force = true
+			if a.contains("v"):
+				verbose = true
 		else:
 			rutas.append(a)
 	if rutas.is_empty():
 		return {"ok": false, "stdout": "", "stderr": "rm: falta un operando\n", "eventos": []}
+	var salida_v: PackedStringArray = PackedStringArray()
+	var tiene_privilegios_root: bool = es_sudo or usuario_actual == "root"
 	for r: String in rutas:
 		var abs_r: String = normalizar_ruta(r)
 		if abs_r in ["/", "/etc", "/var", "/home"]:
 			return {"ok": false, "stdout": "", "stderr": "rm: operación bloqueada sobre '%s'\n" % abs_r, "eventos": []}
+		if rutas_protegidas.has(abs_r):
+			return {"ok": false, "stdout": "", "stderr": "rm: '%s': archivo crítico protegido contra eliminación\n" % r, "eventos": []}
 		if not _nodos.has(abs_r):
 			if not force:
 				return {"ok": false, "stdout": "", "stderr": "rm: no se puede borrar '%s': No existe el fichero o el directorio\n" % r, "eventos": []}
@@ -1315,7 +1555,7 @@ func _cmd_rm(args: Array[String], es_sudo: bool) -> Dictionary:
 		var padre_rm: String = abs_r.get_base_dir()
 		if padre_rm.is_empty():
 			padre_rm = "/"
-		if not es_sudo:
+		if not tiene_privilegios_root:
 			if bool(n.get("readonly", false)) or not _tiene_permiso_acceso(abs_r, "w") or not _tiene_permiso_acceso(padre_rm, "w"):
 				return {"ok": false, "stdout": "", "stderr": "rm: '%s': Permission denied\n" % r, "eventos": []}
 		if str(n["tipo"]) == "dir" and not recursivo:
@@ -1326,16 +1566,22 @@ func _cmd_rm(args: Array[String], es_sudo: bool) -> Dictionary:
 			for k: Variant in _nodos.keys():
 				var ks: String = str(k)
 				if ks == abs_r or ks.begins_with(pref):
-					if not es_sudo:
+					if rutas_protegidas.has(ks):
+						return {"ok": false, "stdout": "", "stderr": "rm: '%s': contiene un archivo crítico protegido\n" % r, "eventos": []}
+					if not tiene_privilegios_root:
 						var nk: Dictionary = _nodos[ks] as Dictionary
 						if bool(nk.get("readonly", false)) or not _tiene_permiso_acceso(ks, "w"):
 							return {"ok": false, "stdout": "", "stderr": "rm: '%s': Permission denied\n" % ks, "eventos": []}
 					borrar.append(ks)
 			for bk: String in borrar:
 				_nodos.erase(bk)
+				if verbose:
+					salida_v.append("eliminado '%s'" % bk)
 		else:
 			_nodos.erase(abs_r)
-	return {"ok": true, "stdout": "", "stderr": "", "eventos": []}
+			if verbose:
+				salida_v.append("eliminado '%s'" % r)
+	return {"ok": true, "stdout": ("\n".join(salida_v) + "\n") if not salida_v.is_empty() else "", "stderr": "", "eventos": []}
 
 
 func _cmd_cp(args: Array[String]) -> Dictionary:
@@ -1352,6 +1598,8 @@ func _cmd_cp(args: Array[String]) -> Dictionary:
 	var dest: String = normalizar_ruta(rutas[1])
 	if _nodos.has(dest) and str((_nodos[dest] as Dictionary)["tipo"]) == "dir":
 		dest = ("/" if dest == "/" else dest + "/") + orig.get_file()
+	if _es_ruta_protegida_escritura(dest):
+		return {"ok": false, "stdout": "", "stderr": "cp: '%s': archivo crítico protegido contra sobrescritura\n" % rutas[1], "eventos": []}
 	var w: Dictionary = escribir_archivo(dest, str(lec["contenido"]), false)
 	if not bool(w["ok"]):
 		return {"ok": false, "stdout": "", "stderr": str(w["error"]) + "\n", "eventos": []}
@@ -1376,6 +1624,8 @@ func _cmd_mv(args: Array[String]) -> Dictionary:
 	var orig: String = normalizar_ruta(rutas[0])
 	if not _nodos.has(orig):
 		return {"ok": false, "stdout": "", "stderr": "mv: no se puede efectuar `stat' sobre '%s': No existe el fichero o el directorio\n" % rutas[0], "eventos": []}
+	if rutas_protegidas.has(orig) and str(rutas_protegidas[orig]) != "rm_only":
+		return {"ok": false, "stdout": "", "stderr": "mv: '%s': archivo crítico protegido contra traslado o renombre\n" % rutas[0], "eventos": []}
 	var nodo_orig: Dictionary = (_nodos[orig] as Dictionary).duplicate(true)
 	if bool(nodo_orig.get("readonly", false)) or not _tiene_permiso_acceso(orig, "w"):
 		return {"ok": false, "stdout": "", "stderr": "mv: '%s': Permiso denegado\n" % rutas[0], "eventos": []}
@@ -1399,6 +1649,8 @@ func _cmd_mv(args: Array[String]) -> Dictionary:
 		for k: Variant in _nodos.keys():
 			var ks: String = str(k)
 			if ks == orig or ks.begins_with(pref_orig):
+				if rutas_protegidas.has(ks) and str(rutas_protegidas[ks]) != "rm_only":
+					return {"ok": false, "stdout": "", "stderr": "mv: '%s': contiene un archivo crítico protegido\n" % rutas[0], "eventos": []}
 				a_mover.append(ks)
 		var copia_nodos: Dictionary = {}
 		for km: String in a_mover:
@@ -1431,9 +1683,25 @@ func _cmd_grep(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dicti
 	var numerar: bool = false
 	var invertir: bool = false
 	var contar: bool = false
+	var solo_archivos: bool = false
+	var regex_mode: bool = false
 	var posicionales: Array[String] = []
 	for a: String in args:
-		if a.begins_with("-") and a.length() > 1:
+		if a == "--ignore-case":
+			insensitive = true
+		elif a == "--recursive":
+			recursivo = true
+		elif a == "--line-number":
+			numerar = true
+		elif a == "--invert-match":
+			invertir = true
+		elif a == "--count":
+			contar = true
+		elif a == "--files-with-matches":
+			solo_archivos = true
+		elif a == "--extended-regexp":
+			regex_mode = true
+		elif a.begins_with("-") and a.length() > 1 and not a.begins_with("--"):
 			if a.contains("i"):
 				insensitive = true
 			if a.contains("r") or a.contains("R"):
@@ -1444,13 +1712,24 @@ func _cmd_grep(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dicti
 				invertir = true
 			if a.contains("c"):
 				contar = true
+			if a.contains("l"):
+				solo_archivos = true
+			if a.contains("E"):
+				regex_mode = true
 		else:
 			posicionales.append(a)
 	if posicionales.is_empty():
-		return {"ok": false, "stdout": "", "stderr": "uso: grep [-i|-r|-n|-v|-c] <patron> [archivo...]\n", "eventos": []}
+		return {"ok": false, "stdout": "", "stderr": "uso: grep [-i|-r|-n|-v|-c|-l|-E] <patron> [archivo...]\n", "eventos": []}
 
 	var patron: String = posicionales[0]
 	var pat_cmp: String = patron.to_lower() if insensitive else patron
+	var regex: RegEx = null
+	if regex_mode:
+		regex = RegEx.new()
+		var expr: String = ("(?i)" if insensitive else "") + patron
+		var re_err: int = regex.compile(expr)
+		if re_err != OK:
+			return {"ok": false, "stdout": "", "stderr": "grep: expresión regular inválida '%s'\n" % patron, "eventos": []}
 	var fuentes: Array[Dictionary] = []
 	var eventos: Array[Dictionary] = []
 
@@ -1482,7 +1761,7 @@ func _cmd_grep(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dicti
 				var lec: Dictionary = _leer_contenido_archivo(abs_r)
 				if not bool(lec["ok"]):
 					return {"ok": false, "stdout": "", "stderr": "grep: %s\n" % str(lec["error"]), "eventos": []}
-				fuentes.append({"nombre": r if rutas.size() > 1 else "", "contenido": str(lec["contenido"])})
+				fuentes.append({"nombre": r if (rutas.size() > 1 or solo_archivos) else "", "contenido": str(lec["contenido"])})
 				eventos.append({"tipo": "grep", "archivo": abs_r.get_file(), "patron": patron})
 
 	if posicionales.size() == 1 and viene_de_pipe:
@@ -1496,20 +1775,27 @@ func _cmd_grep(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dicti
 		var hits_f: int = 0
 		for idx: int in range(lines.size()):
 			var ln: String = lines[idx]
-			var ln_cmp: String = ln.to_lower() if insensitive else ln
-			var coincide: bool = ln_cmp.contains(pat_cmp)
+			var coincide: bool = false
+			if regex != null:
+				coincide = regex.search(ln) != null
+			else:
+				var ln_cmp: String = ln.to_lower() if insensitive else ln
+				coincide = ln_cmp.contains(pat_cmp)
 			if invertir:
 				coincide = not coincide
 			if coincide:
 				hits_f += 1
 				total_hits += 1
+				if solo_archivos:
+					out.append(nombre_f if not nombre_f.is_empty() else "(entrada estándar)")
+					break
 				if not contar:
 					var pref_f: String = (nombre_f + ":") if (not nombre_f.is_empty() and (recursivo or fuentes.size() > 1)) else ""
 					var pref_n: String = ("%d:" % (idx + 1)) if numerar else ""
 					out.append(pref_f + pref_n + ln)
-		if contar and fuentes.size() > 1:
+		if contar and not solo_archivos and fuentes.size() > 1:
 			out.append("%s:%d" % [nombre_f, hits_f])
-	if contar and fuentes.size() <= 1:
+	if contar and not solo_archivos and fuentes.size() <= 1:
 		out.append(str(total_hits))
 	return {"ok": true, "stdout": ("\n".join(out) + "\n") if not out.is_empty() else "", "stderr": "", "eventos": eventos}
 
@@ -1932,24 +2218,174 @@ func _cmd_tr(args: Array[String], stdin: String, viene_de_pipe: bool) -> Diction
 	return {"ok": true, "stdout": out, "stderr": "", "eventos": evs}
 
 
-func _cmd_hash(args: Array[String], stdin: String, viene_de_pipe: bool, algo: HashingContext.HashType) -> Dictionary:
+func _cmd_awk(args: Array[String], stdin: String, viene_de_pipe: bool) -> Dictionary:
+	var sep: String = ""
+	var posicionales: Array[String] = []
+	var i: int = 0
+	while i < args.size():
+		var a: String = args[i]
+		if a == "-F" and i + 1 < args.size():
+			sep = args[i + 1]
+			i += 2
+			continue
+		if a.begins_with("-F") and a.length() > 2:
+			sep = a.substr(2)
+			i += 1
+			continue
+		posicionales.append(a)
+		i += 1
+	if posicionales.is_empty():
+		return {"ok": false, "stdout": "", "stderr": "uso: awk [-F <sep>] '<programa>' [archivo...]\n", "eventos": []}
+	var prog: String = posicionales[0].strip_edges()
+	var rutas: Array[String] = posicionales.slice(1)
 	var contenido: String = ""
-	var etiqueta: String = "-"
-	if not args.is_empty():
-		var lec: Dictionary = _leer_contenido_archivo(normalizar_ruta(args[0]))
-		if not bool(lec["ok"]):
-			return {"ok": false, "stdout": "", "stderr": "%s: %s\n" % ["md5sum" if algo == HashingContext.HASH_MD5 else "sha256sum", str(lec["error"])], "eventos": []}
-		contenido = str(lec["contenido"])
-		etiqueta = args[0]
+	if not rutas.is_empty():
+		for r: String in rutas:
+			var lec: Dictionary = _leer_contenido_archivo(normalizar_ruta(r))
+			if not bool(lec["ok"]):
+				return {"ok": false, "stdout": "", "stderr": "awk: %s\n" % str(lec["error"]), "eventos": []}
+			contenido += str(lec["contenido"])
 	elif viene_de_pipe:
 		contenido = stdin
 	else:
-		return {"ok": false, "stdout": "", "stderr": "falta operando de archivo o entrada por tubería\n", "eventos": []}
-	var ctx: HashingContext = HashingContext.new()
-	ctx.start(algo)
-	ctx.update(contenido.to_utf8_buffer())
-	var hex: String = ctx.finish().hex_encode()
-	return {"ok": true, "stdout": "%s  %s\n" % [hex, etiqueta], "stderr": "", "eventos": []}
+		return {"ok": false, "stdout": "", "stderr": "awk: falta archivo o entrada por tubería (|)\n", "eventos": []}
+
+	var filtro_pat: String = ""
+	var cuerpo: String = prog
+	if prog.begins_with("/"):
+		var fin_pat: int = prog.find("/", 1)
+		if fin_pat != -1:
+			filtro_pat = prog.substr(1, fin_pat - 1)
+			cuerpo = prog.substr(fin_pat + 1).strip_edges()
+	var campos: Array[int] = []
+	var imprimir_linea: bool = false
+	if cuerpo.is_empty():
+		imprimir_linea = true
+	else:
+		var inner: String = cuerpo.trim_prefix("{").trim_suffix("}").strip_edges()
+		if inner.begins_with("print"):
+			var expr: String = inner.substr(5).strip_edges()
+			if expr.is_empty() or expr == "$0":
+				imprimir_linea = true
+			else:
+				for p_tok: String in expr.split(",", false):
+					var tk: String = p_tok.strip_edges()
+					if tk.begins_with("$") and tk.substr(1).is_valid_int():
+						campos.append(tk.substr(1).to_int())
+		else:
+			imprimir_linea = true
+
+	var lineas: PackedStringArray = contenido.trim_suffix("\n").split("\n") if not contenido.is_empty() else PackedStringArray()
+	var out: PackedStringArray = PackedStringArray()
+	for ln: String in lineas:
+		if not filtro_pat.is_empty() and not ln.contains(filtro_pat):
+			continue
+		if imprimir_linea or campos.is_empty():
+			out.append(ln)
+			continue
+		var cols: Array[String] = []
+		if sep.is_empty():
+			for part: String in ln.replace("\t", " ").split(" ", false):
+				cols.append(part)
+		else:
+			for part_s: String in ln.split(sep):
+				cols.append(part_s)
+		var sel: PackedStringArray = PackedStringArray()
+		for c_idx: int in campos:
+			if c_idx == 0:
+				sel.append(ln)
+			elif c_idx >= 1 and c_idx <= cols.size():
+				sel.append(cols[c_idx - 1])
+			else:
+				sel.append("")
+		out.append(" ".join(sel))
+	return {"ok": true, "stdout": ("\n".join(out) + "\n") if not out.is_empty() else "", "stderr": "", "eventos": []}
+
+
+func _cmd_hash(args: Array[String], stdin: String, viene_de_pipe: bool, algo: HashingContext.HashType) -> Dictionary:
+	var nombre_cmd: String = "md5sum" if algo == HashingContext.HASH_MD5 else "sha256sum"
+	var modo_check: bool = false
+	var rutas: Array[String] = []
+	for a: String in args:
+		if a == "-c" or a == "--check":
+			modo_check = true
+		elif a.begins_with("-") and a != "-":
+			return {"ok": false, "stdout": "", "stderr": "%s: opción no reconocida '%s'\n" % [nombre_cmd, a], "eventos": []}
+		else:
+			rutas.append(a)
+
+	if modo_check:
+		var manifiesto: String = ""
+		var base_dir: String = cwd
+		if not rutas.is_empty():
+			var abs_m: String = normalizar_ruta(rutas[0])
+			var lec_m: Dictionary = _leer_contenido_archivo(abs_m)
+			if not bool(lec_m["ok"]):
+				return {"ok": false, "stdout": "", "stderr": "%s: %s\n" % [nombre_cmd, str(lec_m["error"])], "eventos": []}
+			manifiesto = str(lec_m["contenido"])
+			base_dir = abs_m.get_base_dir()
+			if base_dir.is_empty():
+				base_dir = "/"
+		elif viene_de_pipe:
+			manifiesto = stdin
+		else:
+			return {"ok": false, "stdout": "", "stderr": "%s: falta archivo de manifiesto para -c\n" % nombre_cmd, "eventos": []}
+		var out_c: PackedStringArray = PackedStringArray()
+		var fallos: int = 0
+		var evaluados: int = 0
+		for raw_ln: String in manifiesto.split("\n"):
+			var ln: String = raw_ln.strip_edges()
+			if ln.is_empty() or ln.begins_with("#"):
+				continue
+			var sep_idx: int = ln.find(" ")
+			if sep_idx == -1:
+				continue
+			var hash_esp: String = ln.substr(0, sep_idx).strip_edges().to_lower()
+			var ruta_entry: String = ln.substr(sep_idx).strip_edges()
+			if ruta_entry.begins_with("*"):
+				ruta_entry = ruta_entry.substr(1)
+			var abs_e: String = normalizar_ruta(ruta_entry, base_dir)
+			var lec_e: Dictionary = _leer_contenido_archivo(abs_e)
+			evaluados += 1
+			if not bool(lec_e["ok"]):
+				out_c.append("%s: FALLO (no se pudo leer)" % ruta_entry)
+				fallos += 1
+				continue
+			var ctx_c: HashingContext = HashingContext.new()
+			ctx_c.start(algo)
+			ctx_c.update(str(lec_e["contenido"]).to_utf8_buffer())
+			var hash_act: String = ctx_c.finish().hex_encode().to_lower()
+			if hash_act == hash_esp:
+				out_c.append("%s: OK" % ruta_entry)
+			else:
+				out_c.append("%s: FAILED" % ruta_entry)
+				fallos += 1
+		if evaluados == 0:
+			return {"ok": false, "stdout": "", "stderr": "%s: no se encontraron sumas de verificación válidas\n" % nombre_cmd, "eventos": []}
+		var err_c: String = ("%s: ATENCIÓN: %d suma(s) calculada(s) NO coincide(n)\n" % [nombre_cmd, fallos]) if fallos > 0 else ""
+		return {"ok": fallos == 0, "stdout": "\n".join(out_c) + "\n", "stderr": err_c, "eventos": []}
+
+	if not rutas.is_empty():
+		var out_h: PackedStringArray = PackedStringArray()
+		var err_h: String = ""
+		var ok_h: bool = true
+		for r: String in rutas:
+			var lec: Dictionary = _leer_contenido_archivo(normalizar_ruta(r))
+			if not bool(lec["ok"]):
+				err_h += "%s: %s\n" % [nombre_cmd, str(lec["error"])]
+				ok_h = false
+				continue
+			var ctx: HashingContext = HashingContext.new()
+			ctx.start(algo)
+			ctx.update(str(lec["contenido"]).to_utf8_buffer())
+			out_h.append("%s  %s" % [ctx.finish().hex_encode(), r])
+		return {"ok": ok_h, "stdout": ("\n".join(out_h) + "\n") if not out_h.is_empty() else "", "stderr": err_h, "eventos": []}
+	elif viene_de_pipe:
+		var ctx_p: HashingContext = HashingContext.new()
+		ctx_p.start(algo)
+		ctx_p.update(stdin.to_utf8_buffer())
+		return {"ok": true, "stdout": "%s  -\n" % ctx_p.finish().hex_encode(), "stderr": "", "eventos": []}
+	return {"ok": false, "stdout": "", "stderr": "falta operando de archivo o entrada por tubería\n", "eventos": []}
 
 
 func _cmd_stat(args: Array[String]) -> Dictionary:
@@ -2325,7 +2761,7 @@ func _cmd_chmod(args: Array[String], es_sudo: bool) -> Dictionary:
 	if not _nodos.has(abs_r):
 		return {"ok": false, "stdout": "", "stderr": "chmod: no se puede acceder a '%s': No existe el fichero o el directorio\n" % args[1], "eventos": []}
 	var n: Dictionary = _nodos[abs_r] as Dictionary
-	if bool(n.get("readonly", false)) and not es_sudo:
+	if bool(n.get("readonly", false)) and not es_sudo and usuario_actual != "root":
 		return {"ok": false, "stdout": "", "stderr": "chmod: '%s': Permiso denegado\n" % args[1], "eventos": []}
 	var perm_previo: String = str(n.get("permisos", "drwxr-xr-x" if str(n.get("tipo", "file")) == "dir" else "-rw-r--r--"))
 	var perm_nuevo: String = _aplicar_modo_chmod(perm_previo, modo)
@@ -2339,7 +2775,7 @@ func _cmd_chmod(args: Array[String], es_sudo: bool) -> Dictionary:
 func _cmd_chown(args: Array[String], es_sudo: bool) -> Dictionary:
 	if args.size() < 2:
 		return {"ok": false, "stdout": "", "stderr": "uso: chown <usuario[:grupo]> <archivo>\n", "eventos": []}
-	if not es_sudo:
+	if not es_sudo and usuario_actual != "root":
 		return {"ok": false, "stdout": "", "stderr": "chown: cambiando el propietario de '%s': Operación no permitida (usa sudo)\n" % args[1], "eventos": []}
 	var abs_r: String = normalizar_ruta(args[1])
 	if not _nodos.has(abs_r):

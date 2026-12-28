@@ -16,6 +16,24 @@ builds/
 Thumbs.db
 *~
 
+# Base de datos SQLite local (evitar subir datos/cuentas de prueba)
+local.db
+local.db-wal
+local.db-shm
+*.db
+*.db-wal
+*.db-shm
+
+# Carpetas de exportación locales
+quimera_windows/
+quimera_linux/
+prueba/
+public/
+
+# Logs, capturas y temporales locales
+*.tmp
+*.log
+
 # Environment variables & serverless tooling
 .env
 .env.*

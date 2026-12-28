@@ -1,18 +1,26 @@
 [gd_scene format=3 uid="uid://bljmbsn4lf8ij"]
 
 [ext_resource type="Script" uid="uid://7kaxinu3ol2k" path="res://scripts/menu_principal.gd" id="1_menu"]
-[ext_resource type="Shader" uid="uid://bs52liag6ptml" path="res://assets/shaders/effect_crt.gdshader" id="2_crt"]
+[ext_resource type="Shader" path="res://shaders/fondo_elysium.gdshader" id="2_elysium"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
-shader = ExtResource("2_crt")
-shader_parameter/curvature = 0.05
-shader_parameter/chromatic_aberration = 0.002
-shader_parameter/scanline_count = 320.0
-shader_parameter/scanline_intensity = 0.14
-shader_parameter/vignette_intensity = 0.35
-shader_parameter/vignette_smoothness = 0.45
-shader_parameter/flicker_intensity = 0.015
-shader_parameter/noise_intensity = 0.02
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_elysium"]
+shader = ExtResource("2_elysium")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+bg_color = Color(0.105882, 0.129412, 0.164706, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239216, 0.682353, 0.913725, 0.4)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
 
 [node name="MenuPrincipal" type="Control" unique_id=981503321]
 layout_mode = 3
@@ -24,13 +32,28 @@ grow_vertical = 2
 script = ExtResource("1_menu")
 
 [node name="Fondo" type="ColorRect" parent="." unique_id=1251319407]
+material = SubResource("ShaderMaterial_elysium")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.039215688, 0.05490196, 0.078431375, 1)
+color = Color(0.0509804, 0.0666667, 0.0901961, 1)
+
+[node name="BadgeSuperiorIzq" type="PanelContainer" parent="." unique_id=1811223344]
+layout_mode = 1
+offset_left = 24.0
+offset_top = 18.0
+offset_right = 278.0
+offset_bottom = 48.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="LabelBadgeIzq" type="Label" parent="BadgeSuperiorIzq" unique_id=1811223345]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239216, 0.682353, 0.913725, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "⬡  ELYSIUM OS // SECTOR SIETE"
 
 [node name="MargenPrincipal" type="MarginContainer" parent="." unique_id=2033668082]
 layout_mode = 1
@@ -40,98 +63,118 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 40
-theme_override_constants/margin_top = 10
+theme_override_constants/margin_top = 74
 theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_bottom = 18
 
 [node name="VBoxPrincipal" type="VBoxContainer" parent="MargenPrincipal" unique_id=1373707633]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 14
 alignment = 1
 
-[node name="LogoASCII" type="RichTextLabel" parent="MargenPrincipal/VBoxPrincipal" unique_id=995077879]
+[node name="BloqueLogo" type="VBoxContainer" parent="MargenPrincipal/VBoxPrincipal" unique_id=1388776655]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="LogoASCII" type="RichTextLabel" parent="MargenPrincipal/VBoxPrincipal/BloqueLogo" unique_id=995077879]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/line_separation = -2
-theme_override_font_sizes/normal_font_size = 11
+theme_override_font_sizes/normal_font_size = 9
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
 autowrap_mode = 0
 
-[node name="Subtitulo" type="Label" parent="MargenPrincipal/VBoxPrincipal" unique_id=1586657819]
+[node name="FilaSubtitulo" type="HBoxContainer" parent="MargenPrincipal/VBoxPrincipal/BloqueLogo" unique_id=1586657818]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+size_flags_horizontal = 4
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="LineaIzq" type="ColorRect" parent="MargenPrincipal/VBoxPrincipal/BloqueLogo/FilaSubtitulo" unique_id=1586657817]
+custom_minimum_size = Vector2(36, 1)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.239216, 0.682353, 0.913725, 0.45)
+
+[node name="Subtitulo" type="Label" parent="MargenPrincipal/VBoxPrincipal/BloqueLogo/FilaSubtitulo" unique_id=1586657819]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239216, 0.682353, 0.913725, 0.95)
+theme_override_font_sizes/font_size = 11
 text = "SISTEMA OPERATIVO DE DEFENSA COGNITIVA // SECTOR 7"
 horizontal_alignment = 1
 
-[node name="Espaciador" type="Control" parent="MargenPrincipal/VBoxPrincipal" unique_id=1184575557]
-custom_minimum_size = Vector2(0, 2)
+[node name="LineaDer" type="ColorRect" parent="MargenPrincipal/VBoxPrincipal/BloqueLogo/FilaSubtitulo" unique_id=1586657820]
+custom_minimum_size = Vector2(36, 1)
 layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.239216, 0.682353, 0.913725, 0.45)
 
-[node name="ContenedorBotones" type="VBoxContainer" parent="MargenPrincipal/VBoxPrincipal" unique_id=27782215]
+[node name="MarcoMenu" type="PanelContainer" parent="MargenPrincipal/VBoxPrincipal" unique_id=1655443322]
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
-theme_override_constants/separation = 4
+size_flags_horizontal = 4
+
+[node name="ContenedorBotones" type="VBoxContainer" parent="MargenPrincipal/VBoxPrincipal/MarcoMenu" unique_id=27782215]
+layout_mode = 2
+theme_override_constants/separation = 7
 alignment = 1
 
-[node name="BotonNuevaPartida" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=1182100609]
+[node name="BotonNuevaPartida" type="Button" parent="MargenPrincipal/VBoxPrincipal/MarcoMenu/ContenedorBotones" unique_id=1182100609]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(348, 38)
 layout_mode = 2
-size_flags_horizontal = 4
-text = "[ 1. INICIAR TURNO // NUEVA PARTIDA ]"
-flat = true
+text = "Iniciar Turno // Nueva Partida"
 
-[node name="BotonContinuar" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=887774404]
+[node name="BotonContinuar" type="Button" parent="MargenPrincipal/VBoxPrincipal/MarcoMenu/ContenedorBotones" unique_id=887774404]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(348, 34)
 layout_mode = 2
-size_flags_horizontal = 4
 disabled = true
-text = "[ 2. REANUDAR SESIÓN ]"
-flat = true
+text = "Reanudar Sesión"
 
-[node name="BotonIncidentes" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=2078890398]
+[node name="BotonIncidentes" type="Button" parent="MargenPrincipal/VBoxPrincipal/MarcoMenu/ContenedorBotones" unique_id=2078890398]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(348, 34)
 layout_mode = 2
-size_flags_horizontal = 4
-text = "[ 3. MODO INCIDENTES ]"
-flat = true
+text = "Modo Incidentes"
 
-[node name="BotonCiberarena" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=2078890399]
+[node name="BotonCiberarena" type="Button" parent="MargenPrincipal/VBoxPrincipal/MarcoMenu/ContenedorBotones" unique_id=2078890399]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(348, 34)
 layout_mode = 2
-size_flags_horizontal = 4
-text = "[ 4. CIBERARENA ]"
-flat = true
+text = "Ciberarena"
 
-[node name="BotonOpciones" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=1458197107]
+[node name="BotonOpciones" type="Button" parent="MargenPrincipal/VBoxPrincipal/MarcoMenu/ContenedorBotones" unique_id=1458197107]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(348, 34)
 layout_mode = 2
-size_flags_horizontal = 4
-text = "[ 5. PROTOCOLOS // OPCIONES ]"
-flat = true
+text = "Protocolos // Opciones"
 
-[node name="BotonTrofeos" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=2078890306]
+[node name="BotonTrofeos" type="Button" parent="MargenPrincipal/VBoxPrincipal/MarcoMenu/ContenedorBotones" unique_id=2078890306]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(348, 34)
 layout_mode = 2
-size_flags_horizontal = 4
-text = "[ 6. ARCHIVO DE LOGROS // TROFEOS ]"
-flat = true
+text = "Archivo de Logros // Trofeos"
 
-[node name="BotonSalir" type="Button" parent="MargenPrincipal/VBoxPrincipal/ContenedorBotones" unique_id=269603231]
+[node name="SeparadorSalir" type="ColorRect" parent="MargenPrincipal/VBoxPrincipal/MarcoMenu/ContenedorBotones" unique_id=2078890999]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.129412, 0.14902, 0.176471, 1)
+
+[node name="BotonSalir" type="Button" parent="MargenPrincipal/VBoxPrincipal/MarcoMenu/ContenedorBotones" unique_id=269603231]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(348, 34)
 layout_mode = 2
-size_flags_horizontal = 4
-text = "[ 7. DESCONECTAR TERMINAL // SALIR ]"
-flat = true
-
-[node name="EspaciadorInferior" type="Control" parent="MargenPrincipal/VBoxPrincipal" unique_id=1295651914]
-custom_minimum_size = Vector2(0, 2)
-layout_mode = 2
+text = "Desconectar Terminal // Salir"
 
 [node name="EtiquetaVersion" type="Label" parent="MargenPrincipal/VBoxPrincipal" unique_id=995401554]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
 theme_override_font_sizes/font_size = 11
-text = "LJ STUDIO // BUILD 2026.04 // ELYSIUM GROUP ALL RIGHTS RESERVED"
+text = "LJ STUDIO // BUILD 2026.04 // ELYSIUM GROUP"
 horizontal_alignment = 1
 
 [node name="PanelModo" type="Control" parent="." unique_id=2091710641]
@@ -151,7 +194,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.039215688, 0.05490196, 0.078431375, 0.94)
+color = Color(0.0509804, 0.0666667, 0.0901961, 0.88)
 
 [node name="CentradorModo" type="CenterContainer" parent="PanelModo" unique_id=514932467]
 layout_mode = 1
@@ -179,7 +222,8 @@ alignment = 1
 
 [node name="TituloModo" type="Label" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=1517728144]
 layout_mode = 2
-theme_override_colors/font_color = Color(0, 1, 0.4, 1)
+theme_override_colors/font_color = Color(0.239216, 0.682353, 0.913725, 1)
+theme_override_font_sizes/font_size = 15
 text = "SELECCIONAR MODO DE OPERACIÓN"
 horizontal_alignment = 1
 
@@ -189,13 +233,14 @@ layout_mode = 2
 
 [node name="BotonModoOperador" type="Button" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=165853177]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 38)
 layout_mode = 2
-text = "> [ 1. MODO OPERADOR ]"
-flat = true
+text = "1. Modo Operador"
 
 [node name="DescModoOperador" type="Label" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=1710475401]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.85, 0.8, 1)
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
+theme_override_font_sizes/font_size = 12
 text = "Asistencia de terminal activa. Puedes usar el doble clic para autocompletar comandos."
 horizontal_alignment = 1
 autowrap_mode = 2
@@ -206,13 +251,14 @@ layout_mode = 2
 
 [node name="BotonModoAuditor" type="Button" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=1897193921]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 38)
 layout_mode = 2
-text = "[ 2. MODO AUDITOR ]"
-flat = true
+text = "2. Modo Auditor"
 
 [node name="DescModoAuditor" type="Label" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=1990659520]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.85, 0.8, 1)
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
+theme_override_font_sizes/font_size = 12
 text = "Restricción de nivel superior. El autocompletado está deshabilitado. Deberás escribir cada comando manualmente."
 horizontal_alignment = 1
 autowrap_mode = 2
@@ -223,9 +269,9 @@ layout_mode = 2
 
 [node name="BotonVolverModo" type="Button" parent="PanelModo/CentradorModo/MarcoModo/MargenModo/VBoxModo" unique_id=1683973644]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 34)
 layout_mode = 2
-text = "[ ESC. VOLVER ]"
-flat = true
+text = "ESC · Volver"
 
 [node name="CapaTransicion" type="ColorRect" parent="." unique_id=431883319]
 unique_name_in_owner = true
@@ -237,19 +283,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0, 0, 0, 1)
+color = Color(0.0509804, 0.0666667, 0.0901961, 1)
 
 [node name="AudioUI" type="AudioStreamPlayer" parent="." unique_id=689025121]
 unique_name_in_owner = true
-
-[node name="CapaCRT" type="CanvasLayer" parent="." unique_id=674528841]
-layer = 100
-
-[node name="FiltroCRT" type="ColorRect" parent="CapaCRT" unique_id=2124119007]
-material = SubResource("ShaderMaterial_crt")
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2

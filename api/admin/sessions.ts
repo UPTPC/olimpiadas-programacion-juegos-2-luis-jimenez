@@ -29,7 +29,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
     const sessions = result.rows.map((row) => {
       const id = String(row["id"] ?? "");
-      const role: UserRole = row["role"] === "superadmin" ? "superadmin" : "user";
+      const role: UserRole = row["role"] === "superadmin" ? "superadmin" : "player";
       return {
         id,
         username: String(row["username"] ?? ""),

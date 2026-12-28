@@ -1,16 +1,18 @@
 extends Control
 
 const LigaTelemetriaScript = preload("res://scripts/liga_telemetria.gd")
-const ESCENA_MENU: String = "res://scenes/menu_principal.tscn"
-const ESCENA_LIGA: String = "res://scenes/liga_sector7.tscn"
-const ESCENA_BRECHA: String = "res://scenes/brecha_directa.tscn"
+const CiberarenaUITheme = preload("res://scripts/ciberarena_ui_theme.gd")
+const CiberarenaSessionHelper = preload("res://scripts/ciberarena_session_helper.gd")
+const ESCENA_MENU: String = CiberarenaSessionHelper.ESCENA_MENU
+const ESCENA_LIGA: String = CiberarenaSessionHelper.ESCENA_LIGA
+const ESCENA_BRECHA: String = CiberarenaSessionHelper.ESCENA_BRECHA
 
-# Paleta carbón / obsidiana + pizarra con acentos esmeralda/cian (Liga) y ámbar/naranja (Brecha).
-const COL_ESMERALDA: Color = Color(0.16, 0.90, 0.62, 1.0)
-const COL_ESMERALDA_SUAVE: Color = Color(0.12, 0.56, 0.44, 0.85)
-const COL_AMBAR: Color = Color(1.0, 0.48, 0.23, 1.0)
-const COL_AMBAR_SUAVE: Color = Color(0.62, 0.30, 0.18, 0.85)
-const COL_SLATE: Color = Color(0.22, 0.30, 0.35, 0.88)
+# Paleta Elysium OS // Sector Siete con acento cian (Liga) y ámbar (Brecha Directa).
+const COL_ESMERALDA: Color = CiberarenaUITheme.COL_LIGA
+const COL_ESMERALDA_SUAVE: Color = CiberarenaUITheme.COL_LIGA_SOFT
+const COL_AMBAR: Color = CiberarenaUITheme.COL_BRECHA
+const COL_AMBAR_SUAVE: Color = CiberarenaUITheme.COL_BRECHA_SOFT
+const COL_SLATE: Color = CiberarenaUITheme.COL_SLATE
 
 
 class MarcoEsquinerosHUD extends Control:
@@ -73,13 +75,13 @@ class GraficoLigaHUD extends Control:
 			return
 		var cy: float = h * 0.5
 		var cx: float = w * 0.5
-		var col_marco: Color = Color(0.14, 0.48, 0.38, 0.58)
-		var col_trazo: Color = Color(0.14, 0.58, 0.44, 0.42)
-		var col_onda: Color = Color(0.18, 0.94, 0.66, 0.96)
-		var col_onda_suave: Color = Color(0.18, 0.94, 0.66, 0.24)
+		var col_marco: Color = Color(0.239, 0.682, 0.914, 0.45)
+		var col_trazo: Color = Color(0.239, 0.682, 0.914, 0.22)
+		var col_onda: Color = Color("3daee9")
+		var col_onda_suave: Color = Color(0.239, 0.682, 0.914, 0.22)
 
 		# Marco y líneas de circuito laterales.
-		draw_rect(Rect2(0.0, 4.0, w, h - 8.0), Color(0.02, 0.07, 0.07, 0.55), true)
+		draw_rect(Rect2(0.0, 4.0, w, h - 8.0), Color(0.086, 0.106, 0.133, 0.75), true)
 		draw_rect(Rect2(0.0, 4.0, w, h - 8.0), col_marco, false, 1.0)
 		for off_y: float in [-20.0, -7.0, 7.0, 20.0]:
 			var y: float = cy + off_y
@@ -124,13 +126,13 @@ class GraficoBrechaHUD extends Control:
 			return
 		var cy: float = h * 0.5
 		var cx: float = w * 0.5
-		var col_marco: Color = Color(0.58, 0.28, 0.17, 0.58)
-		var col_trazo: Color = Color(0.58, 0.28, 0.17, 0.38)
-		var col_mira: Color = Color(1.0, 0.48, 0.23, 0.95)
-		var col_brillo: Color = Color(1.0, 0.58, 0.30, 0.26)
+		var col_marco: Color = Color(0.941, 0.722, 0.286, 0.42)
+		var col_trazo: Color = Color(0.941, 0.722, 0.286, 0.22)
+		var col_mira: Color = Color("f0b849")
+		var col_brillo: Color = Color(0.941, 0.722, 0.286, 0.22)
 
 		# Marco y trazas laterales.
-		draw_rect(Rect2(0.0, 4.0, w, h - 8.0), Color(0.09, 0.03, 0.02, 0.52), true)
+		draw_rect(Rect2(0.0, 4.0, w, h - 8.0), Color(0.086, 0.106, 0.133, 0.75), true)
 		draw_rect(Rect2(0.0, 4.0, w, h - 8.0), col_marco, false, 1.0)
 		for off_y: float in [-20.0, 0.0, 20.0]:
 			var y: float = cy + off_y
@@ -158,7 +160,9 @@ class GraficoBrechaHUD extends Control:
 @onready var barra_superior: PanelContainer = %BarraSuperior
 @onready var contenedor_regla: Control = %ContenedorRegla
 @onready var indicador_online: Panel = %IndicadorOnline
+@onready var estado_entorno: Label = %EstadoEntorno
 @onready var etiqueta_operador: Label = %EtiquetaOperador
+@onready var etiqueta_conexion: Label = %EtiquetaConexion
 @onready var tarjeta_liga: PanelContainer = %TarjetaLiga
 @onready var pill_liga: PanelContainer = %PillLiga
 @onready var badge_liga_estado: PanelContainer = %BadgeLigaEstado
@@ -172,105 +176,84 @@ class GraficoBrechaHUD extends Control:
 @onready var boton_volver: Button = %BotonVolver
 
 var _saliendo: bool = false
+var _estado_local: Dictionary = {}
 
 
 func _ready() -> void:
 	if is_instance_valid(boton_liga):
 		boton_liga.pressed.connect(_navegar_a.bind(ESCENA_LIGA))
+		boton_liga.mouse_entered.connect(_reproducir_hover)
 	if is_instance_valid(boton_brecha):
 		boton_brecha.pressed.connect(_navegar_a.bind(ESCENA_BRECHA))
+		boton_brecha.mouse_entered.connect(_reproducir_hover)
 	if is_instance_valid(boton_volver):
 		boton_volver.pressed.connect(_navegar_a.bind(ESCENA_MENU))
+		boton_volver.mouse_entered.connect(_reproducir_hover)
 
-	var estado_local: Dictionary = LigaTelemetriaScript.cargar_estado_local()
-	if is_instance_valid(etiqueta_operador):
-		etiqueta_operador.text = "OPERADOR: %s" % str(estado_local.get("operador_alias", "USER_LOCAL"))
-
+	_estado_local = LigaTelemetriaScript.cargar_estado_local()
 	_aplicar_estilo_visual()
+	_actualizar_estado_sesion()
+	CiberarenaSessionHelper.conectar_auth_state(self, _on_auth_state_changed)
+
 	if is_instance_valid(boton_liga):
 		boton_liga.grab_focus()
 
 
-func _crear_stylebox(bg: Color, border: Color, borde_px: int = 1, radio: int = 4, pad_x: int = 14, pad_y: int = 8) -> StyleBoxFlat:
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(borde_px)
-	sb.set_corner_radius_all(radio)
-	sb.content_margin_left = pad_x
-	sb.content_margin_right = pad_x
-	sb.content_margin_top = pad_y
-	sb.content_margin_bottom = pad_y
-	return sb
+func _exit_tree() -> void:
+	CiberarenaSessionHelper.desconectar_auth_state(self, _on_auth_state_changed)
+
+
+func _on_auth_state_changed(_new_state: int, _user: Dictionary) -> void:
+	_actualizar_estado_sesion()
+
+
+func _actualizar_estado_sesion() -> void:
+	var fallback_alias: String = str(_estado_local.get("operador_alias", "USER_LOCAL"))
+	if is_instance_valid(etiqueta_operador):
+		etiqueta_operador.text = "OPERADOR: %s" % CiberarenaSessionHelper.obtener_alias(self, fallback_alias)
+
+	var estado: int = CiberarenaSessionHelper.obtener_estado_auth(self)
+	var info: Dictionary = CiberarenaSessionHelper.describir_estado(estado)
+	var col_estado: Color = info.get("color", CiberarenaUITheme.COL_TEXT_MUTED)
+
+	if is_instance_valid(estado_entorno):
+		estado_entorno.text = str(info.get("entorno", "[ VERIFICANDO ENLACE ]"))
+		estado_entorno.add_theme_color_override("font_color", col_estado)
+	if is_instance_valid(etiqueta_conexion):
+		etiqueta_conexion.text = str(info.get("conexion", "CONEXIÓN: COMPROBANDO"))
+		etiqueta_conexion.add_theme_color_override("font_color", col_estado)
+	if is_instance_valid(indicador_online):
+		var sb_dot: StyleBoxFlat = StyleBoxFlat.new()
+		sb_dot.bg_color = col_estado
+		sb_dot.set_corner_radius_all(6)
+		indicador_online.add_theme_stylebox_override("panel", sb_dot)
+
+
+func _reproducir_hover() -> void:
+	CiberarenaUITheme.reproducir_sfx(self, "tecleo", -18.0)
 
 
 func _aplicar_estilo_visual() -> void:
 	if is_instance_valid(barra_superior):
-		var sb_sup: StyleBoxFlat = _crear_stylebox(Color(0.044, 0.064, 0.080, 0.98), COL_SLATE, 0, 0, 22, 8)
+		var sb_sup: StyleBoxFlat = CiberarenaUITheme.crear_stylebox(CiberarenaUITheme.COL_BG_TOP, COL_SLATE, 0, 0, 22, 8)
 		sb_sup.border_width_bottom = 1
 		barra_superior.add_theme_stylebox_override("panel", sb_sup)
 
-	if is_instance_valid(contenedor_regla):
-		contenedor_regla.add_child(ReglaDecorativa.new())
-
-	if is_instance_valid(indicador_online):
-		var sb_dot: StyleBoxFlat = StyleBoxFlat.new()
-		sb_dot.bg_color = COL_ESMERALDA
-		sb_dot.set_corner_radius_all(6)
-		indicador_online.add_theme_stylebox_override("panel", sb_dot)
-
-	if is_instance_valid(tarjeta_liga):
-		tarjeta_liga.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.043, 0.095, 0.092, 0.95), COL_ESMERALDA_SUAVE, 1, 3, 24, 20))
-		tarjeta_liga.add_child(MarcoEsquinerosHUD.new(COL_ESMERALDA, 20.0, 2.6))
-	if is_instance_valid(pill_liga):
-		pill_liga.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.04, 0.14, 0.12, 0.92), Color(0.16, 0.56, 0.44, 0.80), 1, 3, 12, 3))
-	if is_instance_valid(badge_liga_estado):
-		badge_liga_estado.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.04, 0.16, 0.13, 0.95), COL_ESMERALDA_SUAVE, 1, 3, 8, 1))
+	CiberarenaUITheme.aplicar_panel_tarjeta(tarjeta_liga, COL_ESMERALDA_SUAVE)
+	CiberarenaUITheme.aplicar_badge(pill_liga, COL_ESMERALDA, 0.12, 0.42, 6, 12, 3)
+	CiberarenaUITheme.aplicar_badge(badge_liga_estado, COL_ESMERALDA, 0.12, 0.42, 5, 8, 2)
 	if is_instance_valid(slot_grafico_liga):
 		slot_grafico_liga.add_child(GraficoLigaHUD.new())
 
-	if is_instance_valid(tarjeta_brecha):
-		tarjeta_brecha.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.102, 0.062, 0.052, 0.95), COL_AMBAR_SUAVE, 1, 3, 24, 20))
-		tarjeta_brecha.add_child(MarcoEsquinerosHUD.new(COL_AMBAR, 20.0, 2.6))
-	if is_instance_valid(pill_brecha):
-		pill_brecha.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.15, 0.075, 0.05, 0.92), Color(0.60, 0.30, 0.18, 0.80), 1, 3, 12, 3))
-	if is_instance_valid(badge_brecha_estado):
-		badge_brecha_estado.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.18, 0.08, 0.05, 0.95), COL_AMBAR_SUAVE, 1, 3, 8, 1))
+	CiberarenaUITheme.aplicar_panel_tarjeta(tarjeta_brecha, COL_AMBAR_SUAVE)
+	CiberarenaUITheme.aplicar_badge(pill_brecha, COL_AMBAR, 0.10, 0.38, 6, 12, 3)
+	CiberarenaUITheme.aplicar_badge(badge_brecha_estado, COL_AMBAR, 0.10, 0.38, 5, 8, 2)
 	if is_instance_valid(slot_grafico_brecha):
 		slot_grafico_brecha.add_child(GraficoBrechaHUD.new())
 
-	if is_instance_valid(boton_liga):
-		boton_liga.add_theme_stylebox_override("normal", _crear_stylebox(Color(0.055, 0.175, 0.138, 0.96), COL_ESMERALDA, 1, 3, 16, 12))
-		boton_liga.add_theme_stylebox_override("hover", _crear_stylebox(Color(0.085, 0.255, 0.195, 0.98), Color(0.32, 1.0, 0.72, 1.0), 2, 3, 16, 12))
-		boton_liga.add_theme_stylebox_override("pressed", _crear_stylebox(Color(0.11, 0.31, 0.24, 1.0), Color(0.55, 1.0, 0.80, 1.0), 2, 3, 16, 12))
-		boton_liga.add_theme_stylebox_override("focus", _crear_stylebox(Color(0.075, 0.225, 0.175, 0.98), COL_ESMERALDA, 2, 3, 16, 12))
-		boton_liga.add_theme_color_override("font_color", Color(0.84, 1.0, 0.93, 1.0))
-		boton_liga.add_theme_color_override("font_hover_color", Color(0.96, 1.0, 0.98, 1.0))
-		boton_liga.add_theme_color_override("font_focus_color", Color(0.96, 1.0, 0.98, 1.0))
-
-	if is_instance_valid(boton_brecha):
-		boton_brecha.add_theme_stylebox_override("normal", _crear_stylebox(Color(0.165, 0.082, 0.048, 0.96), COL_AMBAR, 1, 3, 16, 10))
-		boton_brecha.add_theme_stylebox_override("hover", _crear_stylebox(Color(0.24, 0.115, 0.062, 0.98), Color(1.0, 0.64, 0.36, 1.0), 2, 3, 16, 10))
-		boton_brecha.add_theme_stylebox_override("pressed", _crear_stylebox(Color(0.30, 0.14, 0.07, 1.0), Color(1.0, 0.76, 0.48, 1.0), 2, 3, 16, 10))
-		boton_brecha.add_theme_stylebox_override("focus", _crear_stylebox(Color(0.21, 0.10, 0.056, 0.98), COL_AMBAR, 2, 3, 16, 10))
-		boton_brecha.add_theme_color_override("font_color", Color(1.0, 0.88, 0.78, 1.0))
-		boton_brecha.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.92, 1.0))
-		boton_brecha.add_theme_color_override("font_focus_color", Color(1.0, 0.96, 0.92, 1.0))
-
-	if is_instance_valid(boton_volver):
-		boton_volver.add_theme_stylebox_override("normal", _crear_stylebox(Color(0.055, 0.080, 0.098, 0.95), COL_SLATE, 1, 3, 18, 7))
-		boton_volver.add_theme_stylebox_override("hover", _crear_stylebox(Color(0.085, 0.125, 0.150, 0.98), Color(0.32, 0.84, 0.84, 0.90), 1, 3, 18, 7))
-		boton_volver.add_theme_stylebox_override("focus", _crear_stylebox(Color(0.075, 0.115, 0.138, 0.98), Color(0.32, 0.84, 0.84, 0.90), 1, 3, 18, 7))
-		boton_volver.add_theme_stylebox_override("pressed", _crear_stylebox(Color(0.11, 0.16, 0.19, 1.0), COL_ESMERALDA, 1, 3, 18, 7))
-		boton_volver.add_theme_color_override("font_color", Color(0.84, 0.90, 0.93, 1.0))
-		boton_volver.add_theme_color_override("font_hover_color", Color(0.96, 0.99, 1.0, 1.0))
-		boton_volver.add_theme_color_override("font_focus_color", Color(0.96, 0.99, 1.0, 1.0))
-
-	var filtro_crt: ColorRect = get_node_or_null("CapaCRT/FiltroCRT") as ColorRect
-	if is_instance_valid(filtro_crt) and filtro_crt.material is ShaderMaterial:
-		var mat_crt: ShaderMaterial = filtro_crt.material as ShaderMaterial
-		mat_crt.set_shader_parameter("vignette_intensity", 0.10)
-		mat_crt.set_shader_parameter("vignette_smoothness", 0.26)
+	CiberarenaUITheme.aplicar_boton_primario(boton_liga, COL_ESMERALDA, CiberarenaUITheme.COL_LIGA_HOVER, CiberarenaUITheme.COL_LIGA_PRESSED, CiberarenaUITheme.COL_BG_BOTTOM, 16, 12)
+	CiberarenaUITheme.aplicar_boton_secundario(boton_brecha, Color(0.941, 0.722, 0.286, 0.65), COL_AMBAR, COL_AMBAR, CiberarenaUITheme.COL_BRECHA_HOVER, 16, 10)
+	CiberarenaUITheme.aplicar_boton_secundario(boton_volver, COL_SLATE, COL_ESMERALDA, CiberarenaUITheme.COL_TEXT, Color("ffffff"), 18, 7)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -286,7 +269,8 @@ func _navegar_a(ruta_escena: String) -> void:
 	if _saliendo:
 		return
 	_saliendo = true
+	CiberarenaUITheme.reproducir_sfx(self, "tecleo", -10.0)
 	for btn: Button in [boton_liga, boton_brecha, boton_volver]:
 		if is_instance_valid(btn):
 			btn.disabled = true
-	get_tree().change_scene_to_file(ruta_escena)
+	CiberarenaSessionHelper.ir_a_escena(self, ruta_escena)

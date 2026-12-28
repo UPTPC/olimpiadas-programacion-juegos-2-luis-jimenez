@@ -47,10 +47,23 @@ var _contenido_bloque_oficial: String = ""
 var _contenido_bloque_desfasado: String = ""
 var _hash_bloque_oficial: String = ""
 var _hash_bloque_desfasado: String = ""
+var _hash_spoof: String = ""
 
 var _archivos_protegidos: Array[String] = [
 	"firmas_orbitales.sha256",
 	"manual_control_orbital.txt",
+]
+var _shell: ShellLinux = null
+var _autocompletado: AutocompletadoTerminal = AutocompletadoTerminal.new()
+var _ev_abrir_archivo: String = ""
+var _ev_incidente_resuelto: bool = false
+var _ev_audio: String = ""
+var _ev_fs_cambiado: bool = false
+const COMANDOS_AUTOCOMPLETADO: Array[String] = [
+	"help", "ayuda", "clear", "cls", "pwd", "whoami", "id", "hostname", "uname", "date", "env", "history",
+	"ls", "cd", "tree", "cat", "head", "tail", "abrir", "grep", "find", "echo", "awk", "cut", "sort", "uniq", "wc",
+	"diff", "sha256sum", "md5sum", "mv", "cp", "rm", "mkdir", "touch",
+	"papelera", "restaurar", "aislar", "cuarentena", "azimut", "resincronizar", "estado", "verificar_enlace",
 ]
 
 
@@ -107,21 +120,91 @@ func reiniciar() -> void:
 	}
 
 	_log_deriva = [
-		"[01:58 UTC] [NOMINAL] SAT-ANDES 4 enganchado en 142.5° | deriva=0.0° | SNR=94%",
+		"[01:58 UTC] [NOMINAL] SAT-ANDES 4 enganchado en 142.5° | deriva=0.0° | SNR=+22.2 dB",
 		"[02:04 UTC] [ALERTA] Ejecución no autorizada detectada: ~/orbita/spoof_portadora.sh",
 		"[02:06 UTC] [DERIVA] Azimut forzado a 214.0° (+71.5° fuera de ventana orbital)",
-		"[02:08 UTC] [FIRMA] bloque_orbital_activo.eph no coincide con firmas_orbitales.sha256",
+		"[02:08 UTC] [INTEGRIDAD] bloque_orbital_activo.eph no coincide con el manifiesto SHA-256 firmas_orbitales.sha256",
 	]
 	_log_ecos = [
 		"[02:04 UTC] ECO_RF freq=8421.5MHz origen=INTERNO script=spoof_portadora.sh",
 		"[02:07 UTC] PORTADORA=INESTABLE ruido=+18.4dB desplazamiento_doppler=ALTO",
 	]
 	_log_ventana = [
-		"[02:00 UTC] VENTANA_ACTUAL=SAT-ANDES4 ELEV=51.2° AZ_OBJ=142.5°",
+		"[02:00 UTC] VENTANA_ACTUAL=SAT-ANDES 4 ELEV=51.2° AZ_OBJ=142.5°",
 		"[02:10 UTC] TOLERANCIA_ENGANCHE=±1.5° BANDA=X",
 	]
 
+	_hash_spoof = _crear_script_spoof().sha256_text()
 	_recalcular_telemetria_rf(false)
+	_shell = ShellLinux.new("vuelo", "orbit-t09", RUTA_HOME)
+	_shell.comandos_extra_handler = Callable(self, "_manejar_comando_extra_shell")
+	_sincronizar_hacia_shell()
+	_autocompletado.reiniciar_estado()
+
+
+func _mapa_protegidos_shell() -> Dictionary:
+	var m: Dictionary = {}
+	for k: Variant in _archivos.keys():
+		var rk: String = str(k)
+		var nom: String = rk.get_file()
+		if _archivos_protegidos.has(nom):
+			m[rk] = true
+		elif nom == NOMBRE_BLOQUE_FIRMADO_BAK:
+			m[rk] = "rm_only"
+	return m
+
+
+func _hash_primer_archivo_por_nombre(nombre: String) -> String:
+	for k: Variant in _archivos.keys():
+		var rk: String = str(k)
+		if rk.get_file() == nombre:
+			return str(_archivos[rk]).sha256_text()
+	return ""
+
+
+func _sincronizar_hacia_shell() -> void:
+	if _shell == null:
+		return
+	var dirs_arr: Array[String] = []
+	for d: Variant in _directorios.keys():
+		dirs_arr.append(str(d))
+	_shell.reiniciar_vfs_aislado(dirs_arr, _archivos, "vuelo", "orbit-t09", RUTA_HOME, _mapa_protegidos_shell())
+	_shell.cwd = ruta_actual
+	_shell.entorno["PWD"] = ruta_actual
+
+
+func _sincronizar_desde_shell() -> void:
+	if _shell == null:
+		return
+	_directorios.clear()
+	_archivos.clear()
+	for k: Variant in _shell._nodos.keys():
+		var rk: String = str(k)
+		var nodo: Dictionary = _shell._nodos[k] as Dictionary
+		if str(nodo.get("tipo", "file")) == "dir":
+			_directorios[rk] = true
+		else:
+			_archivos[rk] = str(nodo.get("contenido", ""))
+	if not _directorios.has(RUTA_HOME):
+		_directorios[RUTA_HOME] = true
+	ruta_actual = _shell.cwd
+
+
+func autocompletar(texto: String, caret: int) -> Dictionary:
+	var cmds: Array[String] = COMANDOS_AUTOCOMPLETADO.duplicate()
+	return _autocompletado.completar(
+		texto,
+		caret,
+		cmds,
+		func(dir_abs: String, mostrar_ocultos: bool) -> Array[Dictionary]:
+			return _shell.listar_hijos(dir_abs, mostrar_ocultos) if _shell != null else [],
+		ruta_actual,
+		RUTA_HOME
+	)
+
+
+func reiniciar_autocompletado() -> void:
+	_autocompletado.reiniciar_estado()
 
 
 func obtener_ruta_corta(ruta: String = "") -> String:
@@ -135,8 +218,10 @@ func obtener_ruta_corta(ruta: String = "") -> String:
 
 func resolver_ruta(ruta_raw: String) -> String:
 	var entrada: String = ruta_raw.strip_edges()
-	if entrada.is_empty() or entrada == "~" or entrada == "/":
+	if entrada.is_empty() or entrada == "~":
 		return RUTA_HOME
+	if entrada == "/":
+		return "/"
 	if entrada.begins_with("~/"):
 		return _normalizar_ruta(RUTA_HOME + "/" + entrada.substr(2))
 	if entrada.begins_with("/"):
@@ -186,7 +271,7 @@ func ajustar_azimut(delta_deg: float) -> Dictionary:
 	_recalcular_telemetria_rf(true)
 	return {
 		"ok": true,
-		"mensaje": "Antena orientada a %.1f° (deriva %.1f° | señal %d%%)." % [azimut_actual, deriva_deg, senal_pct],
+		"mensaje": "Antena orientada a %.1f° (deriva %.1f° | SNR %+.1f dB)." % [azimut_actual, deriva_deg, _senal_a_snr_db(senal_pct)],
 		"audio": "tecleo",
 	}
 
@@ -198,7 +283,7 @@ func fijar_azimut(valor_deg: float) -> Dictionary:
 	_recalcular_telemetria_rf(true)
 	return {
 		"ok": true,
-		"mensaje": "Azimut ajustado a %.1f° (deriva %.1f° | señal %d%%)." % [azimut_actual, deriva_deg, senal_pct],
+		"mensaje": "Azimut ajustado a %.1f° (deriva %.1f° | SNR %+.1f dB)." % [azimut_actual, deriva_deg, _senal_a_snr_db(senal_pct)],
 		"audio": "tecleo",
 	}
 
@@ -211,7 +296,7 @@ func alinear_con_efemerides() -> Dictionary:
 		_recalcular_telemetria_rf(true)
 		return {
 			"ok": true,
-			"mensaje": "Antena alineada al bloque oficial (%.1f° | señal %d%%)." % [azimut_actual, senal_pct],
+			"mensaje": "Antena alineada al bloque oficial (%.1f° | SNR %+.1f dB)." % [azimut_actual, _senal_a_snr_db(senal_pct)],
 			"audio": "tecleo",
 		}
 	elif tipo == "desfasado":
@@ -236,19 +321,34 @@ func alinear_con_efemerides() -> Dictionary:
 		}
 
 
+func _spoof_activo() -> bool:
+	if _archivos.has(RUTA_SPOOF):
+		return true
+	for k: Variant in _archivos.keys():
+		var rk: String = str(k)
+		var base_dir: String = rk.get_base_dir()
+		if base_dir == RUTA_CUARENTENA or base_dir == RUTA_PAPELERA:
+			continue
+		if rk.get_file() == NOMBRE_SPOOF:
+			return true
+		if not _hash_spoof.is_empty() and str(_archivos[k]).sha256_text() == _hash_spoof:
+			return true
+	return false
+
+
 func resincronizar_enlace() -> Dictionary:
-	var spoof_ok: bool = not _archivos.has(RUTA_SPOOF)
+	var spoof_ok: bool = not _spoof_activo()
 	var tipo: String = _obtener_tipo_bloque_activo()
 	var efem_ok: bool = tipo == "oficial"
 	var az_ok: bool = _distancia_angular(azimut_actual, AZIMUT_OBJETIVO) <= TOLERANCIA_AZIMUT
 
 	if not spoof_ok:
 		enlace_resincronizado = false
-		_log_deriva.append("[FALLO RESINC] Portadora suplantada: ~/orbita/%s sigue activo." % NOMBRE_SPOOF)
+		_log_deriva.append("[FALLO RESINC] Portadora suplantada: %s sigue activo." % NOMBRE_SPOOF)
 		_recalcular_telemetria_rf(false)
 		return {
 			"ok": false,
-			"mensaje": "Resincronización rechazada: elimina o aísla ~/orbita/%s primero." % NOMBRE_SPOOF,
+			"mensaje": "Resincronización rechazada: elimina o aísla %s primero (renombrarlo no lo detiene)." % NOMBRE_SPOOF,
 			"audio": "error",
 		}
 
@@ -281,17 +381,21 @@ func resincronizar_enlace() -> Dictionary:
 		}
 
 	enlace_resincronizado = true
-	_log_deriva.append("[RESINC OK] Enlace RF Band-X sincronizado en %.1f° | señal=%d%%." % [azimut_actual, senal_pct])
+	_log_deriva.append("[RESINC OK] Enlace RF Band-X sincronizado en %.1f° | SNR=%+.1f dB." % [azimut_actual, _senal_a_snr_db(senal_pct)])
 	_recalcular_telemetria_rf(true)
 	return {
 		"ok": true,
-		"mensaje": "Enlace RF resincronizado correctamente en %.1f° (señal %d%%)." % [azimut_actual, senal_pct],
+		"mensaje": "Enlace RF resincronizado correctamente en %.1f° (SNR %+.1f dB)." % [azimut_actual, _senal_a_snr_db(senal_pct)],
 		"audio": "exito",
 	}
 
 
+func _senal_a_snr_db(pct: int) -> float:
+	return snappedf((float(pct) / 100.0) * 30.0 - 6.0, 0.1)
+
+
 func obtener_estado_orbital() -> Dictionary:
-	var spoof_ok: bool = not _archivos.has(RUTA_SPOOF)
+	var spoof_ok: bool = not _spoof_activo()
 	var tipo: String = _obtener_tipo_bloque_activo()
 	var az_ok: bool = _distancia_angular(azimut_actual, AZIMUT_OBJETIVO) <= TOLERANCIA_AZIMUT
 	if not az_ok:
@@ -301,6 +405,7 @@ func obtener_estado_orbital() -> Dictionary:
 		"azimut_objetivo": AZIMUT_OBJETIVO,
 		"deriva_deg": deriva_deg,
 		"senal_pct": senal_pct,
+		"snr_db": _senal_a_snr_db(senal_pct),
 		"spoof_neutralizado": spoof_ok,
 		"efemerides_integras": tipo == "oficial",
 		"efemerides_desfasadas": tipo == "desfasado",
@@ -311,75 +416,128 @@ func obtener_estado_orbital() -> Dictionary:
 	}
 
 
+func _convertir_res_a_shell(res: Dictionary) -> Dictionary:
+	var ok_r: bool = bool(res.get("ok", false))
+	var sal: String = str(res.get("salida", ""))
+	if bool(res.get("incidente_resuelto", false)):
+		_ev_incidente_resuelto = true
+	var abrir: String = str(res.get("abrir_archivo", ""))
+	if not abrir.is_empty():
+		_ev_abrir_archivo = abrir
+	if bool(res.get("fs_cambiado", false)):
+		_ev_fs_cambiado = true
+	var aud: String = str(res.get("audio", ""))
+	if not aud.is_empty():
+		_ev_audio = aud
+	return {
+		"ok": ok_r,
+		"stdout": sal if ok_r else "",
+		"stderr": "" if ok_r else sal,
+		"clear": bool(res.get("limpiar", false)),
+		"eventos": [],
+	}
+
+
+func _manejar_comando_extra_shell(cmd: String, args: Array[String], _stdin: String, _viene_de_pipe: bool, _es_sudo: bool) -> Dictionary:
+	match cmd:
+		"help", "ayuda":
+			return _convertir_res_a_shell(_cmd_help())
+		"cls":
+			return {"ok": true, "stdout": "", "stderr": "", "clear": true, "eventos": []}
+		"abrir", "open":
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_abrir(args))
+		"papelera", "trash":
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_ls([RUTA_PAPELERA]))
+		"restaurar":
+			_sincronizar_desde_shell()
+			var r_rest: Dictionary = _cmd_restaurar(args)
+			_sincronizar_hacia_shell()
+			return _convertir_res_a_shell(r_rest)
+		"rm":
+			_sincronizar_desde_shell()
+			var r_rm: Dictionary = _cmd_rm(args)
+			_sincronizar_hacia_shell()
+			return _convertir_res_a_shell(r_rm)
+		"aislar", "cuarentena":
+			_sincronizar_desde_shell()
+			var r_ais: Dictionary = _cmd_aislar(args)
+			_sincronizar_hacia_shell()
+			return _convertir_res_a_shell(r_ais)
+		"azimut":
+			_sincronizar_desde_shell()
+			var r_az: Dictionary = _cmd_azimut(args)
+			_sincronizar_hacia_shell()
+			return _convertir_res_a_shell(r_az)
+		"resincronizar":
+			_sincronizar_desde_shell()
+			var res_sync: Dictionary = resincronizar_enlace()
+			_sincronizar_hacia_shell()
+			var col_s: String = "#34d399" if bool(res_sync["ok"]) else "#fbbf24"
+			return _convertir_res_a_shell(_res(bool(res_sync["ok"]), "[color=%s]%s[/color]" % [col_s, _esc(str(res_sync["mensaje"]))], str(res_sync["audio"]), false, "", false, true))
+		"estado":
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_estado())
+		"verificar_enlace":
+			_sincronizar_desde_shell()
+			return _convertir_res_a_shell(_cmd_verificar_enlace())
+		_:
+			return {}
+
+
 func ejecutar_comando(linea_raw: String) -> Dictionary:
 	var limpia: String = linea_raw.strip_edges()
 	if limpia.is_empty():
 		return _res(true, "", "tecleo")
+	if _shell == null:
+		_sincronizar_hacia_shell()
 
-	var tokens: Array[String] = _tokenizar(limpia)
-	if tokens.is_empty():
-		return _res(true, "", "tecleo")
+	_ev_abrir_archivo = ""
+	_ev_incidente_resuelto = false
+	_ev_audio = ""
+	_ev_fs_cambiado = false
+	var cwd_prev: String = _shell.cwd
+	var cant_prev: int = _shell._nodos.size()
+	var eph_prev: String = str(_archivos.get(RUTA_EFEMERIDE_ACTIVA, ""))
+	var bak_hash_prev: String = _hash_primer_archivo_por_nombre(NOMBRE_BLOQUE_FIRMADO_BAK)
+	var spoof_prev: bool = _archivos.has(RUTA_SPOOF)
 
-	var cmd: String = tokens[0].to_lower()
-	var args: Array[String] = tokens.slice(1)
+	var r_sh: Dictionary = _shell.ejecutar_linea(limpia)
+	_sincronizar_desde_shell()
 
-	match cmd:
-		"help", "ayuda":
-			return _cmd_help()
-		"clear", "cls":
-			return _res(true, "", "tecleo", true)
-		"pwd":
-			return _res(true, "[color=#66e3ff]%s[/color]" % _esc(obtener_ruta_corta()), "tecleo")
-		"ls":
-			return _cmd_ls(args)
-		"cd":
-			return _cmd_cd(args)
-		"tree":
-			return _cmd_tree(args)
-		"cat":
-			return _cmd_cat(args)
-		"head":
-			return _cmd_head_tail(args, true)
-		"tail":
-			return _cmd_head_tail(args, false)
-		"abrir":
-			return _cmd_abrir(args)
-		"grep":
-			return _cmd_grep(args)
-		"find":
-			return _cmd_find(args)
-		"diff":
-			return _cmd_diff(args)
-		"sha256sum":
-			return _cmd_sha256sum(args)
-		"mv":
-			return _cmd_mv(args)
-		"cp":
-			return _cmd_cp(args)
-		"rm":
-			return _cmd_rm(args)
-		"papelera":
-			return _cmd_ls([RUTA_PAPELERA])
-		"restaurar":
-			return _cmd_restaurar(args)
-		"aislar":
-			return _cmd_aislar(args)
-		"azimut":
-			return _cmd_azimut(args)
-		"resincronizar":
-			var res_sync: Dictionary = resincronizar_enlace()
-			var col_s: String = "#34d399" if bool(res_sync["ok"]) else "#fbbf24"
-			return _res(bool(res_sync["ok"]), "[color=%s]%s[/color]" % [col_s, _esc(str(res_sync["mensaje"]))], str(res_sync["audio"]), false, "", false, true)
-		"estado":
-			return _cmd_estado()
-		"verificar_enlace":
-			return _cmd_verificar_enlace()
-		_:
-			return _res(
-				false,
-				"[color=#fb7185]orbit-ctrl: comando no reconocido '%s'.[/color] Usa [color=#66e3ff]help[/color]." % _esc(cmd),
-				"error"
-			)
+	var eph_act: String = str(_archivos.get(RUTA_EFEMERIDE_ACTIVA, ""))
+	var bak_hash_act: String = _hash_primer_archivo_por_nombre(NOMBRE_BLOQUE_FIRMADO_BAK)
+	var spoof_act: bool = _archivos.has(RUTA_SPOOF)
+	var bak_corrupto_o_cambio: bool = (bak_hash_act != bak_hash_prev) or (bak_hash_act != _hash_bloque_oficial and _obtener_tipo_bloque_activo() != "oficial")
+	if eph_act != eph_prev or spoof_act != spoof_prev or _shell._nodos.size() != cant_prev or bak_corrupto_o_cambio:
+		_procesar_efectos_archivo(RUTA_SPOOF if (spoof_prev and not spoof_act) else "", RUTA_EFEMERIDE_ACTIVA if (eph_act != eph_prev) else "")
+		_sincronizar_hacia_shell()
+
+	var est_obj: Dictionary = obtener_estado_orbital()
+	if bool(est_obj.get("incidente_resuelto", false)):
+		incidente_resuelto = true
+		_ev_incidente_resuelto = true
+
+	var fs_cambio: bool = _ev_fs_cambiado or (_shell.cwd != cwd_prev) or (_shell._nodos.size() != cant_prev) or (eph_act != eph_prev) or (spoof_act != spoof_prev) or (bak_hash_act != bak_hash_prev)
+	var ok_r: bool = bool(r_sh.get("ok", false))
+	var out_s: String = str(r_sh.get("stdout", ""))
+	var err_s: String = str(r_sh.get("stderr", ""))
+	var texto_final: String = ""
+	if not out_s.is_empty():
+		texto_final += out_s if out_s.contains("[color=") else ("[color=#66e3ff]%s[/color]" % _esc(out_s))
+	if not err_s.is_empty():
+		texto_final += err_s if err_s.contains("[color=") else ("[color=#fb7185]%s[/color]" % _esc(err_s))
+	var audio_final: String = _ev_audio if not _ev_audio.is_empty() else ("exito" if _ev_incidente_resuelto else ("tecleo" if ok_r else "error"))
+	return _res(
+		ok_r,
+		texto_final,
+		audio_final,
+		bool(r_sh.get("clear", false)),
+		_ev_abrir_archivo,
+		_ev_incidente_resuelto,
+		fs_cambio
+	)
 
 
 func _cmd_help() -> Dictionary:
@@ -393,7 +551,7 @@ func _cmd_help() -> Dictionary:
 		"  [color=#a78bfa]grep [-i|-r] <txt> [rut][/color] Buscar texto en telemetría y config\n" +
 		"  [color=#a78bfa]find [ruta] [-name pat][/color]  Localizar archivos por patrón\n" +
 		"  [color=#a78bfa]diff <a1> <a2>[/color]           Comparar bloques orbitales\n" +
-		"  [color=#a78bfa]sha256sum <archivo>[/color]      Verificar firma SHA-256\n" +
+		"  [color=#a78bfa]sha256sum <archivo>[/color]      Verificar integridad SHA-256\n" +
 		"  [color=#a78bfa]mv <orig> <dest>[/color]         Mover o reemplazar archivo\n" +
 		"  [color=#a78bfa]cp <orig> <dest>[/color]         Copiar bloque o respaldo\n" +
 		"  [color=#a78bfa]rm [-f] <archivo>[/color]        Eliminar script de suplantación\n" +
@@ -783,6 +941,8 @@ func _cmd_aislar(args: Array[String]) -> Dictionary:
 	var orig: String = resolver_ruta(args[0])
 	if not _archivos.has(orig):
 		return _res(false, "[color=#fb7185]aislar: no existe '%s'.[/color]" % _esc(args[0]), "error")
+	if _archivos_protegidos.has(orig.get_file()):
+		return _res(false, "[color=#fbbf24]aislar: '%s' es un archivo crítico protegido y no puede moverse a cuarentena.[/color]" % _esc(orig.get_file()), "error")
 	if not _directorios.has(RUTA_CUARENTENA):
 		_directorios[RUTA_CUARENTENA] = true
 	var dest: String = RUTA_CUARENTENA + "/" + orig.get_file()
@@ -816,7 +976,7 @@ func _cmd_estado() -> Dictionary:
 		"[color=#66e3ff]=== TELEMETRÍA ORBITAL EN VIVO (SAT-ANDES 4) ===[/color]\n" +
 		"  Azimut actual:     [color=%s]%.1f°[/color] (objetivo: %.1f° ±%.1f°)\n" % [col_s, float(est["azimut_actual"]), AZIMUT_OBJETIVO, TOLERANCIA_AZIMUT] +
 		"  Deriva angular:    %.1f°\n" % float(est["deriva_deg"]) +
-		"  Señal RF Band-X:   %d%%\n" % int(est["senal_pct"]) +
+		"  Señal RF Band-X:   %+.1f dB SNR\n" % float(est["snr_db"]) +
 		"  Suplantación:      %s\n" % ("NEUTRALIZADA" if bool(est["spoof_neutralizado"]) else "ACTIVA en ~/orbita/") +
 		"  Efemérides activas:%s\n" % (" " + str(est["tipo_bloque"]).to_upper()) +
 		"  Enlace RF:         %s" % ("RESINCRONIZADO" if bool(est["enlace_resincronizado"]) else "DESINCRONIZADO")
@@ -832,7 +992,7 @@ func _cmd_verificar_enlace() -> Dictionary:
 
 	if ok_spoof and ok_efem and ok_sync:
 		incidente_resuelto = true
-		_log_deriva.append("[RESUELTO] Telemetría orbital SAT-ANDES 4 verificada: %.1f° | señal=%d%%." % [azimut_actual, senal_pct])
+		_log_deriva.append("[RESUELTO] Telemetría orbital SAT-ANDES 4 verificada: %.1f° | SNR=%+.1f dB." % [azimut_actual, _senal_a_snr_db(senal_pct)])
 		_recalcular_telemetria_rf(false)
 		return _res(
 			true,
@@ -901,7 +1061,7 @@ func _distancia_angular(a: float, b: float) -> float:
 
 func _recalcular_telemetria_rf(registrar_muestra: bool) -> void:
 	deriva_deg = snappedf(_distancia_angular(azimut_actual, AZIMUT_OBJETIVO), 0.1)
-	var spoof_activo: bool = _archivos.has(RUTA_SPOOF)
+	var spoof_activo: bool = _spoof_activo()
 	var base_senal: float = clampf(98.0 - deriva_deg * 1.15, 8.0, 98.0)
 	if spoof_activo:
 		base_senal = minf(base_senal, 46.0)
@@ -912,11 +1072,11 @@ func _recalcular_telemetria_rf(registrar_muestra: bool) -> void:
 
 	if registrar_muestra:
 		var est_tag: String = "ENGANCHADO" if enlace_resincronizado else "DERIVA"
-		_log_ventana.append("[02:14 UTC] AZ=%.1f° OBJ=%.1f° DERIVA=%.1f° RF=%d%% [%s]" % [azimut_actual, AZIMUT_OBJETIVO, deriva_deg, senal_pct, est_tag])
+		_log_ventana.append("[02:14 UTC] AZ=%.1f° OBJ=%.1f° DERIVA=%.1f° SNR=%+.1f dB [%s]" % [azimut_actual, AZIMUT_OBJETIVO, deriva_deg, _senal_a_snr_db(senal_pct), est_tag])
 		if _log_ventana.size() > 10:
 			_log_ventana.pop_front()
 		var eco_tag: String = "PORTADORA_SUPLANTADA" if spoof_activo else "PORTADORA_LIMPIA"
-		_log_ecos.append("[02:14 UTC] RF=%d%% ESTADO=%s BLOQUE=%s" % [senal_pct, eco_tag, tipo.to_upper()])
+		_log_ecos.append("[02:14 UTC] SNR=%+.1f dB ESTADO=%s BLOQUE=%s" % [_senal_a_snr_db(senal_pct), eco_tag, tipo.to_upper()])
 		if _log_ecos.size() > 10:
 			_log_ecos.pop_front()
 
@@ -932,7 +1092,7 @@ func _recalcular_telemetria_rf(registrar_muestra: bool) -> void:
 	_archivos[RUTA_LOG_VENTANA] = (
 		"=== VENTANA DE ENLACE SAT-ANDES 4 ===\n" +
 		"\n".join(_log_ventana) + "\n" +
-		"ACTUAL: AZ=%.1f° / OBJ=%.1f° ±%.1f° | SEÑAL=%d%%\n" % [azimut_actual, AZIMUT_OBJETIVO, TOLERANCIA_AZIMUT, senal_pct]
+		"ACTUAL: AZ=%.1f° / OBJ=%.1f° ±%.1f° | SNR=%+.1f dB\n" % [azimut_actual, AZIMUT_OBJETIVO, TOLERANCIA_AZIMUT, _senal_a_snr_db(senal_pct)]
 	)
 
 
@@ -1010,8 +1170,9 @@ Satélite: SAT-ANDES 4 | Banda: X (8421.5 MHz) | Azimut objetivo: 142.5° ±1.5�
 Procedimiento de recuperación:
   1. Revisa ~/telemetria_rf/ (deriva_orbital.log, ecos_portadora.log, ventana_enlace.log).
   2. Inspecciona ~/orbita/, ~/efemerides/, ~/respaldos/ y ~/papelera/nota_turno_vuelo.txt.
-  3. Verifica las firmas con: sha256sum ~/efemerides/bloque_orbital_activo.eph
-     y compara contra ~/efemerides/firmas_orbitales.sha256.
+  3. Verifica la integridad SHA-256 con: sha256sum ~/efemerides/bloque_orbital_activo.eph
+     y compara contra el manifiesto confiable ~/efemerides/firmas_orbitales.sha256
+     (nota: SHA-256 verifica integridad; la autenticidad real requiere firma asimétrica Ed25519/RSA/GPG).
   4. Elimina o aísla ~/orbita/spoof_portadora.sh (rm / aislar).
   5. Restaura bloque_orbital_firmado_2026.eph.bak sobre ~/efemerides/bloque_orbital_activo.eph.
      (Cargar bloque_orbita_2025_desfasado.eph genera alerta de deriva en el log.)
@@ -1023,7 +1184,7 @@ Procedimiento de recuperación:
 func _crear_script_spoof() -> String:
 	return """#!/bin/sh
 # SCRIPT DE SUPLANTACIÓN NO AUTORIZADO — BAND-X
-TARGET_SAT=SAT-ANDES-4
+TARGET_SAT=SAT-ANDES 4
 INJECT_FREQ_MHZ=8421.5
 FORCE_AZIMUT_DEG=214.0
 SPOOF_CARRIER=true
@@ -1041,7 +1202,7 @@ azimut_nominal=142.5
 
 func _crear_cfg_sat() -> String:
 	return """[satelite]
-nombre=SAT-ANDES-4
+nombre=SAT-ANDES 4
 orbita=LEO_SINCRONICA
 epoca_vigente=2026-Q4
 azimut_referencia=142.5
@@ -1050,29 +1211,29 @@ azimut_referencia=142.5
 
 func _crear_bloque_oficial() -> String:
 	return """# BLOQUE DE EFEMÉRIDES ORBITALES — OFICIAL 2026-Q4
-satelite=SAT-ANDES-4
+satelite=SAT-ANDES 4
 epoca=2026-Q4
 azimut_objetivo_deg=142.5
 elevacion_deg=51.2
 frecuencia_mhz=8421.5
-firma_estado=CERTIFICADA_CTRL_VUELO
+integridad_estado=VERIFICADA_CTRL_VUELO
 """
 
 
 func _crear_bloque_alterado() -> String:
 	return """# BLOQUE DE EFEMÉRIDES ORBITALES — MODIFICADO
-satelite=SAT-ANDES-4
+satelite=SAT-ANDES 4
 epoca=ALTERADA
 azimut_objetivo_deg=214.0
 elevacion_deg=19.8
 frecuencia_mhz=8421.5
-firma_estado=NO_VALIDA
+integridad_estado=NO_VALIDA
 """
 
 
 func _crear_bloque_desfasado() -> String:
 	return """# BLOQUE DE EFEMÉRIDES ORBITALES — EXPIRADO 2025-Q2
-satelite=SAT-ANDES-4
+satelite=SAT-ANDES 4
 epoca=2025-Q2
 azimut_objetivo_deg=168.0
 elevacion_deg=34.6
@@ -1083,9 +1244,9 @@ nota=DESFASADO_DERIVA_25_5_GRADOS
 
 func _crear_firmas_oficiales(h_oficial: String, h_ant: String, h_sat: String) -> String:
 	return (
-		"%s  ~/efemerides/bloque_orbital_activo.eph\n" % h_oficial +
-		"%s  ~/orbita/control_antena.cfg\n" % h_ant +
-		"%s  ~/efemerides/sat_andes4_param.cfg\n" % h_sat
+		"%s  /home/vuelo/efemerides/bloque_orbital_activo.eph\n" % h_oficial +
+		"%s  /home/vuelo/orbita/control_antena.cfg\n" % h_ant +
+		"%s  /home/vuelo/efemerides/sat_andes4_param.cfg\n" % h_sat
 	)
 
 
@@ -1096,5 +1257,5 @@ Antes del corte detectamos ~/orbita/spoof_portadora.sh desviando la portadora.
 El bloque vigente bloque_orbital_firmado_2026.eph.bak terminó en ~/papelera/.
 
 No uses bloque_orbita_2025_desfasado.eph: corresponde a 2025-Q2 y desvía
-la antena +25.5° (168.0°). Verifica las firmas SHA-256 antes de resincronizar.
+la antena +25.5° (168.0°). Verifica los hashes SHA-256 de integridad antes de resincronizar.
 """

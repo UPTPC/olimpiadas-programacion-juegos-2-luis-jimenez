@@ -1,0 +1,381 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/pantalla_login_so.gd" id="1_login"]
+[ext_resource type="Texture2D" path="res://assets/icons/avatar_soporte.svg" id="2_avatar"]
+[ext_resource type="Texture2D" path="res://assets/icons/elysium_logo.svg" id="3_logo"]
+
+[sub_resource type="Gradient" id="Gradient_fondo_radial"]
+offsets = PackedFloat32Array(0, 0.36, 0.72, 1)
+colors = PackedColorArray(0.102, 0.212, 0.365, 1, 0.086, 0.106, 0.133, 1, 0.063, 0.078, 0.102, 1, 0.051, 0.067, 0.09, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_fondo"]
+gradient = SubResource("Gradient_fondo_radial")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1.0, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_vignette"]
+offsets = PackedFloat32Array(0.25, 0.75, 1)
+colors = PackedColorArray(0, 0, 0, 0, 0.02, 0.03, 0.05, 0.22, 0.01, 0.02, 0.03, 0.52)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_vignette"]
+gradient = SubResource("Gradient_vignette")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.48)
+fill_to = Vector2(1.08, 0.5)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 44.0
+content_margin_top = 38.0
+content_margin_right = 44.0
+content_margin_bottom = 32.0
+bg_color = Color(0.106, 0.129, 0.165, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.35)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.56)
+shadow_size = 32
+shadow_offset = Vector2(0, 12)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_normal"]
+content_margin_left = 28.0
+content_margin_top = 11.0
+content_margin_right = 28.0
+content_margin_bottom = 11.0
+bg_color = Color(0.161, 0.502, 0.725, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.88)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0.05, 0.18, 0.30, 0.35)
+shadow_size = 8
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_hover"]
+content_margin_left = 28.0
+content_margin_top = 11.0
+content_margin_right = 28.0
+content_margin_bottom = 11.0
+bg_color = Color(0.208, 0.62, 0.875, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.49, 0.835, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0.239, 0.682, 0.914, 0.32)
+shadow_size = 12
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_pressed"]
+content_margin_left = 28.0
+content_margin_top = 11.0
+content_margin_right = 28.0
+content_margin_bottom = 11.0
+bg_color = Color(0.122, 0.388, 0.569, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.72)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_focus"]
+content_margin_left = 28.0
+content_margin_top = 11.0
+content_margin_right = 28.0
+content_margin_bottom = 11.0
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.49, 0.84, 1, 0.92)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+content_margin_left = 14.0
+content_margin_top = 5.0
+content_margin_right = 14.0
+content_margin_bottom = 5.0
+bg_color = Color(0.086, 0.125, 0.173, 0.82)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.42)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+
+[node name="PantallaLoginSO" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_login")
+
+[node name="FondoGradiente" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_fondo")
+expand_mode = 1
+
+[node name="PatronRejilla" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Vignette" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_vignette")
+expand_mode = 1
+
+[node name="AcentoSuperior" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 2.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.239, 0.682, 0.914, 0.48)
+
+[node name="MarginPrincipal" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 34
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 26
+
+[node name="LayoutRaiz" type="VBoxContainer" parent="MarginPrincipal"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 18
+
+[node name="HeaderSuperior" type="HBoxContainer" parent="MarginPrincipal/LayoutRaiz"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="IdentidadSO" type="HBoxContainer" parent="MarginPrincipal/LayoutRaiz/HeaderSuperior"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+alignment = 0
+
+[node name="LogoSO" type="TextureRect" parent="MarginPrincipal/LayoutRaiz/HeaderSuperior/IdentidadSO"]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("3_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TextosSO" type="VBoxContainer" parent="MarginPrincipal/LayoutRaiz/HeaderSuperior/IdentidadSO"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 1
+
+[node name="LabelNombreSO" type="Label" parent="MarginPrincipal/LayoutRaiz/HeaderSuperior/IdentidadSO/TextosSO"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937, 0.941, 0.945, 0.97)
+theme_override_font_sizes/font_size = 16
+text = "Elysium OS (Sector Siete)"
+
+[node name="LabelSubtituloSO" type="Label" parent="MarginPrincipal/LayoutRaiz/HeaderSuperior/IdentidadSO/TextosSO"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.77, 0.85, 0.88)
+theme_override_font_sizes/font_size = 12
+text = "Sesión de escritorio · Wayland"
+
+[node name="RelojBox" type="VBoxContainer" parent="MarginPrincipal/LayoutRaiz/HeaderSuperior"]
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="LabelReloj" type="Label" parent="MarginPrincipal/LayoutRaiz/HeaderSuperior/RelojBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937, 0.941, 0.945, 0.98)
+theme_override_font_sizes/font_size = 32
+text = "08:00"
+horizontal_alignment = 2
+
+[node name="LabelFecha" type="Label" parent="MarginPrincipal/LayoutRaiz/HeaderSuperior/RelojBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.75, 0.84, 0.88)
+theme_override_font_sizes/font_size = 11
+text = "Día 1 · Inducción · NODE-S7"
+horizontal_alignment = 2
+
+[node name="CentroWrapper" type="CenterContainer" parent="MarginPrincipal/LayoutRaiz"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="CardLogin" type="PanelContainer" parent="MarginPrincipal/LayoutRaiz/CentroWrapper"]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="CardContenido" type="VBoxContainer" parent="MarginPrincipal/LayoutRaiz/CentroWrapper/CardLogin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="AvatarCenter" type="CenterContainer" parent="MarginPrincipal/LayoutRaiz/CentroWrapper/CardLogin/CardContenido"]
+layout_mode = 2
+
+[node name="AvatarUsuario" type="TextureRect" parent="MarginPrincipal/LayoutRaiz/CentroWrapper/CardLogin/CardContenido/AvatarCenter"]
+custom_minimum_size = Vector2(112, 112)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2_avatar")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="InfoUsuario" type="VBoxContainer" parent="MarginPrincipal/LayoutRaiz/CentroWrapper/CardLogin/CardContenido"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LabelUsuario" type="Label" parent="MarginPrincipal/LayoutRaiz/CentroWrapper/CardLogin/CardContenido/InfoUsuario"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937, 0.941, 0.945, 1)
+theme_override_font_sizes/font_size = 28
+text = "soporte"
+horizontal_alignment = 1
+
+[node name="LabelSesionHost" type="Label" parent="MarginPrincipal/LayoutRaiz/CentroWrapper/CardLogin/CardContenido/InfoUsuario"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.82, 0.89, 0.95)
+theme_override_font_sizes/font_size = 13
+text = "soporte@elysium-s7-node01 · Nivel 1"
+horizontal_alignment = 1
+
+[node name="BadgeSesionCenter" type="CenterContainer" parent="MarginPrincipal/LayoutRaiz/CentroWrapper/CardLogin/CardContenido"]
+layout_mode = 2
+
+[node name="BadgeSesion" type="PanelContainer" parent="MarginPrincipal/LayoutRaiz/CentroWrapper/CardLogin/CardContenido/BadgeSesionCenter"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="LabelBadgeSesion" type="Label" parent="MarginPrincipal/LayoutRaiz/CentroWrapper/CardLogin/CardContenido/BadgeSesionCenter/BadgeSesion"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.49, 0.83, 0.98, 0.96)
+theme_override_font_sizes/font_size = 11
+text = "Plasma (Wayland) · Sin contraseña"
+
+[node name="Separador" type="HSeparator" parent="MarginPrincipal/LayoutRaiz/CentroWrapper/CardLogin/CardContenido"]
+modulate = Color(0.239, 0.682, 0.914, 0.24)
+layout_mode = 2
+
+[node name="BotonIniciarSesion" type="Button" parent="MarginPrincipal/LayoutRaiz/CentroWrapper/CardLogin/CardContenido"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(236, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.965, 0.985, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.88, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
+text = "Iniciar sesión"
+
+[node name="LabelHint" type="Label" parent="MarginPrincipal/LayoutRaiz/CentroWrapper/CardLogin/CardContenido"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.60, 0.70, 0.79, 0.86)
+theme_override_font_sizes/font_size = 11
+text = "Pulsa Enter o Espacio para entrar al escritorio"
+horizontal_alignment = 1
+
+[node name="FooterInferior" type="HBoxContainer" parent="MarginPrincipal/LayoutRaiz"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LabelKernel" type="Label" parent="MarginPrincipal/LayoutRaiz/FooterInferior"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.56, 0.66, 0.75, 0.80)
+theme_override_font_sizes/font_size = 11
+text = "Elysium SDDM · Arch Linux · Kernel 6.12.6-arch1-1"
+
+[node name="LabelNodo" type="Label" parent="MarginPrincipal/LayoutRaiz/FooterInferior"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.66, 0.75, 0.80)
+theme_override_font_sizes/font_size = 11
+text = "Operador ALFA-7 · NODE-S7"
+horizontal_alignment = 2
+
+[node name="TimerReloj" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 1.0
+autostart = false
+
+[node name="CapaTransicion" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.051, 0.067, 0.09, 1)

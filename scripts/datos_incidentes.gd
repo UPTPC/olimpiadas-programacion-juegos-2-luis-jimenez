@@ -1,7 +1,7 @@
 class_name DatosIncidentes
 
-const MODO_INCIDENTES_HABILITADO: bool = false
-const DESBLOQUEAR_TODOS_PARA_PRUEBAS: bool = true
+const MODO_INCIDENTES_HABILITADO: bool = true
+const DESBLOQUEAR_TODOS_PARA_PRUEBAS: bool = false
 const AVISO_MODO_INCIDENTES_NO_DISPONIBLE: String = "Modo Incidentes no disponible por el momento."
 
 const CATALOGO: Dictionary = {
@@ -14,7 +14,7 @@ const CATALOGO: Dictionary = {
 		"orden_desbloqueo": 1,
 		"desbloqueable": true,
 		"escena": "res://scenes/incidente_hospital.tscn",
-		"resumen": "Estación clínica bloqueada tras un correo de phishing. Explora el sistema local, recupera el token cifrado y desbloquea el equipo.",
+		"resumen": "Estación clínica bloqueada tras un correo de phishing. Explora el sistema local, decodifica el token en Base64 (no es cifrado real) y desbloquea el equipo.",
 		"rutas_log": [
 			"/home/medico/registros/red_clinica.log",
 			"/home/medico/registros/.sesion_auditoria.log"
@@ -52,7 +52,7 @@ const CATALOGO: Dictionary = {
 		"orden_desbloqueo": 3,
 		"desbloqueable": true,
 		"escena": "res://scenes/incidente_electrica.tscn",
-		"resumen": "Anomalía de despacho y desvío de carga en la red eléctrica nacional. Audita subestaciones y telemetría, restaura el perfil de balanceo íntegro y estabiliza MW y frecuencia en el simulador.",
+		"resumen": "Anomalía de despacho y desvío de carga en la red eléctrica nacional. Audita subestaciones y telemetría, restaura el perfil de balanceo íntegro y estabiliza MW y frecuencia en Elysium OS.",
 		"rutas_log": [
 			"/home/despachador/telemetria/mw_actual.log",
 			"/home/despachador/telemetria/frecuencia_hz.log",

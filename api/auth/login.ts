@@ -8,6 +8,7 @@ import {
   enforceRateLimit,
   handleCorsAndOrigin,
   hashClientIp,
+  isNativeClient,
   readJsonBody,
   sendJson,
   verifyDummyPassword,
@@ -73,7 +74,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
 
     const userId = String(row["id"] ?? "");
-    const role: UserRole = row["role"] === "superadmin" ? "superadmin" : "user";
+    const role: UserRole = row["role"] === "superadmin" ? "superadmin" : "player";
     const sessionInfo = await createSession(db, userId, req);
     const snapshot = await loadProgressSnapshot(db, {
       id: userId,
@@ -84,11 +85,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     });
 
     res.setHeader("Set-Cookie", buildSessionCookie(sessionInfo.rawToken, sessionInfo.maxAgeSeconds));
-    sendJson(res, 200, {
+    const responseBody: Record<string, unknown> = {
       user: snapshot.user,
       story: snapshot.story,
       incidents: snapshot.incidents,
-    });
+    };
+    if (isNativeClient(req)) {
+      responseBody["session_token"] = sessionInfo.rawToken;
+      responseBody["expires_in"] = sessionInfo.maxAgeSeconds;
+    }
+    sendJson(res, 200, responseBody);
   } catch {
     sendJson(res, 500, { error: "No se pudo iniciar sesión." });
   }
