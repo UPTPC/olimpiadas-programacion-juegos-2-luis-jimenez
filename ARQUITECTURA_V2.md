@@ -1,41 +1,65 @@
-# ARQUITECTURA_V2.md — Diseño Técnico de Proyecto Quimera v2.0
+# ARQUITECTURA_V2.md — Diseño Técnico de Proyecto Quimera
 
-Documento de referencia modular para evolucionar la base actual (`v1.0`/`v1.1`, commit `4683d5b`) hacia **Proyecto Quimera v2.0**.
-
----
-
-## 1. Desacoplamiento General (Lógica vs. Presentación)
-Para mantener bajo consumo en PCs de bajos recursos, facilitar pruebas y conservar la puerta abierta a una futura variante web/ranking (TypeScript/Node/Vercel + Turso):
-* **Capa de datos y reglas (`core/` o `data/`):** Recursos (`.tres`), definiciones de días/incidentes, esquemas de logs, metadatos de evidencias y reglas de puntuación/vidas sin dependencias de nodos visuales complejos.
-* **Capa de simulación y terminal (`systems/`):** Motor de comandos Linux, evaluador de deducciones/evidencias y controlador de presión/intrusión.
-* **Capa de interfaz y escenas (`ui/` / `scenes/`):** Terminal DSI-OS-K-7.1, visores de logs/evidencias, HUD adaptable a escritorio/web/móvil y menús de campaña/incidentes.
+Documento de referencia arquitectónica del estado actual de **Proyecto Quimera (Elysium OS // Sector Siete)** en la rama `avance`.
 
 ---
 
-## 2. Campaña de 3 Días y Barra de Intrusión con `clamp`
-* **Día 1 (Modo Instructor):**
-  * Sin barra de intrusión (`intrusion_activa = false`).
-  * Guía paso a paso del instructor para conocer comandos, lectura de registros y recolección de primeras evidencias sin presión de tiempo/avance hostil.
-* **Día 2 y Día 3 (Ataque Activo):**
-  * Barra de intrusión activa (`intrusion_activa = true`) con **velocidad dinámica** calculada según estado del caso, ritmo de investigación y acciones del jugador.
-  * **Tope obligatorio con `clamp`:** Toda actualización del progreso o velocidad de intrusión debe pasar por `clamp(valor, min_val, max_val)` para impedir desbordes, valores negativos o incrementos descontrolados en frames irregulares o pausas.
+## 1. Stack Técnico y Despliegue
+| Capa | Tecnología / Detalle |
+| :--- | :--- |
+| **Motor de juego** | **Godot Engine `4.8.stable`** (GDScript tipado, resolución base `1152x648`) |
+| **Exportación Web** | Build **WASM single-threaded** en `public/` (sin depender de `SharedArrayBuffer` / COOP-COEP) |
+| **Backend Serverless** | **Vercel Serverless Functions** en TypeScript (`api/`, límite de **12 funciones** en Vercel Hobby) |
+| **Base de Datos** | **Turso / libSQL** (`db/schema.sql`) |
+| **Autenticación** | Cookies **`HttpOnly` (`pq_session`)** (`api/auth/*`, `api/session/me.ts`) + cliente offline-first (`scripts/ApiClient.gd`) |
+| **Producción** | https://proyecto-quimera.vercel.app |
+
+En build Web, `ApiClient._ready()` resuelve `_base_url` dinámicamente mediante `window.location.origin` (y usa `http://localhost:3000` únicamente en debug de escritorio).
 
 ---
 
-## 3. Comandos Linux, Logs Cruzados y Evidencias con Metadatos
-* **Comandos Linux reales:** Implementar un intérprete limpio con subconjunto real y coherente de comandos (navegación, inspección de archivos, filtrado/búsqueda en logs, revisión de conexiones/procesos/hashes según el escenario), devolviendo salidas realistas y mensajes de error claros en español.
-* **Logs cruzados:** Múltiples fuentes de registro (por ejemplo, accesos, red/autenticación, aplicación/sistema) que exigen contrastar marcas de tiempo, IPs, usuarios, hosts o IDs de sesión para confirmar una hipótesis.
-* **Evidencias con metadatos:** Cada evidencia recolectada debe estructurar metadatos explícitos (identificador, origen/ruta, marca de tiempo, autor/usuario o hash/firma, relevancia y estado de verificación) para evitar deducciones al azar.
+## 2. Desacoplamiento por Capas
+* **Datos y VFS (`data/`, `db/`):** Sistema de archivos virtual `data/vfs_elysium_base.json` y esquema SQL `db/schema.sql`.
+* **Simulación y reglas (`scripts/`):** Intérprete Linux (`shell_linux.gd`), autocompletado (`autocompletado_terminal.gd`), sugerencias estilo *fish* (`fish_input_helper.gd`), misiones por jornada (`misiones_dia*.gd`), gestor de progreso (`gestor_progreso.gd`) y trofeos (`gestor_logros.gd`).
+* **Interfaz y escenas (`scenes/`, `assets/`, `shaders/`):** Escritorio **Elysium OS** (`escritorio_os.tscn`), transiciones de día (`intro_dia.tscn`, `cierre_dia.tscn`), finales cinematográficos, créditos, incidentes, menú y panel de administración.
 
 ---
 
-## 4. Modo Independiente por Incidentes y Vidas
-* **Flujo separado de la campaña:** Accesible desde el menú principal como un modo autocontenido de casos/incidentes (ej. entorno bancario, entorno hospitalario y futuros escenarios desbloqueables).
-* **Progresión desbloqueable:** Completar un incidente desbloquea el siguiente y guarda el progreso local de forma ligera.
-* **Sistema de vidas/intentos:** Cada incidente cuenta con un número definido de vidas/intentos; errores críticos, acciones desacertadas o agotamiento del margen de intrusión descuentan vidas y permiten reintentar o reiniciar el incidente.
+## 3. Campaña de 7 Días, Dos Finales y Créditos Dinámicos
+* **Campaña completa (Días 1–7):** El usuario inicia sesión en `pantalla_login_so.tscn` (Día 1) y avanza por 7 jornadas resolviendo investigaciones reales en terminal Linux simulada con permisos POSIX progresivos y persistencia de barras (`integridad` / `amenaza`, acotadas con `clampi`).
+* **Lore y cierre del Día 7:** La trama culmina en la revelación de control mental de **Proyecto Quimera**. `cierre_dia.tscn` oculta `boton_continuar` y ofrece dos decisiones excluyentes:
+  * **Corporativo** → `scenes/final_corporativo.tscn` + `assets/final_corporativo_iceberg.svg`
+  * **Hacker** → `scenes/final_hacker.tscn` + `assets/final_hacker_p2p.svg`
+* **Créditos dinámicos:** Ambas escenas finales desembocan en `scenes/creditos.tscn` (`scripts/creditos.gd`), que adapta encabezado, paleta y mensaje según el final elegido (`corporativo`, `hacker` o `general`).
 
 ---
 
-## 5. Compatibilidad Multiplataforma y Bajo Consumo
-* **UI responsiva:** Layouts (`Control` / contenedores) legibles en resoluciones de escritorio, ventana web y pantallas táctiles/móviles, con controles accesibles sin depender exclusivamente de atajos físicos de teclado.
-* **Rendimiento:** Evitar `get_tree().get_nodes_in_group` o búsquedas de archivos en cada tick; cargar datos bajo demanda y reutilizar nodos de UI cuando haya listas de logs o evidencias.
+## 4. Modo Incidentes y Sistema de Trofeos v2
+* **4 escenarios aislados (`selector_incidentes.tscn`):**
+  1. `incidente_01` — Hospital San Lucas (`incidente_hospital.tscn`)
+  2. `incidente_02` — Grupo Andina S.A. (`incidente_empresa.tscn`)
+  3. `incidente_03` — Red Eléctrica Nacional (`incidente_electrica.tscn`)
+  4. `incidente_04` — Centro Aeroespacial (`incidente_aeroespacial.tscn`)
+* **Trofeos v2 (`gestor_logros.gd`, `trofeos.tscn`):** **14 trofeos** por un total de **475 puntos** entre Historia e Incidentes, con persistencia aislada por usuario.
+
+---
+
+## 5. Aislamiento Multiusuario y Sincronización
+* **Archivos aislados en disco por cuenta:**
+  * `user://progreso_u_<hash16>.cfg`
+  * `user://trofeos_u_<hash16>.json`
+  * `user://sync_queue_u_<hash16>.json`
+* **Sincronización remota:** `PUT /api/progress/sync` con control de concurrencia optimista mediante `revision` y coalescencia de payloads `story` / `incident` / `incidents` en `ApiClient.gd`.
+* **Cierre de sesión seguro en Web:** Al salir o cerrar sesión se invoca `api.logout()`, se limpia el estado local y se marca `skip_auto_login_once` para evitar condiciones de carrera con `fetch_me` en `pantalla_acceso.tscn`.
+
+---
+
+## 6. Feature Flag de Ciberarena
+* Los módulos de **Ciberarena / Liga Sector 7 / Brecha Directa** están controlados por `CIBERARENA_ENABLED` en `scripts/menu_principal.gd`:
+  * `avance`: `true` (en desarrollo).
+  * `main` / `produccion`: `false` (respetando el límite de 12 Serverless Functions en Vercel Hobby).
+
+---
+
+## 7. Verificación Headless
+Suites automatizadas en la raíz del proyecto: `verify_dia5.gd`, `verify_dia6.gd`, `verify_dia7.gd` y `verify_persistencia_barras.gd`.
