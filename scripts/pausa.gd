@@ -32,25 +32,81 @@ func _ready() -> void:
 
 
 func _aplicar_estilo_botones() -> void:
-	var sb_norm: StyleBoxFlat = StyleBoxFlat.new()
-	sb_norm.bg_color = Color(0.025, 0.050, 0.040, 0.95)
-	sb_norm.border_color = Color(0.16, 0.62, 0.42, 0.78)
-	sb_norm.set_border_width_all(1)
-	sb_norm.set_corner_radius_all(6)
-	sb_norm.content_margin_left = 14
-	sb_norm.content_margin_right = 14
-	sb_norm.content_margin_top = 8
-	sb_norm.content_margin_bottom = 8
-	var sb_focus: StyleBoxFlat = sb_norm.duplicate() as StyleBoxFlat
-	sb_focus.bg_color = Color(0.045, 0.110, 0.082, 0.98)
-	sb_focus.border_color = Color(0.30, 0.95, 0.58, 0.95)
-	sb_focus.set_border_width_all(2)
-	for btn: Button in [boton_reanudar, boton_guardar, boton_salir]:
-		if is_instance_valid(btn):
-			btn.add_theme_stylebox_override("normal", sb_norm)
-			btn.add_theme_stylebox_override("hover", sb_focus)
-			btn.add_theme_stylebox_override("focus", sb_focus)
-			btn.add_theme_color_override("font_color", Color(0.84, 0.97, 0.89, 1.0))
+	var c_azul: Color = Color(0.23921569, 0.68235296, 0.9137255, 1.0)
+	var c_azul_hover: Color = Color(0.34509805, 0.7529412, 0.9607843, 1.0)
+	var c_oscuro: Color = Color(0.050980393, 0.06666667, 0.09019608, 1.0)
+	var c_sec_bg: Color = Color(0.08627451, 0.105882354, 0.13333334, 1.0)
+	var c_sec_hover: Color = Color(0.11764706, 0.16078432, 0.21960784, 1.0)
+	var c_borde: Color = Color(0.1882353, 0.21176471, 0.23921569, 1.0)
+	var c_texto: Color = Color(0.9019608, 0.92941177, 0.9529412, 1.0)
+	var c_peligro: Color = Color(0.972549, 0.31764707, 0.28627452, 1.0)
+
+	# Primario: Reanudar
+	if is_instance_valid(boton_reanudar):
+		var sb_pri: StyleBoxFlat = StyleBoxFlat.new()
+		sb_pri.bg_color = c_azul
+		sb_pri.border_color = c_azul
+		sb_pri.set_border_width_all(1)
+		sb_pri.set_corner_radius_all(6)
+		sb_pri.content_margin_left = 18
+		sb_pri.content_margin_right = 18
+		sb_pri.content_margin_top = 10
+		sb_pri.content_margin_bottom = 10
+		var sb_pri_hl: StyleBoxFlat = sb_pri.duplicate() as StyleBoxFlat
+		sb_pri_hl.bg_color = c_azul_hover
+		sb_pri_hl.border_color = c_azul_hover
+		boton_reanudar.add_theme_stylebox_override("normal", sb_pri)
+		boton_reanudar.add_theme_stylebox_override("hover", sb_pri_hl)
+		boton_reanudar.add_theme_stylebox_override("pressed", sb_pri_hl)
+		boton_reanudar.add_theme_stylebox_override("focus", sb_pri_hl)
+		boton_reanudar.add_theme_color_override("font_color", c_oscuro)
+		boton_reanudar.add_theme_color_override("font_hover_color", c_oscuro)
+		boton_reanudar.add_theme_color_override("font_pressed_color", c_oscuro)
+		boton_reanudar.add_theme_color_override("font_focus_color", c_oscuro)
+
+	# Secundario: Guardar partida
+	if is_instance_valid(boton_guardar):
+		var sb_sec: StyleBoxFlat = StyleBoxFlat.new()
+		sb_sec.bg_color = c_sec_bg
+		sb_sec.border_color = c_borde
+		sb_sec.set_border_width_all(1)
+		sb_sec.set_corner_radius_all(6)
+		sb_sec.content_margin_left = 18
+		sb_sec.content_margin_right = 18
+		sb_sec.content_margin_top = 10
+		sb_sec.content_margin_bottom = 10
+		var sb_sec_hl: StyleBoxFlat = sb_sec.duplicate() as StyleBoxFlat
+		sb_sec_hl.bg_color = c_sec_hover
+		sb_sec_hl.border_color = c_azul
+		boton_guardar.add_theme_stylebox_override("normal", sb_sec)
+		boton_guardar.add_theme_stylebox_override("hover", sb_sec_hl)
+		boton_guardar.add_theme_stylebox_override("pressed", sb_sec_hl)
+		boton_guardar.add_theme_stylebox_override("focus", sb_sec_hl)
+		boton_guardar.add_theme_color_override("font_color", c_texto)
+		boton_guardar.add_theme_color_override("font_hover_color", c_texto)
+		boton_guardar.add_theme_color_override("font_focus_color", c_texto)
+
+	# Salir / peligro discreto: Salir al menú principal
+	if is_instance_valid(boton_salir):
+		var sb_sal: StyleBoxFlat = StyleBoxFlat.new()
+		sb_sal.bg_color = c_sec_bg
+		sb_sal.border_color = c_borde
+		sb_sal.set_border_width_all(1)
+		sb_sal.set_corner_radius_all(6)
+		sb_sal.content_margin_left = 18
+		sb_sal.content_margin_right = 18
+		sb_sal.content_margin_top = 10
+		sb_sal.content_margin_bottom = 10
+		var sb_sal_hl: StyleBoxFlat = sb_sal.duplicate() as StyleBoxFlat
+		sb_sal_hl.bg_color = Color(0.972549, 0.31764707, 0.28627452, 0.14)
+		sb_sal_hl.border_color = c_peligro
+		boton_salir.add_theme_stylebox_override("normal", sb_sal)
+		boton_salir.add_theme_stylebox_override("hover", sb_sal_hl)
+		boton_salir.add_theme_stylebox_override("pressed", sb_sal_hl)
+		boton_salir.add_theme_stylebox_override("focus", sb_sal_hl)
+		boton_salir.add_theme_color_override("font_color", c_texto)
+		boton_salir.add_theme_color_override("font_hover_color", c_peligro)
+		boton_salir.add_theme_color_override("font_focus_color", c_peligro)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if cerrando:

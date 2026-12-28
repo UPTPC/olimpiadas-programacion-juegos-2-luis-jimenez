@@ -145,6 +145,8 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 		if tokens.is_empty():
 			continue
 		var cmd: String = str(tokens[0]).to_lower()
+		if cmd == "echo":
+			continue
 		var en_sector7: bool = cwd_actual == "/sector7"
 		var en_cron: bool = cwd_actual == "/etc/cron.d"
 		var en_home_op: bool = cwd_actual == "/home/operador"
@@ -239,15 +241,15 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				estado["d5_paso_9"] = true
 				cambio = true
 
-		# Paso 12: cat /home/operador/reporte_dia5.txt (sin redirección)
+		# Paso 12: cat /home/operador/reporte_dia5.txt (sin redirección; exige Paso 10 y Paso 11)
 		if ok_cmd and cmd == "cat" and not s.contains(">") and not bool(estado["d5_paso_12"]):
 			var apunta_rep: bool = sb.contains(RUTA_REPORTE) or (en_home_op and sb.contains("reporte_dia5.txt"))
-			if apunta_rep and bool(estado["d5_paso_10"]):
+			if apunta_rep and bool(estado["d5_paso_10"]) and bool(estado["d5_paso_11"]):
 				estado["d5_paso_12"] = true
 				cambio = true
 
-	# Paso 10 & Paso 11: verificar creación y anexo efectivo en /home/operador/reporte_dia5.txt
-	if shell != null:
+	# Paso 10 & Paso 11: verificar creación y anexo efectivo en /home/operador/reporte_dia5.txt (sin bypass por echo)
+	if shell != null and not _es_solo_echo(subcomandos):
 		var nodos_raw: Variant = shell.get("_nodos")
 		if nodos_raw is Dictionary:
 			var nodos: Dictionary = nodos_raw as Dictionary
@@ -256,11 +258,11 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				var contenido_rep: String = str(nodo_rep.get("contenido", ""))
 				var es_archivo_valido: bool = str(nodo_rep.get("tipo", "")) == "file" and not contenido_rep.strip_edges().is_empty()
 				if es_archivo_valido and not bool(estado["d5_paso_10"]):
-					if contenido_rep.contains("limpiar_qproject") or contenido_rep.contains("SHELL=") or contenido_rep.contains("mantenimiento interno"):
+					if contenido_rep.contains("limpiador_qproject") or contenido_rep.contains("SHELL=") or contenido_rep.contains("mantenimiento interno"):
 						estado["d5_paso_10"] = true
 						cambio = true
 				if es_archivo_valido and bool(estado["d5_paso_10"]) and not bool(estado["d5_paso_11"]):
-					var tiene_cron: bool = contenido_rep.contains("limpiar_qproject") or contenido_rep.contains("SHELL=") or contenido_rep.contains("mantenimiento interno")
+					var tiene_cron: bool = contenido_rep.contains("limpiador_qproject") or contenido_rep.contains("SHELL=") or contenido_rep.contains("mantenimiento interno")
 					var tiene_borrado: bool = contenido_rep.contains("BORRADO")
 					if tiene_cron and tiene_borrado and linea.contains(">>"):
 						estado["d5_paso_11"] = true
@@ -280,3 +282,15 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 		"delta_integridad": delta_integridad,
 		"delta_amenaza": delta_amenaza,
 	}
+
+
+func _es_solo_echo(subcomandos: Array[String]) -> bool:
+	var tiene_algo: bool = false
+	for sub: String in subcomandos:
+		var tokens: PackedStringArray = sub.strip_edges().split(" ", false)
+		if tokens.is_empty():
+			continue
+		tiene_algo = true
+		if str(tokens[0]).to_lower() != "echo":
+			return false
+	return tiene_algo

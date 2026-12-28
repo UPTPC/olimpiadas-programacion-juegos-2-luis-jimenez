@@ -42,15 +42,35 @@ func _ejecutar_pruebas() -> void:
 	_assert(prompt_root.begins_with("root@elysium-s7:") and prompt_root.ends_with("# "), "Prompt de Konsole en Día 7: %s" % prompt_root)
 	term_test.free()
 
-	# 2. Ejecutar los 20 pasos exactos del Día 7
+	# 1b. Pruebas anti-bypass con echo y ausencia de referencias meta
+	var m7_bypass: MisionesDia7Script = MisionesDia7Script.new()
+	var res_b_ps: Dictionary = {"ok": true, "stdout": "7701 /root/.demonio_quimera --watch"}
+	_assert(not bool(m7_bypass.evaluar_comando("echo ps aux | grep quimera", res_b_ps, "/root", shell).get("cambio", false)), "Anti-bypass: echo ps aux | grep quimera NO completa Paso 3")
+	var res_b_cut: Dictionary = {"ok": true, "stdout": "d_castellanos,AUTORIZACION_QPROJECT"}
+	_assert(not bool(m7_bypass.evaluar_comando("echo cut -d',' -f1,4 /root/firmas_comite.csv", res_b_cut, "/root", shell).get("cambio", false)), "Anti-bypass: echo cut firmas_comite.csv NO completa Paso 7")
+	var res_b_b64: Dictionary = {"ok": true, "stdout": "PROYECTO QUIMERA"}
+	_assert(not bool(m7_bypass.evaluar_comando("echo base64 -d /root/manifiesto_quimera.b64 | tr 'A-Za-z' 'N-ZA-Mn-za-m'", res_b_b64, "/root", shell).get("cambio", false)), "Anti-bypass: echo base64 -d | tr NO completa Paso 9")
+	_assert(m7_bypass.contar_completados() == 0, "Anti-bypass: ningún paso completado con comandos falsos de echo")
+
+	var sin_meta: bool = true
+	for p_meta: Dictionary in MisionesDia7Script.PASOS:
+		var txt_meta: String = (str(p_meta.get("titulo", "")) + " " + str(p_meta.get("objetivo", "")) + " " + str(p_meta.get("hallazgo", ""))).to_lower()
+		if txt_meta.contains("linux real") or txt_meta.contains("el juego") or txt_meta.contains("simulado") or txt_meta.contains("20 pasos"):
+			sin_meta = false
+			printerr("[FAIL] Texto meta detectado en ", p_meta.get("id", ""))
+	_assert(sin_meta, "Sin referencias meta / cuarta pared en los textos del Día 7")
+
+	# 2. Ejecutar los 14 pasos exactos del Día 7
 	var m7: MisionesDia7Script = MisionesDia7Script.new()
+	var total_pasos: int = MisionesDia7Script.PASOS.size()
+	_assert(total_pasos == 14, "Día 7 compactado a 14 pasos (obtenido %d)" % total_pasos)
 	var integridad: int = MisionesDia7Script.INTEGRIDAD_INICIAL
 	var amenaza: int = MisionesDia7Script.AMENAZA_INICIAL
 	_assert(integridad == 72 and amenaza == 65, "Barras respaldo Día 7: integridad=72, amenaza=65")
 
 	var total_msgs: int = 0
 	var hubo_audio_p9: bool = false
-	for i: int in range(MisionesDia7Script.PASOS.size()):
+	for i: int in range(total_pasos):
 		var paso: Dictionary = MisionesDia7Script.PASOS[i]
 		var cmd_paso: String = str(paso["comando"])
 		var res_cmd: Dictionary = shell.ejecutar_linea(cmd_paso)
@@ -66,43 +86,35 @@ func _ejecutar_pruebas() -> void:
 				hubo_audio_p9 = true
 
 		var out: String = str(res_cmd.get("stdout", ""))
-		if i == 0:
-			_assert(out.contains("uid=0(root)"), "Paso 1 id muestra uid=0(root)")
-		elif i == 2:
-			_assert(out.contains("/root/nucleo_q.bin"), "Paso 3 find encuentra /root/nucleo_q.bin")
-		elif i == 4:
-			_assert(out.contains("7701") and out.contains("/root/.demonio_quimera --watch"), "Paso 5 muestra PID 7701 vigilante")
-		elif i == 5:
+		if i == 2:
+			_assert(out.contains("7701") and out.contains("/root/.demonio_quimera --watch"), "Paso 3 muestra PID 7701 vigilante")
+		elif i == 3:
 			shell.configurar_permisos_dia(7, false)
 			var ps_post: Dictionary = shell.ejecutar_linea("ps aux | grep quimera")
 			_assert(not str(ps_post.get("stdout", "")).contains("7701"), "PID 7701 permanece terminado tras refrescar permisos del Día 7")
+		elif i == 4:
+			_assert(out.contains("Author") and out.contains("Comment") and out.contains("d_castellanos"), "Paso 5 exiftool muestra Author y Comment")
+		elif i == 5:
+			_assert(out.contains("Q_STAGE=FINAL") and out.contains("COMITE_ELYSIUM_AUTORIZADO") and out.contains("10.7.0.15=SEÑUELO_INTERNO"), "Paso 6 strings muestra etiquetas clave de nucleo_q.bin")
+		elif i == 6:
+			_assert(out.contains("d_castellanos,AUTORIZACION_QPROJECT"), "Paso 7 cut extrae usuario y acción")
+		elif i == 7:
+			_assert(out.contains("EXPUESTA_EN_ROOT") and out.contains("RESTRINGIDA"), "Paso 8 diff revela alteración entre v1 y v2")
 		elif i == 8:
-			_assert(out.contains("PROYECTO QUIMERA") and out.contains("Q-PROJECT") and out.contains("10.7.0.15"), "Paso 9 Base64+ROT13 revela la verdad de Proyecto Quimera")
+			_assert(out.contains("PROYECTO QUIMERA") and out.contains("Q-PROJECT") and out.contains("10.7.0.15"), "Paso 9 (Clímax) Base64+ROT13 revela la verdad de Proyecto Quimera")
 		elif i == 10:
-			_assert(out.contains("Author") and out.contains("Comment") and out.contains("d_castellanos"), "Paso 11 exiftool muestra Author y Comment")
-		elif i == 11:
-			_assert(out.contains("Q_STAGE=FINAL") and out.contains("COMITE_ELYSIUM_AUTORIZADO") and out.contains("10.7.0.15=SEÑUELO_INTERNO"), "Paso 12 strings muestra etiquetas clave de nucleo_q.bin")
-		elif i == 12:
-			_assert(out.contains("[DÍA 7]") and out.contains("[DÍA 6]"), "Paso 13 tail muestra cierre de evidencia_final.log")
-		elif i == 13:
-			_assert(out.contains("d_castellanos,AUTORIZACION_QPROJECT"), "Paso 14 cut extrae usuario y acción")
-		elif i == 14:
-			_assert(out.count("integrity_check=OK") == 1, "Paso 15 sort | uniq elimina duplicados en auditoria_v2.log")
-		elif i == 15:
-			_assert(out.contains("EXPUESTA_EN_ROOT") and out.contains("RESTRINGIDA"), "Paso 16 diff revela alteración entre v1 y v2")
-		elif i == 16:
 			var cont_m: String = str((shell._nodos["/home/operador/boveda_d6/manifiesto_quimera.txt"] as Dictionary).get("contenido", ""))
-			_assert(cont_m.contains("PROYECTO QUIMERA") and cont_m.contains("Q_STAGE=FINAL"), "Paso 17 >> conserva manifiesto y anexa cadenas de nucleo_q.bin")
-		elif i == 17:
+			_assert(cont_m.contains("PROYECTO QUIMERA") and cont_m.contains("Q_STAGE=FINAL"), "Paso 11 >> conserva manifiesto y anexa cadenas de nucleo_q.bin")
+		elif i == 11:
 			var cont_m2: String = str((shell._nodos["/home/operador/boveda_d6/manifiesto_quimera.txt"] as Dictionary).get("contenido", ""))
-			_assert(out.contains(cont_m2.sha256_text()), "Paso 18 sha256sum coincide con el contenido sellado")
-		elif i == 19:
-			_assert(out.contains("manifiesto_quimera.txt") and out.contains("-r--------"), "Paso 20 ls -la muestra manifiesto_quimera.txt en modo -r--------")
+			_assert(out.contains(cont_m2.sha256_text()), "Paso 12 sha256sum coincide con el contenido sellado")
+		elif i == 13:
+			_assert(out.contains("manifiesto_quimera.txt") and out.contains("-r--------"), "Paso 14 ls -la muestra manifiesto_quimera.txt en modo -r--------")
 
-	_assert(m7.esta_completo() and m7.contar_completados() == 20, "20/20 pasos del Día 7 completados")
+	_assert(m7.esta_completo() and m7.contar_completados() == 14, "14/14 pasos del Día 7 completados")
 	_assert(total_msgs == 6, "6 interrupciones del hacker disparadas")
-	_assert(hubo_audio_p9, "Paso 9 dispara alerta_audio=true")
-	_assert(integridad == 71 and amenaza == 67, "Barras respaldo tras 5 interrupciones: integridad=71, amenaza=67 (obtenido %d/%d)" % [integridad, amenaza])
+	_assert(hubo_audio_p9, "Paso 9 (Clímax) dispara alerta_audio=true")
+	_assert(integridad == 71 and amenaza == 67, "Barras respaldo tras 6 interrupciones: integridad=71, amenaza=67 (obtenido %d/%d)" % [integridad, amenaza])
 
 	# 3. Intro y cierre final del Día 7
 	var intro_script: GDScript = load("res://scripts/intro_dia.gd") as GDScript

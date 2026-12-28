@@ -74,7 +74,7 @@ const PASOS: Array[Dictionary] = [
 		"objetivo": "Usa cat para revisar /sector7/evidencia_critica_d6.log y confirmar la última orden del comité.",
 		"ruta": "/sector7/evidencia_critica_d6.log",
 		"comando": "cat /sector7/evidencia_critica_d6.log",
-		"hallazgo": "Orden emitida por [COMITÉ INTERNO]; el archivo maestro sigue en /root/ hasta el Día 7.",
+		"hallazgo": "Orden emitida por [COMITÉ INTERNO]; el archivo maestro sigue sellado en /root/ bajo autorización de Supervisión.",
 	},
 	{
 		"id": "d6_paso_10",
@@ -243,9 +243,9 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				estado["d6_paso_8"] = true
 				cambio = true
 
-		# Paso 9: cat /sector7/evidencia_critica_d6.log
+		# Paso 9: cat /sector7/evidencia_critica_d6.log (o ya movido a boveda_d6 para evitar softlock)
 		if ok_cmd and cmd == "cat" and not bool(estado["d6_paso_9"]):
-			var apunta_ev: bool = sb.contains(RUTA_EVIDENCIA_ORIG) or (en_sector7 and sb.contains("evidencia_critica_d6.log"))
+			var apunta_ev: bool = sb.contains(RUTA_EVIDENCIA_ORIG) or sb.contains(RUTA_EVIDENCIA_BOVEDA) or ((en_sector7 or en_boveda) and sb.contains("evidencia_critica_d6.log"))
 			if apunta_ev:
 				estado["d6_paso_9"] = true
 				cambio = true
@@ -263,7 +263,7 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 					delta_integridad -= 1
 					mensajes_hacker.append({
 						"tipo": "pts",
-						"texto": "[pts/2] Esconderlo en boveda_d6 no cambia lo que hay en /root/. Mañana se acaba el juego.",
+						"texto": "[pts/2] Esconderlo en boveda_d6 no cambia lo que hay en /root/. Mañana se cierra el expediente.",
 					})
 
 		# Paso 11: chmod 400 (o equivalente simbólico u=r,go=) /home/operador/boveda_d6/evidencia_critica_d6.log

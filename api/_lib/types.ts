@@ -4,6 +4,18 @@
 
 export type IncidentId = "hospital" | "empresa" | "electrica" | "aeroespacial";
 export type IncidentStatus = "pending" | "in_progress" | "completed";
+export type UserRole = "player" | "superadmin";
+export type UserPlan = "free" | "pro" | "institution";
+export type UserPlanStatus = "active" | "past_due" | "cancelled" | "expired";
+
+export const USER_ROLES: readonly UserRole[] = ["player", "superadmin"] as const;
+export const USER_PLANS: readonly UserPlan[] = ["free", "pro", "institution"] as const;
+export const USER_PLAN_STATUSES: readonly UserPlanStatus[] = [
+  "active",
+  "past_due",
+  "cancelled",
+  "expired",
+] as const;
 
 export const INCIDENT_IDS: readonly IncidentId[] = [
   "hospital",
@@ -38,6 +50,7 @@ export interface DbClient {
 export interface ApiRequest {
   method?: string;
   url?: string;
+  query?: Record<string, string | string[] | undefined>;
   headers: Record<string, string | string[] | undefined>;
   body?: unknown;
   socket?: {
@@ -56,6 +69,8 @@ export interface ApiResponse {
 export interface UserPublic {
   id: string;
   username: string;
+  role?: UserRole;
+  must_change_password?: boolean;
   created_at: number;
   last_seen_at: number;
 }
@@ -83,4 +98,45 @@ export interface SessionSnapshot {
   user: UserPublic;
   story: StoryProgressDTO;
   incidents: IncidentProgressDTO[];
+}
+
+export interface LigaRankingEntry {
+  rank: number;
+  username: string;
+  puntaje_total: number;
+  checks_completados: number;
+  total_checks: number;
+  reintentos: number;
+  tiempo_seg: number;
+  submitted_at: number;
+}
+
+export interface LigaRankingResponse {
+  ok: true;
+  oleada_id: string;
+  total: number;
+  limit: number;
+  offset: number;
+  entries: LigaRankingEntry[];
+  my_best?: LigaRankingEntry | null;
+}
+
+export interface LigaSubmitResponse {
+  ok: true;
+  submission_id: string;
+  puntaje_total: number;
+  puntos_base_ganados: number;
+  bono_tiempo: number;
+  penalizacion_reintentos: number;
+  checks_completados: number;
+  total_checks: number;
+  rank_actual: number;
+}
+
+export interface LigaAttemptStartResponse {
+  ok: true;
+  attempt_nonce: string;
+  oleada_id: string;
+  started_at: number;
+  expires_at: number;
 }

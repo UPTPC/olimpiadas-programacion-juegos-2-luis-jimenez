@@ -1,10 +1,63 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/trofeos.gd" id="1_trofeos"]
-[ext_resource type="Shader" path="res://assets/shaders/effect_crt.gdshader" id="2_crt"]
+[ext_resource type="Shader" path="res://shaders/fondo_elysium.gdshader" id="2_elysium"]
+[ext_resource type="Texture2D" path="res://assets/icons/elysium_logo.svg" id="3_logo"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
-shader = ExtResource("2_crt")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_elysium"]
+shader = ExtResource("2_elysium")
+shader_parameter/glow_strength = 0.09
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.105882, 0.129412, 0.164706, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239216, 0.682353, 0.913725, 0.42)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 24.0
+content_margin_top = 18.0
+content_margin_right = 24.0
+content_margin_bottom = 18.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_usuario"]
+bg_color = Color(0.0784314, 0.101961, 0.133333, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239216, 0.682353, 0.913725, 0.36)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 12.0
+content_margin_top = 5.0
+content_margin_right = 12.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_barra_bg"]
+bg_color = Color(0.0784314, 0.101961, 0.133333, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.188235, 0.211765, 0.239216, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_barra_fill"]
+bg_color = Color(0.239216, 0.682353, 0.913725, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [node name="Trofeos" type="Control"]
 layout_mode = 3
@@ -16,13 +69,24 @@ grow_vertical = 2
 script = ExtResource("1_trofeos")
 
 [node name="Fondo" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_elysium")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.039215688, 0.05490196, 0.078431375, 1)
+mouse_filter = 2
+color = Color(0.0784314, 0.101961, 0.133333, 1)
+
+[node name="AcentoSuperior" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 2.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.239216, 0.682353, 0.913725, 0.5)
 
 [node name="MargenPrincipal" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -31,68 +95,158 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 48
-theme_override_constants/margin_top = 36
-theme_override_constants/margin_right = 48
-theme_override_constants/margin_bottom = 36
+theme_override_constants/margin_left = 44
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 44
+theme_override_constants/margin_bottom = 22
 
-[node name="VBoxPrincipal" type="VBoxContainer" parent="MargenPrincipal"]
+[node name="PanelTrofeos" type="PanelContainer" parent="MargenPrincipal"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBoxPrincipal" type="VBoxContainer" parent="MargenPrincipal/PanelTrofeos"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Identidad" type="HBoxContainer" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="LogoSO" type="TextureRect" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/Header/Identidad"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("3_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Titulos" type="VBoxContainer" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/Header/Identidad"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 1
+
+[node name="SubtituloSistema" type="Label" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/Header/Identidad/Titulos"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239216, 0.682353, 0.913725, 0.95)
+theme_override_font_sizes/font_size = 11
+text = "ELYSIUM OS  //  ARCHIVO DE TROFEOS"
+
+[node name="Titulo" type="Label" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/Header/Identidad/Titulos"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.901961, 0.929412, 0.952941, 1)
+theme_override_font_sizes/font_size = 19
+text = "LOGROS Y RECONOCIMIENTOS"
+
+[node name="ChipUsuario" type="PanelContainer" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_chip_usuario")
+
+[node name="EtiquetaUsuario" type="Label" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/Header/ChipUsuario"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239216, 0.682353, 0.913725, 1)
+theme_override_font_sizes/font_size = 11
+text = "MODO LOCAL (INVITADO)"
+
+[node name="FilaProgresoFiltros" type="HBoxContainer" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Titulo" type="Label" parent="MargenPrincipal/VBoxPrincipal"]
+[node name="Filtros" type="HBoxContainer" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/FilaProgresoFiltros"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0, 1, 0.4, 1)
-text = "ARCHIVO DE TROFEOS // SECTOR 7"
-horizontal_alignment = 1
+theme_override_constants/separation = 8
 
-[node name="EtiquetaProgreso" type="Label" parent="MargenPrincipal/VBoxPrincipal"]
+[node name="TabTodos" type="Button" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/FilaProgresoFiltros/Filtros"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(118, 32)
+layout_mode = 2
+text = "Todos (0/14)"
+
+[node name="TabHistoria" type="Button" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/FilaProgresoFiltros/Filtros"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(126, 32)
+layout_mode = 2
+text = "Historia (0/9)"
+
+[node name="TabIncidentes" type="Button" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/FilaProgresoFiltros/Filtros"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(138, 32)
+layout_mode = 2
+text = "Incidentes (0/5)"
+
+[node name="Espaciador" type="Control" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/FilaProgresoFiltros"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BloqueProgreso" type="VBoxContainer" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/FilaProgresoFiltros"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="EtiquetaProgreso" type="Label" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/FilaProgresoFiltros/BloqueProgreso"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.9, 0.4, 1)
-text = "0/9 Trofeos (0%)"
-horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.901961, 0.929412, 0.952941, 1)
+theme_override_font_sizes/font_size = 12
+text = "0 / 14 desbloqueados (0%)  ·  0 / 475 pts"
+horizontal_alignment = 2
 
-[node name="ScrollTrofeos" type="ScrollContainer" parent="MargenPrincipal/VBoxPrincipal"]
+[node name="BarraProgreso" type="ProgressBar" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/FilaProgresoFiltros/BloqueProgreso"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_barra_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_barra_fill")
+max_value = 14.0
+value = 0.0
+show_percentage = false
+
+[node name="SeparadorHeader" type="ColorRect" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.239216, 0.682353, 0.913725, 0.22)
+
+[node name="ScrollTrofeos" type="ScrollContainer" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
-[node name="ListaTrofeos" type="VBoxContainer" parent="MargenPrincipal/VBoxPrincipal/ScrollTrofeos"]
+[node name="GridTrofeos" type="GridContainer" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/ScrollTrofeos"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 10
+columns = 2
 
-[node name="SeparadorEspecial" type="HSeparator" parent="MargenPrincipal/VBoxPrincipal"]
+[node name="SeparadorPie" type="ColorRect" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal"]
+custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
+color = Color(0.188235, 0.211765, 0.239216, 1)
 
-[node name="TituloEspecial" type="Label" parent="MargenPrincipal/VBoxPrincipal"]
+[node name="Pie" type="HBoxContainer" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.9, 0.4, 1)
-text = "--- TROFEO ESPECIAL ---"
-horizontal_alignment = 1
+theme_override_constants/separation = 12
 
-[node name="EtiquetaEspecial" type="Label" parent="MargenPrincipal/VBoxPrincipal"]
+[node name="EtiquetaAislamiento" type="Label" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/Pie"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "[BLOQUEADO / CANDADO] TROFEO ESPECIAL"
-horizontal_alignment = 1
-autowrap_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
+theme_override_font_sizes/font_size = 11
+text = "Progreso aislado por cuenta. Solo categorías Historia e Incidentes."
 
-[node name="BotonVolver" type="Button" parent="MargenPrincipal/VBoxPrincipal"]
+[node name="BotonVolver" type="Button" parent="MargenPrincipal/PanelTrofeos/VBoxPrincipal/Pie"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 34)
 layout_mode = 2
-text = "[ ESC. VOLVER AL MENÚ ]"
-flat = true
-
-[node name="CapaCRT" type="CanvasLayer" parent="."]
-layer = 100
-
-[node name="FiltroCRT" type="ColorRect" parent="CapaCRT"]
-material = SubResource("ShaderMaterial_crt")
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
+text = "ESC · Volver al menú"

@@ -6,11 +6,14 @@ extends Control
 
 const ESCENA_SELECTOR_INCIDENTES: String = "res://scenes/selector_incidentes.tscn"
 const IncidenteHospitalFSScript = preload("res://scripts/incidente_hospital_fs.gd")
+const FishInputHelperScript: GDScript = preload("res://scripts/fish_input_helper.gd")
+const FUENTE_MONO: FontFile = preload("res://assets/fonts/JetBrainsMono-VariableFont_wght.ttf")
+const COLOR_TERM_KONSOLE_BG: Color = Color(0.086, 0.098, 0.125, 1.0)
 
 const COLOR_TOP_BAR: Color = Color(0.055, 0.118, 0.145, 0.96)
-const COLOR_TOP_BORDE: Color = Color(0.20, 0.42, 0.50, 0.86)
+const COLOR_TOP_BORDE: Color = Color(0.20, 0.42, 0.50, 0.34)
 const COLOR_VENTANA_BG: Color = Color(0.075, 0.138, 0.168, 0.96)
-const COLOR_VENTANA_BORDE: Color = Color(0.26, 0.48, 0.56, 0.88)
+const COLOR_VENTANA_BORDE: Color = Color(0.26, 0.48, 0.56, 0.36)
 const COLOR_CABECERA_BG: Color = Color(0.118, 0.212, 0.252, 0.98)
 const COLOR_CONSOLA_BG: Color = Color(0.042, 0.082, 0.104, 0.98)
 const COLOR_DOCK_BG: Color = Color(0.068, 0.128, 0.158, 0.92)
@@ -274,6 +277,7 @@ var _indice_historial: int = 0
 var _ruta_explorador: String = IncidenteHospitalFSScript.RUTA_CORREO
 var _mostrar_ocultos_explorador: bool = false
 var _transicion_en_curso: bool = false
+var _incidente_completado: bool = false
 var _layout_personalizado: bool = false
 
 var _ventana_arrastrada: String = ""
@@ -289,17 +293,25 @@ var _tam_inicio_redim: Vector2 = Vector2.ZERO
 var _capa_escritorio: Control = null
 var _capa_ventanas: Control = null
 var _panel_estado_barra: PanelContainer = null
+var _ico_estado_barra: TextureRect = null
 var _etiqueta_estado_barra: Label = null
 var _lista_explorador: VBoxContainer = null
 var _etiqueta_ruta_exp: Label = null
 var _boton_ocultos_exp: Button = null
 var _salida_terminal: RichTextLabel = null
-var _prompt_terminal: Label = null
+var _prompt_box: VBoxContainer = null
+var _lbl_prompt_top: RichTextLabel = null
+var _lbl_prompt: RichTextLabel = null
+var _overlay_fish: RichTextLabel = null
 var _entrada_terminal: LineEdit = null
+var _fish: FishInputHelperScript = null
+var _sugerencia_actual: String = ""
 
+var _ico_estado_bloqueo: TextureRect = null
 var _lbl_estado_bloqueo: Label = null
 var _entrada_token: LineEdit = null
 var _caja_feedback_token: PanelContainer = null
+var _ico_feedback_token: TextureRect = null
 var _lbl_feedback_token: Label = null
 var _boton_validar_token: Button = null
 
@@ -310,11 +322,14 @@ var _panel_exito: Control = null
 
 
 func _ready() -> void:
+	_fish = FishInputHelperScript.new()
+	_fish.registrar_comandos(IncidenteHospitalFSScript.COMANDOS_AUTOCOMPLETADO)
 	_cargar_audio()
 	_construir_interfaz()
 	_actualizar_explorador()
 	_abrir_archivo_en_visor(IncidenteHospitalFSScript.RUTA_LISTA_COMANDOS, false)
 	_imprimir_bienvenida_terminal()
+	_actualizar_prompt_terminal()
 	call_deferred("_ordenar_ventanas", false)
 
 
@@ -406,10 +421,30 @@ func _estilizar_boton_sistema(boton: Button, borde: Color = COLOR_VENTANA_BORDE,
 	boton.add_theme_color_override("font_disabled_color", Color(0.55, 0.68, 0.74, 0.85))
 
 
+func _cargar_icono(ruta: String) -> Texture2D:
+	if ResourceLoader.exists(ruta):
+		return load(ruta) as Texture2D
+	return null
+
+
+func _crear_icono_estado(ruta: String, tam: Vector2 = Vector2(14, 14)) -> TextureRect:
+	var tr: TextureRect = TextureRect.new()
+	tr.texture = _cargar_icono(ruta)
+	tr.custom_minimum_size = tam
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
 func _estilizar_boton_cabecera(boton: Button) -> void:
-	boton.add_theme_stylebox_override("normal", _crear_stylebox(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 3, 4, 1))
-	boton.add_theme_stylebox_override("hover", _crear_stylebox(Color(1.0, 1.0, 1.0, 0.16), Color(1.0, 1.0, 1.0, 0.25), 1, 3, 4, 1))
-	boton.add_theme_stylebox_override("pressed", _crear_stylebox(Color(1.0, 1.0, 1.0, 0.26), Color(1.0, 1.0, 1.0, 0.38), 1, 3, 4, 1))
+	boton.custom_minimum_size = Vector2(22, 20)
+	boton.expand_icon = true
+	boton.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boton.add_theme_stylebox_override("normal", _crear_stylebox(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 3, 2, 1))
+	boton.add_theme_stylebox_override("hover", _crear_stylebox(Color(1.0, 1.0, 1.0, 0.16), Color(1.0, 1.0, 1.0, 0.25), 1, 3, 2, 1))
+	boton.add_theme_stylebox_override("pressed", _crear_stylebox(Color(1.0, 1.0, 1.0, 0.26), Color(1.0, 1.0, 1.0, 0.38), 1, 3, 2, 1))
 	boton.add_theme_font_size_override("font_size", 11)
 	boton.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	boton.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
@@ -516,14 +551,21 @@ func _construir_barra_superior() -> PanelContainer:
 	_panel_estado_barra.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.32, 0.11, 0.13, 0.94), COLOR_ROJO, 1, 4, 8, 2))
 	hbox.add_child(_panel_estado_barra)
 
+	var h_estado_barra: HBoxContainer = HBoxContainer.new()
+	h_estado_barra.add_theme_constant_override("separation", 5)
+	_panel_estado_barra.add_child(h_estado_barra)
+
+	_ico_estado_barra = _crear_icono_estado("res://assets/icons/ui/status_alert.svg", Vector2(14, 14))
+	h_estado_barra.add_child(_ico_estado_barra)
+
 	_etiqueta_estado_barra = Label.new()
-	_etiqueta_estado_barra.text = "[!] RED BLOQUEADA"
+	_etiqueta_estado_barra.text = "RED BLOQUEADA"
 	_etiqueta_estado_barra.add_theme_font_size_override("font_size", 11)
 	_etiqueta_estado_barra.add_theme_color_override("font_color", Color(1.0, 0.56, 0.56, 1.0))
-	_panel_estado_barra.add_child(_etiqueta_estado_barra)
+	h_estado_barra.add_child(_etiqueta_estado_barra)
 
 	var reloj: Label = Label.new()
-	reloj.text = "10:45"
+	reloj.text = "14:06"
 	reloj.add_theme_font_size_override("font_size", 11)
 	reloj.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	hbox.add_child(reloj)
@@ -583,7 +625,7 @@ func _crear_icono_escritorio(tipo_icono: String, etiqueta: String, accion: Calla
 	var lbl: Label = Label.new()
 	lbl.text = etiqueta
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_font_size_override("font_size", 11)
 	lbl.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0, 1.0))
 	lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.08, 0.92))
 	lbl.add_theme_constant_override("outline_size", 3)
@@ -772,7 +814,8 @@ func _crear_ventana_os(
 	barra_panel.add_child(h_barra)
 
 	var btn_col: Button = Button.new()
-	btn_col.text = "[-]"
+	btn_col.text = ""
+	btn_col.icon = _cargar_icono("res://assets/icons/ui/win_minimize.svg")
 	btn_col.focus_mode = Control.FOCUS_NONE
 	btn_col.tooltip_text = "Encoger o expandir ventana"
 	_estilizar_boton_cabecera(btn_col)
@@ -780,7 +823,8 @@ func _crear_ventana_os(
 	h_barra.add_child(btn_col)
 
 	var btn_max: Button = Button.new()
-	btn_max.text = "[▢]"
+	btn_max.text = ""
+	btn_max.icon = _cargar_icono("res://assets/icons/ui/win_maximize.svg")
 	btn_max.focus_mode = Control.FOCUS_NONE
 	btn_max.tooltip_text = "Maximizar o restaurar ventana"
 	_estilizar_boton_cabecera(btn_max)
@@ -788,7 +832,8 @@ func _crear_ventana_os(
 	h_barra.add_child(btn_max)
 
 	var btn_cerrar: Button = Button.new()
-	btn_cerrar.text = "[x]"
+	btn_cerrar.text = ""
+	btn_cerrar.icon = _cargar_icono("res://assets/icons/ui/win_close.svg")
 	btn_cerrar.focus_mode = Control.FOCUS_NONE
 	btn_cerrar.tooltip_text = "Minimizar ventana al dock"
 	_estilizar_boton_cabecera(btn_cerrar)
@@ -892,8 +937,8 @@ func _refrescar_cabecera_ventana(id: String) -> void:
 	var btn_max: Button = info["btn_max"]
 	barra_panel.add_theme_stylebox_override("panel", _crear_stylebox_cabecera(expandida))
 	lbl_titulo.text = str(info["titulo"])
-	btn_col.text = "[-]" if expandida else "[+]"
-	btn_max.text = "[❐]" if maximizada else "[▢]"
+	btn_col.icon = _cargar_icono("res://assets/icons/ui/win_minimize.svg" if expandida else "res://assets/icons/ui/win_restore.svg")
+	btn_max.icon = _cargar_icono("res://assets/icons/ui/win_restore.svg" if maximizada else "res://assets/icons/ui/win_maximize.svg")
 
 
 func _actualizar_tiradores_redim(id: String) -> void:
@@ -1147,43 +1192,117 @@ func _construir_ventana_terminal() -> void:
 		true
 	)
 
+	var panel_term: PanelContainer = PanelContainer.new()
+	panel_term.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_term.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sb_term: StyleBoxFlat = StyleBoxFlat.new()
+	sb_term.bg_color = COLOR_TERM_KONSOLE_BG
+	sb_term.border_color = Color(0.239, 0.682, 0.914, 0.18)
+	sb_term.set_border_width_all(1)
+	sb_term.set_corner_radius_all(6)
+	sb_term.content_margin_left = 12.0
+	sb_term.content_margin_right = 12.0
+	sb_term.content_margin_top = 10.0
+	sb_term.content_margin_bottom = 10.0
+	panel_term.add_theme_stylebox_override("panel", sb_term)
+	cont.add_child(panel_term)
+
+	var vbox_term: VBoxContainer = VBoxContainer.new()
+	vbox_term.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox_term.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox_term.add_theme_constant_override("separation", 4)
+	panel_term.add_child(vbox_term)
+
 	_salida_terminal = RichTextLabel.new()
 	_salida_terminal.bbcode_enabled = true
 	_salida_terminal.scroll_following = true
 	_salida_terminal.selection_enabled = true
 	_salida_terminal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_salida_terminal.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_salida_terminal.add_theme_stylebox_override("normal", _crear_stylebox(COLOR_CONSOLA_BG, COLOR_VENTANA_BORDE, 1, 5, 8, 6))
-	_salida_terminal.add_theme_font_size_override("normal_font_size", 11)
-	_salida_terminal.add_theme_font_size_override("bold_font_size", 11)
-	_salida_terminal.add_theme_color_override("default_color", COLOR_TEXTO)
+	_salida_terminal.add_theme_font_override("normal_font", FUENTE_MONO)
+	_salida_terminal.add_theme_font_override("bold_font", FUENTE_MONO)
+	_salida_terminal.add_theme_font_size_override("normal_font_size", 12)
+	_salida_terminal.add_theme_font_size_override("bold_font_size", 12)
+	_salida_terminal.add_theme_color_override("default_color", Color(0.918, 0.941, 0.961, 1.0))
 	_salida_terminal.add_theme_constant_override("line_separation", 2)
-	cont.add_child(_salida_terminal)
+	_salida_terminal.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			_enfocar_entrada_terminal()
+	)
+	vbox_term.add_child(_salida_terminal)
+
+	_prompt_box = VBoxContainer.new()
+	_prompt_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_prompt_box.add_theme_constant_override("separation", 0)
+	vbox_term.add_child(_prompt_box)
+
+	_lbl_prompt_top = RichTextLabel.new()
+	_lbl_prompt_top.bbcode_enabled = true
+	_lbl_prompt_top.fit_content = true
+	_lbl_prompt_top.scroll_active = false
+	_lbl_prompt_top.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_lbl_prompt_top.selection_enabled = false
+	_lbl_prompt_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl_prompt_top.add_theme_font_override("normal_font", FUENTE_MONO)
+	_lbl_prompt_top.add_theme_font_size_override("normal_font_size", 12)
+	_prompt_box.add_child(_lbl_prompt_top)
 
 	var fila_input: HBoxContainer = HBoxContainer.new()
 	fila_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fila_input.add_theme_constant_override("separation", 6)
-	cont.add_child(fila_input)
+	fila_input.add_theme_constant_override("separation", 0)
+	_prompt_box.add_child(fila_input)
 
-	_prompt_terminal = Label.new()
-	_prompt_terminal.text = "medico@sanlucas:~$"
-	_prompt_terminal.add_theme_font_size_override("font_size", 11)
-	_prompt_terminal.add_theme_color_override("font_color", COLOR_VERDE)
-	fila_input.add_child(_prompt_terminal)
+	_lbl_prompt = RichTextLabel.new()
+	_lbl_prompt.bbcode_enabled = true
+	_lbl_prompt.fit_content = true
+	_lbl_prompt.scroll_active = false
+	_lbl_prompt.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_lbl_prompt.selection_enabled = false
+	_lbl_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl_prompt.add_theme_font_override("normal_font", FUENTE_MONO)
+	_lbl_prompt.add_theme_font_size_override("normal_font_size", 12)
+	_lbl_prompt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fila_input.add_child(_lbl_prompt)
 
+	var input_stack: Control = Control.new()
+	input_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	input_stack.custom_minimum_size = Vector2(0, 20)
+	input_stack.clip_contents = true
+	fila_input.add_child(input_stack)
+
+	_overlay_fish = RichTextLabel.new()
+	_overlay_fish.bbcode_enabled = true
+	_overlay_fish.scroll_active = false
+	_overlay_fish.fit_content = false
+	_overlay_fish.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_overlay_fish.selection_enabled = false
+	_overlay_fish.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay_fish.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay_fish.offset_top = 1.0
+	_overlay_fish.add_theme_font_override("normal_font", FUENTE_MONO)
+	_overlay_fish.add_theme_font_size_override("normal_font_size", 12)
+	_overlay_fish.add_theme_color_override("default_color", Color(0.937, 0.941, 0.945, 1.0))
+	input_stack.add_child(_overlay_fish)
+
+	var sb_vacio: StyleBoxEmpty = StyleBoxEmpty.new()
 	_entrada_terminal = LineEdit.new()
-	_entrada_terminal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_entrada_terminal.placeholder_text = "[ Escribe comando (ej. ls, cat, grep, base64 -d, validar) ]"
-	_estilizar_line_edit(_entrada_terminal)
+	_entrada_terminal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_entrada_terminal.flat = true
+	_entrada_terminal.caret_blink = true
+	_entrada_terminal.placeholder_text = ""
+	_entrada_terminal.add_theme_stylebox_override("normal", sb_vacio)
+	_entrada_terminal.add_theme_stylebox_override("focus", sb_vacio)
+	_entrada_terminal.add_theme_stylebox_override("read_only", sb_vacio)
+	_entrada_terminal.add_theme_font_override("font", FUENTE_MONO)
+	_entrada_terminal.add_theme_font_size_override("font_size", 12)
+	_entrada_terminal.add_theme_color_override("font_color", Color(0.0, 0.0, 0.0, 0.0))
+	_entrada_terminal.add_theme_color_override("font_selected_color", Color(0.0, 0.0, 0.0, 0.0))
+	_entrada_terminal.add_theme_color_override("caret_color", Color(0.239, 0.682, 0.914, 1.0))
+	_entrada_terminal.add_theme_color_override("selection_color", Color(0.239, 0.682, 0.914, 0.30))
 	_entrada_terminal.text_submitted.connect(_on_terminal_text_submitted)
+	_entrada_terminal.text_changed.connect(_on_terminal_text_changed)
 	_entrada_terminal.gui_input.connect(_on_terminal_gui_input)
-	fila_input.add_child(_entrada_terminal)
-
-	var btn_ejecutar: Button = Button.new()
-	btn_ejecutar.text = "[EJECUTAR]"
-	_estilizar_boton_sistema(btn_ejecutar, COLOR_VERDE, 11)
-	btn_ejecutar.pressed.connect(func() -> void: _on_terminal_text_submitted(_entrada_terminal.text))
-	fila_input.add_child(btn_ejecutar)
+	input_stack.add_child(_entrada_terminal)
 
 
 func _construir_ventana_explorador() -> void:
@@ -1242,31 +1361,37 @@ func _construir_ventana_explorador() -> void:
 	_etiqueta_ruta_exp = Label.new()
 	_etiqueta_ruta_exp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_etiqueta_ruta_exp.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_etiqueta_ruta_exp.add_theme_font_size_override("font_size", 10)
+	_etiqueta_ruta_exp.add_theme_font_size_override("font_size", 11)
 	_etiqueta_ruta_exp.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	pie.add_child(_etiqueta_ruta_exp)
 
 	var btn_home: Button = Button.new()
-	btn_home.text = "[ ~ Home ]"
-	_estilizar_boton_sistema(btn_home, COLOR_VENTANA_BORDE, 10)
+	btn_home.text = "Home"
+	btn_home.icon = _cargar_icono("res://assets/icons/dolphin/folder_home.svg")
+	btn_home.expand_icon = true
+	_estilizar_boton_sistema(btn_home, COLOR_VENTANA_BORDE, 11)
 	btn_home.pressed.connect(func() -> void: _abrir_carpeta_en_explorador(IncidenteHospitalFSScript.RUTA_HOME))
 	pie.add_child(btn_home)
 
 	var btn_subir: Button = Button.new()
-	btn_subir.text = "[ Subir ]"
-	_estilizar_boton_sistema(btn_subir, COLOR_VENTANA_BORDE, 10)
+	btn_subir.text = "Subir"
+	btn_subir.icon = _cargar_icono("res://assets/icons/dolphin/go-up.svg")
+	btn_subir.expand_icon = true
+	_estilizar_boton_sistema(btn_subir, COLOR_VENTANA_BORDE, 11)
 	btn_subir.pressed.connect(_on_subir_explorador_pressed)
 	pie.add_child(btn_subir)
 
 	var btn_pap: Button = Button.new()
-	btn_pap.text = "[ Papelera ]"
-	_estilizar_boton_sistema(btn_pap, COLOR_VENTANA_BORDE, 10)
+	btn_pap.text = "Papelera"
+	btn_pap.icon = _cargar_icono("res://assets/icons/papelera.svg")
+	btn_pap.expand_icon = true
+	_estilizar_boton_sistema(btn_pap, COLOR_VENTANA_BORDE, 11)
 	btn_pap.pressed.connect(func() -> void: _abrir_carpeta_en_explorador(IncidenteHospitalFSScript.RUTA_PAPELERA))
 	pie.add_child(btn_pap)
 
 	_boton_ocultos_exp = Button.new()
-	_boton_ocultos_exp.text = "[ Ocultos ]"
-	_estilizar_boton_sistema(_boton_ocultos_exp, COLOR_VENTANA_BORDE, 10)
+	_boton_ocultos_exp.text = "Ocultos"
+	_estilizar_boton_sistema(_boton_ocultos_exp, COLOR_VENTANA_BORDE, 11)
 	_boton_ocultos_exp.pressed.connect(_on_alternar_ocultos_pressed)
 	pie.add_child(_boton_ocultos_exp)
 
@@ -1281,7 +1406,7 @@ func _on_subir_explorador_pressed() -> void:
 
 func _on_alternar_ocultos_pressed() -> void:
 	_mostrar_ocultos_explorador = not _mostrar_ocultos_explorador
-	_boton_ocultos_exp.text = "[ Ocultos* ]" if _mostrar_ocultos_explorador else "[ Ocultos ]"
+	_boton_ocultos_exp.text = "Ocultos *" if _mostrar_ocultos_explorador else "Ocultos"
 	_actualizar_explorador()
 	_reproducir_sfx("tecleo")
 
@@ -1299,12 +1424,20 @@ func _construir_ventana_bloqueo() -> void:
 	tarjeta_alerta.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.28, 0.09, 0.11, 0.94), COLOR_ROJO, 1, 6, 10, 7))
 	cont.add_child(tarjeta_alerta)
 
+	var h_estado_bloqueo: HBoxContainer = HBoxContainer.new()
+	h_estado_bloqueo.add_theme_constant_override("separation", 6)
+	tarjeta_alerta.add_child(h_estado_bloqueo)
+
+	_ico_estado_bloqueo = _crear_icono_estado("res://assets/icons/ui/status_alert.svg", Vector2(16, 16))
+	h_estado_bloqueo.add_child(_ico_estado_bloqueo)
+
 	_lbl_estado_bloqueo = Label.new()
-	_lbl_estado_bloqueo.text = "[!] BLOQUEO ACTIVO — PHISHING EN ESTACIÓN UCI-04"
+	_lbl_estado_bloqueo.text = "BLOQUEO ACTIVO — PHISHING EN ESTACIÓN UCI-04"
+	_lbl_estado_bloqueo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_estado_bloqueo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_estado_bloqueo.add_theme_font_size_override("font_size", 11)
 	_lbl_estado_bloqueo.add_theme_color_override("font_color", Color(1.0, 0.72, 0.72, 1.0))
-	tarjeta_alerta.add_child(_lbl_estado_bloqueo)
+	h_estado_bloqueo.add_child(_lbl_estado_bloqueo)
 
 	var tarjeta_pista: PanelContainer = PanelContainer.new()
 	tarjeta_pista.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1325,7 +1458,7 @@ func _construir_ventana_bloqueo() -> void:
 	cont.add_child(_entrada_token)
 
 	_boton_validar_token = Button.new()
-	_boton_validar_token.text = "[ VALIDAR TOKEN Y LIBERAR HOSPITAL ]"
+	_boton_validar_token.text = "Validar token y liberar hospital"
 	_boton_validar_token.custom_minimum_size = Vector2(0, 32)
 	_estilizar_boton_sistema(_boton_validar_token, COLOR_CIAN, 11)
 	_boton_validar_token.pressed.connect(func() -> void: _al_validar_token_panel(_entrada_token.text))
@@ -1335,16 +1468,24 @@ func _construir_ventana_bloqueo() -> void:
 	_caja_feedback_token.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.055, 0.110, 0.135, 0.94), COLOR_VENTANA_BORDE, 1, 5, 10, 6))
 	cont.add_child(_caja_feedback_token)
 
+	var h_feedback: HBoxContainer = HBoxContainer.new()
+	h_feedback.add_theme_constant_override("separation", 6)
+	_caja_feedback_token.add_child(h_feedback)
+
+	_ico_feedback_token = _crear_icono_estado("res://assets/icons/ui/status_info.svg", Vector2(14, 14))
+	h_feedback.add_child(_ico_feedback_token)
+
 	_lbl_feedback_token = Label.new()
-	_lbl_feedback_token.text = "[i] Pista: Usa base64 -d o decodificar sobre token_respaldo.b64."
+	_lbl_feedback_token.text = "Pista: Usa base64 -d o decodificar sobre token_respaldo.b64."
+	_lbl_feedback_token.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_feedback_token.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_feedback_token.add_theme_font_size_override("font_size", 11)
 	_lbl_feedback_token.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
-	_caja_feedback_token.add_child(_lbl_feedback_token)
+	h_feedback.add_child(_lbl_feedback_token)
 
 	var nota: Label = Label.new()
 	nota.text = "Validación local de token de recuperación"
-	nota.add_theme_font_size_override("font_size", 10)
+	nota.add_theme_font_size_override("font_size", 11)
 	nota.add_theme_color_override("font_color", COLOR_TEXTO_SUAVE)
 	cont.add_child(nota)
 
@@ -1417,7 +1558,7 @@ func _construir_overlay_intro() -> void:
 	vbox.add_child(HSeparator.new())
 
 	var cuerpo: Label = Label.new()
-	cuerpo.text = "Tras abrir un correo de proveedor fraudulento, la estación UCI-04 quedó bloqueada.\n\nExplora ~/correo/, ~/registros/ (incluidos archivos ocultos) y ~/papelera/, abre lista_comandos.txt en el escritorio, desencripta el token oculto y valídalo para liberar la red clínica."
+	cuerpo.text = "Tras abrir un correo de proveedor fraudulento, la estación UCI-04 quedó bloqueada.\n\nExplora ~/correo/, ~/registros/ (incluidos archivos ocultos) y ~/papelera/, abre lista_comandos.txt en el escritorio, decodifica el token oculto en Base64 (codificación reversible, no cifrado real) y valídalo para liberar la red clínica."
 	cuerpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cuerpo.add_theme_font_size_override("font_size", 12)
 	cuerpo.add_theme_color_override("font_color", COLOR_TEXTO)
@@ -1486,7 +1627,7 @@ func _construir_overlay_exito() -> void:
 	vbox.add_child(HSeparator.new())
 
 	var desc: Label = Label.new()
-	desc.text = "El token clínico fue verificado correctamente. Las estaciones de UCI, farmacia y monitoreo regresan a operación normal en Hospital San Lucas."
+	desc.text = "El token clínico fue verificado correctamente. Las estaciones de UCI, farmacia y monitoreo regresan a operación normal en Hospital San Lucas.\n\n[Nota de inteligencia] Los encabezados del señuelo comparten patrón de infraestructura observado en incidentes de Corporación Elysium / Proyecto Quimera."
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.add_theme_font_size_override("font_size", 12)
@@ -1510,11 +1651,38 @@ func _construir_overlay_exito() -> void:
 	fila.add_child(btn_seguir)
 
 	var btn_volver: Button = Button.new()
-	btn_volver.custom_minimum_size = Vector2(180, 38)
+	btn_volver.custom_minimum_size = Vector2(168, 38)
 	btn_volver.text = "VOLVER A INCIDENTES"
-	_estilizar_boton_sistema(btn_volver, COLOR_VERDE, 12)
+	_estilizar_boton_sistema(btn_volver, COLOR_TEXTO_SUAVE, 11)
 	btn_volver.pressed.connect(_on_volver_incidentes_pressed)
 	fila.add_child(btn_volver)
+
+	var btn_sig: Button = Button.new()
+	btn_sig.custom_minimum_size = Vector2(176, 38)
+	btn_sig.text = "SIGUIENTE INCIDENTE"
+	_estilizar_boton_sistema(btn_sig, COLOR_VERDE, 11)
+	btn_sig.pressed.connect(func() -> void:
+		if _transicion_en_curso:
+			return
+		_transicion_en_curso = true
+		_reproducir_sfx("tecleo")
+		get_tree().change_scene_to_file("res://scenes/incidente_empresa.tscn")
+	)
+	fila.add_child(btn_sig)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _transicion_en_curso:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if is_instance_valid(_panel_exito) and _panel_exito.visible:
+			_panel_exito.visible = false
+			_enfocar_entrada_terminal()
+		elif is_instance_valid(_panel_intro) and _panel_intro.visible:
+			_on_volver_incidentes_pressed()
+		else:
+			_on_volver_incidentes_pressed()
 
 
 func _al_iniciar_incidente() -> void:
@@ -1592,11 +1760,11 @@ func _actualizar_explorador() -> void:
 			var estado_col: Color = COLOR_TEXTO_SUAVE
 
 			if f == "factura_proveedor.eml":
-				estado_txt = "PHISHING!"
-				estado_col = COLOR_ROJO
+				estado_txt = "CORREO"
+				estado_col = COLOR_TEXTO_SUAVE
 			elif f.ends_with(".b64"):
-				estado_txt = "CIFRADO B64"
-				estado_col = COLOR_AMBAR
+				estado_txt = "DATOS"
+				estado_col = COLOR_TEXTO_SUAVE
 			elif f.begins_with("."):
 				estado_txt = "OCULTO"
 				estado_col = COLOR_CIAN
@@ -1670,10 +1838,49 @@ func _agregar_fila_explorador(
 	_lista_explorador.add_child(btn)
 
 
+func _formatear_prompt_fish_top_bbcode() -> String:
+	var ruta_p: String = _fs.obtener_ruta_corta()
+	return "[color=#3daee9]╭─[/color] [color=#22d3a6]%s[/color][color=#64748b]@[/color][color=#8aa6b8]%s[/color] [color=#64748b]in[/color] [color=#f5b971]%s[/color]" % [
+		"medico",
+		"sanlucas",
+		ruta_p.replace("[", "[lb]")
+	]
+
+
+func _formatear_prompt_fish_bbcode() -> String:
+	return "[color=#3daee9]╰─[/color] [color=#22d3a6]λ[/color] "
+
+
+func _actualizar_prompt_terminal() -> void:
+	if is_instance_valid(_lbl_prompt_top):
+		_lbl_prompt_top.text = _formatear_prompt_fish_top_bbcode()
+	if is_instance_valid(_lbl_prompt):
+		_lbl_prompt.text = _formatear_prompt_fish_bbcode()
+
+
+func _on_terminal_text_changed(_nuevo: String) -> void:
+	_actualizar_overlay_fish()
+
+
+func _actualizar_overlay_fish() -> void:
+	if not is_instance_valid(_entrada_terminal) or not is_instance_valid(_overlay_fish) or _fish == null:
+		return
+	var txt: String = _entrada_terminal.text
+	if txt.is_empty():
+		_sugerencia_actual = ""
+		_overlay_fish.text = ""
+		return
+	_sugerencia_actual = _fish.buscar_sugerencia(txt, _historial_comandos)
+	_overlay_fish.text = _fish.formatear_bbcode_linea(txt, _sugerencia_actual)
+
+
 func _on_terminal_text_submitted(texto: String) -> void:
 	var limpio: String = texto.strip_edges()
 	if is_instance_valid(_entrada_terminal):
 		_entrada_terminal.clear()
+	_sugerencia_actual = ""
+	if is_instance_valid(_overlay_fish):
+		_overlay_fish.text = ""
 	if limpio.is_empty():
 		_enfocar_entrada_terminal()
 		return
@@ -1705,24 +1912,56 @@ func _on_terminal_gui_input(event: InputEvent) -> void:
 	if not (event is InputEventKey):
 		return
 	var key_event: InputEventKey = event as InputEventKey
-	if not key_event.pressed or _historial_comandos.is_empty():
+	if not key_event.pressed:
+		return
+	if key_event.keycode == KEY_TAB:
+		var comp: Dictionary = _fs.autocompletar(_entrada_terminal.text, _entrada_terminal.caret_column)
+		if bool(comp.get("modificado", false)):
+			_entrada_terminal.text = str(comp["nuevo_texto"])
+			_entrada_terminal.caret_column = int(comp["nuevo_caret"])
+		elif bool(comp.get("mostrar_sugerencias", false)) and is_instance_valid(_salida_terminal):
+			var sugs: Array = comp.get("sugerencias", [])
+			if not sugs.is_empty():
+				_salida_terminal.append_text("[color=#7ee7ff]%s[/color]\n" % "  ".join(PackedStringArray(sugs)))
+		_actualizar_overlay_fish()
+		get_viewport().set_input_as_handled()
+		return
+	if (key_event.keycode == KEY_RIGHT or key_event.keycode == KEY_END) and not _sugerencia_actual.is_empty():
+		if _entrada_terminal.caret_column >= _entrada_terminal.text.length() and not key_event.shift_pressed:
+			_entrada_terminal.text += _sugerencia_actual
+			_entrada_terminal.caret_column = _entrada_terminal.text.length()
+			_sugerencia_actual = ""
+			_actualizar_overlay_fish()
+			_fs.reiniciar_autocompletado()
+			get_viewport().set_input_as_handled()
+			return
+	if key_event.keycode != KEY_UP and key_event.keycode != KEY_DOWN:
+		_fs.reiniciar_autocompletado()
+		return
+	if _historial_comandos.is_empty():
 		return
 	if key_event.keycode == KEY_UP:
 		_indice_historial = maxi(_indice_historial - 1, 0)
 		_entrada_terminal.text = _historial_comandos[_indice_historial]
 		_entrada_terminal.caret_column = _entrada_terminal.text.length()
+		_actualizar_overlay_fish()
 		get_viewport().set_input_as_handled()
 	elif key_event.keycode == KEY_DOWN:
 		_indice_historial = mini(_indice_historial + 1, _historial_comandos.size())
 		_entrada_terminal.text = "" if _indice_historial >= _historial_comandos.size() else _historial_comandos[_indice_historial]
 		_entrada_terminal.caret_column = _entrada_terminal.text.length()
+		_actualizar_overlay_fish()
 		get_viewport().set_input_as_handled()
 
 
 func _ejecutar_linea_terminal(linea: String) -> void:
-	var prompt_actual: String = "medico@sanlucas:%s$" % _fs.obtener_ruta_corta()
 	if is_instance_valid(_salida_terminal):
-		_salida_terminal.append_text("[color=#42e09d]%s[/color] [color=#ffffff]%s[/color]\n" % [prompt_actual, linea.replace("[", "[lb]")])
+		var cmd_echo: String = _fish.formatear_bbcode_linea(linea, "") if (_fish != null and not linea.is_empty()) else linea.replace("[", "[lb]")
+		_salida_terminal.append_text("%s\n%s%s\n" % [
+			_formatear_prompt_fish_top_bbcode(),
+			_formatear_prompt_fish_bbcode(),
+			cmd_echo
+		])
 
 	var res: Dictionary = _fs.ejecutar_comando(linea)
 	if bool(res.get("limpiar", false)) and is_instance_valid(_salida_terminal):
@@ -1732,8 +1971,7 @@ func _ejecutar_linea_terminal(linea: String) -> void:
 		if not salida.is_empty() and is_instance_valid(_salida_terminal):
 			_salida_terminal.append_text(salida + "\n")
 
-	if is_instance_valid(_prompt_terminal):
-		_prompt_terminal.text = "medico@sanlucas:%s$" % _fs.obtener_ruta_corta()
+	_actualizar_prompt_terminal()
 
 	var audio: String = str(res.get("audio", ""))
 	if not audio.is_empty():
@@ -1750,14 +1988,22 @@ func _ejecutar_linea_terminal(linea: String) -> void:
 		_actualizar_explorador()
 
 	if bool(res.get("token_valido", false)):
-		_mostrar_feedback_token("[OK] Token válido. Red hospitalaria restaurada.", true)
+		_mostrar_feedback_token("Token válido. Red hospitalaria restaurada.", true)
 		_marcar_incidente_completado()
 
 
+func _limpiar_bbcode(texto: String) -> String:
+	var re: RegEx = RegEx.new()
+	re.compile("\\[/?(color|b|i|u|code|url)[^\\]]*\\]")
+	return re.sub(texto, "", true).replace("[lb]", "[").strip_edges()
+
+
 func _al_validar_token_panel(token_raw: String) -> void:
+	if _incidente_completado:
+		return
 	var token: String = token_raw.strip_edges()
 	if token.is_empty():
-		_mostrar_feedback_token("[!] Ingresa un token de recuperación antes de validar.", false)
+		_mostrar_feedback_token("Ingresa un token de recuperación antes de validar.", false)
 		_reproducir_sfx("error")
 		return
 
@@ -1767,16 +2013,21 @@ func _al_validar_token_panel(token_raw: String) -> void:
 		_reproducir_sfx(audio_tag)
 
 	if bool(res.get("token_valido", false)):
-		_mostrar_feedback_token("[OK] Token válido. Red hospitalaria restaurada.", true)
+		_mostrar_feedback_token("Token válido. Red hospitalaria restaurada.", true)
 		_marcar_incidente_completado()
 	else:
-		_mostrar_feedback_token("[!] Error: Token inválido o incompleto. Revisa los archivos y papelera.", false)
+		var msg_real: String = _limpiar_bbcode(str(res.get("salida", "")))
+		if msg_real.is_empty():
+			msg_real = "Error: Token inválido o incompleto. Revisa los archivos y papelera."
+		_mostrar_feedback_token(msg_real, false)
 
 
 func _mostrar_feedback_token(texto: String, es_exito: bool) -> void:
 	if not is_instance_valid(_lbl_feedback_token) or not is_instance_valid(_caja_feedback_token):
 		return
 	_lbl_feedback_token.text = texto
+	if is_instance_valid(_ico_feedback_token):
+		_ico_feedback_token.texture = _cargar_icono("res://assets/icons/ui/status_ok.svg" if es_exito else "res://assets/icons/ui/status_alert.svg")
 	if es_exito:
 		_caja_feedback_token.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.06, 0.22, 0.16, 0.95), COLOR_VERDE, 1, 5, 10, 6))
 		_lbl_feedback_token.add_theme_color_override("font_color", COLOR_VERDE)
@@ -1786,17 +2037,26 @@ func _mostrar_feedback_token(texto: String, es_exito: bool) -> void:
 
 
 func _marcar_incidente_completado() -> void:
+	if _incidente_completado:
+		return
+	_incidente_completado = true
 	if is_instance_valid(_panel_estado_barra):
 		_panel_estado_barra.add_theme_stylebox_override("panel", _crear_stylebox(Color(0.08, 0.25, 0.16, 0.95), COLOR_VERDE, 1, 4, 8, 2))
+	if is_instance_valid(_ico_estado_barra):
+		_ico_estado_barra.texture = _cargar_icono("res://assets/icons/ui/status_ok.svg")
 	if is_instance_valid(_etiqueta_estado_barra):
-		_etiqueta_estado_barra.text = "[OK] HOSPITAL RESTAURADO"
+		_etiqueta_estado_barra.text = "HOSPITAL RESTAURADO"
 		_etiqueta_estado_barra.add_theme_color_override("font_color", COLOR_VERDE)
+	if is_instance_valid(_ico_estado_bloqueo):
+		_ico_estado_bloqueo.texture = _cargar_icono("res://assets/icons/ui/status_ok.svg")
 	if is_instance_valid(_lbl_estado_bloqueo):
-		_lbl_estado_bloqueo.text = "[OK] RED HOSPITALARIA EN LÍNEA · UCI RESTAURADA"
+		_lbl_estado_bloqueo.text = "RED HOSPITALARIA EN LÍNEA · UCI RESTAURADA"
 		_lbl_estado_bloqueo.add_theme_color_override("font_color", COLOR_VERDE)
+	if is_instance_valid(_entrada_token):
+		_entrada_token.editable = false
 	if is_instance_valid(_boton_validar_token):
 		_boton_validar_token.disabled = true
-		_boton_validar_token.text = "[ RED RESTAURADA ]"
+		_boton_validar_token.text = "Red restaurada"
 
 	var gestor: Node = get_node_or_null("/root/GestorProgreso")
 	if gestor != null and gestor.has_method("completar_incidente"):

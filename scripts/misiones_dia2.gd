@@ -26,11 +26,11 @@ const PASOS: Array[Dictionary] = [
 	{
 		"id": "d2_paso_3",
 		"fase": 1,
-		"titulo": "Paso 3 — Verifica las reglas del firewall",
-		"objetivo": "Inspecciona las reglas actuales de UFW para revisar puertos expuestos.",
-		"ruta": "/etc/ufw/user.rules",
-		"comando": "cat /etc/ufw/user.rules",
-		"hallazgo": "El puerto 2323 figura abierto en el firewall pese a no ser estándar.",
+		"titulo": "Paso 3 — Escanea los puertos expuestos de 10.7.0.15",
+		"objetivo": "Ejecuta nmap 10.7.0.15 para comprobar en vivo qué puertos están abiertos en el host sospechoso (también puedes contrastar sockets locales con ss -tulnp).",
+		"ruta": "10.7.0.15 (red)",
+		"comando": "nmap 10.7.0.15",
+		"hallazgo": "Escaneo completado: el puerto 2323/tcp (telnet-expuesto) figura abierto en 10.7.0.15.",
 	},
 	{
 		"id": "d2_paso_4",
@@ -179,6 +179,8 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 		if tokens.is_empty():
 			continue
 		var cmd: String = str(tokens[0]).to_lower()
+		if cmd == "echo":
+			continue
 
 		# Fase 1 — Paso 1: id
 		if ok_cmd and cmd == "id" and not bool(estado["d2_paso_1"]):
@@ -193,10 +195,12 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 				estado["d2_paso_2"] = true
 				cambio = true
 
-		# Fase 1 — Paso 3: cat /etc/ufw/user.rules
-		if ok_cmd and cmd == "cat":
-			var en_ufw: bool = sb.contains("/etc/ufw/user.rules") or (cwd_actual == "/etc/ufw" and sb.contains("user.rules"))
-			if en_ufw and not bool(estado["d2_paso_3"]):
+		# Fase 1 — Paso 3: nmap 10.7.0.15 (o ss -tulnp / netstat mostrando puerto 2323)
+		var out_cmd: String = str(resultado.get("stdout", ""))
+		if ok_cmd and not bool(estado["d2_paso_3"]):
+			var escaneo_nmap: bool = cmd == "nmap" and (sb.contains("10.7.0.15") or out_cmd.contains("2323"))
+			var revision_sockets: bool = (cmd == "ss" or cmd == "netstat") and out_cmd.contains("2323")
+			if escaneo_nmap or revision_sockets:
 				estado["d2_paso_3"] = true
 				cambio = true
 
@@ -264,8 +268,8 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 							"texto": "\"Q-01... Q-02... ¿Ya te suena el prefijo? Tranquilo, aún no estás listo para la Q.\"\n\"Nos vemos en el siguiente turno. No borres los fragmentos.\"",
 						})
 
-	# Paso 10: verificar creación efectiva de /home/operador/contencion_dia2.txt en VFS
-	if fase2_desbloqueada and shell != null:
+	# Paso 10: verificar creación efectiva de /home/operador/contencion_dia2.txt en VFS (sin bypass por echo)
+	if fase2_desbloqueada and shell != null and not _es_solo_echo(subcomandos):
 		var nodos_raw: Variant = shell.get("_nodos")
 		if nodos_raw is Dictionary:
 			var nodos: Dictionary = nodos_raw as Dictionary
@@ -277,3 +281,15 @@ func evaluar_comando(linea_raw: String, resultado: Dictionary, cwd_actual: Strin
 						cambio = true
 
 	return {"cambio": cambio, "alerta_activada": alerta_activada, "mensajes_hacker": mensajes_hacker}
+
+
+func _es_solo_echo(subcomandos: Array[String]) -> bool:
+	var tiene_algo: bool = false
+	for sub: String in subcomandos:
+		var tokens: PackedStringArray = sub.strip_edges().split(" ", false)
+		if tokens.is_empty():
+			continue
+		tiene_algo = true
+		if str(tokens[0]).to_lower() != "echo":
+			return false
+	return tiene_algo
