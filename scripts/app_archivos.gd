@@ -115,15 +115,24 @@ func _construir_ui() -> void:
 	barra.add_theme_constant_override("separation", 5)
 	add_child(barra)
 
-	_btn_atras = _crear_boton_toolbar("←", "Atrás")
+	_btn_atras = _crear_boton_toolbar("", "Atrás")
+	_btn_atras.icon = load(RUTA_ICO_BASE + "go-previous.svg")
+	_btn_atras.expand_icon = false
+	_btn_atras.custom_minimum_size = Vector2(28, 24)
 	_btn_atras.pressed.connect(_ir_atras)
 	barra.add_child(_btn_atras)
 
-	_btn_adelante = _crear_boton_toolbar("→", "Adelante")
+	_btn_adelante = _crear_boton_toolbar("", "Adelante")
+	_btn_adelante.icon = load(RUTA_ICO_BASE + "go-next.svg")
+	_btn_adelante.expand_icon = false
+	_btn_adelante.custom_minimum_size = Vector2(28, 24)
 	_btn_adelante.pressed.connect(_ir_adelante)
 	barra.add_child(_btn_adelante)
 
-	_btn_subir = _crear_boton_toolbar("↑", "Subir directorio")
+	_btn_subir = _crear_boton_toolbar("", "Subir nivel")
+	_btn_subir.icon = load(RUTA_ICO_BASE + "go-up.svg")
+	_btn_subir.expand_icon = false
+	_btn_subir.custom_minimum_size = Vector2(28, 24)
 	_btn_subir.pressed.connect(_subir_directorio)
 	barra.add_child(_btn_subir)
 
