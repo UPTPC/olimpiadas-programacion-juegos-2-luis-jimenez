@@ -15,6 +15,7 @@ signal exportar_bitacora_solicitada(dia: int)
 @export var modo_prueba_sin_restricciones: bool = false
 
 const VentanaBaseScript = preload("res://scripts/ventana_base.gd")
+const DispositivoHelperScript: GDScript = preload("res://scripts/dispositivo_helper.gd")
 const ShellLinuxScript = preload("res://scripts/shell_linux.gd")
 const AppTerminalScript = preload("res://scripts/app_terminal.gd")
 const AppArchivosScript = preload("res://scripts/app_archivos.gd")
@@ -308,6 +309,7 @@ func _ready() -> void:
 	_conectar_controles_ventana()
 	_conectar_dock()
 	_conectar_lanzador()
+	_aplicar_ergonomia_movil()
 	_refrescar_dock_estados()
 	if is_instance_valid(timer_reloj):
 		timer_reloj.timeout.connect(_actualizar_reloj)
@@ -477,6 +479,62 @@ func _conectar_lanzador() -> void:
 	if is_instance_valid(btn_kde_cerrar_sin_guardar):
 		btn_kde_cerrar_sin_guardar.pressed.connect(cerrar_sin_guardar)
 	_poblar_lanzador("")
+
+
+func _aplicar_ergonomia_movil() -> void:
+	if not DispositivoHelperScript.es_movil():
+		return
+	var tam_tactil: Vector2 = Vector2(44.0, 44.0)
+	var botones_dock: Array[Button] = [
+		boton_inicio_e,
+		pager_1,
+		pager_2,
+		dock_terminal,
+		dock_archivos,
+		dock_movihistoria,
+		dock_escaner,
+		dock_bitacora,
+		dock_seguridad,
+		dock_cripto,
+	]
+	for btn: Button in botones_dock:
+		if is_instance_valid(btn):
+			btn.custom_minimum_size = Vector2(maxf(btn.custom_minimum_size.x, tam_tactil.x), maxf(btn.custom_minimum_size.y, tam_tactil.y))
+			btn.tooltip_text = ""
+
+	var franja_inferior: Control = get_node_or_null("LayoutPrincipal/FranjaInferior") as Control
+	if is_instance_valid(franja_inferior):
+		franja_inferior.custom_minimum_size = Vector2(franja_inferior.custom_minimum_size.x, maxf(franja_inferior.custom_minimum_size.y, 68.0))
+	var dock_inferior: Control = get_node_or_null("%DockInferior") as Control
+	if is_instance_valid(dock_inferior):
+		dock_inferior.offset_top = minf(dock_inferior.offset_top, -61.0)
+		dock_inferior.grow_horizontal = Control.GROW_DIRECTION_BOTH
+
+	var barra_superior: Node = get_node_or_null("LayoutPrincipal/BarraSuperior")
+	if barra_superior != null:
+		_ajustar_barra_superior_movil(barra_superior, tam_tactil)
+
+	var botones_sidebar: Array[Button] = [
+		btn_dia_1, btn_dia_2, btn_dia_3, btn_dia_4, btn_dia_5, btn_dia_6, btn_dia_7,
+		btn_exportar, btn_reproducir,
+		btn_kde_reanudar, btn_kde_guardar, btn_kde_guardar_cerrar, btn_kde_cerrar_sin_guardar,
+	]
+	for btn_s: Button in botones_sidebar:
+		if is_instance_valid(btn_s):
+			btn_s.custom_minimum_size = Vector2(btn_s.custom_minimum_size.x, maxf(btn_s.custom_minimum_size.y, tam_tactil.y))
+			btn_s.tooltip_text = ""
+
+
+func _ajustar_barra_superior_movil(nodo: Node, tam_tactil: Vector2) -> void:
+	if nodo is Control:
+		var ctrl: Control = nodo as Control
+		if not ctrl.tooltip_text.is_empty():
+			ctrl.tooltip_text = ""
+	if nodo is BaseButton:
+		var bb: BaseButton = nodo as BaseButton
+		bb.custom_minimum_size = Vector2(maxf(bb.custom_minimum_size.x, tam_tactil.x), maxf(bb.custom_minimum_size.y, tam_tactil.y))
+	for hijo: Node in nodo.get_children():
+		_ajustar_barra_superior_movil(hijo, tam_tactil)
 
 
 func _on_buscar_apps_submitted(_texto: String) -> void:
@@ -827,6 +885,12 @@ func _marcar_pager(escritorio: int) -> void:
 
 
 func _actualizar_tooltips_pager() -> void:
+	if DispositivoHelperScript.es_movil():
+		if is_instance_valid(pager_1):
+			pager_1.tooltip_text = ""
+		if is_instance_valid(pager_2):
+			pager_2.tooltip_text = ""
+		return
 	var c1: int = 0
 	var c2: int = 0
 	for k_var: Variant in _ventanas_apps.keys():

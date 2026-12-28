@@ -4,9 +4,11 @@ signal vfs_modificado
 signal comando_ejecutado(linea: String, resultado: Dictionary, cwd_actual: String)
 
 const AutocompletadoTerminalScript = preload("res://scripts/autocompletado_terminal.gd")
+const DispositivoHelper = preload("res://scripts/dispositivo_helper.gd")
 const FishInputHelperScript = preload("res://scripts/fish_input_helper.gd")
 const ShellLinuxScript = preload("res://scripts/shell_linux.gd")
 const FUENTE_MONO: FontFile = preload("res://assets/fonts/JetBrainsMono-VariableFont_wght.ttf")
+const FONT_SIZE_MOVIL: int = 15
 
 var _shell: ShellLinuxScript = null
 var _autocompletado: AutocompletadoTerminalScript = null
@@ -44,6 +46,8 @@ func _ready() -> void:
 
 
 func _construir_ui() -> void:
+	var es_movil: bool = DispositivoHelper.es_movil()
+	var font_sz: int = FONT_SIZE_MOVIL if es_movil else 12
 	add_theme_constant_override("separation", 0)
 
 	var panel_term: PanelContainer = PanelContainer.new()
@@ -74,7 +78,7 @@ func _construir_ui() -> void:
 	_salida.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_salida.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_salida.add_theme_font_override("normal_font", FUENTE_MONO)
-	_salida.add_theme_font_size_override("normal_font_size", 12)
+	_salida.add_theme_font_size_override("normal_font_size", font_sz)
 	_salida.add_theme_color_override("default_color", Color(0.918, 0.941, 0.961, 1.0))
 	_salida.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
@@ -95,7 +99,7 @@ func _construir_ui() -> void:
 	_lbl_prompt_top.selection_enabled = false
 	_lbl_prompt_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lbl_prompt_top.add_theme_font_override("normal_font", FUENTE_MONO)
-	_lbl_prompt_top.add_theme_font_size_override("normal_font_size", 12)
+	_lbl_prompt_top.add_theme_font_size_override("normal_font_size", font_sz)
 	_prompt_box.add_child(_lbl_prompt_top)
 
 	var fila_in: HBoxContainer = HBoxContainer.new()
@@ -110,13 +114,13 @@ func _construir_ui() -> void:
 	_lbl_prompt.selection_enabled = false
 	_lbl_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lbl_prompt.add_theme_font_override("normal_font", FUENTE_MONO)
-	_lbl_prompt.add_theme_font_size_override("normal_font_size", 12)
+	_lbl_prompt.add_theme_font_size_override("normal_font_size", font_sz)
 	_lbl_prompt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fila_in.add_child(_lbl_prompt)
 
 	var input_stack: Control = Control.new()
 	input_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	input_stack.custom_minimum_size = Vector2(0, 20)
+	input_stack.custom_minimum_size = Vector2(0, 44 if es_movil else 20)
 	input_stack.clip_contents = true
 	fila_in.add_child(input_stack)
 
@@ -128,9 +132,11 @@ func _construir_ui() -> void:
 	_overlay_fish.selection_enabled = false
 	_overlay_fish.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay_fish.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_overlay_fish.offset_top = 1.0
+	_overlay_fish.offset_top = 0.0 if es_movil else 1.0
+	if es_movil:
+		_overlay_fish.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_overlay_fish.add_theme_font_override("normal_font", FUENTE_MONO)
-	_overlay_fish.add_theme_font_size_override("normal_font_size", 12)
+	_overlay_fish.add_theme_font_size_override("normal_font_size", font_sz)
 	_overlay_fish.add_theme_color_override("default_color", Color(0.937, 0.941, 0.945, 1.0))
 	input_stack.add_child(_overlay_fish)
 
@@ -144,7 +150,7 @@ func _construir_ui() -> void:
 	_entrada.add_theme_stylebox_override("focus", sb_vacio)
 	_entrada.add_theme_stylebox_override("read_only", sb_vacio)
 	_entrada.add_theme_font_override("font", FUENTE_MONO)
-	_entrada.add_theme_font_size_override("font_size", 12)
+	_entrada.add_theme_font_size_override("font_size", font_sz)
 	_entrada.add_theme_color_override("font_color", Color(0.0, 0.0, 0.0, 0.0))
 	_entrada.add_theme_color_override("font_selected_color", Color(0.0, 0.0, 0.0, 0.0))
 	_entrada.add_theme_color_override("caret_color", Color(0.239, 0.682, 0.914, 1.0))
@@ -152,12 +158,142 @@ func _construir_ui() -> void:
 	_entrada.text_submitted.connect(_on_comando_enviado)
 	_entrada.text_changed.connect(_on_texto_cambiado)
 	_entrada.gui_input.connect(_on_input_gui_input)
+	if es_movil:
+		_entrada.virtual_keyboard_enabled = true
+		_entrada.focus_entered.connect(func() -> void:
+			call_deferred("_bajar_scroll_salida")
+		)
 	input_stack.add_child(_entrada)
+
+	if es_movil:
+		vbox_term.add_child(_crear_barra_tactil_auxiliar())
 
 	_timer_stream = Timer.new()
 	_timer_stream.one_shot = true
 	_timer_stream.timeout.connect(_avanzar_stream_linea)
 	add_child(_timer_stream)
+
+
+func _bajar_scroll_salida() -> void:
+	if not is_instance_valid(_salida):
+		return
+	var vbar: VScrollBar = _salida.get_v_scroll_bar()
+	if is_instance_valid(vbar):
+		vbar.value = vbar.max_value
+	var total_lineas: int = _salida.get_line_count()
+	if total_lineas > 0:
+		_salida.scroll_to_line(total_lineas - 1)
+
+
+func _crear_barra_tactil_auxiliar() -> Control:
+	var scroll_barra: ScrollContainer = ScrollContainer.new()
+	scroll_barra.name = "BarraTactilTerminal"
+	scroll_barra.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll_barra.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll_barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_barra.custom_minimum_size = Vector2(0, 44)
+	scroll_barra.focus_mode = Control.FOCUS_NONE
+
+	var hbox: HBoxContainer = HBoxContainer.new()
+	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.add_theme_constant_override("separation", 6)
+	hbox.focus_mode = Control.FOCUS_NONE
+	scroll_barra.add_child(hbox)
+
+	hbox.add_child(_crear_boton_tactil("TAB", func() -> void:
+		if not is_instance_valid(_entrada):
+			return
+		_manejar_autocompletado_tab()
+		_actualizar_overlay_fish()
+	))
+	hbox.add_child(_crear_boton_tactil("↑", func() -> void:
+		if not is_instance_valid(_entrada):
+			return
+		_navegar_historial(-1)
+		_actualizar_overlay_fish()
+	))
+	hbox.add_child(_crear_boton_tactil("↓", func() -> void:
+		if not is_instance_valid(_entrada):
+			return
+		_navegar_historial(1)
+		_actualizar_overlay_fish()
+	))
+	hbox.add_child(_crear_boton_tactil("→", _aceptar_sugerencia_o_mover_fin))
+	hbox.add_child(_crear_boton_tactil("Ctrl+C", _manejar_ctrl_c_tactil, Color(0.973, 0.443, 0.443, 1.0)))
+	hbox.add_child(_crear_boton_tactil("ENTER", func() -> void:
+		if is_instance_valid(_entrada):
+			_on_comando_enviado(_entrada.text)
+	, Color(0.133, 0.827, 0.651, 1.0)))
+	hbox.add_child(_crear_boton_tactil("ESC", _enviar_tecla_escape))
+
+	return scroll_barra
+
+
+func _crear_boton_tactil(texto: String, accion: Callable, color_texto: Color = Color(0.918, 0.941, 0.961, 1.0)) -> Button:
+	var btn: Button = Button.new()
+	btn.text = texto
+	btn.custom_minimum_size = Vector2(52 if texto.length() > 3 else 44, 40)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_override("font", FUENTE_MONO)
+	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_color_override("font_color", color_texto)
+	var sb_norm: StyleBoxFlat = StyleBoxFlat.new()
+	sb_norm.bg_color = Color(0.145, 0.165, 0.212, 0.95)
+	sb_norm.border_color = Color(0.239, 0.682, 0.914, 0.30)
+	sb_norm.set_border_width_all(1)
+	sb_norm.set_corner_radius_all(6)
+	sb_norm.content_margin_left = 10.0
+	sb_norm.content_margin_right = 10.0
+	sb_norm.content_margin_top = 4.0
+	sb_norm.content_margin_bottom = 4.0
+	var sb_press: StyleBoxFlat = sb_norm.duplicate() as StyleBoxFlat
+	sb_press.bg_color = Color(0.239, 0.682, 0.914, 0.28)
+	btn.add_theme_stylebox_override("normal", sb_norm)
+	btn.add_theme_stylebox_override("hover", sb_press)
+	btn.add_theme_stylebox_override("pressed", sb_press)
+	btn.pressed.connect(accion)
+	return btn
+
+
+func _aceptar_sugerencia_o_mover_fin() -> void:
+	if not is_instance_valid(_entrada):
+		return
+	if not _sugerencia_actual.is_empty() and _entrada.caret_column >= _entrada.text.length():
+		_entrada.text += _sugerencia_actual
+		_entrada.caret_column = _entrada.text.length()
+		_sugerencia_actual = ""
+		_actualizar_overlay_fish()
+		_autocompletado.reiniciar_estado()
+	else:
+		_entrada.caret_column = _entrada.text.length()
+
+
+func _manejar_ctrl_c_tactil() -> void:
+	if _streaming_activo:
+		_cancelar_streaming()
+		return
+	if is_instance_valid(_entrada):
+		if not _entrada.text.is_empty() and is_instance_valid(_salida):
+			_salida.append_text("%s\n%s%s[color=#ff5f56]^C[/color]\n" % [
+				_formatear_prompt_fish_top_bbcode(),
+				_formatear_prompt_fish_bbcode(),
+				_escapar_bbcode(_entrada.text),
+			])
+		_entrada.clear()
+	_sugerencia_actual = ""
+	if is_instance_valid(_overlay_fish):
+		_overlay_fish.text = ""
+	_autocompletado.reiniciar_estado()
+	_indice_historial = -1
+	_borrador_historial = ""
+
+
+func _enviar_tecla_escape() -> void:
+	var ev: InputEventKey = InputEventKey.new()
+	ev.keycode = KEY_ESCAPE
+	ev.physical_keycode = KEY_ESCAPE
+	ev.pressed = true
+	Input.parse_input_event(ev)
 
 
 var _glosa_broadcast_mostrada: bool = false

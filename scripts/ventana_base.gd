@@ -12,6 +12,7 @@ signal cerrada(id_ventana: String)
 @export var permitir_redimensionar: bool = true
 
 const GestorSnapScript: GDScript = preload("res://scripts/gestor_snap_ventanas.gd")
+const DispositivoHelperScript: GDScript = preload("res://scripts/dispositivo_helper.gd")
 const GROSOR_BORDE_RESIZE: float = 8.0
 const TAMANO_GRIP_ESQUINA: float = 18.0
 const UMBRAL_DESPEJAR_SNAP: float = 6.0
@@ -69,9 +70,29 @@ func _ready() -> void:
 		_btn_cerrar.pressed.connect(cerrar)
 	if _barra_titulo != null:
 		_barra_titulo.gui_input.connect(_on_barra_titulo_gui_input)
+	if DispositivoHelperScript.es_movil():
+		permitir_redimensionar = false
+		_aplicar_ergonomia_movil()
+		call_deferred("_maximizar_por_defecto_movil")
 	if permitir_redimensionar:
 		_crear_handles_resize()
 	_asegurar_en_limites()
+
+
+func _aplicar_ergonomia_movil() -> void:
+	var botones_cabecera: Array[Button] = [_btn_min, _btn_max, _btn_cerrar]
+	for btn: Button in botones_cabecera:
+		if btn != null:
+			btn.custom_minimum_size = Vector2(44.0, 44.0)
+			btn.tooltip_text = ""
+	if _barra_titulo != null:
+		_barra_titulo.custom_minimum_size = Vector2(_barra_titulo.custom_minimum_size.x, maxf(_barra_titulo.custom_minimum_size.y, 48.0))
+
+
+func _maximizar_por_defecto_movil() -> void:
+	if not DispositivoHelperScript.es_movil() or _maximizada:
+		return
+	alternar_maximizar()
 
 
 func _resolver_controles_titulo() -> void:
@@ -205,7 +226,7 @@ func alternar_maximizar() -> void:
 		size = area.max(tamano_minimo_ventana)
 		if _btn_max != null:
 			_btn_max.text = "❐"
-			_btn_max.tooltip_text = "Restaurar ventana"
+			_btn_max.tooltip_text = "" if DispositivoHelperScript.es_movil() else "Restaurar ventana"
 	else:
 		_maximizada = false
 		_estado_snap = GestorSnapScript.ZONA_NINGUNA
@@ -214,7 +235,7 @@ func alternar_maximizar() -> void:
 			size = _rect_previo.size
 		if _btn_max != null:
 			_btn_max.text = "□"
-			_btn_max.tooltip_text = "Maximizar ventana"
+			_btn_max.tooltip_text = "" if DispositivoHelperScript.es_movil() else "Maximizar ventana"
 		_asegurar_en_limites()
 	_actualizar_estado_handles()
 	traer_al_frente()
@@ -234,13 +255,16 @@ func _aplicar_snap(zona: int) -> void:
 	size = rect.size.max(tamano_minimo_ventana)
 	if _btn_max != null:
 		_btn_max.text = "❐" if _maximizada else "□"
-		_btn_max.tooltip_text = "Restaurar ventana" if _maximizada else "Maximizar ventana"
+		if DispositivoHelperScript.es_movil():
+			_btn_max.tooltip_text = ""
+		else:
+			_btn_max.tooltip_text = "Restaurar ventana" if _maximizada else "Maximizar ventana"
 	_actualizar_estado_handles()
 	maximizada_cambiada.emit(id_ventana, _maximizada)
 
 
 func _actualizar_estado_handles() -> void:
-	var visibles: bool = permitir_redimensionar and not _maximizada
+	var visibles: bool = permitir_redimensionar and not _maximizada and not DispositivoHelperScript.es_movil()
 	if _handle_der != null:
 		_handle_der.visible = visibles
 	if _handle_izq != null:
@@ -310,7 +334,7 @@ func _on_barra_titulo_gui_input(event: InputEvent) -> void:
 			_offset_arrastre = Vector2(-size.x * frac_x, -16.0)
 			if _btn_max != null:
 				_btn_max.text = "□"
-				_btn_max.tooltip_text = "Maximizar ventana"
+				_btn_max.tooltip_text = "" if DispositivoHelperScript.es_movil() else "Maximizar ventana"
 			_actualizar_estado_handles()
 			if era_max:
 				maximizada_cambiada.emit(id_ventana, false)
@@ -324,7 +348,7 @@ func _on_barra_titulo_gui_input(event: InputEvent) -> void:
 
 
 func _on_handle_gui_input(event: InputEvent, modo: int) -> void:
-	if _maximizada or not permitir_redimensionar:
+	if _maximizada or not permitir_redimensionar or DispositivoHelperScript.es_movil():
 		return
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
