@@ -37,7 +37,7 @@ CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
 CREATE TABLE IF NOT EXISTS story_progress (
     user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     current_day INTEGER NOT NULL DEFAULT 1
-        CHECK (current_day BETWEEN 1 AND 4),
+        CHECK (current_day BETWEEN 1 AND 7),
     integrity INTEGER NOT NULL DEFAULT 100
         CHECK (integrity BETWEEN 0 AND 100),
     flow_rate REAL NOT NULL DEFAULT 0.0

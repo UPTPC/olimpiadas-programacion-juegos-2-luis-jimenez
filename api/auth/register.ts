@@ -10,6 +10,7 @@ import {
   handleCorsAndOrigin,
   hashClientIp,
   hashPassword,
+  isNativeClient,
   nowUnixSeconds,
   readJsonBody,
   sendJson,
@@ -51,15 +52,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       return;
     }
 
-    const existing = await db.execute({
-      sql: "SELECT id FROM users WHERE username = ?1 LIMIT 1",
-      args: [creds.username],
-    });
-    if (existing.rows.length > 0) {
-      sendJson(res, 409, { error: "El nombre de usuario no está disponible." });
-      return;
-    }
-
     const { hashHex, saltHex } = hashPassword(creds.password);
     const now = nowUnixSeconds();
     const userId = randomUUID();
@@ -94,11 +86,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     });
 
     res.setHeader("Set-Cookie", buildSessionCookie(sessionPlan.rawToken, sessionPlan.maxAgeSeconds));
-    sendJson(res, 201, {
+    const responseBody: Record<string, unknown> = {
       user: snapshot.user,
       story: snapshot.story,
       incidents: snapshot.incidents,
-    });
+    };
+    if (isNativeClient(req)) {
+      responseBody["session_token"] = sessionPlan.rawToken;
+      responseBody["expires_in"] = sessionPlan.maxAgeSeconds;
+    }
+    sendJson(res, 201, responseBody);
   } catch (err: unknown) {
     if (err instanceof DatabaseError && err.code === "SQLITE_CONSTRAINT") {
       sendJson(res, 409, { error: "El nombre de usuario no está disponible." });

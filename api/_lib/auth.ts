@@ -4,13 +4,12 @@
 
 import { randomUUID } from "node:crypto";
 import {
-  SESSION_COOKIE_NAME,
+  extractSessionToken,
   generateSessionToken,
   getHeaderValue,
   hashClientIp,
   hashSessionToken,
   nowUnixSeconds,
-  parseCookie,
 } from "./security.js";
 import {
   INCIDENT_IDS,
@@ -94,7 +93,7 @@ export async function authenticateSession(
   db: DbClient,
   req: ApiRequest
 ): Promise<{ sessionId: string; user: UserPublic } | null> {
-  const rawToken = parseCookie(req, SESSION_COOKIE_NAME);
+  const rawToken = extractSessionToken(req);
   if (!rawToken) {
     return null;
   }

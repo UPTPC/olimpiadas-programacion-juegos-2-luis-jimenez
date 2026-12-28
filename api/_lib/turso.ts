@@ -38,6 +38,8 @@ interface HranaStepResult {
 }
 
 interface HranaPipelineResponse {
+  baton?: string | null;
+  base_url?: string | null;
   results?: HranaStepResult[];
 }
 
@@ -102,6 +104,67 @@ function normalizeTursoHttpUrl(rawUrl: string): string {
 function createTursoHttpClient(baseUrl: string, authToken: string): DbClient {
   const endpoint = `${normalizeTursoHttpUrl(baseUrl)}/v2/pipeline`;
 
+  async function postPipeline(
+    targetEndpoint: string,
+    requests: Array<Record<string, unknown>>,
+    baton?: string | null
+  ): Promise<HranaPipelineResponse> {
+    const body: Record<string, unknown> = { requests };
+    if (baton) {
+      body["baton"] = baton;
+    }
+
+    let response: Response;
+    try {
+      response = await fetch(targetEndpoint, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${authToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+    } catch {
+      throw new DatabaseError("No se pudo conectar con Turso.", "DB_UNAVAILABLE");
+    }
+
+    if (!response.ok) {
+      throw new DatabaseError("Error de respuesta del servidor Turso.", "DB_HTTP_ERROR");
+    }
+
+    try {
+      return (await response.json()) as HranaPipelineResponse;
+    } catch {
+      throw new DatabaseError("Respuesta inválida de Turso.", "DB_BAD_RESPONSE");
+    }
+  }
+
+  async function sendRollback(targetEndpoint: string, baton: string | null | undefined): Promise<void> {
+    if (!baton) {
+      return;
+    }
+    try {
+      await postPipeline(
+        targetEndpoint,
+        [
+          { type: "execute", stmt: { sql: "ROLLBACK;" } },
+          { type: "close" },
+        ],
+        baton
+      );
+    } catch {
+      // Ignorar fallo secundario en rollback explícito
+    }
+  }
+
+  function resolveNextEndpoint(payload: HranaPipelineResponse, fallback: string): string {
+    const nextBase = payload.base_url?.trim();
+    if (nextBase) {
+      return `${normalizeTursoHttpUrl(nextBase)}/v2/pipeline`;
+    }
+    return fallback;
+  }
+
   async function runPipeline(stmts: readonly SqlStatement[], transactional: boolean): Promise<SqlResult[]> {
     const requests: Array<Record<string, unknown>> = [
       { type: "execute", stmt: { sql: "PRAGMA foreign_keys = ON;" } },
@@ -118,36 +181,12 @@ function createTursoHttpClient(baseUrl: string, authToken: string): DbClient {
         },
       });
     }
-    if (transactional) {
-      requests.push({ type: "execute", stmt: { sql: "COMMIT;" } });
-    }
-    requests.push({ type: "close" });
-
-    let response: Response;
-    try {
-      response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${authToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ requests }),
-      });
-    } catch {
-      throw new DatabaseError("No se pudo conectar con Turso.", "DB_UNAVAILABLE");
+    if (!transactional) {
+      requests.push({ type: "close" });
     }
 
-    if (!response.ok) {
-      throw new DatabaseError("Error de respuesta del servidor Turso.", "DB_HTTP_ERROR");
-    }
-
-    let payload: HranaPipelineResponse;
-    try {
-      payload = (await response.json()) as HranaPipelineResponse;
-    } catch {
-      throw new DatabaseError("Respuesta inválida de Turso.", "DB_BAD_RESPONSE");
-    }
-
+    const payload = await postPipeline(endpoint, requests);
+    const nextEndpoint = resolveNextEndpoint(payload, endpoint);
     const stepResults = payload.results ?? [];
     const offset = transactional ? 2 : 1;
     const expectedEnd = offset + stmts.length;
@@ -155,13 +194,51 @@ function createTursoHttpClient(baseUrl: string, authToken: string): DbClient {
     for (let i = 0; i < stepResults.length; i++) {
       const step = stepResults[i];
       if (step && step.type === "error") {
+        if (transactional) {
+          await sendRollback(nextEndpoint, payload.baton);
+        }
         const msg = step.error?.message ?? "Error en consulta SQL.";
         throw new DatabaseError("Error de persistencia.", mapHranaErrorCode(msg));
       }
     }
 
     if (stepResults.length < expectedEnd) {
+      if (transactional) {
+        await sendRollback(nextEndpoint, payload.baton);
+      }
       throw new DatabaseError("Respuesta incompleta de Turso.", "DB_BAD_RESPONSE");
+    }
+
+    if (transactional) {
+      if (!payload.baton) {
+        throw new DatabaseError("No se recibió baton de transacción desde Turso.", "DB_BAD_RESPONSE");
+      }
+      let commitPayload: HranaPipelineResponse;
+      try {
+        commitPayload = await postPipeline(
+          nextEndpoint,
+          [
+            { type: "execute", stmt: { sql: "COMMIT;" } },
+            { type: "close" },
+          ],
+          payload.baton
+        );
+      } catch (err: unknown) {
+        await sendRollback(nextEndpoint, payload.baton);
+        throw err;
+      }
+      const commitResults = commitPayload.results ?? [];
+      for (const step of commitResults) {
+        if (step && step.type === "error") {
+          await sendRollback(resolveNextEndpoint(commitPayload, nextEndpoint), commitPayload.baton);
+          const msg = step.error?.message ?? "Error al confirmar transacción SQL.";
+          throw new DatabaseError("Error de persistencia.", mapHranaErrorCode(msg));
+        }
+      }
+      if (commitResults.length < 1) {
+        await sendRollback(resolveNextEndpoint(commitPayload, nextEndpoint), commitPayload.baton);
+        throw new DatabaseError("Respuesta incompleta al confirmar transacción en Turso.", "DB_BAD_RESPONSE");
+      }
     }
 
     const out: SqlResult[] = [];

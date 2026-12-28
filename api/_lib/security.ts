@@ -101,7 +101,7 @@ export function handleCorsAndOrigin(
     }
     res.setHeader("Access-Control-Allow-Origin", origin.trim().replace(/\/+$/, ""));
     res.setHeader("Access-Control-Allow-Credentials", "true");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Client-Platform");
     res.setHeader("Access-Control-Allow-Methods", [...allowedMethods, "OPTIONS"].join(", "));
   }
 
@@ -157,22 +157,69 @@ export function generateSessionToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
+const TOKEN_FORMAT_PATTERN = /^[A-Za-z0-9\-_]+$/;
+const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function getSessionPepper(): string {
+  const pepper = process.env.SESSION_PEPPER?.trim() ?? "";
+  if (!pepper && process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_PEPPER es obligatorio en producción.");
+  }
+  return pepper;
+}
+
 export function hashSessionToken(rawToken: string): string {
-  const pepper = process.env.SESSION_PEPPER ?? "";
+  const pepper = getSessionPepper();
   return createHash("sha256")
     .update(pepper ? `${pepper}:${rawToken}` : rawToken)
     .digest("hex");
 }
 
 export function hashClientIp(req: ApiRequest): string {
+  const vercelForwarded = getHeaderValue(req, "x-vercel-forwarded-for").trim();
+  const realIp = getHeaderValue(req, "x-real-ip").trim();
   const forwarded = getHeaderValue(req, "x-forwarded-for");
-  const firstIp = forwarded.split(",")[0]?.trim() ?? "";
-  const rawIp = firstIp || req.socket?.remoteAddress || "unknown";
-  const pepper = process.env.SESSION_PEPPER ?? "";
+  const forwardedParts = forwarded
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  const trustedForwardedIp =
+    forwardedParts.length > 0 ? (forwardedParts[forwardedParts.length - 1] ?? "") : "";
+  const rawIp =
+    (vercelForwarded ? (vercelForwarded.split(",")[0]?.trim() ?? "") : "") ||
+    realIp ||
+    trustedForwardedIp ||
+    req.socket?.remoteAddress ||
+    "unknown";
+  const pepper = getSessionPepper();
   return createHash("sha256")
     .update(pepper ? `ip:${pepper}:${rawIp}` : `ip:${rawIp}`)
     .digest("hex")
     .slice(0, 32);
+}
+
+export function parseBearerToken(req: ApiRequest): string | null {
+  const authHeader = getHeaderValue(req, "authorization").trim();
+  if (!authHeader) {
+    return null;
+  }
+  const match = /^Bearer\s+([^\s]+)$/i.exec(authHeader);
+  if (!match) {
+    return null;
+  }
+  const token = match[1] ?? "";
+  if (!token || token.length > 256 || !TOKEN_FORMAT_PATTERN.test(token)) {
+    return null;
+  }
+  return token;
+}
+
+export function extractSessionToken(req: ApiRequest): string | null {
+  return parseBearerToken(req) ?? parseCookie(req, SESSION_COOKIE_NAME);
+}
+
+export function isNativeClient(req: ApiRequest): boolean {
+  return getHeaderValue(req, "x-client-platform").trim().toLowerCase() === "native";
 }
 
 export function parseCookie(req: ApiRequest, cookieName: string): string | null {
@@ -189,7 +236,7 @@ export function parseCookie(req: ApiRequest, cookieName: string): string | null 
     const key = part.slice(0, eqIndex).trim();
     if (key === cookieName) {
       const val = part.slice(eqIndex + 1).trim();
-      if (!val || val.length > 256 || !/^[A-Za-z0-9\-_]+$/.test(val)) {
+      if (!val || val.length > 256 || !TOKEN_FORMAT_PATTERN.test(val)) {
         return null;
       }
       return val;
@@ -219,54 +266,67 @@ export async function enforceRateLimit(
 ): Promise<{ allowed: boolean; retryAfter: number }> {
   const now = nowUnixSeconds();
   const res = await db.execute({
-    sql: "SELECT window_start, hit_count, blocked_until FROM rate_limits WHERE bucket_key = ?1",
-    args: [bucketKey],
+    sql:
+      "INSERT INTO rate_limits (bucket_key, window_start, hit_count, blocked_until, updated_at) " +
+      "VALUES (?1, ?2, 1, 0, ?2) " +
+      "ON CONFLICT(bucket_key) DO UPDATE SET " +
+      "window_start = CASE " +
+      "  WHEN blocked_until > ?2 THEN window_start " +
+      "  WHEN ?2 - window_start >= ?3 THEN ?2 " +
+      "  ELSE window_start " +
+      "END, " +
+      "hit_count = CASE " +
+      "  WHEN blocked_until > ?2 THEN hit_count " +
+      "  WHEN ?2 - window_start >= ?3 THEN 1 " +
+      "  ELSE hit_count + 1 " +
+      "END, " +
+      "blocked_until = CASE " +
+      "  WHEN blocked_until > ?2 THEN blocked_until " +
+      "  WHEN ?2 - window_start >= ?3 THEN 0 " +
+      "  WHEN hit_count + 1 > ?4 THEN ?2 + ?5 " +
+      "  ELSE 0 " +
+      "END, " +
+      "updated_at = ?2 " +
+      "RETURNING window_start, hit_count, blocked_until",
+    args: [bucketKey, now, windowSeconds, maxHits, blockSeconds],
   });
+
   const row = res.rows[0];
-
-  if (!row) {
-    await db.execute({
-      sql: "INSERT INTO rate_limits (bucket_key, window_start, hit_count, blocked_until, updated_at) VALUES (?1, ?2, 1, 0, ?2)",
-      args: [bucketKey, now],
-    });
-    return { allowed: true, retryAfter: 0 };
-  }
-
-  const blockedUntil = Number(row["blocked_until"] ?? 0);
+  const blockedUntil = Number(row?.["blocked_until"] ?? 0);
   if (blockedUntil > now) {
     return { allowed: false, retryAfter: blockedUntil - now };
   }
-
-  const windowStart = Number(row["window_start"] ?? 0);
-  const hitCount = Number(row["hit_count"] ?? 0);
-
-  if (now - windowStart >= windowSeconds) {
-    await db.execute({
-      sql: "UPDATE rate_limits SET window_start = ?2, hit_count = 1, blocked_until = 0, updated_at = ?2 WHERE bucket_key = ?1",
-      args: [bucketKey, now],
-    });
-    return { allowed: true, retryAfter: 0 };
-  }
-
-  const nextCount = hitCount + 1;
-  if (nextCount > maxHits) {
-    const newBlockedUntil = now + blockSeconds;
-    await db.execute({
-      sql: "UPDATE rate_limits SET hit_count = ?2, blocked_until = ?3, updated_at = ?4 WHERE bucket_key = ?1",
-      args: [bucketKey, nextCount, newBlockedUntil, now],
-    });
-    return { allowed: false, retryAfter: blockSeconds };
-  }
-
-  await db.execute({
-    sql: "UPDATE rate_limits SET hit_count = ?2, updated_at = ?3 WHERE bucket_key = ?1",
-    args: [bucketKey, nextCount, now],
-  });
   return { allowed: true, retryAfter: 0 };
 }
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+export function hasDangerousKeys(value: unknown): boolean {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (hasDangerousKeys(item)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  if (typeof value === "object" && value !== null) {
+    for (const key of Object.keys(value)) {
+      if (DANGEROUS_KEYS.has(key)) {
+        return true;
+      }
+      if (hasDangerousKeys((value as Record<string, unknown>)[key])) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 export async function readJsonBody(
@@ -288,12 +348,18 @@ export async function readJsonBody(
         if (!isPlainObject(parsed)) {
           return { ok: false, status: 400, error: "El cuerpo debe ser un objeto JSON." };
         }
+        if (hasDangerousKeys(parsed)) {
+          return { ok: false, status: 400, error: "El cuerpo JSON contiene claves no permitidas." };
+        }
         return { ok: true, data: parsed };
       } catch {
         return { ok: false, status: 400, error: "JSON inválido." };
       }
     }
     if (isPlainObject(req.body)) {
+      if (hasDangerousKeys(req.body)) {
+        return { ok: false, status: 400, error: "El cuerpo JSON contiene claves no permitidas." };
+      }
       const encoded = JSON.stringify(req.body);
       if (Buffer.byteLength(encoded, "utf8") > maxBytes) {
         return { ok: false, status: 413, error: "Cuerpo JSON demasiado grande." };
@@ -343,6 +409,9 @@ export async function readJsonBody(
     const parsed: unknown = JSON.parse(rawText);
     if (!isPlainObject(parsed)) {
       return { ok: false, status: 400, error: "El cuerpo debe ser un objeto JSON." };
+    }
+    if (hasDangerousKeys(parsed)) {
+      return { ok: false, status: 400, error: "El cuerpo JSON contiene claves no permitidas." };
     }
     return { ok: true, data: parsed };
   } catch {

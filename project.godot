@@ -12,7 +12,7 @@ config_version=5
 
 config/name="proyecto quimera"
 run/main_scene="res://scenes/menu_principal.tscn"
-config/features=PackedStringArray("4.7", "GL Compatibility")
+config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [autoload]
@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 GestorMusica="*res://scripts/gestor_musica.gd"
 GestorLogros="*res://scripts/gestor_logros.gd"
 GestorProgreso="*res://scripts/gestor_progreso.gd"
+ApiClient="*res://scripts/ApiClient.gd"
 
 [display]
 

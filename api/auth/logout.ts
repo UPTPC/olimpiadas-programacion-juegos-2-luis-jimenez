@@ -10,6 +10,7 @@ import {
   hashClientIp,
   hashSessionToken,
   nowUnixSeconds,
+  parseBearerToken,
   parseCookie,
   sendJson,
 } from "../_lib/security.js";
@@ -39,14 +40,24 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       return;
     }
 
-    const rawToken = parseCookie(req, SESSION_COOKIE_NAME);
-    if (rawToken) {
-      const tokenHash = hashSessionToken(rawToken);
+    const tokensToRevoke = new Set<string>();
+    const bearerToken = parseBearerToken(req);
+    if (bearerToken) {
+      tokensToRevoke.add(bearerToken);
+    }
+    const cookieToken = parseCookie(req, SESSION_COOKIE_NAME);
+    if (cookieToken) {
+      tokensToRevoke.add(cookieToken);
+    }
+    if (tokensToRevoke.size > 0) {
       const now = nowUnixSeconds();
-      await db.execute({
-        sql: "UPDATE sessions SET revoked_at = ?1, last_seen_at = ?1 WHERE token_hash = ?2 AND revoked_at IS NULL",
-        args: [now, tokenHash],
-      });
+      for (const rawToken of tokensToRevoke) {
+        const tokenHash = hashSessionToken(rawToken);
+        await db.execute({
+          sql: "UPDATE sessions SET revoked_at = ?1, last_seen_at = ?1 WHERE token_hash = ?2 AND revoked_at IS NULL",
+          args: [now, tokenHash],
+        });
+      }
     }
 
     res.setHeader("Set-Cookie", buildClearSessionCookie());
