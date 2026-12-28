@@ -24,6 +24,10 @@ signal sync_conflict(server_snapshot: Dictionary, pending_payload: Dictionary)
 signal request_failed(endpoint: String, status_code: int, message: String, is_network_error: bool)
 signal liga_ranking_loaded(oleada_id: String, rows: Array)
 signal liga_submission_accepted(oleada_id: String, result: Dictionary)
+signal admin_overview_loaded(data: Dictionary)
+signal admin_users_loaded(data: Dictionary)
+signal admin_user_updated(user_id: String, result: Dictionary)
+signal password_changed(result: Dictionary)
 
 const SESSION_CACHE_PATH: String = "user://session_cache.dat"
 const SESSION_CACHE_SALT: String = "pq_session_v1_quimera"
@@ -100,6 +104,10 @@ func get_base_url() -> String:
 
 func is_authenticated() -> bool:
 	return _auth_state == AuthState.AUTHENTICATED and not _current_user.is_empty()
+
+
+func is_superadmin() -> bool:
+	return is_authenticated() and str(_current_user.get("role", "")) == "superadmin"
 
 
 func get_current_user() -> Dictionary:
@@ -344,6 +352,117 @@ func submit_liga_attempt(oleada_id: String, payload: Dictionary) -> void:
 	})
 
 
+func fetch_admin_overview() -> void:
+	var endpoint: String = "/api/admin/overview"
+	if not _is_api_configured():
+		call_deferred("emit_signal", "request_failed", endpoint, 0, "API no configurada (modo local).", true)
+		return
+	if not is_authenticated():
+		call_deferred("emit_signal", "request_failed", endpoint, 401, "Sesión requerida.", false)
+		return
+	if not is_superadmin():
+		call_deferred("emit_signal", "request_failed", endpoint, 403, "Acceso denegado: requiere rol superadmin.", false)
+		return
+
+	_enqueue_request({
+		"endpoint": endpoint,
+		"method": HTTPClient.METHOD_GET,
+		"body": null,
+		"tag": "admin",
+		"kind": "admin_overview",
+		"epoch": _session_epoch,
+		"attempt": 0,
+	})
+
+
+func fetch_admin_users(search: String = "", limit: int = 50, offset: int = 0) -> void:
+	var safe_limit: int = clampi(limit, 1, 200)
+	var safe_offset: int = maxi(0, offset)
+	var clean_search: String = search.strip_edges()
+	var endpoint: String = "/api/admin/users?search=%s&limit=%d&offset=%d" % [
+		clean_search.uri_encode(),
+		safe_limit,
+		safe_offset,
+	]
+
+	if not _is_api_configured():
+		call_deferred("emit_signal", "request_failed", endpoint, 0, "API no configurada (modo local).", true)
+		return
+	if not is_authenticated():
+		call_deferred("emit_signal", "request_failed", endpoint, 401, "Sesión requerida.", false)
+		return
+	if not is_superadmin():
+		call_deferred("emit_signal", "request_failed", endpoint, 403, "Acceso denegado: requiere rol superadmin.", false)
+		return
+
+	_enqueue_request({
+		"endpoint": endpoint,
+		"method": HTTPClient.METHOD_GET,
+		"body": null,
+		"tag": "admin",
+		"kind": "admin_users",
+		"epoch": _session_epoch,
+		"attempt": 0,
+	})
+
+
+func update_admin_user(user_id: String, patch: Dictionary) -> void:
+	var clean_id: String = user_id.strip_edges()
+	var endpoint: String = "/api/admin/users/%s" % clean_id.uri_encode()
+	if clean_id.is_empty():
+		call_deferred("emit_signal", "request_failed", "/api/admin/users", 400, "ID de usuario requerido.", false)
+		return
+	if not _is_api_configured():
+		call_deferred("emit_signal", "request_failed", endpoint, 0, "API no configurada (modo local).", true)
+		return
+	if not is_authenticated():
+		call_deferred("emit_signal", "request_failed", endpoint, 401, "Sesión requerida.", false)
+		return
+	if not is_superadmin():
+		call_deferred("emit_signal", "request_failed", endpoint, 403, "Acceso denegado: requiere rol superadmin.", false)
+		return
+
+	_enqueue_request({
+		"endpoint": endpoint,
+		"method": HTTPClient.METHOD_PATCH,
+		"body": patch.duplicate(true),
+		"tag": "admin",
+		"kind": "admin_update_user",
+		"user_id": clean_id,
+		"epoch": _session_epoch,
+		"attempt": 0,
+	})
+
+
+func change_password(current_password: String, new_password: String) -> void:
+	var endpoint: String = "/api/auth/change-password"
+	if not _is_api_configured():
+		call_deferred("emit_signal", "request_failed", endpoint, 0, "API no configurada (modo local).", true)
+		return
+	if not is_authenticated():
+		call_deferred("emit_signal", "request_failed", endpoint, 401, "Sesión requerida.", false)
+		return
+	if current_password.is_empty():
+		call_deferred("emit_signal", "request_failed", endpoint, 400, "Ingresa la contraseña actual.", false)
+		return
+	if not is_valid_password(new_password):
+		call_deferred("emit_signal", "request_failed", endpoint, 400, "La nueva contraseña debe tener entre 10 y 128 caracteres.", false)
+		return
+
+	_enqueue_request({
+		"endpoint": endpoint,
+		"method": HTTPClient.METHOD_POST,
+		"body": {
+			"current_password": current_password,
+			"new_password": new_password,
+		},
+		"tag": "auth",
+		"kind": "change_password",
+		"epoch": _session_epoch,
+		"attempt": 0,
+	})
+
+
 func _generar_idempotency_key() -> String:
 	var crypto: Crypto = Crypto.new()
 	var bytes: PackedByteArray = crypto.generate_random_bytes(16)
@@ -567,6 +686,23 @@ func _manejar_exito(job: Dictionary, data: Dictionary) -> void:
 			if not result.has("ok"):
 				result["ok"] = true
 			liga_submission_accepted.emit(resp_oleada, result)
+		"admin_overview":
+			admin_overview_loaded.emit(data.duplicate(true))
+		"admin_users":
+			admin_users_loaded.emit(data.duplicate(true))
+		"admin_update_user":
+			var target_id: String = str(job.get("user_id", ""))
+			var result: Dictionary = data.duplicate(true)
+			if not result.has("ok"):
+				result["ok"] = true
+			admin_user_updated.emit(target_id, result)
+		"change_password":
+			var result: Dictionary = data.duplicate(true)
+			if not result.has("ok"):
+				result["ok"] = true
+			_current_user["must_change_password"] = false
+			auth_state_changed.emit(_auth_state, get_current_user())
+			password_changed.emit(result)
 		"logout":
 			pass
 
@@ -579,6 +715,8 @@ func _aplicar_datos_sesion(data: Dictionary) -> void:
 		_current_user = {
 			"id": data.get("id", ""),
 			"username": data.get("username", ""),
+			"role": data.get("role", "player"),
+			"must_change_password": bool(data.get("must_change_password", false)),
 		}
 
 	if not _is_web:
@@ -617,7 +755,7 @@ func _manejar_fallo(job: Dictionary, status_code: int, message: String, is_netwo
 		)
 		return
 
-	if status_code == 401 and (kind == "me" or kind == "sync" or kind == "liga_submit"):
+	if status_code == 401 and (kind == "me" or kind == "sync" or kind == "liga_submit" or kind == "admin_overview" or kind == "admin_users" or kind == "admin_update_user"):
 		_current_user = {}
 		_session_token = ""
 		if not _is_web:

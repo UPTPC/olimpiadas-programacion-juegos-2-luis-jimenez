@@ -4,6 +4,18 @@
 
 export type IncidentId = "hospital" | "empresa" | "electrica" | "aeroespacial";
 export type IncidentStatus = "pending" | "in_progress" | "completed";
+export type UserRole = "player" | "superadmin";
+export type UserPlan = "free" | "pro" | "institution";
+export type UserPlanStatus = "active" | "past_due" | "cancelled" | "expired";
+
+export const USER_ROLES: readonly UserRole[] = ["player", "superadmin"] as const;
+export const USER_PLANS: readonly UserPlan[] = ["free", "pro", "institution"] as const;
+export const USER_PLAN_STATUSES: readonly UserPlanStatus[] = [
+  "active",
+  "past_due",
+  "cancelled",
+  "expired",
+] as const;
 
 export const INCIDENT_IDS: readonly IncidentId[] = [
   "hospital",
@@ -38,6 +50,7 @@ export interface DbClient {
 export interface ApiRequest {
   method?: string;
   url?: string;
+  query?: Record<string, string | string[] | undefined>;
   headers: Record<string, string | string[] | undefined>;
   body?: unknown;
   socket?: {
@@ -56,6 +69,8 @@ export interface ApiResponse {
 export interface UserPublic {
   id: string;
   username: string;
+  role?: UserRole;
+  must_change_password?: boolean;
   created_at: number;
   last_seen_at: number;
 }

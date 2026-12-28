@@ -21,6 +21,7 @@ const ESCENA_OPCIONES: PackedScene = preload("res://scenes/opciones.tscn")
 const ESCENA_TROFEOS: String = "res://scenes/trofeos.tscn"
 const ESCENA_CIBERARENA: String = "res://scenes/ciberarena.tscn"
 const ESCENA_SELECTOR_INCIDENTES: String = "res://scenes/selector_incidentes.tscn"
+const ESCENA_PANEL_ADMIN: String = "res://scenes/panel_admin.tscn"
 const DatosIncidentesScript = preload("res://scripts/datos_incidentes.gd")
 const RUTA_CONFIG: String = "user://configuracion.cfg"
 const RUTA_GUARDADO_V2: String = "user://progreso_quimera_v2.cfg"
@@ -34,6 +35,8 @@ var barra_cuenta: PanelContainer = null
 var label_cuenta: Label = null
 var label_sync_chip: Label = null
 var boton_cuenta: Button = null
+var boton_panel_admin: Button = null
+var aviso_cambiar_password: PanelContainer = null
 var modal_auth: Control = null
 var auth_input_usuario: LineEdit = null
 var auth_input_password: LineEdit = null
@@ -410,6 +413,7 @@ func _construir_ui_cuenta_sync() -> void:
 	barra_cuenta.offset_right = -18.0
 	barra_cuenta.offset_top = 14.0
 	barra_cuenta.offset_bottom = 54.0
+	barra_cuenta.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	barra_cuenta.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.020, 0.040, 0.032, 0.90), Color(0.16, 0.62, 0.42, 0.72), 1, 6, 10, 4))
 	add_child(barra_cuenta)
 
@@ -430,11 +434,52 @@ func _construir_ui_cuenta_sync() -> void:
 	label_sync_chip.add_theme_font_size_override("font_size", 12)
 	fila.add_child(label_sync_chip)
 
+	boton_panel_admin = Button.new()
+	boton_panel_admin.name = "BotonPanelAdmin"
+	boton_panel_admin.text = "PANEL ADMIN"
+	boton_panel_admin.visible = false
+	boton_panel_admin.pressed.connect(_on_boton_panel_admin_pressed)
+	_estilizar_boton_menu(boton_panel_admin)
+	fila.add_child(boton_panel_admin)
+
 	boton_cuenta = Button.new()
 	boton_cuenta.text = "CUENTA"
 	boton_cuenta.pressed.connect(_abrir_modal_auth)
 	_estilizar_boton_menu(boton_cuenta)
 	fila.add_child(boton_cuenta)
+
+	# Aviso compacto no intrusivo si must_change_password == true
+	aviso_cambiar_password = PanelContainer.new()
+	aviso_cambiar_password.name = "AvisoCambiarPassword"
+	aviso_cambiar_password.visible = false
+	aviso_cambiar_password.anchor_left = 1.0
+	aviso_cambiar_password.anchor_right = 1.0
+	aviso_cambiar_password.anchor_top = 0.0
+	aviso_cambiar_password.anchor_bottom = 0.0
+	aviso_cambiar_password.offset_left = -330.0
+	aviso_cambiar_password.offset_right = -18.0
+	aviso_cambiar_password.offset_top = 60.0
+	aviso_cambiar_password.offset_bottom = 96.0
+	aviso_cambiar_password.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	aviso_cambiar_password.add_theme_stylebox_override("panel", _crear_stylebox_menu(Color(0.14, 0.11, 0.04, 0.94), Color(0.94, 0.72, 0.29, 0.85), 1, 6, 10, 4))
+	add_child(aviso_cambiar_password)
+
+	var fila_aviso_pwd: HBoxContainer = HBoxContainer.new()
+	fila_aviso_pwd.add_theme_constant_override("separation", 8)
+	fila_aviso_pwd.alignment = BoxContainer.ALIGNMENT_END
+	aviso_cambiar_password.add_child(fila_aviso_pwd)
+
+	var lbl_aviso_pwd: Label = Label.new()
+	lbl_aviso_pwd.text = "⚠ Cambia tu contraseña temporal"
+	lbl_aviso_pwd.add_theme_color_override("font_color", Color(0.94, 0.72, 0.29, 1.0))
+	lbl_aviso_pwd.add_theme_font_size_override("font_size", 12)
+	fila_aviso_pwd.add_child(lbl_aviso_pwd)
+
+	var btn_cambiar_pwd: Button = Button.new()
+	btn_cambiar_pwd.text = "CAMBIAR"
+	btn_cambiar_pwd.pressed.connect(_on_boton_panel_admin_pressed)
+	_estilizar_boton_menu(btn_cambiar_pwd)
+	fila_aviso_pwd.add_child(btn_cambiar_pwd)
 
 	# Modal Auth (Login / Registro / Continuar sin cuenta / Cerrar sesión)
 	modal_auth = ColorRect.new()
@@ -610,6 +655,12 @@ func _actualizar_ui_cuenta_sync() -> void:
 		if is_instance_valid(boton_cuenta):
 			boton_cuenta.text = "CUENTA"
 
+	var es_superadmin: bool = api != null and api.has_method("is_superadmin") and bool(api.is_superadmin())
+	if is_instance_valid(boton_panel_admin):
+		boton_panel_admin.visible = es_superadmin
+	if is_instance_valid(aviso_cambiar_password):
+		aviso_cambiar_password.visible = autenticado and bool(usuario.get("must_change_password", false))
+
 	var sync_state: int = int(api.get_sync_state()) if (api != null and api.has_method("get_sync_state")) else 0
 	var auth_state: int = int(api.get_auth_state()) if (api != null and api.has_method("get_auth_state")) else 0
 	var gestor_progreso: Node = get_node_or_null("/root/GestorProgreso")
@@ -635,6 +686,13 @@ func _actualizar_ui_cuenta_sync() -> void:
 	else:
 		label_sync_chip.text = "[ERROR]"
 		label_sync_chip.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45, 1.0))
+
+
+func _on_boton_panel_admin_pressed() -> void:
+	if transicion_en_curso:
+		return
+	_reproducir_audio_ui()
+	get_tree().change_scene_to_file(ESCENA_PANEL_ADMIN)
 
 
 func _abrir_modal_auth() -> void:

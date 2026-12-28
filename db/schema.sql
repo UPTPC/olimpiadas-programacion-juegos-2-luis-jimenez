@@ -7,15 +7,30 @@
 
 PRAGMA foreign_keys = ON;
 
+-- Migración para bases de datos Turso existentes (ejecutar una sola vez si users ya existe):
+--   ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'player' CHECK (role IN ('player', 'superadmin'));
+--   ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0;
+
 CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
     username TEXT NOT NULL UNIQUE COLLATE NOCASE
         CHECK (length(username) BETWEEN 3 AND 24),
     password_hash TEXT NOT NULL,
     password_salt TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'player'
+        CHECK (role IN ('player', 'superadmin')),
+    must_change_password INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
     last_seen_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_plans (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    plan TEXT NOT NULL DEFAULT 'free' CHECK (plan IN ('free', 'pro', 'institution')),
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'past_due', 'cancelled', 'expired')),
+    expires_at INTEGER,
+    updated_at INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
