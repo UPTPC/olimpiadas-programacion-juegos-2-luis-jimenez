@@ -1,14 +1,163 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/liga_mision_runner.gd" id="1_runner"]
-[ext_resource type="Shader" path="res://shaders/fondo_elysium.gdshader" id="2_fondo"]
+[ext_resource type="Script" path="res://scripts/fondo_elysium.gd" id="2_fondo"]
+[ext_resource type="Texture2D" path="res://assets/logo.png" id="3_logo_corp"]
+[ext_resource type="Texture2D" path="res://assets/icons/terminal.svg" id="4_term"]
+[ext_resource type="Texture2D" path="res://assets/icons/archivos.svg" id="5_arch"]
+[ext_resource type="Texture2D" path="res://assets/icons/bitacora.svg" id="6_bit"]
+[ext_resource type="Texture2D" path="res://assets/icons/cripto.svg" id="7_cripto"]
+[ext_resource type="Texture2D" path="res://assets/icons/seguridad.svg" id="8_seg"]
+[ext_resource type="Texture2D" path="res://assets/icons/tray_wifi.svg" id="9_wifi"]
+[ext_resource type="Texture2D" path="res://assets/icons/tray_vol.svg" id="10_vol"]
+[ext_resource type="Texture2D" path="res://assets/icons/tray_bat.svg" id="11_bat"]
+[ext_resource type="Texture2D" path="res://assets/icons/tray_bell.svg" id="12_bell"]
+[ext_resource type="Texture2D" path="res://assets/icons/tray_avatar.svg" id="13_avatar"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/win_minimize.svg" id="14_wmin"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/win_close.svg" id="15_wclose"]
+[ext_resource type="FontFile" path="res://assets/fonts/JetBrainsMono-VariableFont_wght.ttf" id="16_mono"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/win_maximize.svg" id="17_wmax"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_fondo"]
-shader = ExtResource("2_fondo")
-shader_parameter/color_top = Color(0.078, 0.102, 0.133, 1)
-shader_parameter/color_bottom = Color(0.051, 0.067, 0.09, 1)
-shader_parameter/color_glow = Color(0.239, 0.682, 0.914, 1)
-shader_parameter/glow_strength = 0.08
+[sub_resource type="SystemFont" id="SystemFont_ui"]
+font_names = PackedStringArray("Inter", "Noto Sans", "Ubuntu", "Segoe UI", "Roboto", "DejaVu Sans", "Liberation Sans", "Sans-Serif")
+subpixel_positioning = 1
+
+[sub_resource type="Theme" id="Theme_liga_os"]
+default_font = SubResource("SystemFont_ui")
+default_font_size = 12
+
+[sub_resource type="Gradient" id="Gradient_elysium"]
+offsets = PackedFloat32Array(0, 0.48, 1)
+colors = PackedColorArray(0.086, 0.106, 0.133, 1, 0.102, 0.165, 0.245, 1, 0.051, 0.067, 0.09, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTex_elysium"]
+gradient = SubResource("Gradient_elysium")
+width = 256
+height = 256
+fill_from = Vector2(0, 0)
+fill_to = Vector2(1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_barra_sup"]
+bg_color = Color(0.086, 0.106, 0.133, 0.92)
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.28)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_icono_normal"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.106, 0.129, 0.165, 0.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.0)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_icono_hover"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.137, 0.200, 0.275, 0.48)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.52)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_icono_activo"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.137, 0.235, 0.333, 0.60)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.88)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_dock_pill"]
+bg_color = Color(0.086, 0.106, 0.133, 0.90)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.32)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 16
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_chip_btn"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.098, 0.125, 0.161, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.34)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_chip_hover"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.137, 0.212, 0.290, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.78)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_win_base"]
+bg_color = Color(0.106, 0.129, 0.165, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.36)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.52)
+shadow_size = 22
+shadow_offset = Vector2(0, 8)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_titulo_win"]
+bg_color = Color(0.086, 0.106, 0.133, 0.96)
+border_width_bottom = 1
+border_color = Color(0.239, 0.682, 0.914, 0.26)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
 
 [node name="LigaMisionRunner" type="Control"]
 layout_mode = 3
@@ -17,10 +166,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = SubResource("Theme_liga_os")
 script = ExtResource("1_runner")
 
-[node name="Fondo" type="ColorRect" parent="."]
-material = SubResource("ShaderMaterial_fondo")
+[node name="FondoDegradado" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -28,7 +177,19 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.078, 0.102, 0.133, 1)
+texture = SubResource("GradientTex_elysium")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="FondoElysium" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_fondo")
 
 [node name="VBoxPantalla" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -41,205 +202,1050 @@ theme_override_constants/separation = 0
 
 [node name="BarraSuperior" type="PanelContainer" parent="VBoxPantalla"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 42)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBox_barra_sup")
 
-[node name="HBoxSuperior" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior"]
+[node name="MargenBarra" type="MarginContainer" parent="VBoxPantalla/BarraSuperior"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 4
 
-[node name="EtiquetaTituloSup" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
-theme_override_font_sizes/font_size = 12
-text = "> LIGA SECTOR 7 // RUNNER CTF"
-vertical_alignment = 1
-
-[node name="EtiquetaSesionSup" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.67, 0.28, 1)
-theme_override_font_sizes/font_size = 11
-text = "[ MODO LOCAL ]"
-vertical_alignment = 1
-
-[node name="EtiquetaCronometro" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 1)
-theme_override_font_sizes/font_size = 12
-text = "TIEMPO: 00:00.0"
-vertical_alignment = 1
-
-[node name="EtiquetaReintentos" type="Label" parent="VBoxPantalla/BarraSuperior/HBoxSuperior"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.545, 0.58, 0.62, 1)
-theme_override_font_sizes/font_size = 12
-text = "REINTENTOS: 0"
-vertical_alignment = 1
-
-[node name="MargenCentro" type="MarginContainer" parent="VBoxPantalla"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 18
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 18
-
-[node name="HBoxCentro" type="HBoxContainer" parent="VBoxPantalla/MargenCentro"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_override_constants/separation = 18
-
-[node name="PanelEvidencia" type="PanelContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-size_flags_stretch_ratio = 0.6
-
-[node name="VBoxEvidencia" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia"]
+[node name="HBoxSuperior" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior/MargenBarra"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="TituloOleada" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia/VBoxEvidencia"]
+[node name="BloqueMarca" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LogoIconoSup" type="TextureRect" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueMarca"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_logo_corp")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TextosMarca" type="VBoxContainer" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueMarca"]
+layout_mode = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="EtiquetaTituloSup" type="Label" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueMarca/TextosMarca"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
-theme_override_font_sizes/font_size = 20
-text = "Oleada CTF"
-autowrap_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.965, 0.996, 1)
+theme_override_font_sizes/font_size = 13
+text = "CORPORACIÓN ELYSIUM"
 
-[node name="EncabezadoEvidencia" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia/VBoxEvidencia"]
+[node name="SubMarca" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueMarca/TextosMarca"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LabelSubMarca" type="Label" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueMarca/TextosMarca/SubMarca"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545, 0.725, 0.816, 1)
+theme_override_font_sizes/font_size = 10
+text = "Sector Siete · Liga CTF //"
+
+[node name="ChipReto" type="PanelContainer" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueMarca/TextosMarca/SubMarca"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="EtiquetaChipReto" type="Label" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueMarca/TextosMarca/SubMarca/ChipReto"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 1)
-theme_override_font_sizes/font_size = 11
-text = "[ EVIDENCIA DE CAMPO ]"
+theme_override_fonts/font = ExtResource("16_mono")
+theme_override_font_sizes/font_size = 9
+text = "CTF-FOR-01"
+vertical_alignment = 1
 
-[node name="TextoEvidencia" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia/VBoxEvidencia"]
+[node name="EspaciadorIzq" type="Control" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BloqueCentro" type="VBoxContainer" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior"]
+layout_mode = 2
+theme_override_constants/separation = 1
+alignment = 1
+
+[node name="EtiquetaCronometro" type="Label" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueCentro"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_colors/font_color = Color(0.918, 0.965, 0.996, 1)
+theme_override_fonts/font = ExtResource("16_mono")
 theme_override_font_sizes/font_size = 12
-text = "-"
-autowrap_mode = 2
+text = "TIEMPO: 00:00.0"
+horizontal_alignment = 1
 
-[node name="TextoPista" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia/VBoxEvidencia"]
+[node name="FilaTelemetria" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueCentro"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="EtiquetaReintentos" type="Label" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueCentro/FilaTelemetria"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.545, 0.58, 0.62, 1)
-theme_override_font_sizes/font_size = 11
-text = "PISTA: -"
-autowrap_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.769, 0.855, 1)
+theme_override_fonts/font = ExtResource("16_mono")
+theme_override_font_sizes/font_size = 10
+text = "REINTENTOS: 0"
 
-[node name="SepChecks" type="HSeparator" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia/VBoxEvidencia"]
+[node name="SepTel" type="Label" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueCentro/FilaTelemetria"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.46, 0.54, 1)
+theme_override_font_sizes/font_size = 10
+text = "|"
 
-[node name="EncabezadoChecks" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia/VBoxEvidencia"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 1)
-theme_override_font_sizes/font_size = 11
-text = "[ CHECKS DE AUDITORÍA ]"
-
-[node name="ListaChecks" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEvidencia/VBoxEvidencia"]
+[node name="EtiquetaNonce" type="Label" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueCentro/FilaTelemetria"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.769, 0.855, 1)
+theme_override_fonts/font = ExtResource("16_mono")
+theme_override_font_sizes/font_size = 10
+text = "NONCE: LOCAL"
+
+[node name="EspaciadorDer" type="Control" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="IconosSistema" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior"]
+layout_mode = 2
+theme_override_constants/separation = 7
+alignment = 1
+
+[node name="TrayWifi" type="TextureRect" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/IconosSistema"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("9_wifi")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TrayVol" type="TextureRect" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/IconosSistema"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("10_vol")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TrayBat" type="TextureRect" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/IconosSistema"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("11_bat")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TrayBell" type="TextureRect" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/IconosSistema"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("12_bell")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SeparadorTray" type="VSeparator" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior"]
+layout_mode = 2
+
+[node name="BloqueOperador" type="HBoxContainer" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AvatarOperador" type="TextureRect" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueOperador"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("13_avatar")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EtiquetaSesionSup" type="Label" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueOperador"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.67, 0.28, 1)
+theme_override_fonts/font = ExtResource("16_mono")
+theme_override_font_sizes/font_size = 10
+text = "[ OFFLINE ]"
+vertical_alignment = 1
+
+[node name="BotonVolver" type="Button" parent="VBoxPantalla/BarraSuperior/MargenBarra/HBoxSuperior/BloqueOperador"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBox_chip_btn")
+theme_override_styles/hover = SubResource("StyleBox_chip_hover")
+theme_override_font_sizes/font_size = 10
+text = "ESC · Salir"
+
+[node name="DesktopArea" type="Control" parent="VBoxPantalla"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ColumnaIconos" type="VBoxContainer" parent="VBoxPantalla/DesktopArea"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 110.0
+offset_bottom = 528.0
+theme_override_constants/separation = 8
+
+[node name="IconoTerminal" type="Button" parent="VBoxPantalla/DesktopArea/ColumnaIconos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 80)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Terminal CTF aislada"
+theme_override_styles/normal = SubResource("StyleBox_icono_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+
+[node name="VBox" type="VBoxContainer" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoTerminal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoTerminal/VBox"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("4_term")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoTerminal/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 11
+text = "Terminal"
+horizontal_alignment = 1
+
+[node name="IconoArchivos" type="Button" parent="VBoxPantalla/DesktopArea/ColumnaIconos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 80)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Explorador de archivos CTF"
+theme_override_styles/normal = SubResource("StyleBox_icono_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+
+[node name="VBox" type="VBoxContainer" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoArchivos"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoArchivos/VBox"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("5_arch")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoArchivos/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 11
+text = "Archivos"
+horizontal_alignment = 1
+
+[node name="IconoEvidencias" type="Button" parent="VBoxPantalla/DesktopArea/ColumnaIconos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 80)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Visor de evidencias y logs"
+theme_override_styles/normal = SubResource("StyleBox_icono_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+
+[node name="VBox" type="VBoxContainer" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoEvidencias"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoEvidencias/VBox"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("6_bit")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoEvidencias/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 11
+text = "Evidencias"
+horizontal_alignment = 1
+
+[node name="IconoNotas" type="Button" parent="VBoxPantalla/DesktopArea/ColumnaIconos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 80)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Bloc de notas y decodificador Base64"
+theme_override_styles/normal = SubResource("StyleBox_icono_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+
+[node name="VBox" type="VBoxContainer" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoNotas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoNotas/VBox"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("7_cripto")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoNotas/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 11
+text = "Notas / B64"
+horizontal_alignment = 1
+
+[node name="IconoValidador" type="Button" parent="VBoxPantalla/DesktopArea/ColumnaIconos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 80)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Validador CTF y envío de bandera"
+theme_override_styles/normal = SubResource("StyleBox_icono_normal")
+theme_override_styles/hover = SubResource("StyleBox_icono_hover")
+theme_override_styles/pressed = SubResource("StyleBox_icono_activo")
+
+[node name="VBox" type="VBoxContainer" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoValidador"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoValidador/VBox"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("8_seg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="VBoxPantalla/DesktopArea/ColumnaIconos/IconoValidador/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 11
+text = "Validador"
+horizontal_alignment = 1
+
+[node name="VentanaTerminal" type="PanelContainer" parent="VBoxPantalla/DesktopArea"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 0
+offset_left = 124.0
+offset_top = 12.0
+offset_right = 754.0
+offset_bottom = 532.0
+theme_override_styles/panel = SubResource("StyleBox_win_base")
+
+[node name="VBoxWin" type="VBoxContainer" parent="VBoxPantalla/DesktopArea/VentanaTerminal"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="BarraTituloTerminal" type="PanelContainer" parent="VBoxPantalla/DesktopArea/VentanaTerminal/VBoxWin"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 13
+theme_override_styles/panel = SubResource("StyleBox_titulo_win")
+
+[node name="HBoxTit" type="HBoxContainer" parent="VBoxPantalla/DesktopArea/VentanaTerminal/VBoxWin/BarraTituloTerminal"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="IcoWin" type="TextureRect" parent="VBoxPantalla/DesktopArea/VentanaTerminal/VBoxWin/BarraTituloTerminal/HBoxTit"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_term")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TituloVentanaTerminal" type="Label" parent="VBoxPantalla/DesktopArea/VentanaTerminal/VBoxWin/BarraTituloTerminal/HBoxTit"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.906, 0.957, 0.988, 1)
+theme_override_font_sizes/font_size = 12
+text = "Terminal — operador@sector7 — bash"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnMinTerminal" type="Button" parent="VBoxPantalla/DesktopArea/VentanaTerminal/VBoxWin/BarraTituloTerminal/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Minimizar"
+icon = ExtResource("14_wmin")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnMaxTerminal" type="Button" parent="VBoxPantalla/DesktopArea/VentanaTerminal/VBoxWin/BarraTituloTerminal/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Maximizar"
+icon = ExtResource("17_wmax")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnCerrarTerminal" type="Button" parent="VBoxPantalla/DesktopArea/VentanaTerminal/VBoxWin/BarraTituloTerminal/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Cerrar"
+icon = ExtResource("15_wclose")
+icon_alignment = 1
+expand_icon = true
+
+[node name="MargenBody" type="MarginContainer" parent="VBoxPantalla/DesktopArea/VentanaTerminal/VBoxWin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="VBoxTerm" type="VBoxContainer" parent="VBoxPantalla/DesktopArea/VentanaTerminal/VBoxWin/MargenBody"]
+layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 8
 
-[node name="PanelEnvio" type="PanelContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro"]
+[node name="SalidaTerminal" type="RichTextLabel" parent="VBoxPantalla/DesktopArea/VentanaTerminal/VBoxWin/MargenBody/VBoxTerm"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-size_flags_stretch_ratio = 0.4
+focus_mode = 2
+theme_override_colors/default_color = Color(0.86, 0.90, 0.94, 1)
+theme_override_fonts/normal_font = ExtResource("16_mono")
+theme_override_font_sizes/normal_font_size = 12
+bbcode_enabled = true
+scroll_following = true
+selection_enabled = true
 
-[node name="VBoxEnvio" type="VBoxContainer" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio"]
+[node name="SepInput" type="HSeparator" parent="VBoxPantalla/DesktopArea/VentanaTerminal/VBoxWin/MargenBody/VBoxTerm"]
 layout_mode = 2
-theme_override_constants/separation = 14
 
-[node name="TituloEnvio" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+[node name="HBoxInput" type="HBoxContainer" parent="VBoxPantalla/DesktopArea/VentanaTerminal/VBoxWin/MargenBody/VBoxTerm"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
-theme_override_font_sizes/font_size = 15
-text = "[ VALIDACIÓN Y ENVÍO ]"
+theme_override_constants/separation = 6
 
-[node name="EtiquetaNonce" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+[node name="PromptTerminal" type="Label" parent="VBoxPantalla/DesktopArea/VentanaTerminal/VBoxWin/MargenBody/VBoxTerm/HBoxInput"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.545, 0.58, 0.62, 1)
-theme_override_font_sizes/font_size = 11
-text = "NONCE: sin sesión"
+theme_override_colors/font_color = Color(0.32, 0.82, 0.54, 1)
+theme_override_fonts/font = ExtResource("16_mono")
+theme_override_font_sizes/font_size = 12
+text = "operador@sector7:~$"
+vertical_alignment = 1
+
+[node name="InputTerminal" type="LineEdit" parent="VBoxPantalla/DesktopArea/VentanaTerminal/VBoxWin/MargenBody/VBoxTerm/HBoxInput"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92, 0.95, 0.98, 1)
+theme_override_colors/caret_color = Color(0.239, 0.682, 0.914, 1)
+theme_override_fonts/font = ExtResource("16_mono")
+theme_override_font_sizes/font_size = 12
+placeholder_text = "help para ver comandos..."
+caret_blink = true
+
+[node name="VentanaArchivos" type="PanelContainer" parent="VBoxPantalla/DesktopArea"]
+unique_name_in_owner = true
+visible = false
+clip_contents = true
+layout_mode = 0
+offset_left = 160.0
+offset_top = 42.0
+offset_right = 680.0
+offset_bottom = 460.0
+theme_override_styles/panel = SubResource("StyleBox_win_base")
+
+[node name="VBoxWin" type="VBoxContainer" parent="VBoxPantalla/DesktopArea/VentanaArchivos"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="BarraTituloArchivos" type="PanelContainer" parent="VBoxPantalla/DesktopArea/VentanaArchivos/VBoxWin"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 13
+theme_override_styles/panel = SubResource("StyleBox_titulo_win")
+
+[node name="HBoxTit" type="HBoxContainer" parent="VBoxPantalla/DesktopArea/VentanaArchivos/VBoxWin/BarraTituloArchivos"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="IcoWin" type="TextureRect" parent="VBoxPantalla/DesktopArea/VentanaArchivos/VBoxWin/BarraTituloArchivos/HBoxTit"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("5_arch")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Titulo" type="Label" parent="VBoxPantalla/DesktopArea/VentanaArchivos/VBoxWin/BarraTituloArchivos/HBoxTit"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.906, 0.957, 0.988, 1)
+theme_override_font_sizes/font_size = 12
+text = "Archivos — Explorador CTF"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnMinArchivos" type="Button" parent="VBoxPantalla/DesktopArea/VentanaArchivos/VBoxWin/BarraTituloArchivos/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Minimizar"
+icon = ExtResource("14_wmin")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnMaxArchivos" type="Button" parent="VBoxPantalla/DesktopArea/VentanaArchivos/VBoxWin/BarraTituloArchivos/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Maximizar"
+icon = ExtResource("17_wmax")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnCerrarArchivos" type="Button" parent="VBoxPantalla/DesktopArea/VentanaArchivos/VBoxWin/BarraTituloArchivos/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Cerrar"
+icon = ExtResource("15_wclose")
+icon_alignment = 1
+expand_icon = true
+
+[node name="ContenedorArchivos" type="MarginContainer" parent="VBoxPantalla/DesktopArea/VentanaArchivos/VBoxWin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="VentanaEvidencias" type="PanelContainer" parent="VBoxPantalla/DesktopArea"]
+unique_name_in_owner = true
+visible = false
+clip_contents = true
+layout_mode = 0
+offset_left = 200.0
+offset_top = 64.0
+offset_right = 740.0
+offset_bottom = 492.0
+theme_override_styles/panel = SubResource("StyleBox_win_base")
+
+[node name="VBoxWin" type="VBoxContainer" parent="VBoxPantalla/DesktopArea/VentanaEvidencias"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="BarraTituloEvidencias" type="PanelContainer" parent="VBoxPantalla/DesktopArea/VentanaEvidencias/VBoxWin"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 13
+theme_override_styles/panel = SubResource("StyleBox_titulo_win")
+
+[node name="HBoxTit" type="HBoxContainer" parent="VBoxPantalla/DesktopArea/VentanaEvidencias/VBoxWin/BarraTituloEvidencias"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="IcoWin" type="TextureRect" parent="VBoxPantalla/DesktopArea/VentanaEvidencias/VBoxWin/BarraTituloEvidencias/HBoxTit"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("6_bit")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Titulo" type="Label" parent="VBoxPantalla/DesktopArea/VentanaEvidencias/VBoxWin/BarraTituloEvidencias/HBoxTit"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.906, 0.957, 0.988, 1)
+theme_override_font_sizes/font_size = 12
+text = "Evidencias — Visor forense"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnMinEvidencias" type="Button" parent="VBoxPantalla/DesktopArea/VentanaEvidencias/VBoxWin/BarraTituloEvidencias/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Minimizar"
+icon = ExtResource("14_wmin")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnMaxEvidencias" type="Button" parent="VBoxPantalla/DesktopArea/VentanaEvidencias/VBoxWin/BarraTituloEvidencias/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Maximizar"
+icon = ExtResource("17_wmax")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnCerrarEvidencias" type="Button" parent="VBoxPantalla/DesktopArea/VentanaEvidencias/VBoxWin/BarraTituloEvidencias/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Cerrar"
+icon = ExtResource("15_wclose")
+icon_alignment = 1
+expand_icon = true
+
+[node name="ContenedorEvidencias" type="MarginContainer" parent="VBoxPantalla/DesktopArea/VentanaEvidencias/VBoxWin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="VentanaNotas" type="PanelContainer" parent="VBoxPantalla/DesktopArea"]
+unique_name_in_owner = true
+visible = false
+clip_contents = true
+layout_mode = 0
+offset_left = 240.0
+offset_top = 86.0
+offset_right = 735.0
+offset_bottom = 502.0
+theme_override_styles/panel = SubResource("StyleBox_win_base")
+
+[node name="VBoxWin" type="VBoxContainer" parent="VBoxPantalla/DesktopArea/VentanaNotas"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="BarraTituloNotas" type="PanelContainer" parent="VBoxPantalla/DesktopArea/VentanaNotas/VBoxWin"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 13
+theme_override_styles/panel = SubResource("StyleBox_titulo_win")
+
+[node name="HBoxTit" type="HBoxContainer" parent="VBoxPantalla/DesktopArea/VentanaNotas/VBoxWin/BarraTituloNotas"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="IcoWin" type="TextureRect" parent="VBoxPantalla/DesktopArea/VentanaNotas/VBoxWin/BarraTituloNotas/HBoxTit"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("7_cripto")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Titulo" type="Label" parent="VBoxPantalla/DesktopArea/VentanaNotas/VBoxWin/BarraTituloNotas/HBoxTit"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.906, 0.957, 0.988, 1)
+theme_override_font_sizes/font_size = 12
+text = "Notas / Base64 Decode"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnMinNotas" type="Button" parent="VBoxPantalla/DesktopArea/VentanaNotas/VBoxWin/BarraTituloNotas/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Minimizar"
+icon = ExtResource("14_wmin")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnMaxNotas" type="Button" parent="VBoxPantalla/DesktopArea/VentanaNotas/VBoxWin/BarraTituloNotas/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Maximizar"
+icon = ExtResource("17_wmax")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnCerrarNotas" type="Button" parent="VBoxPantalla/DesktopArea/VentanaNotas/VBoxWin/BarraTituloNotas/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Cerrar"
+icon = ExtResource("15_wclose")
+icon_alignment = 1
+expand_icon = true
+
+[node name="ContenedorNotas" type="MarginContainer" parent="VBoxPantalla/DesktopArea/VentanaNotas/VBoxWin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="VentanaValidador" type="PanelContainer" parent="VBoxPantalla/DesktopArea"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 0
+offset_left = 766.0
+offset_top = 12.0
+offset_right = 1138.0
+offset_bottom = 532.0
+theme_override_styles/panel = SubResource("StyleBox_win_base")
+
+[node name="VBoxWin" type="VBoxContainer" parent="VBoxPantalla/DesktopArea/VentanaValidador"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="BarraTituloValidador" type="PanelContainer" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 13
+theme_override_styles/panel = SubResource("StyleBox_titulo_win")
+
+[node name="HBoxTit" type="HBoxContainer" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/BarraTituloValidador"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="IcoWin" type="TextureRect" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/BarraTituloValidador/HBoxTit"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("8_seg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Titulo" type="Label" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/BarraTituloValidador/HBoxTit"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.906, 0.957, 0.988, 1)
+theme_override_font_sizes/font_size = 12
+text = "Validador CTF — Sector 7"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnMinValidador" type="Button" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/BarraTituloValidador/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Minimizar"
+icon = ExtResource("14_wmin")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnMaxValidador" type="Button" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/BarraTituloValidador/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Maximizar"
+icon = ExtResource("17_wmax")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnCerrarValidador" type="Button" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/BarraTituloValidador/HBoxTit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 24)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Cerrar"
+icon = ExtResource("15_wclose")
+icon_alignment = 1
+expand_icon = true
+
+[node name="MargenVal" type="MarginContainer" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="VBoxVal" type="VBoxContainer" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/MargenVal"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 9
+
+[node name="TituloOleada" type="Label" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/MargenVal/VBoxVal"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.965, 0.996, 1)
+theme_override_font_sizes/font_size = 15
+text = "Oleada CTF"
 autowrap_mode = 2
 
-[node name="LabelBandera" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
-theme_override_font_sizes/font_size = 12
-text = "BANDERA CTF (formato S7{...}):"
-
-[node name="InputBandera" type="LineEdit" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+[node name="SubtituloOleada" type="Label" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/MargenVal/VBoxVal"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.545, 0.725, 0.816, 1)
+theme_override_fonts/font = ExtResource("16_mono")
+theme_override_font_sizes/font_size = 10
+text = "CTF-FOR-01 // ctf_forense_01"
+
+[node name="SepChecks" type="HSeparator" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/MargenVal/VBoxVal"]
+layout_mode = 2
+
+[node name="EncabezadoChecks" type="Label" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/MargenVal/VBoxVal"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 1)
+theme_override_font_sizes/font_size = 11
+text = "CHECKS DE AUDITORÍA"
+
+[node name="ListaChecks" type="VBoxContainer" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/MargenVal/VBoxVal"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SepEnvio" type="HSeparator" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/MargenVal/VBoxVal"]
+layout_mode = 2
+
+[node name="LabelBandera" type="Label" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/MargenVal/VBoxVal"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.953, 1)
+theme_override_font_sizes/font_size = 11
+text = "Bandera CTF (formato S7{...}):"
+
+[node name="InputBandera" type="LineEdit" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/MargenVal/VBoxVal"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("16_mono")
+theme_override_font_sizes/font_size = 12
 placeholder_text = "S7{...}"
 
-[node name="BotonValidar" type="Button" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+[node name="BotonValidar" type="Button" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/MargenVal/VBoxVal"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Validar bandera"
+
+[node name="BotonEnviar" type="Button" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/MargenVal/VBoxVal"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
-text = "[ VALIDAR BANDERA ]"
+text = "Enviar resultado"
 
-[node name="SepEnvio" type="HSeparator" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
-layout_mode = 2
-
-[node name="BotonEnviar" type="Button" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "[ ENVIAR RESULTADO ]"
-
-[node name="EtiquetaEstado" type="Label" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+[node name="EtiquetaEstado" type="Label" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/MargenVal/VBoxVal"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.239, 0.682, 0.914, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = ""
 autowrap_mode = 2
 
-[node name="EspaciadorEnvio" type="Control" parent="VBoxPantalla/MargenCentro/HBoxCentro/PanelEnvio/VBoxEnvio"]
+[node name="EspaciadorVal" type="Control" parent="VBoxPantalla/DesktopArea/VentanaValidador/VBoxWin/MargenVal/VBoxVal"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="BarraInferior" type="PanelContainer" parent="VBoxPantalla"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+[node name="FranjaInferior" type="Control" parent="VBoxPantalla"]
+custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="HBoxInferior" type="HBoxContainer" parent="VBoxPantalla/BarraInferior"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="BotonVolver" type="Button" parent="VBoxPantalla/BarraInferior/HBoxInferior"]
+[node name="BarraInferior" type="PanelContainer" parent="VBoxPantalla/FranjaInferior"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "[ ESC: VOLVER A LIGA SECTOR 7 ]"
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -168.0
+offset_top = -48.0
+offset_right = 168.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_dock_pill")
 
-[node name="EspaciadorInf" type="Control" parent="VBoxPantalla/BarraInferior/HBoxInferior"]
+[node name="MargenDock" type="MarginContainer" parent="VBoxPantalla/FranjaInferior/BarraInferior"]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 4
 
-[node name="EtiquetaPie" type="Label" parent="VBoxPantalla/BarraInferior/HBoxInferior"]
+[node name="HBoxDock" type="HBoxContainer" parent="VBoxPantalla/FranjaInferior/BarraInferior/MargenDock"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.545, 0.58, 0.62, 1)
-theme_override_font_sizes/font_size = 11
-text = "-- RUNNER AISLADO // SIN DEPENDENCIA DE CAMPAÑA --"
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="LogoDock" type="TextureRect" parent="VBoxPantalla/FranjaInferior/BarraInferior/MargenDock/HBoxDock"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_logo_corp")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SepDock" type="VSeparator" parent="VBoxPantalla/FranjaInferior/BarraInferior/MargenDock/HBoxDock"]
+layout_mode = 2
+
+[node name="DockTerminal" type="Button" parent="VBoxPantalla/FranjaInferior/BarraInferior/MargenDock/HBoxDock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 32)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Terminal CTF"
+icon = ExtResource("4_term")
+icon_alignment = 1
+expand_icon = true
+
+[node name="DockArchivos" type="Button" parent="VBoxPantalla/FranjaInferior/BarraInferior/MargenDock/HBoxDock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 32)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Archivos CTF"
+icon = ExtResource("5_arch")
+icon_alignment = 1
+expand_icon = true
+
+[node name="DockEvidencias" type="Button" parent="VBoxPantalla/FranjaInferior/BarraInferior/MargenDock/HBoxDock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 32)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Evidencias"
+icon = ExtResource("6_bit")
+icon_alignment = 1
+expand_icon = true
+
+[node name="DockNotas" type="Button" parent="VBoxPantalla/FranjaInferior/BarraInferior/MargenDock/HBoxDock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 32)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Notas / B64"
+icon = ExtResource("7_cripto")
+icon_alignment = 1
+expand_icon = true
+
+[node name="DockValidador" type="Button" parent="VBoxPantalla/FranjaInferior/BarraInferior/MargenDock/HBoxDock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 32)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Validador CTF"
+icon = ExtResource("8_seg")
+icon_alignment = 1
+expand_icon = true
+
+[node name="EtiquetaPie" type="Label" parent="VBoxPantalla/FranjaInferior"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -30.0
+offset_right = -14.0
+offset_bottom = -10.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.545, 0.725, 0.816, 0.72)
+theme_override_fonts/font = ExtResource("16_mono")
+theme_override_font_sizes/font_size = 10
+text = "ENTORNO AISLADO // CTF"
+horizontal_alignment = 2
 vertical_alignment = 1
