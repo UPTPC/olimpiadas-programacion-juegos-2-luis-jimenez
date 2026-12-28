@@ -84,3 +84,44 @@ export interface SessionSnapshot {
   story: StoryProgressDTO;
   incidents: IncidentProgressDTO[];
 }
+
+export interface LigaRankingEntry {
+  rank: number;
+  username: string;
+  puntaje_total: number;
+  checks_completados: number;
+  total_checks: number;
+  reintentos: number;
+  tiempo_seg: number;
+  submitted_at: number;
+}
+
+export interface LigaRankingResponse {
+  ok: true;
+  oleada_id: string;
+  total: number;
+  limit: number;
+  offset: number;
+  entries: LigaRankingEntry[];
+  my_best?: LigaRankingEntry | null;
+}
+
+export interface LigaSubmitResponse {
+  ok: true;
+  submission_id: string;
+  puntaje_total: number;
+  puntos_base_ganados: number;
+  bono_tiempo: number;
+  penalizacion_reintentos: number;
+  checks_completados: number;
+  total_checks: number;
+  rank_actual: number;
+}
+
+export interface LigaAttemptStartResponse {
+  ok: true;
+  attempt_nonce: string;
+  oleada_id: string;
+  started_at: number;
+  expires_at: number;
+}

@@ -172,6 +172,7 @@ class GraficoBrechaHUD extends Control:
 @onready var boton_volver: Button = %BotonVolver
 
 var _saliendo: bool = false
+var _estado_local: Dictionary = {}
 
 
 func _ready() -> void:
@@ -182,13 +183,44 @@ func _ready() -> void:
 	if is_instance_valid(boton_volver):
 		boton_volver.pressed.connect(_navegar_a.bind(ESCENA_MENU))
 
-	var estado_local: Dictionary = LigaTelemetriaScript.cargar_estado_local()
-	if is_instance_valid(etiqueta_operador):
-		etiqueta_operador.text = "OPERADOR: %s" % str(estado_local.get("operador_alias", "USER_LOCAL"))
+	_estado_local = LigaTelemetriaScript.cargar_estado_local()
+	_actualizar_etiqueta_operador()
+
+	var api: Node = get_node_or_null("/root/ApiClient")
+	if is_instance_valid(api) and api.has_signal("auth_state_changed"):
+		if not api.is_connected("auth_state_changed", _on_auth_state_changed):
+			api.connect("auth_state_changed", _on_auth_state_changed)
 
 	_aplicar_estilo_visual()
 	if is_instance_valid(boton_liga):
 		boton_liga.grab_focus()
+
+
+func _exit_tree() -> void:
+	var api: Node = get_node_or_null("/root/ApiClient")
+	if is_instance_valid(api) and api.has_signal("auth_state_changed"):
+		if api.is_connected("auth_state_changed", _on_auth_state_changed):
+			api.disconnect("auth_state_changed", _on_auth_state_changed)
+
+
+func _on_auth_state_changed(_new_state: int, _user: Dictionary) -> void:
+	_actualizar_etiqueta_operador()
+
+
+func _obtener_alias_operador() -> String:
+	var api: Node = get_node_or_null("/root/ApiClient")
+	if is_instance_valid(api) and api.has_method("is_authenticated") and bool(api.call("is_authenticated")):
+		var user_raw: Variant = api.call("get_current_user")
+		if user_raw is Dictionary:
+			var uname: String = str((user_raw as Dictionary).get("username", "")).strip_edges()
+			if not uname.is_empty():
+				return uname
+	return str(_estado_local.get("operador_alias", "USER_LOCAL"))
+
+
+func _actualizar_etiqueta_operador() -> void:
+	if is_instance_valid(etiqueta_operador):
+		etiqueta_operador.text = "OPERADOR: %s" % _obtener_alias_operador()
 
 
 func _crear_stylebox(bg: Color, border: Color, borde_px: int = 1, radio: int = 4, pad_x: int = 14, pad_y: int = 8) -> StyleBoxFlat:

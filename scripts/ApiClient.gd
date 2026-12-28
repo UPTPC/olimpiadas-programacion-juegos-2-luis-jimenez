@@ -277,19 +277,88 @@ func cancel_active_requests(tag: String = "") -> void:
 	call_deferred("_bombear_cola")
 
 
-func fetch_liga_ranking(oleada_id: String) -> void:
-	call_deferred("emit_signal", "liga_ranking_loaded", oleada_id, [])
+func fetch_liga_ranking(oleada_id: String, limit: int = 20, offset: int = 0) -> void:
+	var clean_oleada: String = oleada_id.strip_edges()
+	var safe_limit: int = clampi(limit, 1, 100)
+	var safe_offset: int = maxi(0, offset)
+	var endpoint: String = "/api/liga/ranking?oleada_id=%s&limit=%d&offset=%d" % [
+		clean_oleada.uri_encode(),
+		safe_limit,
+		safe_offset,
+	]
+
+	if clean_oleada.is_empty():
+		call_deferred("emit_signal", "request_failed", endpoint, 400, "oleada_id requerido.", false)
+		return
+
+	if not _is_api_configured():
+		call_deferred("emit_signal", "request_failed", endpoint, 0, "API no configurada (modo local).", true)
+		return
+
+	_enqueue_request({
+		"endpoint": endpoint,
+		"method": HTTPClient.METHOD_GET,
+		"body": null,
+		"tag": "liga",
+		"kind": "liga_ranking",
+		"oleada_id": clean_oleada,
+		"epoch": _session_epoch,
+		"attempt": 0,
+	})
 
 
 func submit_liga_attempt(oleada_id: String, payload: Dictionary) -> void:
-	var result: Dictionary = {
-		"ok": false,
-		"stub": true,
-		"oleada_id": oleada_id,
-		"payload_keys": payload.keys(),
-		"message": "Liga aún no disponible en este cliente.",
-	}
-	call_deferred("emit_signal", "liga_submission_accepted", oleada_id, result)
+	var clean_oleada: String = oleada_id.strip_edges()
+	var endpoint: String = "/api/liga/submit"
+
+	if clean_oleada.is_empty():
+		call_deferred("emit_signal", "request_failed", endpoint, 400, "oleada_id requerido.", false)
+		return
+
+	if not _is_api_configured():
+		call_deferred("emit_signal", "request_failed", endpoint, 0, "API no configurada (modo local).", true)
+		return
+
+	if not is_authenticated():
+		call_deferred("emit_signal", "request_failed", endpoint, 401, "Sesión requerida para enviar resultados a la Liga.", false)
+		return
+
+	var body: Dictionary = payload.duplicate(true)
+	body["oleada_id"] = clean_oleada
+	var idem_key: String = str(body.get("idempotency_key", "")).strip_edges()
+	if idem_key.is_empty():
+		idem_key = _generar_idempotency_key()
+	body["idempotency_key"] = idem_key
+
+	var headers_extra: Array[String] = ["Idempotency-Key: %s" % idem_key]
+	_enqueue_request({
+		"endpoint": endpoint,
+		"method": HTTPClient.METHOD_POST,
+		"body": body,
+		"extra_headers": headers_extra,
+		"tag": "liga_submit",
+		"kind": "liga_submit",
+		"oleada_id": clean_oleada,
+		"epoch": _session_epoch,
+		"attempt": 0,
+	})
+
+
+func _generar_idempotency_key() -> String:
+	var crypto: Crypto = Crypto.new()
+	var bytes: PackedByteArray = crypto.generate_random_bytes(16)
+	if bytes.size() == 16:
+		bytes[6] = (bytes[6] & 0x0f) | 0x40
+		bytes[8] = (bytes[8] & 0x3f) | 0x80
+		var h: String = bytes.hex_encode()
+		return "%s-%s-%s-%s-%s" % [
+			h.substr(0, 8),
+			h.substr(8, 4),
+			h.substr(12, 4),
+			h.substr(16, 4),
+			h.substr(20, 12),
+		]
+	return "liga-%d-%d" % [int(Time.get_unix_time_from_system() * 1000.0), randi()]
 
 
 func _inicializar_pool() -> void:
@@ -485,6 +554,19 @@ func _manejar_exito(job: Dictionary, data: Dictionary) -> void:
 		"sync":
 			_set_sync_state(SyncState.SYNCED, "Sincronizado")
 			sync_succeeded.emit(data.duplicate(true))
+		"liga_ranking":
+			var entries: Array = []
+			var entries_raw: Variant = data.get("entries", [])
+			if entries_raw is Array:
+				entries = (entries_raw as Array).duplicate(true)
+			var resp_oleada: String = str(data.get("oleada_id", job.get("oleada_id", "")))
+			liga_ranking_loaded.emit(resp_oleada, entries)
+		"liga_submit":
+			var resp_oleada: String = str(job.get("oleada_id", ""))
+			var result: Dictionary = data.duplicate(true)
+			if not result.has("ok"):
+				result["ok"] = true
+			liga_submission_accepted.emit(resp_oleada, result)
 		"logout":
 			pass
 
@@ -535,7 +617,7 @@ func _manejar_fallo(job: Dictionary, status_code: int, message: String, is_netwo
 		)
 		return
 
-	if status_code == 401 and (kind == "me" or kind == "sync"):
+	if status_code == 401 and (kind == "me" or kind == "sync" or kind == "liga_submit"):
 		_current_user = {}
 		_session_token = ""
 		if not _is_web:

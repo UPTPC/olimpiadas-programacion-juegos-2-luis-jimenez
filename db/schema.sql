@@ -76,3 +76,34 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 );
 
 CREATE INDEX IF NOT EXISTS idx_rate_limits_updated_at ON rate_limits(updated_at);
+
+CREATE TABLE IF NOT EXISTS liga_attempts (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    oleada_id TEXT NOT NULL,
+    nonce TEXT NOT NULL UNIQUE,
+    started_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    used_at INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS idx_liga_attempts_expires ON liga_attempts(expires_at);
+
+CREATE TABLE IF NOT EXISTS liga_submissions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    oleada_id TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL,
+    checks_completed INTEGER NOT NULL,
+    total_checks INTEGER NOT NULL,
+    tiempo_seg REAL NOT NULL,
+    reintentos INTEGER NOT NULL,
+    puntaje_total INTEGER NOT NULL,
+    checks_json TEXT NOT NULL,
+    payload_hash TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    UNIQUE (user_id, idempotency_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_liga_ranking ON liga_submissions(oleada_id, puntaje_total DESC, checks_completed DESC, reintentos ASC, tiempo_seg ASC, created_at ASC, user_id ASC);
+CREATE INDEX IF NOT EXISTS idx_liga_user_oleada ON liga_submissions(user_id, oleada_id, puntaje_total DESC);

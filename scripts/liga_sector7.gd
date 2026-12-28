@@ -88,26 +88,170 @@ class ReglaCalibracion extends Control:
 @onready var aviso_entorno: Label = %AvisoEntorno
 @onready var panel_ranking: PanelContainer = %PanelRanking
 @onready var lista_filas: VBoxContainer = %ListaFilas
+@onready var nota_ranking: Label = get_node_or_null("VBoxPantalla/MargenCentro/HBoxCentro/PanelRanking/VBoxRanking/NotaLocal") as Label
 @onready var barra_inferior: PanelContainer = %BarraInferior
 @onready var boton_volver: Button = %BotonVolver
 
+const OLEADA_ID_DEFAULT: String = "med_os_01"
+const RANKING_LIMIT_DEFAULT: int = 20
+
 var _estado_local: Dictionary = {}
 var _saliendo: bool = false
+var _oleada_id_activa: String = OLEADA_ID_DEFAULT
+var _usando_ranking_global: bool = false
+var _ranking_global_rows: Array = []
 
 
 func _ready() -> void:
 	_estado_local = LigaTelemetriaScript.cargar_estado_local()
+	_oleada_id_activa = _resolver_oleada_activa()
 
 	if is_instance_valid(boton_iniciar):
 		boton_iniciar.pressed.connect(_on_boton_iniciar_pressed)
 	if is_instance_valid(boton_volver):
 		boton_volver.pressed.connect(_on_boton_volver_pressed)
 
+	_conectar_api_signals()
 	_aplicar_estilo_visual()
 	_poblar_cabecera_y_ranking()
+	refrescar_ranking_oleada(_oleada_id_activa)
 
 	if is_instance_valid(boton_iniciar):
 		boton_iniciar.grab_focus()
+
+
+func _exit_tree() -> void:
+	_desconectar_api_signals()
+
+
+func _obtener_api_client() -> Node:
+	return get_node_or_null("/root/ApiClient")
+
+
+func _conectar_api_signals() -> void:
+	var api: Node = _obtener_api_client()
+	if not is_instance_valid(api):
+		return
+	if api.has_signal("auth_state_changed") and not api.is_connected("auth_state_changed", _on_auth_state_changed):
+		api.connect("auth_state_changed", _on_auth_state_changed)
+	if api.has_signal("liga_ranking_loaded") and not api.is_connected("liga_ranking_loaded", _on_liga_ranking_loaded):
+		api.connect("liga_ranking_loaded", _on_liga_ranking_loaded)
+	if api.has_signal("liga_submission_accepted") and not api.is_connected("liga_submission_accepted", _on_liga_submission_accepted):
+		api.connect("liga_submission_accepted", _on_liga_submission_accepted)
+	if api.has_signal("request_failed") and not api.is_connected("request_failed", _on_api_request_failed):
+		api.connect("request_failed", _on_api_request_failed)
+
+
+func _desconectar_api_signals() -> void:
+	var api: Node = _obtener_api_client()
+	if not is_instance_valid(api):
+		return
+	if api.has_signal("auth_state_changed") and api.is_connected("auth_state_changed", _on_auth_state_changed):
+		api.disconnect("auth_state_changed", _on_auth_state_changed)
+	if api.has_signal("liga_ranking_loaded") and api.is_connected("liga_ranking_loaded", _on_liga_ranking_loaded):
+		api.disconnect("liga_ranking_loaded", _on_liga_ranking_loaded)
+	if api.has_signal("liga_submission_accepted") and api.is_connected("liga_submission_accepted", _on_liga_submission_accepted):
+		api.disconnect("liga_submission_accepted", _on_liga_submission_accepted)
+	if api.has_signal("request_failed") and api.is_connected("request_failed", _on_api_request_failed):
+		api.disconnect("request_failed", _on_api_request_failed)
+
+
+func _resolver_oleada_activa() -> String:
+	var oleadas: Array[Dictionary] = LigaTelemetriaScript.cargar_oleadas()
+	for oleada: Dictionary in oleadas:
+		var estado: Dictionary = LigaTelemetriaScript.evaluar_estado_ventana(oleada)
+		if bool(estado.get("activa", false)):
+			var oid: String = str(oleada.get("id", "")).strip_edges()
+			if not oid.is_empty():
+				return oid
+	if not oleadas.is_empty():
+		var primer_id: String = str(oleadas[0].get("id", "")).strip_edges()
+		if not primer_id.is_empty():
+			return primer_id
+	return OLEADA_ID_DEFAULT
+
+
+func _obtener_alias_operador() -> String:
+	var api: Node = _obtener_api_client()
+	if is_instance_valid(api) and api.has_method("is_authenticated") and bool(api.call("is_authenticated")):
+		var user_raw: Variant = api.call("get_current_user")
+		if user_raw is Dictionary:
+			var uname: String = str((user_raw as Dictionary).get("username", "")).strip_edges()
+			if not uname.is_empty():
+				return uname
+	return str(_estado_local.get("operador_alias", "USER_LOCAL"))
+
+
+func refrescar_ranking_oleada(oleada_id: String = "") -> void:
+	var objetivo: String = oleada_id.strip_edges()
+	if not objetivo.is_empty():
+		_oleada_id_activa = objetivo
+	var api: Node = _obtener_api_client()
+	if not is_instance_valid(api) or not api.has_method("fetch_liga_ranking"):
+		_activar_fallback_local()
+		return
+	api.call("fetch_liga_ranking", _oleada_id_activa, RANKING_LIMIT_DEFAULT, 0)
+
+
+func enviar_resultado_liga(
+	checks_evidencia: Array,
+	tiempo_seg: float,
+	reintentos: int,
+	attempt_nonce: String = "",
+	idempotency_key: String = ""
+) -> bool:
+	var api: Node = _obtener_api_client()
+	if not is_instance_valid(api) or not api.has_method("is_authenticated") or not bool(api.call("is_authenticated")):
+		return false
+	if not api.has_method("submit_liga_attempt"):
+		return false
+	var payload: Dictionary = {
+		"checks_evidencia": checks_evidencia.duplicate(true),
+		"tiempo_seg": maxf(0.0, tiempo_seg),
+		"reintentos": maxi(0, reintentos),
+	}
+	var clean_nonce: String = attempt_nonce.strip_edges()
+	if not clean_nonce.is_empty():
+		payload["attempt_nonce"] = clean_nonce
+	var clean_idem: String = idempotency_key.strip_edges()
+	if not clean_idem.is_empty():
+		payload["idempotency_key"] = clean_idem
+	api.call("submit_liga_attempt", _oleada_id_activa, payload)
+	return true
+
+
+func _on_auth_state_changed(_new_state: int, _user: Dictionary) -> void:
+	_poblar_cabecera_y_ranking()
+	refrescar_ranking_oleada(_oleada_id_activa)
+
+
+func _on_liga_ranking_loaded(oleada_id: String, rows: Array) -> void:
+	if not oleada_id.is_empty() and oleada_id != _oleada_id_activa:
+		return
+	if rows.is_empty():
+		_activar_fallback_local()
+		return
+	_usando_ranking_global = true
+	_ranking_global_rows = rows.duplicate(true)
+	_poblar_cabecera_y_ranking()
+
+
+func _on_liga_submission_accepted(oleada_id: String, result: Dictionary) -> void:
+	if not oleada_id.is_empty() and oleada_id != _oleada_id_activa:
+		return
+	if bool(result.get("ok", false)):
+		refrescar_ranking_oleada(_oleada_id_activa)
+
+
+func _on_api_request_failed(endpoint: String, _status_code: int, _message: String, _is_network_error: bool) -> void:
+	if endpoint.begins_with("/api/liga/ranking"):
+		_activar_fallback_local()
+
+
+func _activar_fallback_local() -> void:
+	_usando_ranking_global = false
+	_ranking_global_rows = []
+	_poblar_cabecera_y_ranking()
 
 
 func _crear_stylebox(bg: Color, border: Color, borde_px: int = 1, radio: int = 4, pad_x: int = 14, pad_y: int = 8) -> StyleBoxFlat:
@@ -213,44 +357,71 @@ func _leer_registro_local_activo() -> Dictionary:
 
 func _poblar_cabecera_y_ranking() -> void:
 	var local_reg: Dictionary = _leer_registro_local_activo()
-	var pts_local: int = int(local_reg.get("puntaje_total", 0))
-	var tiempo_local: float = float(local_reg.get("tiempo_seg", 0.0))
-	var nombre_operador: String = str(_estado_local.get("operador_alias", "USER_LOCAL"))
+	var pts_sup: int = int(local_reg.get("puntaje_total", 0))
+	var tiempo_sup: float = float(local_reg.get("tiempo_seg", 0.0))
+	var nombre_operador: String = _obtener_alias_operador()
+
+	var filas: Array[Dictionary] = []
+	if _usando_ranking_global and not _ranking_global_rows.is_empty():
+		for item: Variant in _ranking_global_rows:
+			if not (item is Dictionary):
+				continue
+			var entry: Dictionary = item as Dictionary
+			var uname: String = str(entry.get("username", entry.get("nombre", "OPERADOR")))
+			var es_propio: bool = (uname == nombre_operador)
+			var pts_entry: int = maxi(0, int(entry.get("puntaje_total", 0)))
+			var tmp_entry: float = maxf(0.0, float(entry.get("tiempo_seg", 0.0)))
+			if es_propio:
+				pts_sup = pts_entry
+				tiempo_sup = tmp_entry
+			filas.append({
+				"rank": int(entry.get("rank", filas.size() + 1)),
+				"nombre": ("[OP] %s" % uname) if es_propio else uname,
+				"es_local": es_propio,
+				"puntaje_total": pts_entry,
+				"tiempo_seg": tmp_entry,
+			})
+	else:
+		for bot: Dictionary in BOTS_REFERENCIA:
+			var copia: Dictionary = bot.duplicate(true)
+			copia["es_local"] = false
+			filas.append(copia)
+		filas.append({
+			"operador_id": "operador_local",
+			"nombre": "[OP] %s" % nombre_operador,
+			"es_local": true,
+			"puntaje_total": pts_sup,
+			"checks_completados": int(local_reg.get("checks_completados", 0)),
+			"reintentos": int(local_reg.get("reintentos", 0)),
+			"tiempo_seg": tiempo_sup,
+			"timestamp_unix": int(local_reg.get("timestamp_unix", 0)),
+		})
+		filas.sort_custom(LigaTelemetriaScript.comparar_resultados)
 
 	if is_instance_valid(etiqueta_operador_sup):
 		etiqueta_operador_sup.text = "OPERADOR: %s" % nombre_operador
 	if is_instance_valid(etiqueta_puntos_sup):
-		etiqueta_puntos_sup.text = "PUNTOS: %d PTS" % pts_local
+		etiqueta_puntos_sup.text = "PUNTOS: %d PTS" % pts_sup
 	if is_instance_valid(etiqueta_tiempo_sup):
-		etiqueta_tiempo_sup.text = "TIEMPO: %.1fs" % tiempo_local
+		etiqueta_tiempo_sup.text = "TIEMPO: %.1fs" % tiempo_sup
+
+	if is_instance_valid(nota_ranking):
+		if _usando_ranking_global:
+			nota_ranking.text = "[RANKING GLOBAL // %s]" % _oleada_id_activa
+			nota_ranking.add_theme_color_override("font_color", COL_ESMERALDA)
+		else:
+			nota_ranking.text = "[MODO LOCAL / OFFLINE: user://liga_sector7_local.json]"
+			nota_ranking.add_theme_color_override("font_color", Color(0.46, 0.57, 0.62, 0.92))
 
 	if not is_instance_valid(lista_filas):
 		return
 	for hijo: Node in lista_filas.get_children():
 		hijo.queue_free()
 
-	var filas: Array[Dictionary] = []
-	for bot: Dictionary in BOTS_REFERENCIA:
-		var copia: Dictionary = bot.duplicate(true)
-		copia["es_local"] = false
-		filas.append(copia)
-
-	filas.append({
-		"operador_id": "operador_local",
-		"nombre": "[OP] %s" % nombre_operador,
-		"es_local": true,
-		"puntaje_total": pts_local,
-		"checks_completados": int(local_reg.get("checks_completados", 0)),
-		"reintentos": int(local_reg.get("reintentos", 0)),
-		"tiempo_seg": tiempo_local,
-		"timestamp_unix": int(local_reg.get("timestamp_unix", 0)),
-	})
-
-	filas.sort_custom(LigaTelemetriaScript.comparar_resultados)
-
 	for i: int in range(filas.size()):
 		var f: Dictionary = filas[i]
-		var es_primero: bool = i == 0
+		var rank_num: int = int(f.get("rank", i + 1))
+		var es_primero: bool = (rank_num == 1)
 		var es_local: bool = bool(f.get("es_local", false))
 
 		var fila_panel: PanelContainer = PanelContainer.new()
@@ -282,7 +453,7 @@ func _poblar_cabecera_y_ranking() -> void:
 		l_pos.custom_minimum_size = Vector2(36, 0)
 		l_pos.add_theme_font_size_override("font_size", 12)
 		l_pos.add_theme_color_override("font_color", col_pos)
-		l_pos.text = "#%02d" % (i + 1)
+		l_pos.text = "#%02d" % rank_num
 
 		var l_nom: Label = Label.new()
 		l_nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
