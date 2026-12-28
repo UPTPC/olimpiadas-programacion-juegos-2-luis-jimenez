@@ -1,0 +1,224 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/creditos.gd" id="1_creditos"]
+[ext_resource type="Shader" path="res://shaders/fondo_elysium.gdshader" id="2_elysium"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_elysium"]
+shader = ExtResource("2_elysium")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+bg_color = Color(0.105882, 0.129412, 0.164706, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239216, 0.682353, 0.913725, 0.4)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_marco"]
+bg_color = Color(0.105882, 0.129412, 0.164706, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239216, 0.682353, 0.913725, 0.4)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 32.0
+content_margin_top = 22.0
+content_margin_right = 32.0
+content_margin_bottom = 22.0
+
+[node name="Creditos" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_creditos")
+
+[node name="Fondo" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_elysium")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0509804, 0.0666667, 0.0901961, 1)
+
+[node name="BadgeSuperiorIzq" type="PanelContainer" parent="."]
+layout_mode = 1
+offset_left = 24.0
+offset_top = 18.0
+offset_right = 320.0
+offset_bottom = 48.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="LabelBadgeIzq" type="Label" parent="BadgeSuperiorIzq"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239216, 0.682353, 0.913725, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "⬡  ELYSIUM OS // CRÉDITOS"
+
+[node name="BadgeSuperiorDer" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -220.0
+offset_top = 18.0
+offset_right = -24.0
+offset_bottom = 48.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="LabelBadgeDer" type="Label" parent="BadgeSuperiorDer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239216, 0.682353, 0.913725, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "PROYECTO QUIMERA"
+horizontal_alignment = 2
+
+[node name="MargenPrincipal" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 80
+theme_override_constants/margin_top = 68
+theme_override_constants/margin_right = 80
+theme_override_constants/margin_bottom = 24
+
+[node name="MarcoCreditos" type="PanelContainer" parent="MargenPrincipal"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(780, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_marco")
+
+[node name="VBoxMarco" type="VBoxContainer" parent="MargenPrincipal/MarcoCreditos"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="EtiquetaTitulo" type="Label" parent="MargenPrincipal/MarcoCreditos/VBoxMarco"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.239216, 0.682353, 0.913725, 1)
+theme_override_font_sizes/font_size = 21
+text = "PROYECTO QUIMERA — CRÉDITOS"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="SeparadorTop" type="ColorRect" parent="MargenPrincipal/MarcoCreditos/VBoxMarco"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.239216, 0.682353, 0.913725, 0.35)
+
+[node name="ScrollCreditos" type="ScrollContainer" parent="MargenPrincipal/MarcoCreditos/VBoxMarco"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="VBoxContenido" type="VBoxContainer" parent="MargenPrincipal/MarcoCreditos/VBoxMarco/ScrollCreditos"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="EtiquetaASCII" type="RichTextLabel" parent="MargenPrincipal/MarcoCreditos/VBoxMarco/ScrollCreditos/VBoxContenido"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/line_separation = 0
+theme_override_font_sizes/normal_font_size = 13
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="BloqueNarrativo" type="RichTextLabel" parent="MargenPrincipal/MarcoCreditos/VBoxMarco/ScrollCreditos/VBoxContenido"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/line_separation = 4
+theme_override_font_sizes/normal_font_size = 14
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 2
+
+[node name="SeparadorMid" type="ColorRect" parent="MargenPrincipal/MarcoCreditos/VBoxMarco/ScrollCreditos/VBoxContenido"]
+custom_minimum_size = Vector2(420, 1)
+layout_mode = 2
+size_flags_horizontal = 4
+color = Color(0.188235, 0.211765, 0.239216, 1)
+
+[node name="BloqueCreditos" type="RichTextLabel" parent="MargenPrincipal/MarcoCreditos/VBoxMarco/ScrollCreditos/VBoxContenido"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/line_separation = 5
+theme_override_font_sizes/normal_font_size = 15
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 2
+
+[node name="EtiquetaCierre" type="Label" parent="MargenPrincipal/MarcoCreditos/VBoxMarco/ScrollCreditos/VBoxContenido"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
+theme_override_font_sizes/font_size = 13
+text = "Gracias por formar parte de Proyecto Quimera."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="SeparadorBot" type="ColorRect" parent="MargenPrincipal/MarcoCreditos/VBoxMarco"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.188235, 0.211765, 0.239216, 1)
+
+[node name="FilaAcciones" type="HBoxContainer" parent="MargenPrincipal/MarcoCreditos/VBoxMarco"]
+layout_mode = 2
+alignment = 1
+
+[node name="BotonVolver" type="Button" parent="MargenPrincipal/MarcoCreditos/VBoxMarco/FilaAcciones"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "[ VOLVER AL MENÚ ]"
+
+[node name="EtiquetaAyuda" type="Label" parent="MargenPrincipal/MarcoCreditos/VBoxMarco"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
+theme_override_font_sizes/font_size = 11
+text = "ENTER / SPACE / ESC · Volver al menú principal"
+horizontal_alignment = 1
+
+[node name="CapaTransicion" type="ColorRect" parent="."]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0509804, 0.0666667, 0.0901961, 1)
