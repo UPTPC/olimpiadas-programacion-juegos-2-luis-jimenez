@@ -190,6 +190,9 @@ func logout() -> void:
 
 	_set_auth_state(AuthState.UNAUTHENTICATED)
 	_set_sync_state(SyncState.IDLE, "Sesión cerrada")
+	var gp: Node = get_node_or_null("/root/GestorProgreso")
+	if gp != null and gp.has_method("limpiar_sesion_local"):
+		gp.call("limpiar_sesion_local")
 
 	if _is_api_configured():
 		var headers_extra: Array[String] = []
@@ -229,10 +232,16 @@ func fetch_me() -> void:
 
 
 func sync_progress(story_patch: Dictionary, incident_patch: Dictionary) -> void:
-	var payload: Dictionary = {
-		"story": story_patch.duplicate(true),
-		"incidents": incident_patch.duplicate(true),
-	}
+	var payload: Dictionary = {}
+	if not story_patch.is_empty():
+		payload["story"] = story_patch.duplicate(true)
+	if not incident_patch.is_empty():
+		if incident_patch.has("incident_code") or incident_patch.has("incident_id"):
+			payload["incident"] = incident_patch.duplicate(true)
+		else:
+			payload["incidents"] = incident_patch.duplicate(true)
+	if payload.is_empty():
+		return
 
 	if not _is_api_configured():
 		_set_sync_state(SyncState.PENDING, "API no configurada (modo local)")
@@ -821,6 +830,9 @@ func _coalescer_sync_payload(existente: Dictionary, nuevo: Dictionary) -> Dictio
 			story_actual[key] = story_nuevo[key]
 	resultado["story"] = story_actual
 
+	if nuevo.has("incident") and nuevo.get("incident") is Dictionary:
+		resultado["incident"] = (nuevo["incident"] as Dictionary).duplicate(true)
+
 	var inc_actual: Dictionary = {}
 	if resultado.get("incidents") is Dictionary:
 		inc_actual = (resultado["incidents"] as Dictionary).duplicate(true)
@@ -835,7 +847,8 @@ func _coalescer_sync_payload(existente: Dictionary, nuevo: Dictionary) -> Dictio
 				inc_actual[key] = merged_inc
 			else:
 				inc_actual[key] = inc_nuevo[key]
-	resultado["incidents"] = inc_actual
+	if not inc_actual.is_empty():
+		resultado["incidents"] = inc_actual
 	return resultado
 
 
