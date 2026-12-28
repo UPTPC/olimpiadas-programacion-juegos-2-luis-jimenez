@@ -122,6 +122,8 @@ func avanzar_al_siguiente_dia() -> int:
 	var nuevo_dia: int = clampi(dia_completado + 1, 1, dia_max)
 	if has_node("/root/GestorProgreso"):
 		GestorProgreso.establecer_dia(nuevo_dia)
+		if GestorProgreso.has_method("guardar_progreso"):
+			GestorProgreso.guardar_progreso()
 	if get_tree() != null:
 		get_tree().set_meta("dia_campana", nuevo_dia)
 	return nuevo_dia
@@ -138,6 +140,8 @@ func _on_continuar_pressed() -> void:
 	var escena_destino: String = ESCENA_MENU_PRINCIPAL if dia_completado >= dia_max_c else ESCENA_INTRO
 	if dia_completado < dia_max_c:
 		avanzar_al_siguiente_dia()
+	elif has_node("/root/GestorProgreso") and GestorProgreso.has_method("guardar_progreso"):
+		GestorProgreso.guardar_progreso()
 
 	if is_instance_valid(capa_transicion):
 		capa_transicion.visible = true

@@ -935,6 +935,7 @@ func finalizar_dia_actual() -> void:
 		GestorProgreso.establecer_dia(dia_actual)
 		if GestorProgreso.has_method("guardar_estado_heredado"):
 			GestorProgreso.guardar_estado_heredado(integridad_actual, amenaza_actual)
+	guardar_partida_actual(false)
 	var es_auditor: bool = false
 	if has_node("/root/GestorProgreso") and GestorProgreso.has_method("es_modo_instructor_activo"):
 		es_auditor = not bool(GestorProgreso.es_modo_instructor_activo())
