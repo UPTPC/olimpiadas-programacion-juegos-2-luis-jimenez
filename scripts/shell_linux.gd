@@ -17,6 +17,7 @@ var reglas_firewall: Array[String] = []
 var puertos_bloqueados_vfs: Array[String] = []
 var dia_actual: int = 1
 var modo_prueba_sin_restricciones: bool = false
+var comandos_dev_habilitados: bool = false
 var _nodos: Dictionary = {}
 
 const RUTA_VFS_BASE: String = "res://data/vfs_elysium_base.json"
@@ -1177,6 +1178,8 @@ func _ejecutar_comando_simple(cmd_str: String, stdin: String, viene_de_pipe: boo
 			return _cmd_test_dia(args)
 		"test_fin_dia", "test_maestro":
 			return _cmd_test_fin_dia(args)
+		"test_finales", "test_final":
+			return _cmd_test_finales(args)
 		_:
 			var res_prio: Variant = _arch_data.ejecutar_prioritario(cmd, args, usuario_actual, host, es_sudo, procesos)
 			if res_prio is Dictionary:
@@ -2790,6 +2793,8 @@ func _cmd_chown(args: Array[String], es_sudo: bool) -> Dictionary:
 
 
 func _cmd_test_dia(args: Array[String]) -> Dictionary:
+	if not comandos_dev_habilitados:
+		return {"ok": false, "stdout": "", "stderr": "bash: test_dia: orden no encontrada\n", "eventos": []}
 	var dia_obj: int = dia_actual
 	if not args.is_empty() and args[0].is_valid_int():
 		dia_obj = clampi(args[0].to_int(), 1, 7)
@@ -2803,6 +2808,8 @@ func _cmd_test_dia(args: Array[String]) -> Dictionary:
 
 
 func _cmd_test_fin_dia(args: Array[String]) -> Dictionary:
+	if not comandos_dev_habilitados:
+		return {"ok": false, "stdout": "", "stderr": "bash: test_fin_dia: orden no encontrada\n", "eventos": []}
 	var dia_obj: int = dia_actual
 	if not args.is_empty() and args[0].is_valid_int():
 		dia_obj = clampi(args[0].to_int(), 1, 7)
@@ -2811,4 +2818,27 @@ func _cmd_test_fin_dia(args: Array[String]) -> Dictionary:
 		"stdout": "[DEV] Fin de Día %d ejecutado. Usuario actual: %s (%s)\n" % [dia_obj, usuario_actual, obtener_grupos_texto()],
 		"stderr": "",
 		"eventos": [{"tipo": "test_fin_dia", "dia": dia_obj}],
+	}
+
+
+func _cmd_test_finales(args: Array[String]) -> Dictionary:
+	if not comandos_dev_habilitados:
+		return {"ok": false, "stdout": "", "stderr": "bash: test_finales: orden no encontrada\n", "eventos": []}
+	var modo: String = "decision"
+	if not args.is_empty():
+		var arg0: String = args[0].to_lower()
+		if arg0 in ["corp", "corporativo", "sellar", "blindar"]:
+			modo = "corporativo"
+		elif arg0 in ["hacker", "liberar", "publicar", "p2p"]:
+			modo = "hacker"
+	var msg: String = "[DEV] Saltando directo a la decisión de los dos finales (Día 7)...\n"
+	if modo == "corporativo":
+		msg = "[DEV] Saltando directo al Final Corporativo (Sector Omega)...\n"
+	elif modo == "hacker":
+		msg = "[DEV] Saltando directo al Final Hacker (ALFA-6 P2P)...\n"
+	return {
+		"ok": true,
+		"stdout": msg,
+		"stderr": "",
+		"eventos": [{"tipo": "test_finales", "modo": modo}],
 	}
