@@ -43,6 +43,10 @@ func _ready() -> void:
 	_conectar_api()
 	_aplicar_modo(ModoAcceso.LOGIN)
 
+	if get_tree() != null and get_tree().has_meta("skip_auto_login_once"):
+		get_tree().remove_meta("skip_auto_login_once")
+		return
+
 	# En debug/pruebas no hacemos auto-login con session_cache.dat para pedir siempre credenciales.
 	if OS.is_debug_build():
 		return

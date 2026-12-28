@@ -477,6 +477,16 @@ func _on_boton_salir_pressed() -> void:
 		tween.tween_property(capa_transicion, "modulate:a", 1.0, 0.4).set_trans(Tween.TRANS_SINE)
 		await tween.finished
 
+	if OS.has_feature("web"):
+		var api: Node = get_node_or_null("/root/ApiClient")
+		if api != null and api.has_method("is_authenticated") and bool(api.is_authenticated()):
+			if api.has_method("logout"):
+				api.logout()
+		if get_tree() != null:
+			get_tree().set_meta("skip_auto_login_once", true)
+			get_tree().change_scene_to_file(ESCENA_PANTALLA_ACCESO)
+		return
+
 	get_tree().quit()
 
 
@@ -787,12 +797,19 @@ func _on_boton_panel_admin_pressed() -> void:
 func _abrir_modal_auth() -> void:
 	if transicion_en_curso:
 		return
+	transicion_en_curso = true
+	_bloquear_botones()
 	_reproducir_audio_ui()
 	var api: Node = get_node_or_null("/root/ApiClient")
 	if api != null and api.has_method("is_authenticated") and bool(api.is_authenticated()):
 		if api.has_method("logout"):
 			api.logout()
-	get_tree().change_scene_to_file(ESCENA_PANTALLA_ACCESO)
+	if get_tree() != null:
+		get_tree().set_meta("skip_auto_login_once", true)
+		var err: Error = get_tree().change_scene_to_file(ESCENA_PANTALLA_ACCESO)
+		if err != OK:
+			transicion_en_curso = false
+			push_error("No se pudo abrir %s (err=%d)" % [ESCENA_PANTALLA_ACCESO, err])
 
 
 func _cerrar_modal_auth() -> void:
@@ -844,12 +861,20 @@ func _on_auth_register_pressed() -> void:
 
 
 func _on_auth_logout_pressed() -> void:
+	if transicion_en_curso:
+		return
+	transicion_en_curso = true
 	var api: Node = get_node_or_null("/root/ApiClient")
 	if api != null and api.has_method("logout"):
 		api.logout()
 	if is_instance_valid(auth_input_password):
 		auth_input_password.text = ""
-	get_tree().change_scene_to_file(ESCENA_PANTALLA_ACCESO)
+	if get_tree() != null:
+		get_tree().set_meta("skip_auto_login_once", true)
+		var err: Error = get_tree().change_scene_to_file(ESCENA_PANTALLA_ACCESO)
+		if err != OK:
+			transicion_en_curso = false
+			push_error("No se pudo abrir %s (err=%d)" % [ESCENA_PANTALLA_ACCESO, err])
 
 
 func _on_menu_auth_state_changed(_new_state: int, _user: Dictionary) -> void:
