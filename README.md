@@ -55,7 +55,7 @@ A medida que avanzas por los 7 días de campaña —inspeccionando bitácoras, d
 - **Dos escenas cinematográficas e interactivas** con secuencias *typewriter*, mini-protocolos interactivos en vivo e ilustraciones SVG vectoriales propias:
   - `assets/final_corporativo_iceberg.svg`
   - `assets/final_hacker_p2p.svg`
-- **Pantalla de Créditos dedicada** (`scenes/creditos.tscn` + `scripts/creditos.gd`), cuyo encabezado, acento visual y mensaje final se adaptan al desenlace elegido (`corporativo`, `hacker` o `general`), y que también es accesible directamente desde el **Menú Principal** (`KEY_7`).
+- **Pantalla de Créditos dedicada** (`scenes/creditos.tscn` + `scripts/creditos.gd`), cuyo encabezado, acento visual y mensaje final se adaptan al desenlace elegido (`corporativo`, `hacker` o `general`), accesible al finalizar la campaña desde los dos desenlaces del Día 7 (el botón directo en el Menú Principal fue retirado en el commit `2d60542`).
 
 ### 3. Modo Incidentes
 Selector dedicado (`scenes/selector_incidentes.tscn`) con **4 escenarios aislados** de respuesta a incidentes y seguimiento de progreso:
@@ -115,6 +115,26 @@ Selector dedicado (`scenes/selector_incidentes.tscn`) con **4 escenarios aislado
 
 ---
 
+## Impacto Sociotecnológico y Uso Educativo
+
+- **Alfabetización práctica en terminal Linux:** introduce comandos reales de inspección, permisos POSIX, filtrado de registros y análisis de procesos dentro de una narrativa interactiva con autocompletado y retroalimentación inmediata.
+- **Ética y criterio en ciberseguridad:** plantea dilemas sobre privacidad, manipulación de información, cadena de custodia de evidencias y responsabilidad profesional ante incidentes en infraestructuras críticas (hospitales, energía, finanzas y aeroespacial).
+- **Acceso abierto en equipos modestos:** la exportación Web/WASM gratuita permite ejecutar el juego desde el navegador sin instalación ni hardware dedicado, reduciendo barreras para estudiantes y aulas.
+
+---
+
+## Manejo de Errores y Casos Borde
+
+| Escenario | Estrategia implementada |
+| :--- | :--- |
+| **Modo offline / pérdida de red** | Encolado local en `user://sync_queue_u_<hash16>.json` con reintento al recuperar conectividad, manteniendo el juego operativo sin conexión. |
+| **Timeouts diferenciados** | Gestión de tiempos de espera ajustados entre exportación **Web (WASM)** y ejecución **nativa** en `scripts/ApiClient.gd` para evitar bloqueos de UI. |
+| **Respuestas HTTP `401` / `429`** | Manejo explícito de sesiones expiradas (`401`) y limitación de tasa (`429`) evitando sobrescrituras o bucles de reintento. |
+| **Concurrencia en la nube (`Turso`)** | Control optimista mediante campo `revision` en `PUT /api/progress/sync` para impedir que una sesión antigua pise progreso más reciente. |
+| **Valores fuera de rango en UI** | Uso de `clampf` en las barras de `integridad` y `amenaza` para garantizar visualización y persistencia siempre dentro de `[0, 100]`. |
+
+---
+
 ## Ejecución Local y Despliegue
 
 ### Requisitos
@@ -151,6 +171,17 @@ Con las plantillas Web de Godot 4.8 instaladas, exporta el preset **Web** hacia 
 ```text
 avance (desarrollo activo)  ──►  main (evaluación estable)  ──►  produccion (deploy Vercel)
 ```
+
+> **Nota sobre `produccion`:** esta rama difiere en `api/` respecto a `main` y `avance` porque consolida/filtra endpoints para respetar el tope de **12 Serverless Functions** del plan **Vercel Hobby**, e incluye además los artefactos estáticos en `public/` generados por la exportación Web de Godot.
+
+---
+
+## Documentación, Gobernanza de IA y Licencias
+
+- [Ingeniería de Prompts](docs/INGENIERIA_PROMPTS.md) — metodología y flujos de prompting utilizados durante el desarrollo.
+- [Uso de IA y Decisiones Técnicas](docs/USO_IA_Y_DECISIONES.md) — registro de asistencia de IA, supervisión humana y decisiones de arquitectura.
+- [Atribuciones de Assets](ATRIBUCIONES_ASSETS.md) — origen y licencias de recursos visuales y gráficos propios o de terceros.
+- [Atribuciones de Audio](ATRIBUCIONES_AUDIO.md) — fuentes y licencias de pistas de música y efectos de sonido.
 
 ---
 
